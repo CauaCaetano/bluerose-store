@@ -609,6 +609,8 @@ export function itensLimpos(itens) {
 window.popinaChegou = (lista) => {
   let novos = 0;
   lista.forEach((r) => {
+    // a mesa vem do servidor e entra em telas sem escape: só número inteiro passa
+    if (r.mesa != null) { if (!Number.isInteger(Number(r.mesa))) return; r.mesa = Number(r.mesa); }
     const d = r.dados || {}, ts = Date.parse(r.criado) || Date.now(), id = 'w' + r.id;
     if (r.tipo === 'mesa') {
       const itens = itensLimpos(d.itens); if (!itens.length || db.pedidosQR.some((x) => x.id === id)) return;

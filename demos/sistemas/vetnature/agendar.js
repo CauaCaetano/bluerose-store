@@ -91,7 +91,7 @@ document.addEventListener('submit', async (e) => {
       if (r.erro) throw new Error(r.erro);
     } catch (x) { bt.disabled = false; bt.textContent = 'Pedir este horário'; mostrarErro(x.message); if (/ocupado/.test(x.message)) carregarNuvem(); return; }
   } else try { localStorage.setItem(FILA, JSON.stringify([...ler(FILA, []), pedido])); } catch { /* sem armazenamento: ainda mostra a confirmação */ }
-  $('#pag').innerHTML = `<div class="cartao-ag ok"><div class="selo-grande" aria-hidden="true">✓</div><h2>Pedido enviado</h2><p>${esc(pedido.tipo)} do(a) <b>${esc(pedido.pet)}</b> em ${dataBR(pedido.data)} às ${pedido.hora}.<br>A ${esc(clinica)} vai confirmar pelo WhatsApp ${esc(st.tel)}.</p>
+  $('#pag').innerHTML = `<div class="cartao-ag ok"><div class="selo-grande" aria-hidden="true">✓</div><h2>Pedido enviado</h2><p>${esc(pedido.tipo)} do(a) <b>${esc(pedido.pet)}</b> em ${esc(dataBR(pedido.data))} às ${esc(pedido.hora)}.<br>A ${esc(clinica)} vai confirmar pelo WhatsApp ${esc(st.tel)}.</p>
     <a class="bt bt-zap enviar" href="https://wa.me/55${soDigitos(telClinica)}?text=${encodeURIComponent(`Olá! Acabei de pedir ${pedido.tipo} para o(a) ${pedido.pet} em ${dataBR(pedido.data)} às ${pedido.hora} pelo site.`)}" target="_blank" rel="noopener">Falar com a clínica agora</a>
     ${ESP ? '' : '<p class="rodape-ag">Demonstração: abra o sistema da clínica (Agenda) para ver o pedido chegar.</p>'}</div>`;
 });
