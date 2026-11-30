@@ -52,8 +52,8 @@ export const ico = (n, extra = '') => `<svg class="ico" viewBox="0 0 24 24" aria
 // folha (bottom sheet no celular, painel lateral no computador)
 export function folha({ titulo, corpo, pe = '', larga = false, aoAbrir, aoFechar }) {
   const f = document.createElement('div'); f.className = 'folha-fundo';
-  f.innerHTML = `<section class="folha ${larga ? 'larga' : ''}" role="dialog" aria-modal="true" aria-label="${titulo.replace(/"/g, '&quot;')}">
-    <header class="folha-cab"><h2>${titulo}</h2><button type="button" class="bt-ico" data-fechar aria-label="Fechar">${ico('fechar')}</button></header>
+  f.innerHTML = `<section class="folha ${larga ? 'larga' : ''}" role="dialog" aria-modal="true" aria-label="${t(titulo)}">
+    <header class="folha-cab"><h2>${t(titulo)}</h2><button type="button" class="bt-ico" data-fechar aria-label="Fechar">${ico('fechar')}</button></header>
     <div class="folha-corpo">${corpo}</div>${pe ? `<footer class="folha-pe">${pe}</footer>` : ''}</section>`;
   document.body.appendChild(f); requestAnimationFrame(() => f.classList.add('aberta'));
   const fechar = () => { f.classList.remove('aberta'); setTimeout(() => f.remove(), 220); aoFechar?.(); document.removeEventListener('keydown', esc); };
@@ -84,7 +84,7 @@ export function confirma(msg, sim = 'Confirmar', perigo = false) {
 export function autorizar({ titulo, texto = '', motivos = null, pedirPin = false, sim = 'Confirmar', perigo = false, extra = '' }) {
   return new Promise((ok) => {
     let feito = false;
-    folha({ titulo, corpo: `${texto ? `<p class="mudo">${texto}</p>` : ''}${extra}
+    folha({ titulo, corpo: `${texto ? `<p class="mudo">${t(texto)}</p>` : ''}${extra}
       ${motivos ? `<div class="campo"><span>Motivo</span><div class="chips quebra">${motivos.map((m) => `<button type="button" class="chip" data-mot="${t(m)}">${t(m)}</button>`).join('')}</div>
         <input data-motivo maxlength="140" placeholder="Ou escreva o motivo" aria-label="Motivo"></div>` : ''}
       ${pedirPin ? `<label class="campo"><span>Senha do gerente</span><input data-pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 números"></label>` : ''}`,

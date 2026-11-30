@@ -932,7 +932,7 @@ function trazerPedidosNuvem() {
 function blocoPedidos() {
   const l = db.pedidos.filter((x) => x.status === 'novo').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
   if (!l.length) return '';
-  return `<section class="cartao pedidos"><div class="cartao-cab"><h2>Pedidos pelo link · ${l.length} esperando confirmação</h2></div><ul class="lista-avisos">${l.map((x) => `<li><div class="avatar mini">${IC[x.especie] || IC.outro}</div><div><b>${esc(x.pet)} · ${esc(x.tipo)} · ${dataBR(x.data)} (${diaSemana(x.data)}) às ${x.hora}</b><small>${esc(x.nome)} · ${esc(telBR(x.tel))}${x.obs ? ` · “${esc(x.obs)}”` : ''}</small></div><span class="acoes"><button class="bt bt-peq bt-pri" data-confirmar-pedido="${x.id}">Confirmar</button><button class="bt bt-peq" data-recusar-pedido="${x.id}">Recusar</button></span></li>`).join('')}</ul></section>`;
+  return `<section class="cartao pedidos"><div class="cartao-cab"><h2>Pedidos pelo link · ${l.length} esperando confirmação</h2></div><ul class="lista-avisos">${l.map((x) => `<li><div class="avatar mini">${IC[x.especie] || IC.outro}</div><div><b>${esc(x.pet)} · ${esc(x.tipo)} · ${esc(dataBR(x.data))} (${esc(diaSemana(x.data))}) às ${esc(x.hora)}</b><small>${esc(x.nome)} · ${esc(telBR(x.tel))}${x.obs ? ` · “${esc(x.obs)}”` : ''}</small></div><span class="acoes"><button class="bt bt-peq bt-pri" data-confirmar-pedido="${esc(x.id)}">Confirmar</button><button class="bt bt-peq" data-recusar-pedido="${esc(x.id)}">Recusar</button></span></li>`).join('')}</ul></section>`;
 }
 function confirmarPedido(id) {
   const x = db.pedidos.find((y) => y.id === id);
