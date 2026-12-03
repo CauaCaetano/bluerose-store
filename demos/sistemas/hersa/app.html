@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="hersa.css?v=2">
+<link rel="stylesheet" href="hersa.css?v=3">
 <link rel="stylesheet" href="../base/assinatura.css?v=1">
 <script src="../base/versoes.js?v=64"></script>
 <script src="../base/conta-nuvem.js?v=70"></script>
@@ -45,6 +45,7 @@
     </nav>
     <div class="lat-pe">
       <a href="#piloto" data-nav="piloto" class="lat-piloto"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Modo piloto</a>
+      <button type="button" class="lat-instalar" data-instalar hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar o app</button>
       <a href="#config" data-nav="config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Configurações</a>
     </div>
   </aside>
@@ -59,6 +60,6 @@
 </nav>
 <div id="camada" hidden></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

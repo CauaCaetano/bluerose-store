@@ -125,7 +125,7 @@ main#tela { padding: 18px 24px 60px; min-width: 0; max-width: 1500px; }
 .receber.liberado { background: var(--verde-claro); } .receber.previsto { background: var(--ambar-claro); }
 .total-aberto { font-size: .9rem; margin: 6px 0 0; }
 .amanha { display: flex; flex-direction: column; gap: 2px; }
-.janela { display: inline-flex; gap: 6px; align-items: center; color: var(--verde-txt); font-weight: 700; }
+.janela-boa { display: inline-flex; gap: 6px; align-items: center; color: var(--verde-txt); font-weight: 700; }
 
 /* agenda */
 .ag-lista { display: flex; flex-direction: column; gap: 8px; }
@@ -157,7 +157,7 @@ fieldset { border: 1.5px solid var(--linha); border-radius: 10px; padding: 8px 1
 .lista-viz { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .lista-viz li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; } .lista-viz li > div { flex: 1; display: flex; flex-direction: column; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--verde); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 3000; transition: transform .25s; max-width: 92vw; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
-#toast.mostra { transform: translate(-50%, 0); } #toast.erro { background: var(--verm); }
+#toast:not(.mostra) { visibility: hidden; transition: transform .25s, visibility 0s .25s; } #toast.mostra { transform: translate(-50%, 0); } #toast.erro { background: var(--verm); }
 
 /* mapa */
 .mapa { width: 100%; height: 100%; min-height: 260px; border-radius: 12px; background: #3B4A38; z-index: 0; }
@@ -304,3 +304,9 @@ p.caixa { flex-direction: row; align-items: center; }
   .bloco, .rel-cab, .caixa, .rel-clima, .rel-contrato, .rel-aceite { box-shadow: none; break-inside: avoid; }
   .rel-mapa .mapa { height: 250px; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.lat-instalar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin: 0 0 4px; border: 1px dashed rgba(233,240,227,.45); border-radius: 12px; background: transparent; color: #E9F0E3; font: 600 1rem var(--fonte); cursor: pointer; text-align: left; }
+.lat-instalar[hidden] { display: none; }
+.lat-instalar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lat-instalar:hover { background: rgba(255,255,255,.08); }
+.inst-passos { margin: 4px 0 12px; padding-left: 22px; } .inst-passos li { margin: 0 0 10px; } .inst-passos span { color: var(--suave); }
