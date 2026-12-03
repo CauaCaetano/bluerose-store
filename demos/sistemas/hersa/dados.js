@@ -1,0 +1,178 @@
+// Hersa · dados de exemplo da demonstração (empresa e pessoas fictícias) e a conta em branco.
+import { projetor, areaHa, faixasDemo, deltaT, centro } from './geo.js';
+
+export const VERSAO = 1;
+
+const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+export const diaMais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+// polígono em metros (em volta de um ponto) virando graus, ajustado para a área pedida
+function forma(ref, pontosM, alvoHa) {
+  const pr = projetor(ref);
+  let pol = pontosM.map(pr.g);
+  if (alvoHa) { const k = Math.sqrt(alvoHa / areaHa(pol)); pol = pontosM.map((p) => pr.g([p[0] * k, p[1] * k])); }
+  return pol.map((p) => [+p[0].toFixed(7), +p[1].toFixed(7)]);
+}
+const desloca = (ref, dx, dy) => projetor(ref).g([dx, dy]);
+
+export function vazio(nome) {
+  return {
+    v: VERSAO, comecouVazia: true,
+    empresa: { nome: nome || 'Minha empresa de aplicação', cnpj: '', cidade: '', uf: '', tel: '', email: '', regMapa: '', sipeagro: '', marcaCor: '' },
+    cfg: { ventoMax: 12, ventoMin: 3, deltaMin: 2, deltaMax: 8, tempMax: 32, umidMin: 50, largura: 7, precoHa: 90, kmPreco: 3.5, letra: 1, pagamentoDias: 15, contestacaoH: 48 },
+    docs: [], clientes: [], fazendas: [], talhoes: [], drones: [], pessoas: [], produtos: [], receitas: [], contratos: [], aplicacoes: [], orcamentos: [], log: [], seq: { ct: 1, rec: 1, ap: 1, orc: 1 },
+  };
+}
+
+export function exemplo() {
+  const H = hoje(), d = (n) => diaMais(H, n);
+  const db = vazio('Cerrado Alto Drones');
+  db.demo = true; delete db.comecouVazia;
+  db.empresa = { nome: 'Cerrado Alto Drones', cnpj: '12.345.678/0001-90', cidade: 'Catalão', uf: 'GO', tel: '(64) 99999-0000', email: 'contato@exemplo.com', regMapa: 'GO-00123', sipeagro: 'PR-GO-00123-4', marcaCor: '' };
+  db.docs = [
+    { id: 'dc1', tipo: 'Registro no MAPA (prestador de serviço)', numero: 'GO-00123', vence: d(410) },
+    { id: 'dc2', tipo: 'SIPEAGRO', numero: 'PR-GO-00123-4', vence: d(410) },
+    { id: 'dc3', tipo: 'Seguro de responsabilidade civil', numero: 'Apólice RC 77-0412 · cobertura R$ 1.000.000,00', vence: d(236) },
+    { id: 'dc4', tipo: 'ART do responsável técnico', numero: 'ART nº 2026-0318', vence: d(120) },
+  ];
+  db.pessoas = [
+    { id: 'p1', nome: 'Rafael Souza', funcao: 'piloto', caar: 'CAAR nº 0412', vence: d(300), tel: '(64) 99999-0101' },
+    { id: 'p2', nome: 'Lucas Prado', funcao: 'piloto', caar: 'CAAR nº 0587', vence: d(48), tel: '(64) 99999-0102', obs: 'renovação já pedida' },
+    { id: 'p3', nome: 'Eng. Agr. Marcelo Ribeiro Alves', funcao: 'agronomo', caar: 'CREA-GO 123456/D-GO', vence: '', tel: '(64) 99999-0103' },
+    { id: 'p4', nome: 'Bruna Teixeira', funcao: 'escritorio', caar: '', vence: '', tel: '(64) 99999-0104' },
+    { id: 'p5', nome: 'Diego Martins', funcao: 'piloto', caar: 'CAAR nº 0633', vence: d(210), tel: '(64) 99999-0105' },
+  ];
+  db.drones = [
+    { id: 'dr1', nome: 'T50-01', modelo: 'DJI Agras T50', sisant: 'PR-123456789', tanque: 40, baterias: 4, ciclos: 312 },
+    { id: 'dr2', nome: 'T50-02', modelo: 'DJI Agras T50', sisant: 'PR-123456790', tanque: 40, baterias: 4, ciclos: 288 },
+    { id: 'dr3', nome: 'T100-01', modelo: 'DJI Agras T100', sisant: 'PR-123456791', tanque: 75, baterias: 3, ciclos: 97 },
+  ];
+  db.produtos = [
+    { id: 'pr1', nome: 'Tebuzol 200', ingrediente: 'tebuconazol', tipo: 'fungicida', registro: 'MAPA nº 00000', abelhas: false },
+    { id: 'pr2', nome: 'Glifosato 480', ingrediente: 'glifosato', tipo: 'herbicida', registro: 'MAPA nº 00001', abelhas: false },
+    { id: 'pr3', nome: 'Imida 200 SC', ingrediente: 'imidacloprido', tipo: 'inseticida', registro: 'MAPA nº 00002', abelhas: true },
+    { id: 'pr4', nome: 'Azox Pro', ingrediente: 'azoxistrobina + ciproconazol', tipo: 'fungicida', registro: 'MAPA nº 00003', abelhas: false },
+  ];
+  db.clientes = [
+    { id: 'c1', nome: 'Agropecuária Santa Helena', doc: '98.765.432/0001-10', contato: 'Carlos Henrique Mendes, gerente', tel: '(64) 99999-1111' },
+    { id: 'c2', nome: 'Fazenda Boa Vista', doc: '123.456.789-00', contato: 'João Batista Rocha', tel: '(64) 99999-2222' },
+    { id: 'c3', nome: 'Fazenda Córrego Fundo', doc: '234.567.890-11', contato: 'Helena Moraes', tel: '(64) 99999-3333' },
+    { id: 'c4', nome: 'Sítio Ipê', doc: '345.678.901-22', contato: 'Antônio Ferreira', tel: '(64) 99999-4444' },
+    { id: 'c5', nome: 'Fazenda Lagoa Seca', doc: '456.789.012-33', contato: 'Márcio Teles', tel: '(64) 99999-5555' },
+    { id: 'c6', nome: 'Fazenda São José', doc: '567.890.123-44', contato: 'Paulo Henrique Lima', tel: '(64) 99999-6666' },
+    { id: 'c7', nome: 'Fazenda Três Barras', doc: '678.901.234-55', contato: 'Rita Campos', tel: '(64) 99999-7777' },
+  ];
+
+  // Santa Helena (zona rural de Catalão-GO, chapada ao norte da cidade): centro do talhão T07
+  const sh = [-17.9924, -47.7981];
+  const t07 = forma(sh, [[-640, -520], [560, -610], [700, 120], [520, 600], [-120, 690], [-700, 260]], 148.6);
+  const t08 = forma(desloca(sh, 1700, -200), [[-520, -480], [600, -420], [560, 520], [-480, 560]], 121.4);
+  const t09 = forma(desloca(sh, -150, -1750), [[-700, -420], [680, -520], [720, 380], [-640, 460]], 182.0);
+  const t10 = forma(desloca(sh, 1650, -1700), [[-560, -380], [520, -460], [600, 420], [-520, 520]], 160.0);
+  const perSH = forma(desloca(sh, 760, -760), [[-1700, -1500], [1650, -1650], [1820, 1080], [-1500, 1250]]);
+  db.fazendas = [
+    { id: 'f1', clienteId: 'c1', nome: 'Fazenda Santa Helena', municipio: 'Catalão', uf: 'GO', car: 'GO-5205109-1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D', perimetro: perSH, origem: 'car',
+      sensiveis: [
+        { id: 's1', tipo: 'mata', nome: 'Mata / APP', pol: forma(desloca(sh, 120, 1060), [[-900, -330], [700, -260], [820, 300], [-860, 260]]) },
+        { id: 's2', tipo: 'agua', nome: 'Córrego do Retiro', linha: [desloca(sh, -1200, 820), desloca(sh, -300, 900), desloca(sh, 500, 860), desloca(sh, 1400, 980)] },
+        { id: 's3', tipo: 'casa', nome: 'Sede', ponto: desloca(sh, -980, 380) },
+        { id: 's4', tipo: 'apiario', nome: 'Apiário do Sr. Ademir (vizinho)', ponto: desloca(sh, -2100, -300) },
+      ],
+      vizinhos: [
+        { id: 'v1', nome: 'Ademir Costa (apiário)', tel: '(64) 99999-8181', tipo: 'apiario', obs: '42 caixas a ~1,4 km do T07' },
+        { id: 'v2', nome: 'Horta Orgânica Bom Retiro', tel: '(64) 99999-8282', tipo: 'organico', obs: 'certificação orgânica' },
+        { id: 'v3', nome: 'Fazenda Retiro (vizinha ao norte)', tel: '(64) 99999-8383', tipo: 'lavoura', obs: '' },
+      ] },
+  ];
+  db.talhoes = [
+    { id: 't7', fazendaId: 'f1', nome: 'T07', cultura: 'Soja', pol: t07, origem: 'kml' },
+    { id: 't8', fazendaId: 'f1', nome: 'T08', cultura: 'Soja', pol: t08, origem: 'kml' },
+    { id: 't9', fazendaId: 'f1', nome: 'T09', cultura: 'Soja', pol: t09, origem: 'voo' },
+    { id: 't10', fazendaId: 'f1', nome: 'T10', cultura: 'Soja', pol: t10, origem: 'desenho' },
+  ];
+  // as outras fazendas, mais simples
+  const outras = [
+    ['f2', 'c2', 'Fazenda Boa Vista', 'Catalão', [-17.9160, -47.7905], [['t3', 'T03', 'Milho', 112.0], ['t4', 'T04', 'Milho', 98.5]]],
+    ['f3', 'c3', 'Fazenda Córrego Fundo', 'Catalão', [-17.9850, -47.7650], [['t11', 'T11', 'Cana', 151.4], ['t12', 'T12', 'Cana', 140.0]]],
+    ['f4', 'c4', 'Sítio Ipê', 'Catalão', [-17.9300, -47.8100], [['t1', 'T01', 'Café', 48.0], ['t2', 'T02', 'Café', 47.0]]],
+    ['f5', 'c5', 'Fazenda Lagoa Seca', 'Catalão', [-17.8800, -47.8500], [['t5', 'T05', 'Soja', 150.0], ['t6', 'T06', 'Soja', 150.0]]],
+    ['f6', 'c6', 'Fazenda São José', 'Catalão', [-17.8742, -47.8345], [['t13', 'T01', 'Soja', 175.0], ['t14', 'T02', 'Soja', 175.0]]],
+    ['f7', 'c7', 'Fazenda Três Barras', 'Catalão', [-17.8600, -47.8000], [['t15', 'T01', 'Feijão', 220.0]]],
+  ];
+  outras.forEach(([fid, cid, nome, mun, ref, ts]) => {
+    db.fazendas.push({ id: fid, clienteId: cid, nome, municipio: mun, uf: 'GO', car: '', perimetro: [], origem: 'kml', sensiveis: [], vizinhos: [] });
+    ts.forEach(([tid, tn, cult, ha], i) => db.talhoes.push({ id: tid, fazendaId: fid, nome: tn, cultura: cult, origem: 'kml',
+      pol: forma(desloca(ref, i * 1500, 0), [[-560, -460], [600, -500], [640, 480], [-520, 540]], ha) }));
+  });
+
+  db.receitas = [
+    { id: 'r147', numero: '0147', emitida: d(-1), agronomoId: 'p3', clienteId: 'c1', talhaoIds: ['t7', 't8', 't9', 't10'], produtoId: 'pr1', dose: 0.5, calda: 10, alvo: 'ferrugem-asiática (Phakopsora)', cultura: 'Soja', estadio: 'R1', gota: 'média 200 µm', reentradaH: 24, carenciaD: 30, modalidade: 'aplicação aérea por drone' },
+    { id: 'r148', numero: '0148', emitida: d(-2), agronomoId: 'p3', clienteId: 'c2', talhaoIds: ['t3', 't4'], produtoId: 'pr4', dose: 0.3, calda: 12, alvo: 'cercosporiose', cultura: 'Milho', estadio: 'V12', gota: 'média 200 µm', reentradaH: 24, carenciaD: 30, modalidade: 'aplicação aérea por drone' },
+    { id: 'r149', numero: '0149', emitida: d(0), agronomoId: 'p3', clienteId: 'c3', talhaoIds: ['t11', 't12'], produtoId: 'pr2', dose: 2.0, calda: 15, alvo: 'plantas daninhas', cultura: 'Cana', estadio: 'soqueira', gota: 'grossa 350 µm', reentradaH: 24, carenciaD: 0, modalidade: 'aplicação aérea por drone' },
+  ];
+  db.seq = { ct: 23, rec: 150, ap: 1, orc: 4 };
+
+  db.contratos = [
+    { id: 'ct14', numero: 'CT-2026-014', clienteId: 'c1', fazendaId: 'f1', talhaoIds: ['t7', 't8', 't9', 't10'], cultura: 'Soja', areaHa: 1200, precoHa: 90, status: 'andamento', assinado: { em: d(-23), por: 'Carlos Henrique Mendes (procurador) e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-30), proxima: 'T09 e T10 em ' + d(5).split('-').reverse().slice(0, 2).join('/') },
+    { id: 'ct17', numero: 'CT-2026-017', clienteId: 'c2', fazendaId: 'f2', talhaoIds: ['t3', 't4'], cultura: 'Milho', areaHa: 480, precoHa: 90, status: 'andamento', assinado: { em: d(-12), por: 'João Batista Rocha e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-15) },
+    { id: 'ct19', numero: 'CT-2026-019', clienteId: 'c3', fazendaId: 'f3', talhaoIds: ['t11', 't12'], cultura: 'Cana', areaHa: 600, precoHa: 85, status: 'assinado', assinado: { em: d(-3), por: 'Helena Moraes e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-8) },
+    { id: 'ct20', numero: 'CT-2026-020', clienteId: 'c4', fazendaId: 'f4', talhaoIds: ['t1', 't2'], cultura: 'Café', areaHa: 95, precoHa: 110, status: 'concluido', assinado: { em: d(-40), por: 'Antônio Ferreira e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], vence: d(11), criado: d(-45) },
+    { id: 'ct9', numero: 'CT-2026-009', clienteId: 'c5', fazendaId: 'f5', talhaoIds: ['t5', 't6'], cultura: 'Soja', areaHa: 300, precoHa: 90, status: 'encerrado', assinado: { em: d(-70), por: 'Márcio Teles e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-75) },
+    { id: 'ct21', numero: 'CT-2026-021', clienteId: 'c6', fazendaId: 'f6', talhaoIds: ['t13', 't14'], cultura: 'Soja', areaHa: 350, precoHa: 92, status: 'aguardando', enviado: d(-3), limite: d(7), clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-4) },
+    { id: 'ct22', numero: 'CT-2026-022', clienteId: 'c7', fazendaId: 'f7', talhaoIds: ['t15'], cultura: 'Feijão', areaHa: 220, precoHa: 95, status: 'proposta', clausulas: { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true }, recebimentos: [], criado: d(-1) },
+  ];
+
+  // ----- aplicações
+  const ap = [];
+  const tal = (id) => db.talhoes.find((t) => t.id === id);
+  const climaSerie = (ini, fim, pico) => {
+    const [h0, m0] = ini.split(':').map(Number), [h1, m1] = fim.split(':').map(Number), s = [];
+    for (let t = h0 * 60 + m0, k = 0; t <= h1 * 60 + m1; t += 6, k++) {
+      const hh = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      let v = 7 + 1.6 * Math.sin(k / 2.3) + (k % 3) * 0.4; if (pico && t >= pico[0] && t <= pico[1]) v = 12.4 + 1.6 * Math.sin((t - pico[0]) / (pico[1] - pico[0]) * Math.PI);
+      const temp = 27 + 3 * Math.sin(k / 9), ur = Math.round(66 - 6 * Math.sin(k / 9));
+      s.push({ h: hh, vento: +v.toFixed(1), rajada: +(v * 1.25).toFixed(1), dir: 45, temp: +temp.toFixed(1), ur, dt: deltaT(temp, ur) });
+    }
+    return s;
+  };
+  // hoje: Santa Helena T07 concluída por dois drones, com pausa por vento das 15:10 às 15:22
+  const linhas7 = faixasDemo(t07, 7, 18);
+  const meio = Math.floor(linhas7.length / 4) * 2;
+  ap.push({ id: 'a1', contratoId: 'ct14', talhaoId: 't7', receitaId: 'r147', dia: H, status: 'concluida', ini: '14:03', fim: '16:27',
+    voos: [
+      { id: 'v1', droneId: 'dr1', pilotoId: 'p1', ini: '14:03', fim: '16:27', minutos: 56, linha: linhas7.slice(0, meio), largura: 7, caldaL: 764, origem: 'kml', arquivo: 'T50-01_' + H + '.kml' },
+      { id: 'v2', droneId: 'dr2', pilotoId: 'p2', ini: '14:05', fim: '16:20', minutos: 52, linha: linhas7.slice(meio), largura: 7, caldaL: 722, origem: 'kml', arquivo: 'T50-02_' + H + '.kml' },
+    ],
+    clima: climaSerie('14:03', '16:27', [15 * 60 + 10, 15 * 60 + 22]), pausas: [{ ini: '15:10', fim: '15:22', motivo: 'rajada de 14 km/h (limite 12 km/h)' }],
+    produtoL: 74.3, avisos: [{ vizinhoId: 'v1', em: diaMais(H, -1) + 'T18:02', via: 'WhatsApp' }, { vizinhoId: 'v2', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }, { vizinhoId: 'v3', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }],
+    aceite: { nome: 'Carlos Henrique Mendes, gerente', em: H + 'T17:12', via: 'código por SMS ao (64) 9••••-1111', codigo: '' },
+    cobranca: { valor: 13374, nf: 'NFS-e nº 0231', vence: d(15), pago: false }, correcoes: [], lacrar: true });
+  // em andamento: Boa Vista T03 (48%), com o T100-01 sem sinal
+  const t3 = tal('t3'), l3 = faixasDemo(t3.pol, 9, -10);
+  ap.push({ id: 'a2', contratoId: 'ct17', talhaoId: 't3', receitaId: 'r148', dia: H, status: 'andamento', ini: '15:40', fim: '',
+    voos: [{ id: 'v3', droneId: 'dr3', pilotoId: 'p5', ini: '15:40', fim: '', minutos: 61, linha: l3.slice(0, Math.floor(l3.length * 0.48 / 2) * 2), largura: 9, caldaL: 650, origem: 'kml', arquivo: 'T100-01_parcial.kml' }],
+    clima: climaSerie('15:40', '16:40'), pausas: [], semSinalMin: 18, avisos: [], correcoes: [] });
+  // amanhã e depois
+  ap.push({ id: 'a3', contratoId: 'ct19', talhaoId: 't11', receitaId: 'r149', dia: d(1), status: 'agendada', ini: '06:00', fim: '', voos: [], clima: [], pausas: [], equipe: ['p1', 'p2'], drones: ['dr1', 'dr2'], avisos: [], correcoes: [] });
+  ap.push({ id: 'a4', contratoId: 'ct14', talhaoId: 't9', receitaId: 'r147', dia: d(5), status: 'agendada', ini: '06:30', fim: '', voos: [], clima: [], pausas: [], equipe: ['p1'], drones: ['dr1'], avisos: [], correcoes: [] });
+  ap.push({ id: 'a5', contratoId: 'ct14', talhaoId: 't10', receitaId: 'r147', dia: d(5), status: 'agendada', ini: '09:00', fim: '', voos: [], clima: [], pausas: [], equipe: ['p2'], drones: ['dr2'], avisos: [], correcoes: [] });
+  // histórico: aplicações já concluídas (para o MAPA do mês passado e o financeiro)
+  const hist = [['t8', 'ct14', 'r147', -9, 121.4], ['t5', 'ct9', 'r147', -26, 150], ['t6', 'ct9', 'r147', -25, 150], ['t1', 'ct20', 'r148', -6, 48], ['t2', 'ct20', 'r148', -6, 47], ['t8', 'ct14', 'r147', -33, 121.4], ['t9', 'ct14', 'r147', -32, 182], ['t10', 'ct14', 'r147', -31, 160]];
+  hist.forEach(([tid, cid, rid, dd, ha], i) => {
+    const pil = i % 2 ? 'p2' : 'p1', dr = i % 2 ? 'dr2' : 'dr1', calda = Math.round(ha * 10 * (1 + (i % 3) * 0.01));
+    ap.push({ id: 'h' + i, contratoId: cid, talhaoId: tid, receitaId: rid, dia: d(dd), status: 'concluida', ini: '07:10', fim: '10:40',
+      voos: [{ id: 'hv' + i, droneId: dr, pilotoId: pil, ini: '07:10', fim: '10:40', minutos: Math.round(ha / 1.4), linha: [], largura: 7, caldaL: calda, areaHa: ha, origem: 'manual' }],
+      clima: climaSerie('07:10', '10:40'), pausas: [], produtoL: +(ha * 0.5).toFixed(1), avisos: [], correcoes: [], lacrar: true,
+      aceite: { nome: 'contratante', em: d(dd) + 'T11:30', via: 'link' },
+      cobranca: { valor: 0, nf: 'NFS-e nº 0' + (200 + i), vence: d(dd + 15), pago: dd + 15 < 0, pagoEm: dd + 15 < 0 ? d(dd + 14) : '' } });
+  });
+  // um registro de mês passado sem altura de voo e um sem coordenada final, para o MAPA mostrar o que falta
+  ap.find((a) => a.id === 'h5').faltando = ['altura de voo'];
+  ap.find((a) => a.id === 'h6').faltando = ['coordenada final'];
+  db.aplicacoes = ap;
+  db.orcamentos = [{ id: 'o3', numero: 'ORC-0003', cliente: 'Fazenda Três Barras', tel: '(64) 99999-7777', areaHa: 220, precoHa: 95, km: 64, criado: d(-1), status: 'enviado' }];
+  db.log = [];
+  return db;
+}
+
+export { hoje, centro };
