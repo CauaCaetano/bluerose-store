@@ -1,7 +1,7 @@
 // Hersa · o piloto abre o app no campo sem sinal; o que ele registra sobe quando a conexão voltar.
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
-const CACHE = 'hersa-v1';
-const ARQUIVOS = ['app.html', 'app.js?v=2', 'nucleo.js', 'dados.js', 'geo.js', 'mapa.js', 'clima.js', 'telas2.js', 'hersa.css?v=2', 'leaflet/leaflet.js', 'leaflet/leaflet.css', '../base/assinatura.css?v=1', '../base/assinatura.js?v=2', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'simbolo.png'];
+const CACHE = 'hersa-v3';
+const ARQUIVOS = ['app.html', 'app.js?v=3', 'nucleo.js', 'dados.js', 'geo.js', 'mapa.js', 'clima.js', 'telas2.js', 'hersa.css?v=3', 'leaflet/leaflet.js', 'leaflet/leaflet.css', '../base/assinatura.css?v=1', '../base/assinatura.js?v=2', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'simbolo.png'];
 // um arquivo que falte não derruba a instalação: guarda cada um separado
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(ARQUIVOS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? c.put(u, r) : null))))).then(() => self.skipWaiting()));

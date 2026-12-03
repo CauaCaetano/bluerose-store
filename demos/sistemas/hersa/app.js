@@ -106,7 +106,7 @@ function telaHoje() {
       </article>
       <article class="cartao">
         <header>${ic('agenda')}<div><h3>Amanhã</h3></div></header>
-        ${amanha.slice(0, 2).map((a) => { const t = N.talhao(a.talhaoId); return `<div class="amanha"><b>${esc(N.nomeTalhao(t))}</b><span>${esc(t.cultura)} · ${ha(N.areaTalhao(t))} · ${esc(a.ini)}</span><span class="janela" data-janela="${esc(a.id)}">${ic('ok')} procurando a janela boa…</span><small>Equipe: ${esc((a.equipe || []).map((p) => (N.pessoa(p) || {}).nome).join(' e ') || '—')} · ${esc((a.drones || []).map((x) => (N.drone(x) || {}).nome).join(' e ') || '—')}</small></div>`; }).join('') || '<p class="vazio-p">Nada marcado para amanhã.</p>'}
+        ${amanha.slice(0, 2).map((a) => { const t = N.talhao(a.talhaoId); return `<div class="amanha"><b>${esc(N.nomeTalhao(t))}</b><span>${esc(t.cultura)} · ${ha(N.areaTalhao(t))} · ${esc(a.ini)}</span><span class="janela-boa" data-janela="${esc(a.id)}">${ic('ok')} procurando a janela boa…</span><small>Equipe: ${esc((a.equipe || []).map((p) => (N.pessoa(p) || {}).nome).join(' e ') || '—')} · ${esc((a.drones || []).map((x) => (N.drone(x) || {}).nome).join(' e ') || '—')}</small></div>`; }).join('') || '<p class="vazio-p">Nada marcado para amanhã.</p>'}
       </article>
     </div>
   </section>`;
@@ -157,7 +157,7 @@ function cartaoAgenda(a) {
   return `<article class="ag-item">
     <div class="ag-hora">${esc(a.ini || '—')}</div>
     <div class="ag-corpo"><b>${esc(N.nomeTalhao(t))}</b> ${stAp(a)}<span>${esc(t ? t.cultura : '')} · ${ha(N.areaTalhao(t))} · ${esc(c ? c.numero : 'sem contrato')} · ${r ? `receita nº ${esc(r.numero)} (${esc(p ? p.nome : '')})` : '<b class="verm">sem receita: OS travada</b>'}</span>
-    <span class="janela" data-janela="${esc(a.id)}">…</span>
+    <span class="janela-boa" data-janela="${esc(a.id)}">…</span>
     ${p && p.abelhas && viz.some((v) => v.tipo === 'apiario') ? `<span class="aviso-a">${ic('abelha')} Produto tóxico para abelhas e apiário vizinho: aplicar no fim da tarde e avisar o apicultor.</span>` : ''}
     <small>Equipe: ${esc((a.equipe || []).map((x) => (N.pessoa(x) || {}).nome).join(', ') || '—')} · Drones: ${esc((a.drones || []).map((x) => (N.drone(x) || {}).nome).join(', ') || '—')}</small></div>
     <div class="ag-acoes"><a class="bt bt-p" href="#piloto/${esc(a.id)}">Abrir</a><button type="button" class="bt bt-p" data-reagendar="${esc(a.id)}">Reagendar</button>
@@ -515,5 +515,28 @@ async function iniciar() {
   window.addEventListener('offline', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+// ---------------------------------------------------------------- instalar o app (ícone na tela, abre sem a barra do navegador)
+let pedidoInst = null;
+const instalado = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const marcaInstalar = () => $$('[data-instalar]').forEach((b) => { b.hidden = instalado(); });
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInst = e; });
+addEventListener('appinstalled', () => { pedidoInst = null; toast('Hersa instalado. Abra pelo ícone na tela.'); marcaInstalar(); });
+function instalar() {
+  if (instalado()) { toast('O Hersa já está instalado neste aparelho.'); return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  const passos = ios ? [['Abra no Safari', 'O iPhone só instala pelo Safari.'], ['Toque em Compartilhar', 'O quadrado com a seta para cima, na barra de baixo.'], ['Adicionar à Tela de Início', 'Role a lista, toque nessa opção e depois em Adicionar.']]
+    : android ? [['Abra no Chrome', 'Use o Chrome do celular.'], ['Toque nos três pontinhos', 'No canto de cima, à direita.'], ['Instalar app', 'Ou “Adicionar à tela inicial”. Confirme em Instalar.']]
+    : [['Abra no Chrome ou no Edge', 'No computador do escritório.'], ['Clique no ícone de instalar', 'No fim da barra de endereço (um monitor com uma seta).'], ['Instalar', 'O Hersa abre na própria janela, com ícone na área de trabalho.']];
+  abrir(`${cab('Instalar o Hersa', 'Vira um aplicativo com ícone e abre sem a barra do navegador. No campo, o piloto abre mesmo com o sinal fraco.')}
+    ${pedidoInst ? '<button type="button" class="bt bt-verde" data-inst-ja style="width:100%;margin-bottom:10px">Instalar agora</button><p class="dica">Ou pelo passo a passo:</p>' : ''}
+    <ol class="inst-passos">${passos.map(([t, d]) => `<li><b>${esc(t)}</b><br><span>${esc(d)}</span></li>`).join('')}</ol>
+    <p class="dica">Instale no computador do escritório e no celular de cada piloto. Na conta, todos veem os mesmos dados.</p><div class="j-acoes"><button type="button" class="bt" data-fechar>Fechar</button></div>`, (j) => {
+    const b = $('[data-inst-ja]', j); if (b) b.addEventListener('click', async () => { const p = pedidoInst; pedidoInst = null; fechar(); if (p) { p.prompt(); try { await p.userChoice; } catch (e) { /* ignora */ } } marcaInstalar(); });
+  });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-instalar]')) { e.preventDefault(); instalar(); } });
+marcaInstalar();
+if (/[?&]instalar\b/.test(location.search)) setTimeout(instalar, 600);
+
 iniciar();
 export { mostra };
