@@ -50,5 +50,10 @@
   // Mensal R$ 129 ou anual R$ 1.238 (20% a menos), teste grátis de 7 dias no mensal. Catálogo: a-sis-tecton e a-sis-tecton-anual.
   out.tecton = { id: 'tecton', categoria: 'tecton', versao: '', nome: 'Tecton', nomeCategoria: 'Tecton', nomeVersao: '', pasta: 'tecton', entrada: 'app.html',
     chave: 'tecton-v1', mensal: 129, anual: 1238, exemplo: 1, pagina: 'tecton.html', logo: 'img/logos/tecton-simbolo.png' };
+  // Hersa (03/12/2026): empresas que prestam serviço de pulverização com drone (marca própria): talhões pelo CAR ou KML,
+  // borda para o drone, clima e Delta T de cada voo, registro lacrado, contratos, relatório MAPA e relatório do produtor.
+  // Mensal R$ 179 ou anual R$ 1.718 (20% a menos), teste grátis de 7 dias no mensal. Catálogo: a-sis-hersa e a-sis-hersa-anual.
+  out.hersa = { id: 'hersa', categoria: 'hersa', versao: '', nome: 'Hersa', nomeCategoria: 'Hersa', nomeVersao: '', pasta: 'hersa', entrada: 'app.html',
+    chave: 'hersa-v1', mensal: 179, anual: 1718, exemplo: 1, pagina: 'hersa.html', logo: 'demos/sistemas/hersa/icone-192.png' };
   window.VELTRIA_VERSOES = out;
 })();

@@ -19,7 +19,7 @@
     exemploAtual();
     // demonstração: a leitura pela IA devolve o exemplo que o app mandou, depois de um instante (não gasta cota nem sai do aparelho)
     var pasta = (location.pathname.match(/sistemas\/([a-z-]+)\//) || [])[1];
-    prepararLer({ popina: 'popina', 'agenda-essencial': 'agendaessencial', atria: 'atria', peplo: 'peplo', annona: 'annona', tecton: 'tecton', arca: 'financeiroessencial' }[pasta] || '', function (corpo, o) {
+    prepararLer({ popina: 'popina', 'agenda-essencial': 'agendaessencial', atria: 'atria', peplo: 'peplo', annona: 'annona', tecton: 'tecton', hersa: 'hersa', arca: 'financeiroessencial' }[pasta] || '', function (corpo, o) {
       return new Promise(function (ok) { setTimeout(ok, 700); }).then(function () {
         var ex = typeof o.exemplo === 'function' ? o.exemplo(corpo) : o.exemplo;
         return { ok: true, demo: true, itens: Array.isArray(ex) ? ex.slice(0, 50) : [], restantes: null, propria: false };
@@ -34,7 +34,7 @@
   // Só nos apps que usam (LER_APPS). Na demonstração não há conta: devolve o exemplo que o próprio app mandou (o.exemplo).
   // Nunca rejeita: sempre resolve { ok, itens, restantes, propria, demo } ou { ok: false, erro, cancelado, acabou }.
   function prepararLer(app, chamar, cota) {
-    var LER_APPS = { popina: 1, agendaessencial: 1, atria: 1, peplo: 1, annona: 1, tecton: 1, financeiroessencial: 1 };
+    var LER_APPS = { popina: 1, agendaessencial: 1, atria: 1, peplo: 1, annona: 1, tecton: 1, hersa: 1, financeiroessencial: 1 };
     if (!LER_APPS[app]) return;
     var hojeSP = function () { return new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); };
     function deArquivo(f) { return new Promise(function (ok, falha) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = falha; r.readAsDataURL(f); }); }
