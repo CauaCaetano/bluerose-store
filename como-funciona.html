@@ -139,7 +139,34 @@
         </div>
         <p class="cf-preco pp-selo"><svg class="pp-selo-ico" aria-hidden="true"><use href="img/seguranca/diretrizes.svg?v=1#d-cartao"/></svg><span>Versão Essencial: <b>R$&nbsp;49/mês</b> ou <b>R$&nbsp;470/ano</b> · Pix ou cartão · cancele quando quiser</span></p>
       </div>
-      <figure class="cf-tela pd-moldura"><img src="img/sistemas/agenda-essencial.webp?v=11" width="1200" height="750" loading="lazy" alt="Três telas do Jano no celular, com dados de exemplo"></figure>
+      <figure class="jano-cel">
+        <style>
+          .jano-cel { margin: 0; justify-self: center; width: min(100%, 360px); }
+          .jano-cel .jc-corpo { position: relative; padding: 3.4%; border-radius: 17% / 8.2%; background: linear-gradient(150deg, #4a4950, #1b1b1e 38%, #2e2d33 70%, #18181b);
+            box-shadow: inset 0 0 0 1.5px #6a6970, inset 0 0 0 5px #0c0c0e, 0 60px 100px -45px rgba(0, 0, 0, .9), 0 0 110px -40px rgba(58, 110, 240, .45); }
+          .jano-cel .jc-tela { position: relative; aspect-ratio: 393 / 852; border-radius: 14.2% / 6.55%; overflow: hidden; background: #e5d9c5; container-type: inline-size; }
+          .jano-cel .jc-status { position: absolute; inset: 0 0 auto; height: 6.34%; display: flex; align-items: center; justify-content: space-between; padding: 0 7% 0 11%; color: #1b1b1b; font: 600 4.3cqw/1 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+          .jano-cel .jc-status svg { height: 3.1cqw; width: auto; margin-left: 1.4cqw; fill: #1b1b1b; }
+          .jano-cel .jc-ic { display: flex; align-items: center; }
+          .jano-cel video, .jano-cel .jc-poster { position: absolute; left: 0; top: 6.34%; width: 100%; height: 93.66%; object-fit: cover; object-position: top; display: block; }
+          .jano-cel .jc-ilha { position: absolute; top: 1.29%; left: 50%; width: 32%; height: 4.34%; transform: translateX(-50%); background: #000; border-radius: 999px; }
+          .jano-cel .jc-casa { position: absolute; bottom: .8%; left: 50%; width: 34%; height: .55%; transform: translateX(-50%); background: rgba(20, 20, 20, .8); border-radius: 999px; }
+          .jano-cel .jc-bt { position: absolute; width: 1.1%; background: linear-gradient(90deg, #26262a, #4b4a51); border-radius: 2px; }
+          .jano-cel .jc-bt.e1 { left: -.9%; top: 15%; height: 4.2%; } .jano-cel .jc-bt.e2 { left: -.9%; top: 22%; height: 7.6%; } .jano-cel .jc-bt.e3 { left: -.9%; top: 31.5%; height: 7.6%; }
+          .jano-cel .jc-bt.d1 { right: -.9%; top: 25%; height: 11.5%; }
+          @media (max-width: 600px) { .jano-cel { width: min(84%, 320px); } }
+          @media (prefers-reduced-motion: reduce) { .jano-cel video { display: none; } }
+        </style>
+        <div class="jc-corpo">
+          <i class="jc-bt e1"></i><i class="jc-bt e2"></i><i class="jc-bt e3"></i><i class="jc-bt d1"></i>
+          <div class="jc-tela">
+            <div class="jc-status" aria-hidden="true"><span>10:25</span><span class="jc-ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.3A10.6 10.6 0 0 0 8 .4 10.6 10.6 0 0 0 .5 3.4l1.2 1.3A9 9 0 0 1 8 2.2Zm0 3.6c1.4 0 2.7.5 3.7 1.4L13 5.9a7.3 7.3 0 0 0-10 0l1.3 1.3c1-.9 2.3-1.4 3.7-1.4Zm0 3.5c.5 0 1 .2 1.3.5L8 11.6 6.7 9.8c.3-.3.8-.5 1.3-.5Z"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3.2" fill="none" stroke="#1b1b1b" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><path d="M25 4v4c.8-.3 1.4-1.1 1.4-2S25.8 4.3 25 4Z" opacity=".45"/></svg></span></div>
+            <img class="jc-poster" src="img/sistemas/jano-uso.webp?v=1" width="600" height="1218" loading="lazy" alt="Tela Hoje do Jano no celular, com dados de exemplo">
+            <video muted loop playsinline autoplay preload="none" poster="img/sistemas/jano-uso.webp?v=1" aria-label="O Jano sendo usado no celular: abrir um horário, marcar um novo, ver clientes e a vitrine (dados de exemplo)"><source src="video/sistemas/jano-uso.mp4?v=1" type="video/mp4"></video>
+            <span class="jc-ilha"></span><span class="jc-casa"></span>
+          </div>
+        </div>
+      </figure>
     </div>
   </section>
   <section class="cf-ramo inv" id="financeiro" aria-labelledby="t-financeiro">
