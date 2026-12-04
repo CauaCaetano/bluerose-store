@@ -137,7 +137,7 @@ function boasVindas() {
         <ul class="novidades">${it('Hoje', 'o relógio do dia, o atendimento de agora e o próximo cliente')}${it('Clientes', 'a ficha de cada um: o que já fez e o que vai fazer')}${it('+ Novo horário', 'no botão de bronze do meio')}${it('Vitrine', 'seu link, os pedidos, as fotos e os vídeos')}${it('Mais', 'Fim do mês, Resumo, Caixa, Configurações')}</ul>
         <p class="mini">A cor que você escolheu continua a mesma.</p></section>
       <section class="bv-parte" aria-label="3 de 3"><h2>Funções novas</h2>
-        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Antes e depois', 'fotos no horário do cliente, guardadas no seu celular')}${it('Vídeos de até 30 s', 'grave o resultado do atendimento')}${it('Postar nas redes', 'imagem pronta e legenda copiada para Instagram, WhatsApp ou TikTok')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
+        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Antes e depois', 'fotos no horário do cliente, guardadas no seu celular')}${it('Vídeos de até 30 s', 'grave o resultado do atendimento')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
         <p class="bv-calma">Seus clientes, horários e histórico continuam todos aqui.</p></section>
     </div>
     <div class="bv-pe"><div class="bv-pontos" aria-hidden="true"><i class="on"></i><i></i><i></i></div><button type="button" class="bt cheio" data-bv-ir>Próximo</button></div>
@@ -348,16 +348,14 @@ const T = {
   },
   link() {
     if (CONTA && db.comecouVazia && !db.linkVisto) { db.linkVisto = true; grava(); }
-    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento, as fotos de antes e depois, os vídeos e o que postar nas redes.</p>
+    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento, as fotos de antes e depois e os vídeos.</p>
       ${db.pedidos.length ? `<h2>Pedidos que chegaram</h2>${db.pedidos.map((p) => `<div class="cartao"><b>${t(p.nome)}</b><small class="mini" style="display:block">${t(serv(p.serv).nome)} · ${nomeDia(p.dia)} às ${hh(p.ini)}</small><div class="linha"><button type="button" class="bt pq cheio" data-acao="aceitar" data-p="${p.id}">Aceitar</button><button type="button" class="bt pq" data-acao="recusar" data-p="${p.id}">Sugerir outro horário</button></div></div>`).join('')}` : ''}
       <div class="cartao vt-link"><p class="vt-tit">${ICO.elo}Seu link de agendamento</p><div class="vt-url"><span>${t(LINK.replace(/^https:\/\//, ''))}</span><button type="button" class="bt pq cheio" data-acao="copiar">Copiar</button></div><a class="mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Marque seu horário comigo por aqui: ${LINK}`)}">Mandar o link no WhatsApp</a></div>
       <div class="tit-linha"><h2>${ICO.par}Antes e depois</h2><button type="button" class="bt pq" data-acao="novo-ad">+ Fotos</button></div>
       <div class="vt-grade" id="vt-ad"><p class="mini">Carregando…</p></div>
       <div class="tit-linha"><h2>${ICO.video}Vídeos <small>(até ${M.LIMITE_S} s)</small></h2><button type="button" class="bt pq" data-acao="novo-video">+ Vídeo</button></div>
       <div class="vt-videos" id="vt-vid"><p class="mini">Carregando…</p></div>
-      <button type="button" class="bt cheio largo vt-postar" data-acao="postar">${ICO.partilha}Postar nas redes</button>
-      <div class="vt-redes"><button type="button" data-acao="postar" aria-label="Postar no Instagram">${ICO.insta}</button><button type="button" data-acao="postar" aria-label="Postar no WhatsApp">${ICO.zap}</button><button type="button" data-acao="postar" aria-label="Postar no TikTok">${ICO.tiktok}</button></div>
-      <p class="mini" style="text-align:center;margin-top:4px">Fotos e vídeos ficam guardados neste celular. Poste só com a autorização do cliente.</p>
+      <p class="mini" style="text-align:center;margin-top:4px">Fotos e vídeos ficam guardados neste celular.</p>
       <h2>O que o cliente vê no link</h2><div class="vitrine"><header><b>${t(db.studio)}</b><small>${t(db.pro)} · ${t(db.ramo)}</small></header><div class="corpo">${db.servicos.slice(0, 4).map((s) => `<div class="hora" style="cursor:default"><span class="h" style="font-size:.9rem">${s.min}′</span><span><b>${t(s.nome)}</b><small>${livres(1, s.min).slice(0, 3).map(hh).join(' · ')} amanhã</small></span><span>${din(s.preco)}</span></div>`).join('')}<p class="mini">Serviço acima de ${din(db.sinalAcima)} pede sinal de ${db.sinalPct}% no PIX para garantir o horário.</p></div></div>`;
   },
   aniversarios() {
@@ -608,7 +606,7 @@ function novaMidia(o, pronto) {
       const r = o.tipo === 'video' ? await M.lerVideo(arq) : await M.lerFoto(arq);
       await M.guardar({ id: uid(), cli: o.cli, ag: o.ag || null, serv: o.serv || null, par: o.par || uid(), tipo: o.tipo, quando: isoHoje(), blob: r.blob, capa: r.capa, dur: r.dur || 0 });
       midiaCache = [];
-      toast(o.tipo === 'video' ? `Vídeo guardado (${r.dur} s). Está na Vitrine.` : o.tipo === 'antes' ? 'Foto de antes guardada. No fim, tire a de depois.' : 'Foto de depois guardada. Já dá para postar na Vitrine.');
+      toast(o.tipo === 'video' ? `Vídeo guardado (${r.dur} s). Está na Vitrine.` : o.tipo === 'antes' ? 'Foto de antes guardada. No fim, tire a de depois.' : 'Foto de depois guardada. Está na Vitrine.');
       pronto?.(); if (location.hash === '#link') preencheVitrine();
     } catch (e) { toast(e.message || 'Não deu para guardar.'); }
   });
@@ -619,8 +617,7 @@ async function verMidia(id) {
   const c = cli(x.cli), u = x.blob ? URL.createObjectURL(x.blob) : x.src, par = x.tipo === 'video' ? null : pares(l).find((p) => p.par === (x.par || x.id));
   folha(`<h2>${t(c.nome)}</h2><p class="sub">${x.tipo === 'video' ? `Vídeo · ${x.dur || 0} s` : x.tipo === 'antes' ? 'Antes' : 'Depois'} · ${dataBR(x.quando)}${x.exemplo ? ' · exemplo da demonstração' : ''}</p>
     ${x.tipo === 'video' ? `<video class="vt-grande" src="${t(u)}" playsinline controls autoplay muted loop></video>` : `<img class="vt-grande" src="${t(u)}" alt="">`}
-    <div style="display:grid;gap:8px;margin-top:12px"><button type="button" class="bt cheio largo" data-q="postar">${ICO.partilha}Postar nas redes</button>${par && !par.depois && !x.exemplo ? '<button type="button" class="bt largo" data-q="depois">Tirar a foto de depois</button>' : ''}${x.exemplo ? '' : '<button type="button" class="bt largo" data-q="apagar" style="color:var(--verm)">Apagar do celular</button>'}<button type="button" class="bt largo" data-fecha style="border-style:dashed">Fechar</button></div>`, (f, fecha) => {
-    f.querySelector('[data-q="postar"]').addEventListener('click', () => { fecha(); setTimeout(() => abrePostar(x.tipo === 'video' ? { video: x } : par), calmo() ? 0 : 180); });
+    <div style="display:grid;gap:8px;margin-top:12px">${par && !par.depois && !x.exemplo ? '<button type="button" class="bt largo" data-q="depois">Tirar a foto de depois</button>' : ''}${x.exemplo ? '' : '<button type="button" class="bt largo" data-q="apagar" style="color:var(--verm)">Apagar do celular</button>'}<button type="button" class="bt largo" data-fecha style="border-style:dashed">Fechar</button></div>`, (f, fecha) => {
     f.querySelector('[data-q="depois"]')?.addEventListener('click', () => { fecha(); novaMidia({ tipo: 'depois', cli: x.cli, ag: x.ag, serv: x.serv, par: x.par }); });
     f.querySelector('[data-q="apagar"]')?.addEventListener('click', async () => { if (!confirm('Apagar do celular? Não dá para desfazer.')) return; await M.apagar(x.id).catch(() => {}); midiaCache = []; fecha(); toast('Apagado do celular.'); if (location.hash === '#link') preencheVitrine(); });
   });
@@ -733,7 +730,7 @@ const COMO = {
   dia: ['Hoje', ['O relógio mostra o dia: cada arco é um atendimento.', 'Toque num horário para confirmar, receber, remarcar ou marcar falta.', 'Os dias no alto (ou “Ir para outra data”) trocam o dia.']],
   novo: ['Novo horário', ['Escolha o serviço, o dia e um horário livre (ou digite outro).', 'Ponha o cliente e o WhatsApp.', '“Marcar” salva e abre a mensagem de confirmação.']],
   clientes: ['Clientes', ['Quem passou do tempo de voltar aparece primeiro.', 'Toque no cliente para ver a ficha, as fotos e marcar de novo.']],
-  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Fotos de antes e depois e vídeos curtos para postar nas redes.', 'Pedidos que chegam pelo link aparecem aqui.']],
+  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Fotos de antes e depois e vídeos curtos do seu trabalho.', 'Pedidos que chegam pelo link aparecem aqui.']],
   fimdomes: ['Fim do mês', ['Quem paga no fim do mês: quanto falta receber.', '“Cobrar” manda a conta no WhatsApp; “Pago” dá baixa.']],
   resumo: ['Resumo', ['O dia, o mês e o ano: quanto entrou e quanto falta.', 'Como os clientes pagaram.']],
   caixa: ['Caixa', ['Quanto entrou e o que as faltas custaram.']],
@@ -948,7 +945,6 @@ const ACOES = {
   'add-serv': () => { const i = db.servicos.length; db.servicos.push({ id: 's' + Date.now().toString(36), nome: 'Novo serviço', min: 60, preco: 0, cor: COR[i % COR.length], retorno: 30 }); grava(); mostra(); setTimeout(() => document.querySelector(`[data-sv="${i}.nome"]`)?.select(), 30); },
   'novo-ad': () => escolheCliente('Fotos de antes e depois', (c) => { const par = uid(); folha(`<h2>${t(c.nome.split(' ')[0])}: antes e depois</h2><p class="sub">Tire a foto de antes e, no fim do atendimento, a de depois. As duas ficam juntas na Vitrine e na ficha.</p><div style="display:grid;gap:8px"><button type="button" class="bt cheio largo" data-q="antes">${ICO.camera}Foto antes</button><button type="button" class="bt largo" data-q="depois">${ICO.camera}Foto depois</button><button type="button" class="bt largo" data-fecha style="border-style:dashed">Pronto</button></div>`, (f) => f.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => novaMidia({ tipo: b.dataset.q, cli: c.id, serv: c.serv, par }, () => { b.disabled = true; b.textContent = b.dataset.q === 'antes' ? 'Antes guardada ✓' : 'Depois guardada ✓'; })))); }),
   'novo-video': () => escolheCliente('Vídeo curto', (c) => novaMidia({ tipo: 'video', cli: c.id, serv: c.serv, par: uid() })),
-  postar: () => abrePostar(null),
   'ver-bv': () => boasVindas(),
   como: () => comoUsar(rotaAtual()),
   'trocar-senha': () => { if (!window.veltriaNuvem) return; window.veltriaNuvem.trocarSenha().then((e) => toast(`Mandamos o link para criar a senha nova em ${e}.`)).catch((x) => toast(x.message || 'Não deu para mandar agora.')); },
