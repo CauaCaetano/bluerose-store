@@ -38,7 +38,7 @@
   /* ===================================================================== */
   // seções da página inicial, na ordem em que aparecem
   var SECOES = ['produtos', 'solucoes', 'demo', 'processo', 'tecnologias', 'precos', 'perguntas', 'contato'];
-  var paginaAtual = function () { return (location.pathname.split('/').pop() || 'index.html').toLowerCase(); };
+  var paginaAtual = function () { var p = (location.pathname.split('/').pop() || 'index.html').toLowerCase(); return p.indexOf('.') < 0 ? p + '.html' : p; };
 
   function AssistantKnowledge(dados) { this.d = dados; }
 

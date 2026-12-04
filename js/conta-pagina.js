@@ -23,7 +23,7 @@
   function normal(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   // saíram da vitrine em 22/10/2026: quem já usa continua vendo, mas não aparecem como sugestão
   var FORA_DE_VENDA = []; // 24/11/2026: o CAT acima já só tem o que está à venda
-  var PAGINA = { agendaessencial: 'jano.html', financeiroessencial: 'arca.html', peplo: 'peplo.html', annona: 'annona.html', hersa: 'hersa.html', atria: 'atria.html', popina: 'popina.html', anshur: 'anshur.html' };
+  var PAGINA = { agendaessencial: 'jano', financeiroessencial: 'arca', peplo: 'peplo', annona: 'annona', hersa: 'hersa', atria: 'atria', popina: 'popina', anshur: 'anshur' };
   // 24/11/2026: a lista mostra os sistemas à venda hoje; de um sistema que saiu do site só aparece o que o cliente paga (teste ou assinatura com valor).
   // Cortesias e registros encerrados de sistemas antigos ficam no banco, mas não aparecem. De um sistema que está valendo, os registros encerrados somem.
   var VIVOS = ['teste', 'ativa', 'paga', 'pendente'];
@@ -190,7 +190,7 @@
           : v.status === 'ativa' || v.status === 'paga' ? '<div class="conta-aviso ok">Pagamento confirmado. Obrigado!' + (v.app ? ' <a href="' + appUrl(v.app) + '">Abrir o sistema →</a>' : '') + '</div>'
           : v.status === 'recusada' ? '<div class="conta-aviso er">' + esc(v.motivo || 'Não foi possível liberar o teste.') + '</div>'
           : '<div class="conta-aviso">Ainda não recebemos a confirmação do Mercado Pago. Se você terminou o pagamento, ela chega em alguns minutos: atualize esta página.</div>';
-        history.replaceState(null, '', 'conta.html');
+        history.replaceState(null, '', 'conta');
       }
       mostrarResumo(l);
       meusApps = {}; l.forEach(function (x) { if (x.app && ['teste', 'ativa', 'paga', 'pendente'].indexOf(x.status) >= 0) meusApps[x.app] = 1; });
@@ -220,7 +220,7 @@
     var res = raiz.querySelector('[data-busca-res]'); if (!res) return;
     if (!q) { res.innerHTML = ''; return; }
     var outros = q.length < 2 ? [] : Object.keys(CAT).filter(function (k) { return !meusApps[k] && FORA_DE_VENDA.indexOf(k) < 0 && bate(CAT[k][0] + ' ' + CAT[k][1], q); });
-    res.innerHTML = (vistos ? '' : '<p class="conta-busca-nada">Nenhum dos seus sistemas tem esse nome.</p>') + outros.map(function (k) { var pg = PAGINA[k] || 'veltria-' + k + '.html'; return '<div class="conta-busca-item"><b>' + esc(CAT[k][0]) + '</b><span>' + 'Você ainda não tem este sistema.</span><a class="btn btn-primary" href="' + pg + '#precos">Ver e assinar</a></div>'; }).join('');
+    res.innerHTML = (vistos ? '' : '<p class="conta-busca-nada">Nenhum dos seus sistemas tem esse nome.</p>') + outros.map(function (k) { var pg = PAGINA[k] || 'veltria-' + k; return '<div class="conta-busca-item"><b>' + esc(CAT[k][0]) + '</b><span>' + 'Você ainda não tem este sistema.</span><a class="btn btn-primary" href="' + pg + '#precos">Ver e assinar</a></div>'; }).join('');
   }
   raiz.addEventListener('input', function (e) { if (e.target.id !== 'conta-q') return; termo = e.target.value; filtrar(); });
   raiz.addEventListener('click', function (e) {

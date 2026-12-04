@@ -63,7 +63,7 @@
     if (el.getAttribute('data-confianca-pronto')) return;
     var chaves = (el.getAttribute('data-confianca') || '').split(/[\s,]+/).filter(function (k) { return B[k]; });
     if (!chaves.length) return;
-    var naPropria = /seguranca\.html$/.test(location.pathname);
+    var naPropria = /seguranca(\.html)?$/.test(location.pathname);
     var nivel = Number(el.getAttribute('data-confianca-nivel')) || 3; // nível do título dos cartões (h3 por padrão)
     nivel = Math.min(6, Math.max(2, nivel));
     el.classList.add('cft');

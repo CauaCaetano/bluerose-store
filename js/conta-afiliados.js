@@ -181,16 +181,16 @@
   };
   // links por sistema (mesmo código de afiliado em cada página; cookies.js grava o código e conta.js conta a visita em qualquer página)
   var PAGINAS = [
-    ['jano.html', 'Jano', 'Agenda e atendimento', 'calendario'],
-    ['arca.html', 'Arca', 'Financeiro da empresa', 'moedas'],
-    ['peplo.html', 'Peplo', 'Para loja de roupas', 'cabide'],
-    ['annona.html', 'Annona', 'Para mercadinho', 'cesta'],
-    ['atria.html', 'Atria', 'Para construção e reforma', 'capacete'],
-    ['popina.html', 'Popina', 'Para restaurante', 'cloche'],
-    ['hersa.html', 'Hersa', 'Para empresa de pulverização com drone', 'camadas'],
-    ['tecton.html', 'Tecton', 'Para construtora, loja de material e imobiliária', 'capacete'],
-    ['anshur.html', 'Anshur', 'Para revenda de máquinas', 'camadas'],
-    ['sistemas.html#sob-medida', 'Sistema sob medida', 'Feito do zero para a empresa', 'engrenagem']
+    ['jano', 'Jano', 'Agenda e atendimento', 'calendario'],
+    ['arca', 'Arca', 'Financeiro da empresa', 'moedas'],
+    ['peplo', 'Peplo', 'Para loja de roupas', 'cabide'],
+    ['annona', 'Annona', 'Para mercadinho', 'cesta'],
+    ['atria', 'Atria', 'Para construção e reforma', 'capacete'],
+    ['popina', 'Popina', 'Para restaurante', 'cloche'],
+    ['hersa', 'Hersa', 'Para empresa de pulverização com drone', 'camadas'],
+    ['tecton', 'Tecton', 'Para construtora, loja de material e imobiliária', 'capacete'],
+    ['anshur', 'Anshur', 'Para revenda de máquinas', 'camadas'],
+    ['sistemas#sob-medida', 'Sistema sob medida', 'Feito do zero para a empresa', 'engrenagem']
   ];
   var MENU = [['afp-inicio', 'Painel', 'casa', 'Painel'], ['afp-links', 'Meus links', 'link', 'Meus links'], ['afp-vendas', 'Vendas e comissões', 'barras', 'Vendas'], ['afp-pagamentos', 'Pagamentos', 'cartao', 'Pagamentos'], ['afp-materiais', 'Materiais de divulgação', 'info', 'Materiais'], ['afp-config', 'Configurações', 'engrenagem', 'Configurações']];
   function linkDe(codigo, pagina) { var p = (pagina || '').split('#'); return SITE + p[0] + '?indica=' + encodeURIComponent(codigo) + (p[1] ? '#' + p[1] : ''); }
@@ -198,7 +198,7 @@
   function pagPainel(d) {
     var link = linkDe(d.codigo), pct = Number(d.pct), msg = mensagem(link), prox = proximoPagamento();
     var lista = d.lista || [], temBase = lista.some(function (x) { return x.base != null; });
-    var secao = document.getElementById('painel'); if (secao) { secao.classList.add('afp-modo-painel'); if (document.body.classList.contains('pg-afiliados') || /afiliados\.html/.test(location.pathname)) { document.body.classList.add('afp-so-painel'); if (!document.body.dataset.afpTopo) { document.body.dataset.afpTopo = 1; window.scrollTo(0, 0); } } }
+    var secao = document.getElementById('painel'); if (secao) { secao.classList.add('afp-modo-painel'); if (document.body.classList.contains('pg-afiliados') || /afiliados(\.html)?$/.test(location.pathname)) { document.body.classList.add('afp-so-painel'); if (!document.body.dataset.afpTopo) { document.body.dataset.afpTopo = 1; window.scrollTo(0, 0); } } }
     var botaoCopiar = function (attr, rotulo, cls) { return '<button type="button" class="afp-bt-copiar' + (cls ? ' ' + cls : '') + '" ' + attr + (rotulo ? ' aria-label="' + esc(rotulo) + '"' : '') + '>' + ico('copiar') + '<span>Copiar</span></button>'; };
     var numero = function (classe, icone, rotulo, valor, extra, depois) { return '<div class="afp-num ' + classe + '"><dt>' + ico(icone) + '<span>' + esc(rotulo) + '</span>' + (extra || '') + '</dt><dd>' + valor + (depois || '') + '</dd></div>'; };
     // mínimo para receber (vem do servidor; R$ 50 de reserva)
