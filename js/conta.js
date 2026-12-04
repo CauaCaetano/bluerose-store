@@ -45,7 +45,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   function marcarMenu() {
     var nav = document.querySelector('.nav-links'); if (!nav) return;
     var a = nav.querySelector('.nav-conta');
-    if (!a) { a = document.createElement('a'); a.className = 'nav-conta'; a.href = raiz + 'conta.html'; var cta = nav.querySelector('.btn'); nav.insertBefore(a, cta || null); }
+    if (!a) { a = document.createElement('a'); a.className = 'nav-conta'; a.href = raiz + 'conta'; var cta = nav.querySelector('.btn'); nav.insertBefore(a, cta || null); }
     var s = sessaoGuardada();
     a.textContent = s ? 'Minha conta' : 'Entrar';
     a.title = s ? s.user.email : 'Entrar ou criar conta';
@@ -195,7 +195,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       '<button type="button" class="btn btn-primary conta-pix-copiar" data-pix-copiar>Copiar o código</button>' +
       '<p class="conta-pix-estado" role="status" data-pix-estado>Aguardando o pagamento…' + (val ? ' Este código vale até ' + esc(val) + '.' : '') + '</p>' +
       (troca ? '<p class="conta-pix-ajuda">Quando o Pix for confirmado, a cobrança no cartão deste sistema é cancelada e o novo período começa nesse dia.</p>' : '') +
-      '<p class="conta-pix-ajuda">Sem cobrança automática: o acesso vale pelo período pago e você renova com um novo Pix em <a href="' + raiz + 'conta.html">Minha conta</a>.</p>');
+      '<p class="conta-pix-ajuda">Sem cobrança automática: o acesso vale pelo período pago e você renova com um novo Pix em <a href="' + raiz + 'conta">Minha conta</a>.</p>');
     var campo = d.querySelector('[data-pix-cod]'), estado = d.querySelector('[data-pix-estado]'), bc = d.querySelector('[data-pix-copiar]');
     bc.onclick = function () {
       campo.select();
@@ -252,10 +252,10 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       var metade = Math.round(mensal * 50) / 100;
       var oferta = n > 0 ? '<li class="conta-oferta"><b>Oferta de lançamento:</b> ' + reais(metade) + '/mês nos 3 primeiros meses, depois ' + reais(mensal) + '/mês. Restam ' + n + (n === 1 ? ' vaga' : ' vagas') + '.</li>' : '';
       var d = janela('<span class="eyebrow">' + (direto ? (pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
-        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.</li><li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta.html">Minha conta</a>.</li></ul>' :
-        '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>.</li><li>Para começar, <b>cadastre o cartão no Mercado Pago</b>. Nada é cobrado antes do 8º dia.</li><li>Se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia, com tudo o que você cadastrou. Cancele quando quiser em <a href="' + raiz + 'conta.html">Minha conta</a>: cancelando no teste, nada é cobrado.</li><li>Avisamos por e-mail 2 dias antes do fim do teste.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>') +
+        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.</li><li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
+        '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>.</li><li>Para começar, <b>cadastre o cartão no Mercado Pago</b>. Nada é cobrado antes do 8º dia.</li><li>Se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia, com tudo o que você cadastrou. Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>: cancelando no teste, nada é cobrado.</li><li>Avisamos por e-mail 2 dias antes do fim do teste.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>') +
         '<form class="conta-form" novalidate>' + (true ? '<label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="' + esc(s.user.email) + '" required><small>' + (direto ? 'A assinatura fica na conta do Mercado Pago com este e-mail.' : 'O cartão do teste fica na conta do Mercado Pago com este e-mail.') + '</small></label>' : '') +
-        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos.html" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? ' e, no cartão, a cobrança mensal' : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
+        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? ' e, no cartão, a cobrança mensal' : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
         '<p class="conta-erro" role="alert"></p><button class="btn btn-primary" type="submit">' + (direto ? 'Assinar agora' : 'Começar o teste grátis') + '</button>' +
         (direto ? (pixDisponivel() ? '<button type="button" class="btn btn-ghost" data-pix>Pagar com Pix</button><small class="conta-pix-nota">No Pix não há cobrança automática: o acesso vale pelo período pago e você renova com um novo Pix.</small>' : '') : '<button type="button" class="conta-link conta-direto" data-direto>' + (pixDisponivel() ? 'Prefiro assinar agora, no cartão ou no Pix' : 'Prefiro assinar agora') + '</button>') + '</form>');
       var f = d.querySelector('form'), erro = d.querySelector('.conta-erro'), bt = f.querySelector('button');

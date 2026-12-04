@@ -32,41 +32,41 @@
   function rpc(nome, args) { return cliente.rpc(nome, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
   function fone(z) { var d = String(z || '').replace(/^55/, ''); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d; }
   function porId(id) { for (var i = 0; i < D.prospects.length; i++) if (D.prospects[i].id === id) return D.prospects[i]; return null; }
-  function link(p) { return SITE + (SIS[p.produto] ? SIS[p.produto].pag : p.produto === 'safra' ? 'trutina.html' : 'anshur.html') + '?p=' + p.codigo; }
+  function link(p) { return SITE + (SIS[p.produto] ? SIS[p.produto].pag : p.produto === 'safra' ? 'trutina' : 'anshur') + '?p=' + p.codigo; }
 
   // textos dos sistemas (aguardam a aprovação do dono em cada aba): benefício da página de cada sistema, preço e o link
   var SIS = {
-    agenda: { pag: 'jano.html', nome: 'Jano', preco: 'R$ 49/mês (ou R$ 470/ano)', ramo: 'atende com hora marcada',
+    agenda: { pag: 'jano', nome: 'Jano', preco: 'R$ 49/mês (ou R$ 470/ano)', ramo: 'atende com hora marcada',
       dor: 'Quem marca horário pelo WhatsApp passa o dia respondendo "tem horário?" e ainda perde dinheiro com cliente que falta.',
       ganho: 'O Jano é um app de celular para quem atende com hora marcada: a cliente marca sozinha pelo seu link, o sinal no Pix segura o horário e a confirmação e o lembrete saem prontos. Menos falta, menos horário vazio e menos tempo no WhatsApp.',
       conta: 'Uma falta por semana num serviço de R$ 60 são uns R$ 240 por mês. Evitar só uma já paga o mês do sistema.',
         pergunta: 'Hoje a marcação de horário aí é toda pelo WhatsApp?', resumo: 'agenda online com o seu link · sinal no Pix · confirmação e lembrete no WhatsApp · ficha de cada cliente · app no celular', beneficios: ['*Falta vira dinheiro, não prejuízo:* com o sinal no Pix, quem marca e não vem já pagou parte do horário.', '*Sua agenda enche sozinha, 24 horas:* a cliente marca pelo seu link até enquanto você atende ou dorme.', '*Horas da sua semana de volta:* acaba o "tem horário?" no WhatsApp o dia inteiro.', '*Custa R$ 1,63 por dia:* menos que um café, e uma única falta evitada paga o mês.'], cena: 'Imagina acordar com a agenda da semana cheia, cada cliente marcando sozinha pelo seu link e o sinal já pago no Pix, sem você responder "tem horário?" o dia inteiro.' },
-    financeiro: { pag: 'arca.html', nome: 'Arca', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'tem uma empresa',
+    financeiro: { pag: 'arca', nome: 'Arca', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'tem uma empresa',
       dor: 'Na empresa, o dinheiro do imposto e da folha se mistura com o do dia a dia, cliente atrasa sem ninguém cobrar e o extrato do banco nunca bate com a planilha.',
       ganho: 'O Arca é o financeiro completo da empresa, feito para usar no computador: contas a pagar e a receber de uma ou várias empresas, aprovação de pagamento, cobrança com Pix e lembrete no WhatsApp, conciliação do extrato do banco, fluxo de caixa, orçamento e DRE, e o pacote do mês pronto para o contador.',
       conta: 'Receber em dia um único cliente que costuma atrasar já paga alguns meses do sistema.',
         pergunta: 'Hoje o financeiro da empresa fica em planilha ou em algum sistema?', resumo: 'contas a pagar e a receber · cobrança com Pix · conciliação do extrato · fluxo de caixa · DRE · pacote para o contador · várias empresas', beneficios: ['*Dinheiro entrando em dia:* cobrança com Pix e lembrete automático, sem você ter o constrangimento de cobrar.', '*Nunca mais ser pego de surpresa:* você vê hoje quanto vai ter no caixa daqui a 30, 60 e 90 dias.', '*Horas de volta todo mês:* extrato conferido e o pacote pronto para o contador.', '*Custa R$ 1,97 por dia:* um único cliente que deixa de atrasar paga vários meses.'], cena: 'Imagina abrir o computador na segunda e ver numa tela só quanto entra, quanto sai e quem está atrasado, com o lembrete de cobrança saindo sozinho.' },
-    peplo: { pag: 'peplo.html', nome: 'Peplo', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'vende roupa',
+    peplo: { pag: 'peplo', nome: 'Peplo', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'vende roupa',
       dor: 'Em loja de roupas, o tamanho e a cor acabam sem ninguém perceber, a fila trava no caixa e no fim do mês ninguém sabe o que vendeu e o que encalhou.',
       ganho: 'O Peplo vende rápido no caixa com leitor de código de barras e pagamento dividido em Pix, cartão e dinheiro, controla o estoque por tamanho e cor, faz trocas, compras e o caixa do dia e mostra as mais vendidas e as peças paradas. Se a loja vende no crediário, também tem limite por cliente.',
       conta: 'Liquidar a tempo uma única peça que ia encalhar já paga o mês do sistema.',
         pergunta: 'Hoje o estoque por tamanho e cor aí é no caderno, na planilha ou de cabeça?', resumo: 'caixa com código de barras · estoque por tamanho e cor · trocas · crediário com limite · mais vendidas e peças paradas', beneficios: ['*Venda que não escapa:* você sabe na hora se tem o tamanho e a cor que a cliente pediu.', '*Dinheiro que não fica parado na arara:* o sistema aponta a peça encalhada a tempo de fazer promoção.', '*Caixa rápido, sem fila:* cliente bem atendida volta e compra mais.', '*Custa R$ 1,97 por dia:* uma peça a mais vendida por mês já paga o sistema.'], cena: 'Imagina saber na hora, pelo celular, qual tamanho acabou e qual peça está parada há 60 dias, antes de virar prejuízo.' },
-    annona: { pag: 'annona.html', nome: 'Annona', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'tem mercadinho',
+    annona: { pag: 'annona', nome: 'Annona', preco: 'R$ 59/mês (ou R$ 566/ano)', ramo: 'tem mercadinho',
       dor: 'Em mercadinho, o lucro vai embora na mercadoria que vence na prateleira e no fiado sem controle, e no fim do mês fica difícil saber quanto sobrou.',
       ganho: 'O Annona controla o estoque com código de barras e validade por lote, dá entrada pela nota (XML), mostra o que está parado, o fiado com limite e o lucro de cada produto.',
       conta: 'Deixar de perder algumas caixas de produto vencido por mês já paga o sistema.',
         pergunta: 'Hoje vocês controlam a validade dos produtos de algum jeito ou só olhando a prateleira?', resumo: 'caixa com código de barras e balança · validade por lote · entrada pela nota (XML) · fiado com limite · lucro por produto', beneficios: ['*Pare de jogar dinheiro no lixo:* aviso antes do produto vencer, com tempo de vender.', '*Fiado sob controle:* limite por cliente, e o dinheiro volta para o caixa.', '*Compra certa:* você vê o que gira e o que está parado antes de repor.', '*Custa R$ 1,97 por dia:* poucas caixas que deixam de vencer já pagam o mês.'], cena: 'Imagina o sistema te avisar antes do produto vencer, com tempo de fazer promoção em vez de jogar no lixo.' },
-    atria: { pag: 'atria.html', nome: 'Atria', preco: 'R$ 39/mês no Básico (o Pro, com busca de trabalho, é R$ 50)', ramo: 'trabalha com obra e reforma',
+    atria: { pag: 'atria', nome: 'Atria', preco: 'R$ 39/mês no Básico (o Pro, com busca de trabalho, é R$ 50)', ramo: 'trabalha com obra e reforma',
       dor: 'Quem trabalha com obra perde serviço por demorar no orçamento e perde dinheiro cobrando no improviso.',
       ganho: 'O Atria é um app de celular que faz o orçamento por m², diária ou empreitada, cobra no Pix direto na sua conta, monta seu portfólio de antes e depois e funciona até sem internet. No Pro, ainda mostra trabalho na sua cidade.',
       conta: 'Fechar um serviço a mais por mês por mandar o orçamento na hora já paga o app várias vezes.',
         pergunta: 'Hoje você manda orçamento escrito à mão ou digitado no WhatsApp?', resumo: 'orçamento por m², diária ou empreitada · cobrança no Pix · portfólio de antes e depois · funciona sem internet', beneficios: ['*Feche mais serviço:* orçamento profissional na hora, antes do concorrente terminar a conta.', '*Receba sem dor de cabeça:* Pix direto na sua conta, com o valor certo.', '*Seu trabalho vende por você:* portfólio de antes e depois no celular, pronto para mostrar.', '*Custa R$ 1,30 por dia:* um serviço a mais por mês paga o app várias vezes.'], cena: 'Imagina sair da visita e mandar na hora um orçamento bonito, com o seu nome e o Pix, antes de o concorrente terminar a conta.' },
-    popina: { pag: 'popina.html', nome: 'Popina', preco: 'R$ 79/mês (ou R$ 758/ano)', ramo: 'tem restaurante',
+    popina: { pag: 'popina', nome: 'Popina', preco: 'R$ 79/mês (ou R$ 758/ano)', ramo: 'tem restaurante',
       dor: 'Em restaurante, pedido anotado no papel atrasa a cozinha, sai errado e some na hora de fechar a conta.',
       ganho: 'O Popina é simples de usar: o restaurante ganha um cardápio online com link próprio (sem comissão por pedido), o cliente pede pelo celular e o pedido chega com aviso na tela, vai para a cozinha na hora e o cliente acompanha até a entrega. No salão, o garçom anota no celular e o caixa fecha com Pix, troco, 10% e conta dividida.',
       conta: 'Um pedido errado a menos por dia já paga o sistema no mês.',
         pergunta: 'Hoje os pedidos de delivery aí chegam pelo WhatsApp e alguém anota à mão?', resumo: 'cardápio online com link e QR · pedidos com aviso sonoro · pedidos do iFood no mesmo quadro · tela da cozinha · mesas com QR e conta dividida · caixa com Pix · nota fiscal pelo emissor que você já usa · entregadores · equipe com senha · no computador e no celular', beneficios: ['*O lucro do pedido fica com você:* no seu link próprio não existe comissão. Numa conta simples, 300 pedidos de R$ 40 no mês com 15% de comissão seriam R$ 1.800 saindo do seu caixa.', '*Nenhum pedido perdido:* tudo chega na tela com aviso sonoro e vai direto para a cozinha, mesmo no pico de sexta à noite.', '*Seus clientes ficam com você:* nome, telefone e histórico de quem pede ficam no seu sistema, para chamar de volta quando quiser.', '*Tudo num lugar só, sem trocar o que já funciona:* pedidos do iFood, do seu link, do balcão e das mesas no mesmo quadro, e a nota fiscal sai pelo emissor que você já usa.', '*Custa R$ 2,63 por dia:* menos que o valor de um lanche, e um único pedido errado a menos por dia já paga o mês.'], cena: 'Imagina uma sexta à noite cheia: o cliente abre o seu link, escolhe o lanche e o pedido aparece na tela com aviso, direto para a cozinha, sem ninguém digitar nada e sem pagar comissão por pedido.' },
-    tecton: { pag: 'tecton.html', nome: 'Tecton', preco: 'R$ 129/mês (ou R$ 1.238/ano)', ramo: 'trabalha com construção',
+    tecton: { pag: 'tecton', nome: 'Tecton', preco: 'R$ 129/mês (ou R$ 1.238/ano)', ramo: 'trabalha com construção',
       ramos: {
         construtora: { ramo: 'toca obras',
           dor: 'Em construtora, o cronograma escorrega, a medição atrasa e só no fim se descobre se a obra deu lucro, enquanto o cliente liga pedindo notícia.',
@@ -139,7 +139,7 @@
   }
 
   // textos v2 aprovados pelo dono em 17/11/2026 (prospeccao-mensagens-v2-para-aprovar.md): benefícios, um pedido só
-  function linkTeste(p) { return SITE + 'anshur/teste-as-cegas.html?p=' + p.codigo; }
+  function linkTeste(p) { return SITE + 'anshur/teste-as-cegas?p=' + p.codigo; }
   // Trutina (conferência de safra): textos aguardando a aprovação do dono no painel (botão "Textos aprovados" da aba Trutina)
   // associação, sindicato ou cooperativa: proposta de parceria para os associados, não venda direta
   function mensagemParceiro(p, acao, l, e) {
