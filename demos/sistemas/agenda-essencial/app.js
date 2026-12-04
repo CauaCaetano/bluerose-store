@@ -137,7 +137,7 @@ function boasVindas() {
         <ul class="novidades">${it('Hoje', 'o relógio do dia, o atendimento de agora e o próximo cliente')}${it('Clientes', 'a ficha de cada um: o que já fez e o que vai fazer')}${it('+ Novo horário', 'no botão de bronze do meio')}${it('Vitrine', 'seu link, os pedidos, as fotos e os vídeos')}${it('Mais', 'Fim do mês, Resumo, Caixa, Configurações')}</ul>
         <p class="mini">A cor que você escolheu continua a mesma.</p></section>
       <section class="bv-parte" aria-label="3 de 3"><h2>Funções novas</h2>
-        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Antes e depois', 'fotos no horário do cliente, guardadas no seu celular')}${it('Vídeos de até 30 s', 'grave o resultado do atendimento')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
+        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Vídeos de até 30 s', 'grave o resultado do atendimento')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
         <p class="bv-calma">Seus clientes, horários e histórico continuam todos aqui.</p></section>
     </div>
     <div class="bv-pe"><div class="bv-pontos" aria-hidden="true"><i class="on"></i><i></i><i></i></div><button type="button" class="bt cheio" data-bv-ir>Próximo</button></div>
@@ -348,14 +348,12 @@ const T = {
   },
   link() {
     if (CONTA && db.comecouVazia && !db.linkVisto) { db.linkVisto = true; grava(); }
-    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento, as fotos de antes e depois e os vídeos.</p>
+    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento e os vídeos do seu trabalho.</p>
       ${db.pedidos.length ? `<h2>Pedidos que chegaram</h2>${db.pedidos.map((p) => `<div class="cartao"><b>${t(p.nome)}</b><small class="mini" style="display:block">${t(serv(p.serv).nome)} · ${nomeDia(p.dia)} às ${hh(p.ini)}</small><div class="linha"><button type="button" class="bt pq cheio" data-acao="aceitar" data-p="${p.id}">Aceitar</button><button type="button" class="bt pq" data-acao="recusar" data-p="${p.id}">Sugerir outro horário</button></div></div>`).join('')}` : ''}
       <div class="cartao vt-link"><p class="vt-tit">${ICO.elo}Seu link de agendamento</p><div class="vt-url"><span>${t(LINK.replace(/^https:\/\//, ''))}</span><button type="button" class="bt pq cheio" data-acao="copiar">Copiar</button></div><a class="mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Marque seu horário comigo por aqui: ${LINK}`)}">Mandar o link no WhatsApp</a></div>
-      <div class="tit-linha"><h2>${ICO.par}Antes e depois</h2><button type="button" class="bt pq" data-acao="novo-ad">+ Fotos</button></div>
-      <div class="vt-grade" id="vt-ad"><p class="mini">Carregando…</p></div>
       <div class="tit-linha"><h2>${ICO.video}Vídeos <small>(até ${M.LIMITE_S} s)</small></h2><button type="button" class="bt pq" data-acao="novo-video">+ Vídeo</button></div>
       <div class="vt-videos" id="vt-vid"><p class="mini">Carregando…</p></div>
-      <p class="mini" style="text-align:center;margin-top:4px">Fotos e vídeos ficam guardados neste celular.</p>
+      <p class="mini" style="text-align:center;margin-top:4px">Os vídeos ficam guardados neste celular.</p>
       <h2>O que o cliente vê no link</h2><div class="vitrine"><header><b>${t(db.studio)}</b><small>${t(db.pro)} · ${t(db.ramo)}</small></header><div class="corpo">${db.servicos.slice(0, 4).map((s) => `<div class="hora" style="cursor:default"><span class="h" style="font-size:.9rem">${s.min}′</span><span><b>${t(s.nome)}</b><small>${livres(1, s.min).slice(0, 3).map(hh).join(' · ')} amanhã</small></span><span>${din(s.preco)}</span></div>`).join('')}<p class="mini">Serviço acima de ${din(db.sinalAcima)} pede sinal de ${db.sinalPct}% no PIX para garantir o horário.</p></div></div>`;
   },
   aniversarios() {
@@ -517,7 +515,7 @@ function cartaoAgora() {
   return `<section class="agora" aria-label="Atendimento em andamento"><p class="agora-fita">Agora</p>
     <div class="agora-corpo"><div><small>Em atendimento</small><b>${t(c.nome)}</b><span><i style="background:${s.cor}"></i>${t(s.nome)} · até ${hh(fim(em))}</span></div>
     <div class="agora-anel" role="img" aria-label="Faltam ${falta} minutos"><svg viewBox="0 0 80 80"><circle class="an-fundo" cx="40" cy="40" r="${RAIO}"/><circle class="an-prog" data-anel="${em.ini}|${fim(em)}" cx="40" cy="40" r="${RAIO}" stroke-dasharray="${VOLTA.toFixed(1)}" stroke-dashoffset="${(VOLTA * (1 - prog)).toFixed(1)}"/></svg><span><small>faltam</small><b data-falta="${fim(em)}">${falta}</b><small>min</small></span></div></div>
-    <div class="agora-bts"><button type="button" class="bt pq" data-agora-mid="antes" data-ag="${em.id}">${ICO.camera}Foto antes</button><button type="button" class="bt pq" data-agora-mid="depois" data-ag="${em.id}">${ICO.camera}Foto depois</button><button type="button" class="bt pq cheio" data-ag="${em.id}">Atendido</button></div>${linhaProx}</section>`;
+    <div class="agora-bts"><button type="button" class="bt pq cheio" data-ag="${em.id}">Atendido</button></div>${linhaProx}</section>`;
 }
 // relógio vivo: a contagem e o anel andam a cada segundo; quando um atendimento começa ou termina, o Hoje se refaz sozinho
 let estadoAgora = '';
@@ -558,11 +556,8 @@ function abreFicha(id) {
     <div class="faces"><section class="face ja"><h3>Já veio</h3>${ja.slice(0, 4).map((a) => `<p><b>${dt(a)}</b><small>${t(serv(a.serv).nome)} · ${a.st === 'faltou' ? 'faltou' : din(preco(a))}</small></p>`).join('') || '<p class="mini">Ainda não veio.</p>'}</section>
     <span class="faces-moeda" aria-hidden="true"><img src="../../../img/logos/jano/jano-simbolo-96.webp" alt="" width="44" height="44"></span>
     <section class="face vai"><h3>Vai vir</h3>${vai.slice(0, 4).map((a) => `<p><b>${dt(a)} · ${hh(a.ini)}</b><small>${t(serv(a.serv).nome)}</small></p>`).join('') || '<p class="mini">Nada marcado.</p>'}</section></div>
-    <h3 class="ficha-h">Antes e depois</h3><div class="vt-grade mini-grade" data-ficha-fotos><p class="mini">Carregando…</p></div>
     ${c.nasc ? `<p class="ficha-niver">${ICO.bolo}Aniversário: <b>${t(c.nasc)}</b>${niverHoje(c) ? ' · <b>hoje</b>' : ''}</p>` : ''}
-    <div style="display:grid;gap:8px;margin-top:12px"><button type="button" class="bt cheio largo" data-marca-cli="${c.id}" data-fecha>${ICO.agenda}Marcar novo horário</button><button type="button" class="bt largo" data-q="fotos">${ICO.camera}Foto de antes</button><button type="button" class="bt largo" data-fecha style="border-style:dashed">Fechar</button></div>`, (f) => {
-    midias({ cli: c.id }).then((l) => { midiaCache = l; const g = f.querySelector('[data-ficha-fotos]'); if (g) g.innerHTML = gradePares(l) || '<p class="mini">Nenhuma foto ainda. No horário do cliente, toque em Foto antes e Foto depois.</p>'; });
-    f.querySelector('[data-q="fotos"]').addEventListener('click', () => novaMidia({ tipo: 'antes', cli: c.id, serv: c.serv, par: uid() }));
+    <div style="display:grid;gap:8px;margin-top:12px"><button type="button" class="bt cheio largo" data-marca-cli="${c.id}" data-fecha>${ICO.agenda}Marcar novo horário</button><button type="button" class="bt largo" data-fecha style="border-style:dashed">Fechar</button></div>`, (f) => {
   });
 }
 // ------------------------------------------------------------------ vitrine: fotos e vídeos (guardados no aparelho) e postagem
@@ -585,8 +580,7 @@ function gradePares(l) { return pares(l).map((p) => `<div class="vt-par">${minia
 let midiaCache = [];
 async function preencheVitrine() {
   const l = await midias(); midiaCache = l;
-  const g = document.getElementById('vt-ad'), v = document.getElementById('vt-vid'); if (!g || !v) return;
-  g.innerHTML = gradePares(l) || '<p class="mini">Nenhuma foto ainda. No horário do cliente, toque em Foto antes e Foto depois, ou em + Fotos aqui.</p>';
+  const v = document.getElementById('vt-vid'); if (!v) return;
   const vids = l.filter((x) => x.tipo === 'video');
   v.innerHTML = vids.map((x) => `<button type="button" class="vt-vid" data-ver-mid="${x.id}"><img src="${t(x.capa)}" alt="Vídeo de ${t(cli(x.cli).nome)}" loading="lazy"><span class="vt-play" aria-hidden="true"></span><i>0:${pad(x.dur || 0)}</i></button>`).join('') || `<p class="mini">Nenhum vídeo ainda. Grave até ${M.LIMITE_S} segundos do atendimento.</p>`;
 }
@@ -729,8 +723,8 @@ function responde(p) {
 const COMO = {
   dia: ['Hoje', ['O relógio mostra o dia: cada arco é um atendimento.', 'Toque num horário para confirmar, receber, remarcar ou marcar falta.', 'Os dias no alto (ou “Ir para outra data”) trocam o dia.']],
   novo: ['Novo horário', ['Escolha o serviço, o dia e um horário livre (ou digite outro).', 'Ponha o cliente e o WhatsApp.', '“Marcar” salva e abre a mensagem de confirmação.']],
-  clientes: ['Clientes', ['Quem passou do tempo de voltar aparece primeiro.', 'Toque no cliente para ver a ficha, as fotos e marcar de novo.']],
-  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Fotos de antes e depois e vídeos curtos do seu trabalho.', 'Pedidos que chegam pelo link aparecem aqui.']],
+  clientes: ['Clientes', ['Quem passou do tempo de voltar aparece primeiro.', 'Toque no cliente para ver a ficha e marcar de novo.']],
+  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Vídeos curtos do seu trabalho.', 'Pedidos que chegam pelo link aparecem aqui.']],
   fimdomes: ['Fim do mês', ['Quem paga no fim do mês: quanto falta receber.', '“Cobrar” manda a conta no WhatsApp; “Pago” dá baixa.']],
   resumo: ['Resumo', ['O dia, o mês e o ano: quanto entrou e quanto falta.', 'Como os clientes pagaram.']],
   caixa: ['Caixa', ['Quanto entrou e o que as faltas custaram.']],
