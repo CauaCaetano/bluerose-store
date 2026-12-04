@@ -188,7 +188,6 @@
     ['atria', 'Atria', 'Para construção e reforma', 'capacete'],
     ['popina', 'Popina', 'Para restaurante', 'cloche'],
     ['hersa', 'Hersa', 'Para empresa de pulverização com drone', 'camadas'],
-    ['tecton', 'Tecton', 'Para construtora, loja de material e imobiliária', 'capacete'],
     ['anshur', 'Anshur', 'Para revenda de máquinas', 'camadas'],
     ['sistemas#sob-medida', 'Sistema sob medida', 'Feito do zero para a empresa', 'engrenagem']
   ];
