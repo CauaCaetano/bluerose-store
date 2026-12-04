@@ -137,7 +137,7 @@ function boasVindas() {
         <ul class="novidades">${it('Hoje', 'o relógio do dia, o atendimento de agora e o próximo cliente')}${it('Clientes', 'a ficha de cada um: o que já fez e o que vai fazer')}${it('+ Novo horário', 'no botão de bronze do meio')}${it('Vitrine', 'seu link, os pedidos, as fotos e os vídeos')}${it('Mais', 'Fim do mês, Resumo, Caixa, Configurações')}</ul>
         <p class="mini">A cor que você escolheu continua a mesma.</p></section>
       <section class="bv-parte" aria-label="3 de 3"><h2>Funções novas</h2>
-        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Vídeos de até 30 s', 'grave o resultado do atendimento')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
+        <ul class="novidades">${it('Agora', 'os minutos que faltam do atendimento e a contagem para o próximo cliente')}${it('Aniversários e lembretes de amanhã', 'mensagem pronta no WhatsApp, um toque em cada')}</ul>
         <p class="bv-calma">Seus clientes, horários e histórico continuam todos aqui.</p></section>
     </div>
     <div class="bv-pe"><div class="bv-pontos" aria-hidden="true"><i class="on"></i><i></i><i></i></div><button type="button" class="bt cheio" data-bv-ir>Próximo</button></div>
@@ -348,12 +348,9 @@ const T = {
   },
   link() {
     if (CONTA && db.comecouVazia && !db.linkVisto) { db.linkVisto = true; grava(); }
-    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento e os vídeos do seu trabalho.</p>
+    return `<h1>Vitrine</h1><p class="sub">Seu link de agendamento e os pedidos que chegam por ele.</p>
       ${db.pedidos.length ? `<h2>Pedidos que chegaram</h2>${db.pedidos.map((p) => `<div class="cartao"><b>${t(p.nome)}</b><small class="mini" style="display:block">${t(serv(p.serv).nome)} · ${nomeDia(p.dia)} às ${hh(p.ini)}</small><div class="linha"><button type="button" class="bt pq cheio" data-acao="aceitar" data-p="${p.id}">Aceitar</button><button type="button" class="bt pq" data-acao="recusar" data-p="${p.id}">Sugerir outro horário</button></div></div>`).join('')}` : ''}
       <div class="cartao vt-link"><p class="vt-tit">${ICO.elo}Seu link de agendamento</p><div class="vt-url"><span>${t(LINK.replace(/^https:\/\//, ''))}</span><button type="button" class="bt pq cheio" data-acao="copiar">Copiar</button></div><a class="mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Marque seu horário comigo por aqui: ${LINK}`)}">Mandar o link no WhatsApp</a></div>
-      <div class="tit-linha"><h2>${ICO.video}Vídeos <small>(até ${M.LIMITE_S} s)</small></h2><button type="button" class="bt pq" data-acao="novo-video">+ Vídeo</button></div>
-      <div class="vt-videos" id="vt-vid"><p class="mini">Carregando…</p></div>
-      <p class="mini" style="text-align:center;margin-top:4px">Os vídeos ficam guardados neste celular.</p>
       <h2>O que o cliente vê no link</h2><div class="vitrine"><header><b>${t(db.studio)}</b><small>${t(db.pro)} · ${t(db.ramo)}</small></header><div class="corpo">${db.servicos.slice(0, 4).map((s) => `<div class="hora" style="cursor:default"><span class="h" style="font-size:.9rem">${s.min}′</span><span><b>${t(s.nome)}</b><small>${livres(1, s.min).slice(0, 3).map(hh).join(' · ')} amanhã</small></span><span>${din(s.preco)}</span></div>`).join('')}<p class="mini">Serviço acima de ${din(db.sinalAcima)} pede sinal de ${db.sinalPct}% no PIX para garantir o horário.</p></div></div>`;
   },
   aniversarios() {
@@ -724,7 +721,7 @@ const COMO = {
   dia: ['Hoje', ['O relógio mostra o dia: cada arco é um atendimento.', 'Toque num horário para confirmar, receber, remarcar ou marcar falta.', 'Os dias no alto (ou “Ir para outra data”) trocam o dia.']],
   novo: ['Novo horário', ['Escolha o serviço, o dia e um horário livre (ou digite outro).', 'Ponha o cliente e o WhatsApp.', '“Marcar” salva e abre a mensagem de confirmação.']],
   clientes: ['Clientes', ['Quem passou do tempo de voltar aparece primeiro.', 'Toque no cliente para ver a ficha e marcar de novo.']],
-  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Vídeos curtos do seu trabalho.', 'Pedidos que chegam pelo link aparecem aqui.']],
+  link: ['Vitrine', ['Copie o seu link de agendamento e ponha na bio.', 'Pedidos que chegam pelo link aparecem aqui.']],
   fimdomes: ['Fim do mês', ['Quem paga no fim do mês: quanto falta receber.', '“Cobrar” manda a conta no WhatsApp; “Pago” dá baixa.']],
   resumo: ['Resumo', ['O dia, o mês e o ano: quanto entrou e quanto falta.', 'Como os clientes pagaram.']],
   caixa: ['Caixa', ['Quanto entrou e o que as faltas custaram.']],
