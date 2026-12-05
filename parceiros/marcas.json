@@ -1,0 +1,9 @@
+{
+  "demo": {
+    "nome": "Agência Exemplo",
+    "logo": "logos/demo.svg",
+    "cor_primaria": "#0f766e",
+    "cor_secundaria": "#f59e0b",
+    "whatsapp_suporte": "5511999999999"
+  }
+}
