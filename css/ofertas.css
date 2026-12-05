@@ -1,0 +1,33 @@
+/* Ofertas extras (04/12/2026): implantação paga (taxa única) e página de revenda com a marca do parceiro */
+
+/* bloco curto "A gente configura pra você", nas páginas de preço e de cada sistema */
+.impl { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 22px; border: 1px solid rgba(193, 163, 106, .55); border-radius: 16px; background: rgba(193, 163, 106, .08); color: inherit; }
+.impl-txt { display: grid; gap: 4px; max-width: 66ch; }
+.impl-txt b { font-size: 17px; }
+.impl-txt b small { font-weight: 500; font-size: 14px; opacity: .8; }
+.impl-txt span { font-size: 14.5px; line-height: 1.5; opacity: .85; }
+.impl-bts { display: flex; flex-wrap: wrap; gap: 10px; }
+.impl-bts .btn { cursor: pointer; }
+.impl-sec { padding-bottom: 32px; }
+@media (max-width: 560px) { .impl { padding: 16px; } .impl-bts, .impl-bts .btn { width: 100%; justify-content: center; } }
+
+/* página /parceiros (reaproveita o visual de /afiliados: af-sec, af-passos, af-cartoes) */
+.pc-tabela { margin-top: 22px; overflow-x: auto; border-radius: 16px; border: 1px solid rgba(16, 27, 54, .12); background: rgba(255, 255, 255, .6); }
+.pc-tabela table { width: 100%; border-collapse: collapse; min-width: 460px; }
+.pc-tabela th, .pc-tabela td { padding: 12px 16px; text-align: left; border-bottom: 1px solid rgba(16, 27, 54, .1); font-variant-numeric: tabular-nums; }
+.pc-tabela thead th { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.pc-tabela tbody tr:last-child th, .pc-tabela tbody tr:last-child td { border-bottom: 0; }
+.pc-conta { margin-top: 18px; display: grid; gap: 6px; padding: 18px 20px; border-left: 3px solid #C1A36A; background: rgba(193, 163, 106, .1); border-radius: 8px; line-height: 1.55; }
+.pc-conta b { font-variant-numeric: tabular-nums; }
+.pc-faq { margin-top: 22px; display: grid; gap: 10px; max-width: 860px; }
+.pc-faq details { padding: 14px 18px; border-radius: 12px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(16, 27, 54, .12); }
+.pc-faq summary { cursor: pointer; font-weight: 600; }
+.pc-faq details p { margin: 10px 0 0; line-height: 1.55; }
+.pc-form-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; align-items: start; margin-top: 8px; }
+.pc-form-grid .form { background: rgba(255, 255, 255, .8); color: #101b36; border-color: rgba(16, 27, 54, .14); box-shadow: 0 12px 30px -18px rgba(16, 27, 54, .35); }
+.pc-form-grid .form input, .pc-form-grid .form textarea { color: #101b36; }
+.pc-alt { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.pc-alt .btn { cursor: pointer; }
+.pc-form-grid .form .rodape { display: grid; gap: 10px; }
+@media (max-width: 860px) { .pc-form-grid { grid-template-columns: 1fr; gap: 24px; } }
+.af-cartoes.pc-quatro { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
