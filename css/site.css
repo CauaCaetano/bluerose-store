@@ -1113,6 +1113,9 @@ dialog.contratar::backdrop { background: rgba(5, 8, 13, .66); backdrop-filter: b
 .conta-g { width: 100%; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 600; }
 .conta-g:hover { background: #f7f8fa; border-color: #c6c9ce; }
 .conta-g:disabled { opacity: .6; cursor: progress; }
+/* tinta.css (.btn) zerava o fundo e a borda: o botão do Google parecia texto solto (06/12) */
+.btn.conta-g { --btn-bg: #fff; --btn-fg: #1f1f1f; --btn-bd: #c6c9ce; background: #fff; color: #1f1f1f; border: 1px solid #c6c9ce; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.btn.conta-g:hover { --btn-bg: #f7f8fa; background: #f7f8fa; border-color: #9aa0a6; }
 .conta-ou { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; font-size: 12.5px; color: var(--ink-3); }
 .conta-ou::before, .conta-ou::after { content: ""; flex: 1; height: 1px; background: var(--line, #e3e6ea); }
 .conta-links { text-align: center; font-size: 14px; color: var(--ink-3); margin: 14px 0 0; }
