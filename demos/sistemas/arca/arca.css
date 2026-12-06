@@ -25,6 +25,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 /* faixa da demonstração */
 .faixa-demo { display: flex; align-items: center; justify-content: center; gap: 14px; background: #0f1828; color: var(--prata); font-size: .85rem; padding: 6px 12px; }
 .faixa-demo a { color: var(--bronze); }
+.faixa-demo .fd-cel { display: none; }
 .faixa-demo button { background: transparent; border: 1px solid #3a4a66; color: var(--linho); border-radius: 999px; padding: 3px 14px; cursor: pointer; }
 .modo-conta .faixa-demo { display: none; }
 
@@ -308,6 +309,7 @@ main { padding: 22px 28px 48px; min-width: 0; outline: none; animation: entra .2
 }
 @media (max-width: 760px) {
   .faixa-demo .fd-txt { display: none; }
+  .faixa-demo .fd-cel { display: inline; }
   .busca-bt { display: none; }
   .cab-tela h1 { font-size: 1.4rem; }
   .faixa-saldo { flex-wrap: wrap; padding: 14px 16px; gap: 10px 0; }
