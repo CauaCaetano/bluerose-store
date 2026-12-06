@@ -59,6 +59,11 @@
 .calc-res p{margin:0 0 6px}
 .calc-res b{display:block;font-size:2rem;line-height:1.15;color:#5E7486;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .nicho-risco{font-size:.95rem;opacity:.85;margin-top:10px}
+.ct-barra{display:none}
+@media (max-width:760px){.ct-barra{display:flex;position:sticky;bottom:0;z-index:5;gap:10px;justify-content:space-between;align-items:center;margin:14px -4px 0;padding:12px 14px;border-radius:12px;background:#5E7486;color:#fff;font-size:.95rem;box-shadow:0 -6px 20px rgba(0,0,0,.18)}.ct-barra b{font-size:1.05rem}}
+.ct-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.ct-so-impressao{display:none}
+@media print{header,footer,nav,.np-cta,.ct-barra,.ct-acoes,.np-faq,.va,[class*="cookie"],.np-final{display:none!important}.ct-so-impressao{display:block}body{background:#fff!important;color:#000!important}.calc{grid-template-columns:1fr 1fr!important}.calc input{border:1px solid #999!important}main>section:nth-of-type(n+3),main>p,.np-hero .sub{display:none!important}.np-hero{background:#fff!important;color:#000!important}.np-hero h1{color:#000!important}}
 </style>
 </head>
 <body>
@@ -100,6 +105,7 @@
       <label for="ct-perda">Perda (%) <small>Respingo, rolo e bandeja.</small><input id="ct-perda" type="number" inputmode="numeric" min="0" step="any" value="10"></label>
       <label for="ct-mo">Seu preço de mão de obra (R$ por m²) <small>O que você cobra; deixe 0 para ver só a tinta.</small><input id="ct-mo" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
       <label for="ct-lata">Preço da lata de 18 L (R$, opcional) <small>Para somar a tinta no orçamento.</small><input id="ct-lata" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <div class="ct-barra" aria-hidden="true"><span>Tinta <b id="ct-b-litros">7,3 L</b></span><span><b id="ct-b-emb">3 galões</b></span><span id="ct-b-total"></span></div>
     </form>
     <div class="calc-res" aria-live="polite">
       <p>Área a pintar</p><b id="ct-area">33,4 m²</b>
@@ -107,9 +113,10 @@
       <p>Comprar</p><b id="ct-emb">3 galões de 3,6 L</b>
       <p>Orçamento</p><b id="ct-total">—</b>
       <p id="ct-nota"></p>
+      <div class="ct-acoes"><button type="button" class="btn btn-ghost" id="ct-imprimir">Imprimir ou salvar em PDF</button></div>
     </div>
   </div>
-  <p class="nicho-risco">É uma estimativa: confira o rendimento no rótulo da tinta e meça no local.</p></section>
+  <p class="nicho-risco">É uma estimativa. O rendimento muda conforme a tinta, a superfície (porosa, lisa, com ou sem selador) e a aplicação: confira o rótulo e meça no local.</p><p class="ct-so-impressao">Calculado em bluerose-store.com/calculadora-de-tinta-e-orcamento-de-pintura</p></section>
   <section class="wrap"><h2 class="sec-title">Do cálculo ao orçamento fechado</h2>
     <p class="vs-intro">No Atria, o orçamento por m² vira proposta com entrada e parcelas e vai pelo WhatsApp; aceito, vira contrato simples com assinatura no dedo. A calculadora de pintura do aplicativo inclui massa corrida e selador, e a lista de material sai pronta para comprar. Veja o passo a passo em <a href="aplicativo-orcamento-de-obra">aplicativo de orçamento de obra</a>.</p>
     <div class="np-cta"><button type="button" class="btn btn-primary" data-teste="atria" data-teste-nome="Atria Básico" data-teste-mensal="39">Começar teste grátis de 7 dias</button><a class="btn btn-ghost" href="demos/sistemas/atria/app.html">Ver a demonstração sem cadastro</a></div>
@@ -117,7 +124,7 @@
   <section class="np-faq wrap"><h2 class="sec-title">Perguntas frequentes</h2><details><summary>Como a quantidade de tinta é calculada?</summary><p>Área de parede vezes o número de demãos, dividido pelo rendimento (m² por litro por demão), mais a perda. O resultado é arredondado em latas de 18 L e galões de 3,6 L.</p></details><details><summary>Qual rendimento devo usar?</summary><p>O que está no rótulo da tinta. A calculadora começa em 10 m² por litro por demão, uma conta que sobra para a maioria das tintas; parede porosa, sem selador ou cor forte gasta mais.</p></details><details><summary>Quanto cobrar por m² de pintura?</summary><p>Depende da sua cidade, do tipo de serviço (interna, externa, teto, altura) e se vai massa e selador. Coloque o seu preço por m² e a calculadora soma o orçamento; ela não sugere preço.</p></details><details><summary>Os números que eu coloco são guardados?</summary><p>Não. A conta é feita no seu navegador e nada é enviado.</p></details><details><summary>Como mando o orçamento para o cliente?</summary><p>No Atria, o orçamento por m² vira proposta com entrada e parcelas e vai pelo WhatsApp; o aplicativo também tem a calculadora de pintura completa, com massa corrida e selador.</p></details></section>
   <p class="wrap nicho-risco" style="margin-bottom:48px">Leia também: <a href="aplicativo-orcamento-de-obra">aplicativo de orçamento de obra</a> · <a href="aplicativo-gestao-de-obras">gestão de obras no celular</a> · <a href="atria">tudo sobre o Atria</a></p>
 </main>
-<script src="js/calc-tinta.js?v=1" defer></script>
+<script src="js/calc-tinta.js?v=2" defer></script>
 
   <dialog class="contratar" id="contratar" aria-labelledby="ct-titulo">
     <form method="dialog" class="contratar-caixa">
