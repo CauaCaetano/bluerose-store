@@ -11,7 +11,7 @@
     var pl = document.getElementById('cf-plano');
     if (mes > 0) {
       var n = Math.ceil(49 / valor);
-      pl.textContent = 'O Jano custa R$ 49 por mês: ' + (n <= 1 ? 'um atendimento' : n + ' atendimentos') + ' que deixam de ficar vagos já pagam o mês.';
+      pl.textContent = 'O Jano custa R$ 49 por mês: ' + (n <= 1 ? 'um atendimento que deixa de ficar vago já paga o mês.' : n + ' atendimentos que deixam de ficar vagos já pagam o mês.');
     } else pl.textContent = '';
   }
   f.addEventListener('input', calc);
