@@ -80,7 +80,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     var m = String((e && e.message) || e || '');
     if (/invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
     if (/email not confirmed/i.test(m)) return 'Confirme o seu e-mail pelo link que enviamos antes de entrar.';
-    if (/already registered|already been registered/i.test(m)) return 'Já existe uma conta com esse e-mail. Use "Entrar".';
+    if (/already registered|already been registered/i.test(m)) return 'Já existe uma conta com esse e-mail. Use "Já tenho conta" para entrar ou recuperar a senha.';
     if (/password/i.test(m)) return 'A senha precisa ter pelo menos 8 caracteres.';
     if (/rate limit|too many/i.test(m)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
     if (e && e.demora) return m;
@@ -136,9 +136,19 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
           if (vazou) { var e = new Error(SENHA_VAZADA); e.vazada = true; throw e; }
           return c.auth.signUp({ email: v.email, password: v.senha, options: { data: { nome: v.nome }, emailRedirectTo: location.origin + '/app/' } }).then(function (r) {
           if (r.error) throw r.error;
+          // e-mail já cadastrado: com a confirmação ligada, o servidor não dá erro e devolve um usuário sem identidades (06/12)
+          if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) { var ja = new Error('already registered'); throw ja; }
           try { window.brMedir && window.brMedir('conta'); } catch (x) { /* ok */ } 
           if (r.data.session) { marcarMenu(); dlg.close(); return resolver(r.data.session); }
-          janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link <b>neste mesmo aparelho</b> e você volta para cá, já com a conta ativa' + (localStorage.getItem('br-teste-pendente') ? ' e o teste continua de onde parou' : '') + '.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p>');
+          janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link <b>neste mesmo aparelho</b> e você volta para cá, já com a conta ativa' + (localStorage.getItem('br-teste-pendente') ? ' e o teste continua de onde parou' : '') + '.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p><p class="conta-sub"><button type="button" class="btn btn-ghost" data-reenviar>Reenviar o link</button></p>');
+          var rb = document.querySelector('[data-reenviar]');
+          if (rb) rb.onclick = function () {
+            rb.disabled = true; rb.textContent = 'Enviando…';
+            c.auth.resend({ type: 'signup', email: v.email, options: { emailRedirectTo: location.origin + '/app/' } }).then(function (x) {
+              rb.textContent = x.error ? erroAuth(x.error) : 'Link reenviado. Confira o e-mail.';
+              if (x.error) rb.disabled = false;
+            }).catch(function (x) { rb.textContent = erroAuth(x); rb.disabled = false; });
+          };
           });
         });
       }), 30000).catch(function (x) { erro.textContent = erroAuth(x); bt.disabled = false; });
