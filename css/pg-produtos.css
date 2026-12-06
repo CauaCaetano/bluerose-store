@@ -283,3 +283,18 @@ html body .sis-botoes .btn-texto { grid-column: 1 / -1 !important; }
 .np-cta .btn-instalar { flex: 1 1 100%; max-width: 448px; justify-content: center; }
 .pp-instalar-nota { max-width: 448px; margin: .7rem 0 0; font-size: .86rem; line-height: 1.5; opacity: .8; }
 .pp-instalar-nota a { color: inherit; text-decoration: underline; }
+
+/* Celular: o botão de teste aparece na primeira tela (06/12) */
+@media (max-width: 600px) {
+  .np-hero-movel .np-hero-txt { display: flex; flex-direction: column; }
+  .np-hero-movel .np-hero-txt > * { order: 3; }
+  .np-hero-movel .np-hero-txt > img, .np-hero-movel .np-hero-txt > .np-logo, .np-hero-movel .np-hero-txt > .eyebrow, .np-hero-movel .np-hero-txt > h1, .np-hero-movel .np-hero-txt > .pp-preco-h1 { order: 1; }
+  .np-hero-movel .np-hero-txt > .np-cta { order: 2; margin-bottom: 4px; }
+  .np-hero-movel .jano-logo { width: 104px !important; }
+  .np-hero-movel .arca-logo { width: 150px !important; }
+  .np-hero-movel .np-hero-txt > .np-logo:not(.np-logo-largo) { width: 84px; }
+  .np-hero-movel .np-hero-txt > .sub { margin-top: 14px; }
+  .np-hero-movel.at-hero .at-vis { margin-bottom: 20px; }
+  .np-hero-movel.at-hero .np-hero-txt > .eyebrow { display: none; }
+  .np-hero-movel.at-hero .np-hero-txt > .np-logo-largo { width: 130px; }
+}
