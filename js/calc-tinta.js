@@ -18,8 +18,12 @@
     el('ct-emb').textContent = emb.length ? emb.join(' + ') : '—';
     var tMo = area * mo, tTinta = lata ? (latas + galoes * 3.6 / 18) * lata : 0;
     el('ct-total').textContent = mo || lata ? brl(tMo + tTinta) : '—';
+    el('ct-b-litros').textContent = n1(litros) + ' L';
+    el('ct-b-emb').textContent = emb.length ? emb.join(' + ').replace(/ de 18 L| de 3,6 L/g, '') : '—';
+    el('ct-b-total').textContent = mo || lata ? brl(tMo + tTinta) : '';
     el('ct-nota').textContent = mo || lata ? 'Mão de obra ' + brl(tMo) + (lata ? ' + tinta cerca de ' + brl(tTinta) + ' (galão contado pela proporção da lata)' : '') + '. Massa, selador, lixa e fita ficam fora desta conta.' : 'Coloque o seu preço por m² para ver o valor do orçamento.';
   }
+  var imp = el('ct-imprimir'); if (imp) imp.addEventListener('click', function () { window.print(); });
   f.addEventListener('input', calc);
   f.addEventListener('submit', function (e) { e.preventDefault(); calc(); });
   calc();
