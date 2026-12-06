@@ -82,8 +82,15 @@
   // ---------------------------------------------------------------- medição (estatística)
   // clique repetido no mesmo botão (duplo clique, ansiedade num pico) conta uma vez a cada 10 s nesta aba
   var ultimos = {};
+  // acesso interno (dono, testes): abrir o site uma vez com ?nao-medir=1 neste aparelho; ?medir=1 desfaz
+  var interno = false;
+  try {
+    if (params.get('nao-medir') === '1') localStorage.setItem('br_nao_medir', '1');
+    if (params.get('medir') === '1') localStorage.removeItem('br_nao_medir');
+    interno = localStorage.getItem('br_nao_medir') === '1';
+  } catch (e) { /* sem armazenamento: mede normal */ }
   function medir(evento) {
-    if (!window.brConsentimento('estatistica')) return;
+    if (interno || !window.brConsentimento('estatistica')) return;
     var k = evento + '|' + location.pathname, agora = Date.now();
     if (ultimos[k] && agora - ultimos[k] < 10000) return;
     ultimos[k] = agora;
