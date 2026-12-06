@@ -137,7 +137,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
           return c.auth.signUp({ email: v.email, password: v.senha, options: { data: { nome: v.nome }, emailRedirectTo: location.origin + '/app/' } }).then(function (r) {
           if (r.error) throw r.error;
           if (r.data.session) { marcarMenu(); dlg.close(); return resolver(r.data.session); }
-          janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link e você volta para cá, já com a conta ativa.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p>');
+          janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link <b>neste mesmo aparelho</b> e você volta para cá, já com a conta ativa' + (localStorage.getItem('br-teste-pendente') ? ' e o teste continua de onde parou' : '') + '.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p>');
           });
         });
       }), 30000).catch(function (x) { erro.textContent = erroAuth(x); bt.disabled = false; });
@@ -244,7 +244,10 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   // produto: plano diferente do básico do sistema (data-produto, ex.: a-sis-atria-pro). Quem já tem o Básico pode mudar para o Pro.
   function teste(app, nome, mensal, direto, produto) {
     var pro = /-pro(-anual)?$/.test(produto || '');
-    return exigirLogin((direto ? 'Para assinar o ' : 'Para começar o teste grátis do ') + nome + ', entre ou crie a sua conta.').then(function (s) {
+    // guarda o pedido: quem confirma o e-mail ou entra com o Google volta para esta página e o teste abre sozinho (06/12/2026)
+    try { localStorage.setItem('br-teste-pendente', JSON.stringify({ app: app, nome: nome, mensal: mensal, direto: !!direto, produto: produto || '', t: Date.now() })); } catch (x) { /* ok */ }
+    return exigirLogin((direto ? 'Para assinar o ' : 'Para começar o teste grátis do ') + nome + ', entre ou crie a sua conta.' + (direto || !mensal ? '' : ' No passo seguinte você cadastra o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia.')).then(function (s) {
+      try { localStorage.removeItem('br-teste-pendente'); } catch (x) { /* ok */ }
       return Promise.all([s, acessos(), vagas()]);
     }).then(function (sm) {
       var s = sm[0], n = sm[2];
@@ -307,6 +310,16 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ajustarBotoes); else ajustarBotoes();
+
+  // volta do e-mail de confirmação ou do Google: se havia um teste pedido nesta página nas últimas 24 h, abre de novo
+  function retomarTeste() {
+    var p = null; try { p = JSON.parse(localStorage.getItem('br-teste-pendente') || 'null'); } catch (x) { p = null; }
+    if (!p || !p.app || Date.now() - p.t > 864e5) { try { localStorage.removeItem('br-teste-pendente'); } catch (x) { /* ok */ } return; }
+    if (!sessaoGuardada() || !document.querySelector('[data-teste="' + p.app + '"],[data-assinar-app="' + p.app + '"]')) return;
+    try { localStorage.removeItem('br-teste-pendente'); } catch (x) { /* ok */ }
+    teste(p.app, p.nome || 'sistema', Number(p.mensal) || 0, !!p.direto, p.produto || '');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(retomarTeste, 400); }); else setTimeout(retomarTeste, 400);
 
   // programa de afiliados: conta a visita do link, uma vez por sessão (só um número, sem guardar quem clicou)
   try {
