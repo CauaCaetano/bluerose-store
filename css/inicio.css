@@ -237,6 +237,11 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
   /* as duas portas cabem juntas na primeira tela: o subtítulo e a frase de cada porta saem no celular */
   .hn-sub, .hn-porta-d { display: none; }
   .hn-portas { margin-top: 24px; }
+  /* o notebook vai para depois das portas, para os botões dos sistemas ficarem na primeira tela (06/12) */
+  .hn-topo > .wrap { display: flex; flex-direction: column; }
+  .hn-topo > .wrap > .hn-note, .hn-topo > .wrap > .hn-note-btn { order: 2; }
+  .hn-topo > .wrap > .hn-note { margin-top: 28px; }
+  .hn-topo > .wrap > .hn-note-btn { align-self: flex-start; }
   .hn-porta .hn-lista { margin-top: 12px; gap: 6px; }
   .hn-porta .hn-acoes { padding-top: 16px; gap: 4px 20px; }
   .hn-ramos-grade { grid-template-columns: minmax(0, 1fr); }
