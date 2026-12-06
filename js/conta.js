@@ -104,7 +104,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     return googleOk;
   }
   function entrarGoogle(bt, erro) {
-    bt.disabled = true; erro.textContent = '';
+    bt.disabled = true; erro.textContent = ''; try { window.brMedir && window.brMedir('google'); } catch (x) { /* ok */ } 
     try { localStorage.setItem('nexo-volta', location.href); } catch (x) { /* ok */ }
     sb().then(function (c) { return c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/app/', queryParams: { prompt: 'select_account' } } }); })
       .then(function (r) { if (r.error) throw r.error; }).catch(function (x) { erro.textContent = erroAuth(x); bt.disabled = false; });
@@ -136,6 +136,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
           if (vazou) { var e = new Error(SENHA_VAZADA); e.vazada = true; throw e; }
           return c.auth.signUp({ email: v.email, password: v.senha, options: { data: { nome: v.nome }, emailRedirectTo: location.origin + '/app/' } }).then(function (r) {
           if (r.error) throw r.error;
+          try { window.brMedir && window.brMedir('conta'); } catch (x) { /* ok */ } 
           if (r.data.session) { marcarMenu(); dlg.close(); return resolver(r.data.session); }
           janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link <b>neste mesmo aparelho</b> e você volta para cá, já com a conta ativa' + (localStorage.getItem('br-teste-pendente') ? ' e o teste continua de onde parou' : '') + '.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p>');
           });
@@ -266,7 +267,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
         e.preventDefault(); if (!f.reportValidity()) return;
         bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
         (direto ? assinarDireto(app, f.mp.value.trim(), produto)
-          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { location.href = j.link; })
+          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } location.href = j.link; })
         ).catch(function (x) {
           bt.disabled = false; bt.textContent = direto ? 'Assinar agora' : 'Começar o teste grátis';
           if (x.dados && x.dados.sem_teste) {
