@@ -250,6 +250,7 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
   .hn-exemplos-grade { grid-template-columns: minmax(0, 1fr); }
   .hn-lista li, .hn-passos li, .hn-faq-lista p { font-size: 17px; }
   .hn-tabela th, .hn-tabela td { font-size: 15px; }
+  .hn-tabela td { white-space: normal; }
 }
 /* celular: o cartão do ramo vira uma linha (miniatura ao lado do texto), para a lista não ficar comprida */
 @media (max-width: 600px) {
