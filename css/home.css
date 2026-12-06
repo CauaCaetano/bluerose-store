@@ -401,7 +401,7 @@
 .hv { margin: 48px 0 0; }
 .hv-quadro { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #101b36; }
 .hv-video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hv-pausa { position: absolute; right: 16px; bottom: 16px; z-index: 2; min-height: 36px; padding: 0 16px; border: 1px solid rgba(244, 235, 221, .55); border-radius: 999px; background: rgba(11, 18, 36, .55); color: #f4ebdd; font: 500 13px/1 'Geist', system-ui, sans-serif; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.hv-pausa { position: absolute; right: 16px; bottom: 16px; z-index: 2; min-height: 36px; padding: 0 16px; border: 1px solid rgba(244, 235, 221, .55); border-radius: 999px; background: rgba(11, 18, 36, .85); color: #f4ebdd; font: 500 13px/1 'Geist', system-ui, sans-serif; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .hv-pausa:hover { background: rgba(11, 18, 36, .8); }
 .hv-pausa:focus-visible { outline: 2px solid #6cc4ff; outline-offset: 2px; }
 .hv figcaption { margin-top: 12px; font-size: 13.5px; color: rgba(16, 27, 54, .62); }
