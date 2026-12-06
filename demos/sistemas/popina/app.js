@@ -98,7 +98,7 @@ addEventListener('online', conexao); addEventListener('offline', () => { conexao
 if (!real) {
   document.body.classList.add('demo');
   const f = document.createElement('div'); f.className = 'demo-faixa';
-  f.innerHTML = `<a target="_top" href="../../../popina.html">← Voltar ao site</a><span class="sep">·</span><button type="button" data-recomecar>Recomeçar</button><span class="sep">·</span>
+  f.innerHTML = `<a target="_top" href="../../../popina.html">← Voltar ao site</a><span class="sep">·</span><a target="_top" href="../../../popina.html#testar" style="background:#B4532F;color:#fff;border-radius:999px;padding:3px 12px;font-weight:600;text-decoration:none;white-space:nowrap">Testar 7 dias grátis</a><span class="sep">·</span><button type="button" data-recomecar>Recomeçar</button><span class="sep">·</span>
     <a href="${linkCardapio('mesa=4')}">Cardápio do cliente</a><span class="demo-rot"><b>Demonstração</b> · restaurante de exemplo</span>`;
   document.body.prepend(f);
   f.querySelector('[data-recomecar]').onclick = async () => { if (!(await confirma('Recomeçar a demonstração? Tudo o que você fez volta ao exemplo do início.', 'Recomeçar', true))) return; recomecar(); ir('salao'); toast('Demonstração recomeçada'); };

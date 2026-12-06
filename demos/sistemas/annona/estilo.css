@@ -19,7 +19,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #tela:focus { outline: none; }
 h1, h2, h3 { font-family: var(--tit); letter-spacing: -.015em; margin: 0; }
 
-.demo-topo { display: flex; gap: 14px; align-items: center; justify-content: center; padding: 7px 14px; background: var(--azul-2); color: #F3DCE4; font-size: 13px; }
+.demo-topo { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; padding: 7px 14px; background: var(--azul-2); color: #F3DCE4; font-size: 13px; }
 .demo-topo a { color: #fff; } .demo-topo span { opacity: .8; }
 .demo-topo button { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
 .na-conta .demo-topo { display: none; }
