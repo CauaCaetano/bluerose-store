@@ -320,6 +320,14 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     teste(p.app, p.nome || 'sistema', Number(p.mensal) || 0, !!p.direto, p.produto || '');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(retomarTeste, 400); }); else setTimeout(retomarTeste, 400);
+  // link vindo da demonstração (pagina#testar): abre o cadastro do teste desta página
+  function testarPeloLink() {
+    if (location.hash !== '#testar') return;
+    var b = document.querySelector('button[data-teste]'); if (!b) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* ok */ }
+    b.click();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(testarPeloLink, 600); }); else setTimeout(testarPeloLink, 600);
 
   // programa de afiliados: conta a visita do link, uma vez por sessão (só um número, sem guardar quem clicou)
   try {
