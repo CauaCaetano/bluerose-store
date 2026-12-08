@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="css/creme.css?v=2"><link rel="stylesheet" href="css/areia.css?v=4">
 <link rel="stylesheet" href="css/tinta.css?v=16">
 <link rel="stylesheet" href="css/inicio.css?v=39">
-<link rel="stylesheet" href="css/home.css?v=24">
+<link rel="stylesheet" href="css/home.css?v=25">
 <link rel="stylesheet" href="css/ofertas.css?v=1">
 <script>document.documentElement.classList.add('js')</script>
 <script src="js/contato.js?v=9" defer></script>
@@ -62,11 +62,11 @@
       <svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-list"/></svg>
     </button>
     <nav class="nav-links" id="menu" aria-label="Principal">
-      <a href="anshur">Anshur</a>
+      <a href="#servicos">Serviços</a>
       <a href="sistemas">Sistemas</a>
       <a href="afiliados">Afiliados</a>
       <a href="como-funciona">Como funciona</a>
-      <a href="#precos">Preços</a>
+      <a href="#produtos">Preços</a>
       <a class="btn btn-primary" href="encontre-seu-sistema">Testar grátis</a>
     </nav>
   </div>
@@ -76,70 +76,52 @@
     <div class="wrap">
       <p class="eyebrow">Blue Rose Express · software para pequenas empresas</p>
       <h1 id="titulo">Para de perder dinheiro com caderno, falta e calote.</h1>
-      <p class="hn-preco-topo"><span>Sistemas prontos a partir de <b>R$&nbsp;39/mês</b></span><span class="hn-preco-sep" aria-hidden="true">·</span><span>Sob medida com <b>preço fechado</b></span></p>
-      <p class="hn-sub">Duas formas de ter o seu sistema, cada uma com o seu preço. Os <b>sistemas prontos</b> organizam o dia a dia do seu ramo e você paga por mês: Jano, Arca para o financeiro da empresa, Peplo para loja de roupas, Popina para restaurante, Annona para mercadinho e Atria, o app de celular para quem trabalha na construção e na reforma. O <b>sistema sob medida</b> é feito do zero para o jeito que a sua empresa trabalha, com pagamento único e preço fechado por escrito.</p>
+      <p class="hn-preco-topo"><span>Serviços a partir de <b>R$&nbsp;97</b></span><span class="hn-preco-sep" aria-hidden="true">·</span><span>Sistemas a partir de <b>R$&nbsp;39/mês</b></span><span class="hn-preco-sep" aria-hidden="true">·</span><span>Sob medida com <b>preço fechado</b></span></p>
+      <p class="hn-sub">Serviços feitos por nós e sistemas prontos para pequenas empresas. No serviço, a gente faz o trabalho e entrega pronto. No sistema, você usa o programa todo mês.</p>
       <a class="hn-note" href="vitrine" aria-label="Ver o que já construímos: abre a Vitrine, com os sistemas">
         <img class="hn-note-foto" src="img/home/notebook.webp" srcset="img/home/notebook-620.webp 620w, img/home/notebook.webp 968w" sizes="(max-width: 1000px) 92vw, 40vw" width="968" height="625" alt="Notebook passando um vídeo com as telas dos sistemas Jano, Arca, Peplo, Popina, Annona e Atria, com dados de exemplo" loading="lazy">
         <video class="hn-note-tela tela-motion" muted loop playsinline preload="none" poster="video/sistemas/sistemas-motion-tela.webp?v=4" data-src="video/sistemas/sistemas-motion-tela.mp4?v=4" aria-hidden="true" tabindex="-1"></video>
       </a>
       <a class="btn btn-outline btn-s hn-note-btn" href="vitrine">Ver o que já construímos</a>
-      <div class="hn-portas">
-        <article class="hn-porta" aria-labelledby="porta-pronto">
-          <p class="hn-tag hn-rotulo">Pronto para usar · mensal</p>
-          <h2 id="porta-pronto">Sistemas por assinatura</h2>
-          <p class="hn-porta-d">Para salão e estética, autônomo e MEI, loja de roupas, mercadinho e quem trabalha na construção e na reforma.</p>
-          <ul class="hn-lista">
-            <li>Menos falta na agenda, menos calote no fiado e menos conta de cabeça no fim do dia</li>
-            <li>Veja funcionando agora, na demonstração sem cadastro</li>
-            <li><b>A partir de R$ 39/mês</b>, no Pix ou no cartão; cancele quando quiser, sem multa</li>
-          </ul>
-          <div class="hn-acoes">
-            <a class="btn btn-primary" href="#produtos">Conhecer os sistemas</a>
-            <a class="btn btn-ghost" href="encontre-seu-sistema">Qual é o meu? Escolha pelo ramo</a>
-          </div>
-        </article>
-        <article class="hn-porta" aria-labelledby="porta-medida">
-          <p class="hn-tag hn-rotulo">Feito do zero · pagamento único</p>
-          <h2 id="porta-medida">Sistema ou ERP sob medida</h2>
-          <p class="hn-porta-d">Para quem precisa de um sistema do jeito da empresa, quando nenhum pronto serve.</p>
-          <ul class="hn-lista">
-            <li>Estoque, compras, vendas, clientes e indicadores, feitos do zero para o seu jeito de trabalhar</li>
-            <li>No computador e no celular, com hospedagem, cópias de segurança e atualizações inclusas</li>
-            <li>Sem surpresa: proposta por escrito antes de pagar, metade só na entrega</li>
-          </ul>
-          <div class="hn-acoes">
-            <a class="btn btn-outline" href="#contato" data-plano="Olá! Quero um orçamento de sistema ou ERP sob medida.">Pedir orçamento</a>
-          </div>
-        </article>
-      </div>
+      <div class="hn-portas-cta"><a class="btn btn-primary" href="#servicos">Ver os serviços</a> <a class="btn btn-outline" href="#produtos">Ver os sistemas</a></div>
     </div>
   </section>
 
-  <section id="anshur" class="hq-anshur" aria-labelledby="t-anshur">
-    <div class="wrap hq-an-grade">
-      <div class="hq-an-txt">
-        <p class="hq-an-selo"><img src="img/anshur/anshur-logo.webp" width="140" height="36" alt="Anshur" class="hq-an-logo"> <span>Nosso carro-chefe · para revendas de máquinas agrícolas</span></p>
-        <h2 id="t-anshur">Saiba até quanto pagar no usado antes de fechar a troca.</h2>
-        <p class="hq-an-lede">O Anshur aprende com as trocas que a sua revenda já vendeu e mostra o valor máximo para pagar no trator, na colhedora, no pulverizador ou na plantadeira, com aprovação do gerente ou do dono acima do limite.</p>
-        <ul class="hq-an-lista">
-          <li>Dinheiro parado no pátio, floor plan e garantias a receber num painel só</li>
-          <li>Funciona no celular, até sem internet no pátio</li>
-          <li>O sistema completo da revenda: financeiro, oficina, peças, vendas e clientes. Já tem outro? Importa os dados dele</li>
-        </ul>
-        <p class="hq-an-oferta"><b>R$ 2.000 por mês por revenda:</b> todas as lojas, sem limite de usuários, sem taxa de implantação e sem fidelidade. Tudo por mensagem, sem reunião.</p>
-        <div class="hq-an-acoes">
-          <a class="btn btn-primary" href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20contratar%20o%20Anshur%20%28R%24%202.000%20por%20m%C3%AAs%2C%20sem%20taxa%20de%20implanta%C3%A7%C3%A3o%29%20para%20a%20minha%20revenda.%20Pode%20me%20passar%20os%20pr%C3%B3ximos%20passos%20por%20aqui%3F" target="_blank" rel="noopener">Quero contratar</a>
-          <a class="btn btn-outline" href="anshur">Conhecer o Anshur</a>
-          <a class="btn btn-outline" href="anshur/">Ver a demonstração</a>
-          <a class="btn btn-outline" href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20fazer%20o%20teste%20%C3%A0s%20cegas%20gr%C3%A1tis%20do%20Anshur%20com%205%20trocas%20antigas%20da%20minha%20revenda." target="_blank" rel="noopener">Teste às cegas grátis</a>
+  <section id="servicos" class="hq-medida" aria-labelledby="t-servicos">
+    <div class="wrap">
+      <div class="hq-cab">
+        <div>
+          <p class="hq-sobre">Serviço · a gente faz</p>
+          <h2 id="t-servicos">Serviços feitos por nós.</h2>
         </div>
+        <p class="hq-lede">Você manda o material e recebe o trabalho pronto, com o preço combinado antes. Sem sistema para aprender.</p>
       </div>
-      <figure class="hq-an-midia">
-        <span class="mk-pos"><picture>
-          <source media="(max-width: 700px)" srcset="img/anshur/topo-notebook-celular-900.webp?v=4">
-          <img src="img/anshur/topo-notebook-celular.webp?v=4" width="1600" height="826" loading="lazy" decoding="async" alt="Notebook com o painel do Anshur e celular com a avaliação da troca (telas reais da demonstração)">
-        </picture><span class="mk-caixa mk-mascara" aria-hidden="true"><video class="mk-tela tela-motion" style="--x:19.062%;--y:9.806%;--w:52.25%;--h:64.165%" muted loop playsinline preload="none" poster="video/sistemas/anshur-motion-tela.webp?v=1" data-src="video/sistemas/anshur-motion-tela.mp4?v=1" tabindex="-1"></video></span></span>
-      </figure>
+      <div class="hq-servicos">
+        <article>
+          <h3>Relatório de imóvel da Caixa antes do lance</h3>
+          <p>O desconto aparece no anúncio. A dívida e o ocupante só aparecem no edital.</p>
+          <p class="hq-servico-preco"><b>R$&nbsp;127</b> por imóvel</p>
+          <a href="/leilao/">Ver o relatório</a>
+        </article>
+        <article>
+          <h3>Relatório de pulverização com drone (Hersa)</h3>
+          <p>O produtor diz que a área aplicada foi menor e você não tem como provar.</p>
+          <p class="hq-servico-preco"><b>1º relatório grátis</b>, depois R$&nbsp;119 por relatório</p>
+          <a href="/hersa.html">Ver o relatório</a>
+        </article>
+        <article>
+          <h3>Atendimento no WhatsApp da clínica, das 7h às 23h</h3>
+          <p>A recepcionista fica presa no celular enquanto o paciente do anúncio espera resposta.</p>
+          <p class="hq-servico-preco">piloto de 14 dias, <b>R$&nbsp;290</b></p>
+          <a href="/clinicas.html">Ver o piloto</a>
+        </article>
+        <article>
+          <h3>Caderno de fiado passado a limpo</h3>
+          <p>O fiado fica no caderno e você acaba cobrando cliente no balcão.</p>
+          <p class="hq-servico-preco"><b>R$&nbsp;97</b> para começar</p>
+          <a href="/fiado.html">Ver como funciona</a>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -147,13 +129,12 @@
     <div class="wrap" id="ramos">
       <div class="hq-cab">
         <div>
-          <p class="hq-sobre">Assinatura mensal</p>
+          <p class="hq-sobre">Sistema · mensal</p>
           <h2 id="t-ramos">Sistemas prontos para o seu ramo.</h2>
         </div>
         <div>
-          <p class="hq-lede">Menos tempo anotando, mais tempo atendendo. No celular e no computador, com a equipe sem limite e 20% a menos no plano anual.</p>
-          <p class="hq-fora hq-fora-topo">Contabilidade e academia ainda não têm sistema pronto à venda. <a class="btn btn-texto btn-s" href="#contato" data-plano="Olá! Quero um orçamento de sistema ou ERP sob medida.">Pedir sistema sob medida</a></p>
-        </div>
+          <p class="hq-lede">Você usa o programa todo mês, no celular e no computador, com a equipe sem limite. Pix ou cartão, sem taxa de entrada, 20% a menos no plano anual, cancele quando quiser.</p>
+          </div>
       </div>
       <figure class="hv">
         <div class="hv-quadro">
@@ -163,17 +144,19 @@
         <figcaption>Telas reais das demonstrações, com dados de exemplo.</figcaption>
       </figure>
       <ul class="hv-lista" aria-label="Sistemas prontos">
-        <li><a class="hv-sis" href="jano"><span>Jano</span><b>R$ 49/mês</b></a></li>
-        <li><a class="hv-sis" href="arca"><span>Arca (financeiro da empresa)</span><b>R$ 59/mês</b></a></li>
-        <li><a class="hv-sis" href="peplo"><span>Peplo</span><b>R$ 59/mês</b></a></li>
-        <li><a class="hv-sis" href="popina"><span>Popina</span><b>R$ 79/mês</b></a></li>
-        <li><a class="hv-sis" href="annona"><span>Annona</span><b>R$ 59/mês</b></a></li>
-        <li><a class="hv-sis" href="relatorio-pulverizacao-drone.html"><span>Hersa (pulverização com drone)</span><b>R$ 179/mês</b></a></li>
-        <li><a class="hv-sis" href="atria"><span>Atria</span><b>a partir de R$ 39/mês</b></a></li>
+        <li><a class="hv-sis" href="jano"><small>sistema · mensal</small><span>Jano</span><b>R$ 49/mês</b></a></li>
+        <li><a class="hv-sis" href="arca"><small>sistema · mensal</small><span>Arca (financeiro da empresa)</span><b>R$ 59/mês</b></a></li>
+        <li><a class="hv-sis" href="peplo"><small>sistema · mensal</small><span>Peplo (loja de roupas)</span><b>R$ 59/mês</b></a></li>
+        <li><a class="hv-sis" href="popina"><small>sistema · mensal</small><span>Popina (restaurante)</span><b>R$ 79/mês</b></a></li>
+        <li><a class="hv-sis" href="annona"><small>sistema · mensal</small><span>Annona (mercadinho)</span><b>R$ 59/mês</b></a></li>
+        <li><a class="hv-sis" href="relatorio-pulverizacao-drone.html"><small>sistema · mensal</small><span>Hersa (pulverização com drone)</span><b>R$ 179/mês</b></a></li>
+        <li><a class="hv-sis" href="atria"><small>sistema · mensal</small><span>Atria (construção e reforma)</span><b>a partir de R$ 39/mês</b></a></li>
       </ul>
 
+      <p class="hv-nota"><b>Sistema não é serviço.</b> O Annona é o programa de mercadinho, R$&nbsp;59 por mês, que você mesmo usa. O caderno de fiado passado a limpo é um serviço: a gente passa o seu caderno para o celular por R$&nbsp;97.</p>
+      <p class="hv-nota">Não quer configurar nada? A <b>implantação custa R$&nbsp;197, taxa única e opcional</b>: cadastramos produtos, clientes e serviços e importamos a sua planilha em até 3 dias úteis. <a href="https://wa.me/WHATSAPP?text=Quero%20a%20implanta%C3%A7%C3%A3o%20do%20meu%20sistema%20da%20Blue%20Rose" target="_blank" rel="noopener">Quero a implantação</a></p>
       <div class="hs-pe">
-        <p>Outro ramo? Fazemos <b>sistema sob medida</b>, com proposta por escrito.</p>
+        <p>Dúvida de qual escolher? Compare pelo ramo, sem cadastro.</p>
         <a class="btn btn-primary" href="sistemas">Comparar os sistemas</a>
       </div>
     </div>
@@ -183,10 +166,10 @@
     <div class="wrap">
       <div class="hq-cab">
         <div>
-          <p class="hq-sobre">Feito para você</p>
+          <p class="hq-sobre">Sob medida</p>
           <h2 id="t-medida">Sistema sob medida, com preço fechado.</h2>
         </div>
-        <p class="hq-lede">Pagamento único, sem mensalidade obrigatória. Você diz o que precisa e recebe a proposta por escrito, com o valor fechado, antes de começar.</p>
+        <p class="hq-lede">Para quando nenhum sistema pronto serve. Pagamento único e proposta por escrito, com o valor fechado, antes de começar.</p>
       </div>
       <div class="hq-servicos">
         <article>
@@ -196,11 +179,7 @@
           <a href="#contato" data-plano="Olá! Quero um orçamento de sistema ou ERP sob medida.">Pedir orçamento</a>
         </article>
       </div>
-      <div class="hq-medida-pe">
-        <a class="hq-seta" href="vitrine">Ver a apresentação <svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-arrow-right"/></svg></a>
-      </div>
-    </div>
-  </section>
+      </section>
 
   <section id="como-contratar" class="hq-proc" aria-labelledby="t-proc">
     <div class="wrap">
@@ -262,7 +241,7 @@
         <li>
           <h3>O preço publicado</h3>
           <p>Um plano só por sistema, com a equipe sem limite e até 10 empresas. O valor que está no site é o que vai para o cartão.</p>
-          <a class="btn btn-texto" href="#precos">Ver os preços</a>
+          <a class="btn btn-texto" href="#produtos">Ver os preços</a>
         </li>
         <li>
           <h3>A planilha entra, os dados saem</h3>
@@ -304,55 +283,6 @@
         <a class="btn btn-texto" href="privacidade">Política de Privacidade</a>
         <a class="btn btn-texto" href="termos">Termos de Serviço</a>
       </div>
-    </div>
-  </section>
-
-  <section id="precos" class="hn-precos" aria-labelledby="t-precos">
-    <div class="wrap">
-      <p class="eyebrow">Preços</p>
-      <h2 id="t-precos" class="sec-title">Preço claro, sem surpresa.</h2>
-      <div class="hn-precos-grade">
-        <article class="hn-preco-col" aria-labelledby="t-assinatura">
-          <p class="hn-tag">Assinatura · sistemas prontos</p>
-          <h3 id="t-assinatura">Sistemas por assinatura</h3>
-          <p class="hn-valor"><small>a partir de</small> R$ 39<small>/mês</small></p>
-          <p class="hn-cond">Pix ou cartão · sem taxa de entrada · 20% a menos no anual · cancele quando quiser</p>
-          <table class="hn-tabela">
-            <caption class="sr">Preço inicial de cada sistema pronto</caption>
-            <tbody>
-              <tr><th scope="row">Atria (construção e reforma)</th><td>Básico R$ 39/mês · Pro R$ 50/mês</td></tr>
-              <tr><th scope="row">Jano</th><td>R$ 49/mês</td></tr>
-              <tr><th scope="row">Arca (financeiro da empresa)</th><td>R$ 59/mês</td></tr>
-              <tr><th scope="row">Peplo (loja de roupas)</th><td>R$ 59/mês</td></tr>
-              <tr><th scope="row">Annona (mercadinho)</th><td>R$ 59/mês</td></tr>
-              <tr><th scope="row">Popina (restaurante e lanchonete)</th><td>R$ 79/mês</td></tr>
-              <tr><th scope="row">Hersa (pulverização com drone)</th><td>R$ 179/mês</td></tr>
-            </tbody>
-          </table>
-          <ul class="hn-lista">
-            <li>Sua equipe inteira, sem pagar por pessoa, cada uma com o próprio login</li>
-            <li>Você decide o que cada pessoa vê e edita</li>
-            <li>Você sabe quem fez o quê, pelo histórico da equipe</li>
-            <li>Até 10 empresas ou filiais na mesma conta</li>
-            <li>Sem servidor para cuidar: hospedagem, atualizações, suporte e Assistente IA inclusos</li>
-          </ul>
-          <div class="hn-acoes"><a class="btn btn-primary" href="sistemas">Ver os sistemas</a></div>
-        </article>
-        <article class="hn-preco-col" aria-labelledby="t-unico">
-          <p class="hn-tag">Pagamento único · sob medida</p>
-          <h3 id="t-unico">Sistema ou ERP sob medida</h3>
-          <p class="hn-valor"><small>preço</small> sob orçamento</p>
-          <p class="hn-cond">Preço fechado por escrito antes de começar</p>
-          <p>Feito do zero para o jeito que a sua empresa trabalha: estoque, compras, vendas, clientes e indicadores, no computador e no celular. Hospedagem, cópias de segurança e atualizações inclusas.</p>
-          <ul class="hn-lista">
-            <li>Metade para começar e metade na entrega</li>
-            <li>PIX, cartão em até 6x ou boleto</li>
-            <li>Garantia de 90 dias contra erro técnico no que foi entregue</li>
-          </ul>
-          <div class="hn-acoes"><a class="btn btn-outline" href="#contato" data-plano="Olá! Quero um orçamento de sistema ou ERP sob medida.">Pedir orçamento</a></div>
-        </article>
-      </div>
-      <div class="impl" id="implantacao"><div class="impl-txt"><b>A gente configura pra você <small>· R$&nbsp;197, taxa única e opcional</small></b><span>Cadastramos seus produtos, clientes e serviços, importamos a planilha ou os dados do sistema que você já usa e deixamos tudo pronto em até 3 dias úteis. Tudo por escrito, sem reunião. A assinatura continua sem taxa de entrada: a implantação só se você quiser.</span></div><div class="impl-bts"><a class="btn btn-outline" href="https://wa.me/WHATSAPP?text=Quero%20a%20implanta%C3%A7%C3%A3o%20do%20meu%20sistema%20da%20Blue%20Rose" target="_blank" rel="noopener">Quero a implantação</a></div></div>
     </div>
   </section>
 
@@ -433,6 +363,7 @@
     <a class="brand" href="./"><img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
     <nav aria-label="Rodapé">
       <a href="sistemas">Sistemas</a>
+      <a href="anshur">Anshur (revendas agrícolas)</a>
       <a href="como-funciona">Como funciona</a>
       <a href="afiliados">Afiliados</a>
       <a href="materiais-gratuitos">Materiais grátis</a>

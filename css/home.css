@@ -473,3 +473,11 @@
 .hq-anshur .btn-outline:hover { background: #111820 !important; color: #e9e2d4 !important; }
 .hq-an-midia { padding-bottom: 0; }
 .hq-an-midia img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; -webkit-mask-image: radial-gradient(ellipse 72% 78% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 72% 78% at 50% 50%, #000 70%, transparent 100%); }
+
+/* Início reorganizado (08/12/2026): serviços x sistemas */
+.hn-portas-cta { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 28px; grid-column: 1 / -1; }
+.hv-lista small { font-size: 12px; font-weight: 500; letter-spacing: .02em; color: rgba(16, 27, 54, .66); }
+.hv-nota { max-width: 72ch; margin: 24px 0 0; font-size: 16px; line-height: 1.55; color: var(--q-texto, #4a5468); }
+.hv-nota b { color: var(--q-marinho, #101b36); }
+.hv-nota a { color: var(--q-marinho, #101b36); font-weight: 600; text-underline-offset: 4px; }
+.hv-nota + .hs-pe { margin-top: 32px; }
