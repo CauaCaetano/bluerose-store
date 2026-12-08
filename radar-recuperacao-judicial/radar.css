@@ -82,3 +82,7 @@ td.nw{white-space:nowrap}
 .lista-guias a{font-weight:700;font-size:1.1rem}
 
 .tag.novo{margin-left:6px;background:#d8f0dd;color:#14532d}
+
+.faq details{margin:.6em 0;padding:10px 14px;border:1px solid #d9d4c6;background:#fff;max-width:760px}
+.faq summary{cursor:pointer;font-weight:600;color:#101b36}
+.faq details p{margin:.6em 0 0}
