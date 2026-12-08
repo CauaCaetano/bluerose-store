@@ -1,0 +1,52 @@
+/* Calculadora do piso minimo de frete. Marinho sobre creme, titulos de uma cor so. */
+.pf { --pf-tinta: var(--c-marinho, #101b36); --pf-fundo: var(--c-creme-2, #fffaf0); --pf-linha: #cbbfa8; --pf-enf: var(--c-ultramar, #2f4c8a); --pf-erro: var(--c-erro, #a3261b); }
+.pf h1, .pf h2, .pf h3 { color: var(--pf-tinta); font-family: var(--font-titulo); font-weight: 600; letter-spacing: var(--ls-titulo); }
+.pf-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 12px; }
+.pf-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.pf-links a { color: var(--pf-tinta); font-weight: 500; text-decoration: none; }
+.pf-links a:hover { text-decoration: underline; }
+.pf-hero { padding-block: var(--ritmo-g, 56px) var(--ritmo-p, 24px); max-width: 860px; margin-inline: 0 auto; }
+.pf-hero h1 { font-size: var(--fs-h1); line-height: var(--lh-titulo); margin: 12px 0 18px; max-width: 24ch; }
+.pf-sub { font-size: var(--fs-corpo-g); line-height: var(--lh-corpo); color: var(--pf-tinta); max-width: 62ch; margin: 0 0 16px; }
+.pf-data { margin: 0; color: var(--pf-tinta); font-weight: 600; }
+.pf-aviso { border-left: 4px solid var(--pf-tinta); padding: 12px 16px; background: var(--pf-fundo); color: var(--pf-tinta); max-width: 70ch; margin: 16px 0 0; line-height: 1.55; }
+.pf-sec { padding-block: var(--ritmo-p, 28px); }
+.pf h2 { font-size: var(--fs-h3); margin: 0 0 14px; }
+.pf-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 18px; background: var(--pf-fundo); border: 1px solid var(--pf-linha); border-radius: 12px; padding: 20px; color: var(--pf-tinta); }
+.pf-form label { display: grid; gap: 4px; font-weight: 600; align-content: start; }
+.pf-form small { font-weight: 400; line-height: 1.4; }
+.pf-form input, .pf-form select { font: inherit; padding: 8px 10px; border: 1px solid var(--pf-tinta); border-radius: 8px; background: #fff; color: var(--pf-tinta); min-height: 44px; width: 100%; box-sizing: border-box; }
+.pf-form input[type="checkbox"] { width: 24px; min-height: 24px; height: 24px; }
+.pf-check { grid-template-columns: 24px 1fr; align-items: start; column-gap: 10px; }
+.pf-check small { grid-column: 2; }
+.pf-form input:focus-visible, .pf-form select:focus-visible, .pf-copiar:focus-visible, .pf-lead input:focus-visible, .pf-lead select:focus-visible { outline: 3px solid var(--pf-enf); outline-offset: 2px; }
+.pf-msg { min-height: 1.5em; margin: 12px 0 0; color: #7a4a00; font-weight: 600; }
+.pf-res { margin-top: 28px; }
+.pf-tw { overflow-x: auto; }
+.pf table { width: 100%; border-collapse: collapse; background: #fff; color: var(--pf-tinta); font-size: .97rem; }
+.pf th, .pf td { border: 1px solid var(--pf-linha); padding: 9px 11px; text-align: left; vertical-align: top; }
+.pf thead th { background: var(--pf-tinta); color: #fff; }
+.pf tbody th { font-weight: 600; background: var(--pf-fundo); }
+.pf td { font-variant-numeric: tabular-nums; }
+.pf td.pf-n { text-align: right; white-space: nowrap; }
+.pf-total td, .pf-total th { font-weight: 700; font-size: 1.1rem; }
+.pf-copiar-bloco { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+.pf-copiar-st { color: var(--pf-tinta); font-weight: 600; }
+.pf-ciot { margin: 28px 0 0; padding: 16px 20px; border: 2px solid var(--pf-tinta); border-radius: 12px; background: var(--pf-fundo); color: var(--pf-tinta); line-height: 1.55; max-width: 76ch; }
+.pf-ciot h2 { margin-top: 0; }
+.pf-cta { margin: 28px 0; padding: 18px 22px; border: 1px solid var(--pf-linha); border-radius: 12px; background: var(--pf-fundo); color: var(--pf-tinta); max-width: 76ch; }
+.pf-cta p { margin: 6px 0; line-height: 1.5; }
+.pf-lead { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; margin-top: 10px; align-items: end; }
+.pf-lead label { display: grid; gap: 4px; font-weight: 600; }
+.pf-lead input, .pf-lead select { font: inherit; padding: 8px 10px; border: 1px solid var(--pf-tinta); border-radius: 8px; background: #fff; color: var(--pf-tinta); min-height: 44px; box-sizing: border-box; width: 100%; }
+.pf-lead .pf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pf-lead-st { margin: 8px 0 0; min-height: 1.4em; font-weight: 600; }
+.pf-lead-st.ok { color: #1d5a2a; }
+.pf-lead-st.erro { color: var(--pf-erro); }
+.pf-txt { max-width: 70ch; line-height: 1.65; color: var(--pf-tinta); }
+.pf-txt li { margin: .4em 0; }
+.pf details.pf-faq { margin: 8px 0; padding: 10px 14px; border: 1px solid var(--pf-linha); border-radius: 10px; background: var(--pf-fundo); color: var(--pf-tinta); max-width: 70ch; }
+.pf-faq summary { cursor: pointer; font-weight: 600; }
+.pf-fontes li { font-size: .92rem; }
+@media (max-width: 600px) { .pf-form { padding: 14px; } .pf table { font-size: .9rem; } }
+.pf [hidden] { display: none !important; }
