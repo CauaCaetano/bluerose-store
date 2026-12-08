@@ -59,3 +59,5 @@
 .pf-lista a:hover { text-decoration: underline; }
 .pf-txt h2 { margin-top: 26px; }
 .pf .nav .brand { color: #fff; }
+.pf-lead .pf-ck { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; font-weight: 500; line-height: 1.4; }
+.pf-lead .pf-ck input { width: 22px; min-height: 22px; margin-top: 2px; flex: none; }

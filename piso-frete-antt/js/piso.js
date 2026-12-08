@@ -2,12 +2,10 @@
  * Calculadora do piso minimo de frete (ANTT). Conta no navegador, sem enviar nada do calculo.
  * Coeficientes em dados/coeficientes.json (Portaria SUROC 22/2026). Piso = distancia x CCD + CC.
  * Retorno vazio obrigatorio = 0,92 x distancia de retorno x CCD (Res. ANTT 5.867/2020, art. 5, par. 6).
- * O unico envio de rede e o cadastro opcional de e-mail (tabela frete_antt_leads, so INSERT, chave publica).
+ * O unico envio de rede e o cadastro opcional de e-mail (js/alerta.js).
  */
 (function () {
   'use strict';
-  var BASE = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/';
-  var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave publica (anon); a service_role nunca vai ao front
   var D = null, ultimoTexto = '';
   var $ = function (id) { return document.getElementById(id); };
   var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -96,25 +94,6 @@
     }
   }
 
-  function enviarLead(ev) {
-    ev.preventDefault();
-    var f = ev.target, st = $('lead-st'), email = f.email.value.trim();
-    st.className = 'pf-lead-st';
-    if (f.site.value) { st.className = 'pf-lead-st ok'; st.textContent = 'Pronto.'; return; } // campo-isca preenchido por robo
-    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) || email.length < 6 || email.length > 120) { st.className = 'pf-lead-st erro'; st.textContent = 'Confira o e-mail.'; return; }
-    var corpo = { email: email, interesse: f.interesse.value || null, origem: 'frete-antt' };
-    var b = f.querySelector('button'); b.disabled = true; st.textContent = 'Enviando…';
-    fetch(BASE + 'frete_antt_leads', {
-      method: 'POST',
-      headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(corpo)
-    }).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      st.className = 'pf-lead-st ok'; st.textContent = 'Anotado. Avisamos neste e-mail quando o histórico, o PDF e o cálculo em lote saírem.'; f.reset();
-    }).catch(function () { st.className = 'pf-lead-st erro'; st.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; })
-      .then(function () { b.disabled = false; });
-  }
-
   function iniciar() {
     var sc = $('carga'), st = $('tabela'), se = $('eixos');
     D.cargas.forEach(function (c) { var o = el('option', c.nome); o.value = c.id; sc.appendChild(o); });
@@ -125,7 +104,6 @@
     $('rv').addEventListener('change', function () { $('bloco-ret').hidden = !$('rv').checked; });
     $('form-calc').addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
     $('copiar').addEventListener('click', copiar);
-    $('form-lead').addEventListener('submit', enviarLead);
   }
 
   fetch('dados/coeficientes.json?v=1', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
