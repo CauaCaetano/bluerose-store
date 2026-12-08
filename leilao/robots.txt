@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bluerose-store.com/leilao/sitemap.xml
