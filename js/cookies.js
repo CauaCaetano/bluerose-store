@@ -20,7 +20,7 @@
   var VERSAO = '2026-10-14';
   var BANCO = { url: (window.BR_LEADS && window.BR_LEADS.url) || (/(^|\.)bluerose-store\.com$/.test(location.hostname) ? 'https://yihnfzwtkqdfnwziutqa.supabase.co' : 'https://banco-desligado-no-teste.invalid'), chave: (window.BR_LEADS && window.BR_LEADS.chave) || 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5' };
   var EN = (document.documentElement.lang || '').indexOf('en') === 0;
-  var raiz = /\/sites\/[^/]+\//.test(location.pathname) ? '../../' : '';
+  var raiz = /\/sites\/[^/]+\//.test(location.pathname) ? '../../' : '/';
   var T = EN ? {
     titulo: 'Cookies and privacy', texto: 'We use necessary cookies to run the site. With your permission, we also measure visits (in our own database, no third parties) and which campaigns bring visitors.',
     aceitar: 'Accept all', so: 'Only necessary', pers: 'Customize', salvar: 'Save choices', fechar: 'Close', mais: 'Privacy policy',

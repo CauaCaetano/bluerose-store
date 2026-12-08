@@ -12,6 +12,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var dados = [];
+  var UF_FIXA = (document.body.getAttribute('data-uf') || '').toUpperCase();
 
   function hdr() { return { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' }; }
   function fmtData(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
@@ -50,11 +51,11 @@
     });
     var s = $('status');
     s.className = 'status';
-    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.';
+    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : (UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro nos últimos 90 dias.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.');
   }
 
   function carregar() {
-    fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify({ p_limite: 500 }) })
+    fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { dados = Array.isArray(j) ? j : []; desenhar(); })
       .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui carregar a lista agora. Tente de novo em alguns minutos.'; });
@@ -109,6 +110,7 @@
       ['f-uf'].forEach(function (id) { var o = document.createElement('option'); o.value = u; o.textContent = u; $(id).appendChild(o); });
       var o2 = document.createElement('option'); o2.value = u; o2.textContent = u; document.querySelector('#form-lead select').appendChild(o2);
     });
+    if (UF_FIXA) { $('f-uf').value = UF_FIXA; $('f-uf').disabled = true; document.querySelector('#form-lead select').value = UF_FIXA; }
     ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
     $('f-q').addEventListener('input', desenhar);
     $('form-lead').addEventListener('submit', enviar);

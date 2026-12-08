@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditor de Margem: quanto o Mercado Livre e a Shopee cobraram a mais de você</title>
+<meta name="description" content="Suba a planilha do Mercado Livre ou da Shopee e veja o total cobrado a mais e a margem real dos seus anúncios. A conta roda no seu navegador: o arquivo não sai do seu computador.">
+<link rel="canonical" href="https://bluerose-store.com/auditor-margem/">
+<meta name="theme-color" content="#101b36">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blue Rose Express">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Auditor de Margem para vendedores de Mercado Livre e Shopee">
+<meta property="og:description" content="Descubra quanto o marketplace cobrou a mais de você. O arquivo não sai do seu computador.">
+<meta property="og:url" content="https://bluerose-store.com/auditor-margem/">
+<link rel="icon" href="../favicon.ico?v=3" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="../img/favicon-96.png?v=3">
+<link rel="preload" href="../fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/cormorant-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css?v=72">
+<link rel="stylesheet" href="../css/creme.css?v=2">
+<link rel="stylesheet" href="../css/areia.css?v=4">
+<link rel="stylesheet" href="../css/tinta.css?v=16">
+<link rel="stylesheet" href="css/auditor.css?v=1">
+<script src="../js/conta.js?v=23" defer></script>
+<script src="js/auditor.js?v=1" defer></script>
+<script src="js/auditor-ui.js?v=2" defer></script>
+</head>
+<body class="am">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav">
+  <div class="wrap am-topo">
+    <a class="brand" href="../" aria-label="Blue Rose Express, página inicial">
+      <img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    </a>
+    <nav class="am-links" aria-label="Principal">
+      <a href="../sistemas">Sistemas</a>
+      <a href="../como-funciona">Como funciona</a>
+      <a href="../conta">Minha conta</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="wrap am-hero">
+    <span class="eyebrow">Ferramenta grátis · Mercado Livre e Shopee</span>
+    <h1>Quanto o marketplace cobrou a mais de você?</h1>
+    <p class="am-sub">Suba a planilha que você já baixa do painel. Em segundos aparece o valor estimado que foi cobrado a mais e a margem real dos seus anúncios que mais vendem.</p>
+    <p class="am-priv"><b>O arquivo não sai do seu computador.</b> A conta roda aqui, no seu navegador. A planilha e os dados das suas vendas nunca são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. Isso vale também para a LGPD: não recebemos nenhum dado seu nem dos seus compradores. A única consulta à internet é a da sua conta, e só quando você pede a versão completa: ela confere se a assinatura está ativa.</p>
+  </section>
+
+  <section class="wrap am-envio" aria-labelledby="t-envio">
+    <h2 id="t-envio">1. Escolha a planilha</h2>
+    <div class="am-drop" id="drop">
+      <input type="file" id="arquivo" accept=".csv,.xlsx,.txt" multiple>
+      <label for="arquivo" class="btn btn-primary">Escolher planilha</label>
+      <p id="drop-txt">ou arraste o arquivo para cá. Aceita .xlsx e .csv, de um ou mais meses.</p>
+    </div>
+    <p class="am-status" id="status" role="status" aria-live="polite"></p>
+
+    <details class="am-det">
+      <summary>Qual planilha baixar, e onde</summary>
+      <div class="am-det-corpo">
+        <p><b>Mercado Livre, a melhor para esta conferência:</b> Faturamento, escolha o mês, <i>Ir para detalhe</i>, <i>Relatórios</i>, <i>Faturamento do Mercado Livre</i>, <i>Baixar</i> (XLSX ou CSV). Lista cada tarifa e cada estorno, com o número da venda.</p>
+        <p><b>Mercado Livre, vendas:</b> Vendas, filtre o período e use <i>Baixar Excel de vendas</i>. Traz as tarifas por venda e o status (cancelada, devolvida). Serve para a margem por anúncio.</p>
+        <p><b>Shopee:</b> Central do Vendedor, Finanças, Minha Renda, <i>Pedidos Completos</i>, escolha o período e <i>Exportar</i> (ou Pedidos, aba Todos, Exportar, que gera o arquivo order.all). Exporte um mês por vez.</p>
+        <p>Pode subir mais de um arquivo ao mesmo tempo. Não edite a planilha antes: a ferramenta lê os nomes das colunas do jeito que o marketplace entrega.</p>
+      </div>
+    </details>
+
+    <details class="am-det">
+      <summary>Ajustar os critérios</summary>
+      <div class="am-det-corpo am-param">
+        <label for="teto-ml">Teto de tarifa no Mercado Livre (% da receita)<input id="teto-ml" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="23"></label>
+        <label for="teto-sp">Teto de taxas na Shopee (% do pedido)<input id="teto-sp" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="30"></label>
+        <p>As tarifas mudam com a categoria, o tipo de anúncio e as campanhas. Se você sabe o percentual do seu caso, ajuste aqui e a conferência recalcula. Valores abaixo do teto não são apontados.</p>
+      </div>
+    </details>
+
+    <p class="am-exemplos">Sem planilha à mão? Teste com um exemplo:
+      <a href="exemplos/exemplo-ml-vendas.csv" download>Mercado Livre, vendas</a> ·
+      <a href="exemplos/exemplo-ml-faturamento.csv" download>Mercado Livre, faturamento</a> ·
+      <a href="exemplos/exemplo-shopee-pedidos.csv" download>Shopee, pedidos</a>
+    </p>
+  </section>
+
+  <div id="resultado" hidden>
+    <section class="wrap am-sec" aria-labelledby="t-res">
+      <h2 id="t-res">2. O que apareceu</h2>
+      <div class="am-total">
+        <div>
+          <span class="am-rot">Estimado cobrado a mais</span>
+          <b class="am-grande" id="r-total">R$ 0,00</b>
+          <p id="r-sub"></p>
+        </div>
+        <ul class="am-regras" id="r-regras"></ul>
+      </div>
+      <p class="am-aviso">É uma estimativa feita só com o que está na planilha. Quem decide o estorno é o marketplace. Os valores marcados como <i>conferir</i> dependem de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria).</p>
+    </section>
+
+    <section class="wrap am-sec" aria-labelledby="t-mar">
+      <h2 id="t-mar">3. Margem por anúncio</h2>
+      <p class="am-leia" id="m-leia">Os 5 anúncios que mais faturaram. Digite o custo do produto (o que você pagou por unidade) para ver a margem real; sem o custo, a coluna mostra o que sobra depois das tarifas e do frete.</p>
+      <div class="am-tab-rolagem"><table class="am-tab" id="tab-margem">
+        <thead><tr><th scope="col">Anúncio</th><th scope="col" class="n">Unidades</th><th scope="col" class="n">Receita</th><th scope="col" class="n">Tarifas e frete</th><th scope="col" class="n">Custo por unidade (R$)</th><th scope="col" class="n">Margem</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="wrap am-sec am-pago" aria-labelledby="t-pago">
+      <h2 id="t-pago">4. Versão completa <span class="am-preco">R$ 39,90 por mês</span></h2>
+      <div id="pago-bloqueado">
+        <ul class="am-lista">
+          <li><b>Lista completa</b> de cada cobrança a mais, venda por venda, com o valor e o motivo.</li>
+          <li><b>Texto pronto</b> para abrir a reclamação no chamado do marketplace, um por caso.</li>
+          <li><b>Planilha de preços novos</b> para você subir na edição em massa, com a margem que escolher.</li>
+          <li><b>Termômetro do vendedor CPF</b>: onde você está em relação ao limite de pedidos em 90 dias e ao faturamento do ano.</li>
+        </ul>
+        <p><button type="button" class="btn btn-primary" id="assinar">Entrar e ver a versão completa</button></p>
+        <p class="am-nota" id="pago-msg" role="status">7 dias grátis: você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês; cancele quando quiser em Minha conta. Quem já assina só entra com o e-mail e a senha. A sua planilha não é enviada: o arquivo continua só no seu computador.</p>
+      </div>
+      <div id="pago-aberto" hidden></div>
+    </section>
+  </div>
+
+  <section class="wrap am-sec am-fim">
+    <h2>Como a conferência é feita</h2>
+    <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete muito acima do padrão do próprio anúncio e tarifa acima do teto que você define. O que a planilha prova entra como <i>alta confiança</i>; o que depende de contexto fica como <i>conferir</i>.</p>
+    <p>Esta ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você revisa e cola o texto no atendimento.</p>
+  </section>
+</main>
+
+<footer class="rodape-site">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+    <nav aria-label="Rodapé">
+      <a href="../">Início</a>
+      <a href="../sistemas">Sistemas prontos</a>
+      <a href="../seguranca">Segurança e dados</a>
+      <a href="../sobre">Sobre e contato</a>
+      <a href="../termos">Termos de Serviço</a>
+      <a href="../privacidade">Privacidade</a>
+    </nav>
+    <div class="linha2"><span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span></div>
+  </div>
+</footer>
+</body>
+</html>

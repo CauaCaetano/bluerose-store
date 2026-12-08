@@ -1,0 +1,14 @@
+﻿N.º da NF-e;Data da tarifa;Número da tarifa;Detalhe;Descontado da operação;Status da tarifa;Tarifa estornada;Valor da tarifa;Número da venda;Data da venda;Preço do produto;Quantidade vendida;Número do anúncio;Título;Tipo
+NF-123456;03/11/2026;9000001;Tarifa de venda;Sim;;;16,50;3000001;03/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;03/11/2026;9000002;Tarifa de envio;Sim;;;22,45;3000001;03/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;04/11/2026;9000003;Tarifa de venda;Sim;;;27,00;3000002;04/11/2026;150,00;1;MLB4012345602;Luminária de mesa LED USB recarregável;Clássico
+NF-123456;04/11/2026;9000004;Tarifa de envio;Sim;;;59,35;3000002;04/11/2026;150,00;1;MLB4012345602;Luminária de mesa LED USB recarregável;Clássico
+NF-123456;06/11/2026;9000005;Tarifa de venda;Sim;;;12,00;3000003;06/11/2026;80,00;1;MLB4012345603;Caneca térmica inox 500 ml;Clássico
+NF-123456;06/11/2026;9000006;Tarifa de venda;Sim;;;12,00;3000003;06/11/2026;80,00;1;MLB4012345603;Caneca térmica inox 500 ml;Clássico
+NF-123456;07/11/2026;9000007;Tarifa de venda;Sim;;;16,00;3000004;07/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;12/11/2026;9000008;Estorno de tarifa de venda;Não se aplica;Estornado em um período posterior;9000007;16,00;3000004;12/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;08/11/2026;9000009;Custo por diferenças nas medidas e no peso;Sim;;;34,00;3000005;08/11/2026;100,00;1;MLB4012345604;Molde de silicone para gelo 2 peças;Clássico
+NF-123456;09/11/2026;9000010;Tarifa de devolução;Sim;;;30,00;3000006;09/11/2026;120,00;1;MLB4012345605;Almofada ortopédica de espuma;Clássico
+NF-123456;10/11/2026;9000011;Tarifa de venda;Sim;;;20,00;3000007;10/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;10/11/2026;9000012;Tarifa de envio;Sim;;;21,00;3000007;10/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
+NF-123456;10/11/2026;9000013;Tarifa de envio;Sim;;;19,90;;;;;;;

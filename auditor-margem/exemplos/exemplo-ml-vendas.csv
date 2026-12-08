@@ -1,0 +1,47 @@
+﻿N.º de venda;Data da venda;Estado;Descrição do status;Unidades;Receita por produtos (BRL);Receita por envio (BRL);Tarifa de venda e impostos (BRL);Tarifas de envio (BRL);Cancelamentos e reembolsos (BRL);Total (BRL);Venda por publicidade;SKU;# de anúncio;Título do anúncio
+2000103;20 de setembro de 2026 08:04 hs.;Entregue;Entregue ao comprador;2;159,80;0,00;-25,57;-22,40;0,00;111,83;Sim;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000105;22 de setembro de 2026 08:58 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000109;24 de setembro de 2026 09:27 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000111;26 de setembro de 2026 09:35 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000112;28 de setembro de 2026 14:40 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Sim;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000113;30 de setembro de 2026 08:14 hs.;Cancelada;Cancelada pelo comprador;2;319,80;0,00;-57,56;-53,20;-319,80;-110,76;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000122;2 de outubro de 2026 16:26 hs.;Entregue;Entregue ao comprador;1;89,90;0,00;-14,38;-17,00;0,00;58,52;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000131;4 de outubro de 2026 16:35 hs.;Entregue;Entregue ao comprador;1;129,90;0,00;-22,08;-55,90;0,00;51,92;Não;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000133;6 de outubro de 2026 18:06 hs.;Entregue;Entregue ao comprador;1;129,90;0,00;-22,08;-21,50;0,00;86,32;Sim;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000135;8 de outubro de 2026 13:31 hs.;Devolvida;Devolução finalizada;1;159,90;0,00;-28,78;-38,00;-159,90;-66,78;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000142;11 de outubro de 2026 21:37 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000148;13 de outubro de 2026 14:50 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000152;15 de outubro de 2026 16:33 hs.;Entregue;Entregue ao comprador;1;129,90;0,00;-22,08;-21,50;0,00;86,32;Sim;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000158;17 de outubro de 2026 16:38 hs.;Entregue;Entregue ao comprador;2;69,80;0,00;-16,27;-16,80;0,00;36,73;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000160;19 de outubro de 2026 12:48 hs.;Cancelada;Cancelada pelo comprador;2;179,80;0,00;-28,77;-23,80;-179,80;-52,57;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000163;21 de outubro de 2026 20:02 hs.;Entregue;Entregue ao comprador;2;159,80;0,00;-25,57;-22,40;0,00;111,83;Não;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000172;23 de outubro de 2026 17:44 hs.;Entregue;Entregue ao comprador;1;89,90;0,00;-14,38;-17,00;0,00;58,52;Sim;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000180;25 de outubro de 2026 09:53 hs.;Entregue;Entregue ao comprador;2;159,80;0,00;-25,57;-22,40;0,00;111,83;Não;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000185;27 de outubro de 2026 09:03 hs.;Entregue;Entregue ao comprador;2;179,80;0,00;-28,77;-23,80;0,00;127,23;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000193;29 de outubro de 2026 19:56 hs.;Entregue;Entregue ao comprador;1;79,90;0,00;-12,78;-16,00;0,00;51,12;Não;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000194;1 de novembro de 2026 18:10 hs.;Entregue;Entregue ao comprador;2;159,80;0,00;-43,15;-22,40;0,00;94,25;Sim;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000196;3 de novembro de 2026 08:13 hs.;Entregue;Entregue ao comprador;2;319,80;0,00;-57,56;-53,20;0,00;209,04;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000199;5 de novembro de 2026 19:25 hs.;Entregue;Entregue ao comprador;1;79,90;0,00;-12,78;-16,00;0,00;51,12;Não;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000201;7 de novembro de 2026 21:25 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000206;9 de novembro de 2026 20:55 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Sim;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000211;11 de novembro de 2026 18:43 hs.;Entregue;Entregue ao comprador;2;319,80;0,00;-57,56;-53,20;0,00;209,04;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000215;13 de novembro de 2026 09:11 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000219;15 de novembro de 2026 07:31 hs.;Cancelada;Cancelada pelo comprador;1;129,90;0,00;0,00;0,00;-129,90;0,00;Não;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000222;17 de novembro de 2026 16:00 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Sim;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000229;19 de novembro de 2026 17:08 hs.;Entregue;Entregue ao comprador;1;129,90;0,00;-22,08;-21,50;0,00;86,32;Não;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000230;22 de novembro de 2026 19:25 hs.;Entregue;Entregue ao comprador;2;319,80;0,00;-57,56;-53,20;0,00;209,04;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000237;24 de novembro de 2026 22:40 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000238;26 de novembro de 2026 09:13 hs.;Entregue;Entregue ao comprador;1;34,90;0,00;-11,39;-12,00;0,00;11,51;Sim;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000241;28 de novembro de 2026 17:38 hs.;Cancelada;Cancelada pelo vendedor;1;34,90;0,00;-11,39;-12,00;-34,90;-23,39;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000243;30 de novembro de 2026 11:34 hs.;Entregue;Entregue ao comprador;1;89,90;0,00;-14,38;-17,00;0,00;58,52;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000249;2 de dezembro de 2026 09:55 hs.;Entregue;Entregue ao comprador;1;89,90;0,00;-14,38;-17,00;0,00;58,52;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000256;4 de dezembro de 2026 15:22 hs.;Entregue;Entregue ao comprador;1;129,90;0,00;-22,08;-21,50;0,00;86,32;Sim;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável
+2000262;6 de dezembro de 2026 10:07 hs.;Entregue;Entregue ao comprador;2;319,80;0,00;-57,56;-53,20;0,00;209,04;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000270;8 de dezembro de 2026 22:19 hs.;Entregue;Entregue ao comprador;2;69,80;0,00;-16,27;-16,80;0,00;36,73;Não;MCH-SLC-02;MLB4012345604;Molde de silicone para gelo 2 peças
+2000273;10 de dezembro de 2026 17:47 hs.;Entregue;Entregue ao comprador;1;89,90;0,00;-14,38;-17,00;0,00;58,52;Não;KIT-ORG-03;MLB4012345601;Organizador de gaveta kit 3 peças
+2000281;13 de dezembro de 2026 07:13 hs.;Entregue;Entregue ao comprador;1;79,90;0,00;-12,78;-16,00;0,00;51,12;Sim;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000287;15 de dezembro de 2026 07:48 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000292;17 de dezembro de 2026 15:33 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Não;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000295;19 de dezembro de 2026 14:34 hs.;Entregue;Entregue ao comprador;1;79,90;0,00;-12,78;-16,00;0,00;51,12;Não;CAN-TER-500;MLB4012345603;Caneca térmica inox 500 ml
+2000304;21 de dezembro de 2026 14:39 hs.;Entregue;Entregue ao comprador;1;159,90;0,00;-28,78;-38,00;0,00;93,12;Sim;ALM-MEM-01;MLB4012345605;Almofada ortopédica de espuma
+2000308;23 de dezembro de 2026 14:12 hs.;Entregue;Entregue ao comprador;2;259,80;0,00;-44,17;-30,10;0,00;185,53;Não;LUM-USB-01;MLB4012345602;Luminária de mesa LED USB recarregável

@@ -1,0 +1,400 @@
+/*
+ * Auditor de Margem (Blue Rose): confere planilhas de Mercado Livre e Shopee.
+ * Roda 100% no navegador. Nenhum dado do vendedor sai do computador:
+ * não há fetch, XMLHttpRequest, beacon nem armazenamento do conteúdo da planilha.
+ * O arquivo é lido em memória e descartado ao fechar a aba.
+ */
+(function (root) {
+  'use strict';
+
+  var TOL = 0.5; // R$ de tolerância por arredondamento
+  var PADRAO = { tetoML: 23, tetoShopee: 30, margemAlvo: 20 };
+
+  // ---------------------------------------------------------------- utilidades
+  function chave(s) {
+    return String(s == null ? '' : s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function num(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v).replace(/R\$/gi, '').replace(/[\s ]/g, '');
+    if (!s || s === '-') return null;
+    var neg = /^\(.*\)$/.test(s); if (neg) s = s.slice(1, -1);
+    var c = s.lastIndexOf(','), p = s.lastIndexOf('.');
+    if (c >= 0 && p >= 0) s = c > p ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (c >= 0) s = s.replace(',', '.');
+    else if (p >= 0 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    var n = Number(s);
+    return isFinite(n) ? (neg ? -n : n) : null;
+  }
+  var MESES = { janeiro: 0, fevereiro: 1, marco: 2, abril: 3, maio: 4, junho: 5, julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11 };
+  function dat(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return v > 20000 && v < 80000 ? Date.UTC(1899, 11, 30) + Math.round(v * 86400000) : null;
+    var s = chave(v), m;
+    if ((m = /^(\d{1,2}) (\d{1,2}) (\d{4})/.exec(s))) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+    if ((m = /^(\d{4}) (\d{1,2}) (\d{1,2})/.exec(s))) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    if ((m = /^(\d{1,2}) de ([a-z]+) de (\d{4})/.exec(s)) && MESES[m[2]] != null) return Date.UTC(+m[3], MESES[m[2]], +m[1]);
+    return null;
+  }
+  function brl(x) {
+    return 'R$ ' + (x || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function arred(x) { return Math.round(x * 100) / 100; }
+  function pct(x) { return (x * 100).toFixed(1).replace('.', ',') + '%'; }
+
+  // ---------------------------------------------------------------- leitura de arquivo
+  function decodificar(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^﻿/, ''); }
+    catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function lerCSV(texto) {
+    var linhas = texto.split(/\r\n|\n|\r/), ini = 0;
+    while (ini < linhas.length && !linhas[ini].trim()) ini++;
+    var amostra = linhas.slice(ini, ini + 12).join('\n');
+    var sep = ';', melhor = -1;
+    [';', ',', '\t'].forEach(function (c) { var n = amostra.split(c).length; if (n > melhor) { melhor = n; sep = c; } });
+    var rows = [], row = [], cel = '', asp = false;
+    for (var i = 0; i < texto.length; i++) {
+      var ch = texto[i];
+      if (asp) {
+        if (ch === '"') { if (texto[i + 1] === '"') { cel += '"'; i++; } else asp = false; } else cel += ch;
+      } else if (ch === '"') asp = true;
+      else if (ch === sep) { row.push(cel); cel = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && texto[i + 1] === '\n') i++;
+        row.push(cel); cel = ''; rows.push(row); row = [];
+      } else cel += ch;
+    }
+    if (cel !== '' || row.length) { row.push(cel); rows.push(row); }
+    return { planilhas: [rows], separador: sep === '\t' ? 'tab' : sep };
+  }
+
+  // XLSX sem biblioteca: zip + DecompressionStream + DOMParser
+  async function inflar(bytes) {
+    var s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  function zipEntradas(u8) {
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), eocd = -1;
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('Arquivo .xlsx inválido.');
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), out = {};
+    for (var k = 0; k < n && dv.getUint32(p, true) === 0x02014b50; k++) {
+      var nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+      out[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl))] = { met: dv.getUint16(p + 10, true), csz: dv.getUint32(p + 20, true), lho: dv.getUint32(p + 42, true) };
+      p += 46 + nl + el + cl;
+    }
+    return out;
+  }
+  async function zipLer(u8, e) {
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var ini = e.lho + 30 + dv.getUint16(e.lho + 26, true) + dv.getUint16(e.lho + 28, true);
+    var dados = u8.subarray(ini, ini + e.csz);
+    return e.met === 0 ? dados : inflar(dados);
+  }
+  function colIdx(ref) { var m = /^[A-Z]+/.exec(ref), n = 0; for (var i = 0; i < m[0].length; i++) n = n * 26 + m[0].charCodeAt(i) - 64; return n - 1; }
+  async function lerXLSX(buf) {
+    var u8 = new Uint8Array(buf), ent = zipEntradas(u8), dec = new TextDecoder(), dp = new DOMParser();
+    var xml = async function (nome) { return ent[nome] ? dp.parseFromString(dec.decode(await zipLer(u8, ent[nome])), 'application/xml') : null; };
+    var compart = [], ss = await xml('xl/sharedStrings.xml');
+    if (ss) [].forEach.call(ss.getElementsByTagName('si'), function (si) {
+      compart.push([].map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join(''));
+    });
+    var nomes = Object.keys(ent).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); })
+      .sort(function (a, b) { return parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10); });
+    var planilhas = [];
+    for (var s = 0; s < nomes.length; s++) {
+      var doc = await xml(nomes[s]), rows = [];
+      [].forEach.call(doc.getElementsByTagName('row'), function (r) {
+        var linha = [];
+        [].forEach.call(r.getElementsByTagName('c'), function (c) {
+          var t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], val = '';
+          if (t === 's' && v) val = compart[+v.textContent] || '';
+          else if (t === 'inlineStr') val = [].map.call(c.getElementsByTagName('t'), function (x) { return x.textContent; }).join('');
+          else if (v) val = t === 'str' || t === 'b' || t === 'e' ? v.textContent : Number(v.textContent);
+          var ix = c.getAttribute('r') ? colIdx(c.getAttribute('r')) : linha.length;
+          while (linha.length < ix) linha.push('');
+          linha[ix] = val;
+        });
+        rows.push(linha);
+      });
+      planilhas.push(rows);
+    }
+    return { planilhas: planilhas, separador: 'xlsx' };
+  }
+  async function lerArquivo(arquivo) {
+    var buf = await arquivo.arrayBuffer(), u8 = new Uint8Array(buf, 0, 4);
+    if (u8[0] === 0x50 && u8[1] === 0x4b) return lerXLSX(buf);
+    if (u8[0] === 0xd0 && u8[1] === 0xcf) throw new Error('Este é um .xls antigo. Abra no Excel e salve como .xlsx ou .csv.');
+    return lerCSV(decodificar(buf));
+  }
+
+  // ---------------------------------------------------------------- reconhecimento de colunas
+  var CAMPOS = {
+    mlVendas: {
+      venda: ['n o de venda', 'n de venda', 'numero da venda', 'numero de venda'], data: ['data da venda'],
+      estado: ['estado', 'status', 'status da venda'], descStatus: ['descricao do status'], un: ['unidades'],
+      receita: ['receita por produtos'], recEnvio: ['receita por envio'], tarifa: ['tarifa de venda e impostos'],
+      tarifaEnvio: ['tarifas de envio'], cancel: ['cancelamentos e reembolsos'], total: ['total'],
+      sku: ['sku'], anuncio: ['de anuncio', 'n o de anuncio', 'numero do anuncio', 'n de anuncio'], titulo: ['titulo do anuncio']
+    },
+    mlFat: {
+      venda: ['numero da venda', 'n o da venda'], detalhe: ['detalhe'], valor: ['valor da tarifa'], numTarifa: ['numero da tarifa'],
+      estornada: ['tarifa estornada'], statusTarifa: ['status da tarifa'], descontado: ['descontado da operacao'],
+      data: ['data da tarifa'], preco: ['preco do produto'], qtd: ['quantidade vendida'],
+      anuncio: ['numero do anuncio', 'n o do anuncio'], titulo: ['titulo']
+    },
+    shopee: {
+      pedido: ['id do pedido', 'n o do pedido', 'order id'], status: ['status do pedido', 'order status'],
+      data: ['data de criacao do pedido', 'hora de criacao do pedido', 'order creation date'],
+      comissao: ['taxa de comissao'], servico: ['taxa de servico'], transacao: ['taxa de transacao'],
+      receita: ['subtotal do produto', 'preco acordado', 'preco original do produto', 'preco original', 'valor total do pedido', 'valor total'],
+      qtd: ['quantidade'], sku: ['numero de referencia sku', 'numero de referencia do sku', 'sku'], produto: ['nome do produto']
+    }
+  };
+  function mapear(cab, tipo) {
+    var chaves = cab.map(chave), mapa = {};
+    Object.keys(CAMPOS[tipo]).forEach(function (campo) {
+      var als = CAMPOS[tipo][campo];
+      for (var a = 0; a < als.length && mapa[campo] == null; a++) { var ix = chaves.indexOf(als[a]); if (ix >= 0) mapa[campo] = ix; }
+    });
+    return mapa;
+  }
+  function reconhecer(rows) {
+    for (var i = 0; i < Math.min(rows.length, 25); i++) {
+      var cab = rows[i], k = cab.map(chave);
+      if (k.indexOf('valor da tarifa') >= 0 && k.indexOf('detalhe') >= 0) return { tipo: 'mlFat', plat: 'ml', cab: i, mapa: mapear(cab, 'mlFat') };
+      var mv = mapear(cab, 'mlVendas');
+      if (mv.venda != null && mv.tarifa != null && mv.receita != null) return { tipo: 'mlVendas', plat: 'ml', cab: i, mapa: mv };
+      var sp = mapear(cab, 'shopee');
+      if (sp.pedido != null && (sp.comissao != null || sp.servico != null)) return { tipo: 'shopee', plat: 'shopee', cab: i, mapa: sp };
+    }
+    return null;
+  }
+  function txt(r, ix) { return ix == null || r[ix] == null ? '' : String(r[ix]).trim(); }
+  function nm(r, ix) { return ix == null ? null : num(r[ix]); }
+
+  // ---------------------------------------------------------------- regras
+  var ROTULOS = {
+    cancelada_cobrada: 'Venda cancelada com cobrança sem estorno',
+    devolucao_saldo: 'Devolução com saldo negativo para conferir',
+    tarifa_alta: 'Tarifa acima do teto que você definiu',
+    frete_fora: 'Frete bem acima do padrão do mesmo anúncio',
+    cobranca_duplicada: 'Mesma cobrança lançada mais de uma vez',
+    sem_venda: 'Cobrança sem venda associada',
+    diferenca_medidas: 'Custo por diferença de medidas ou peso',
+    tarifa_devolucao: 'Tarifa de devolução para conferir',
+    shopee_cancelado: 'Pedido cancelado com taxas cobradas',
+    shopee_taxa_alta: 'Taxas acima do teto que você definiu'
+  };
+  function achado(o) { o.rotulo = ROTULOS[o.regra]; o.valor = arred(o.valor); return o; }
+
+  function mediana(v) { var s = v.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+  function analisarMLVendas(rows, rec, par, saida) {
+    var m = rec.mapa, porAnuncio = {};
+    rows.forEach(function (r) {
+      var venda = txt(r, m.venda); if (!venda) return;
+      var sts = chave(txt(r, m.estado) + ' ' + txt(r, m.descStatus));
+      var receita = nm(r, m.receita) || 0, recEnv = nm(r, m.recEnvio) || 0, tar = nm(r, m.tarifa) || 0, tarEnv = nm(r, m.tarifaEnvio) || 0, canc = nm(r, m.cancel) || 0;
+      var total = nm(r, m.total); if (total == null) total = receita + recEnv + tar + tarEnv + canc;
+      var anuncio = txt(r, m.anuncio), titulo = txt(r, m.titulo), sku = txt(r, m.sku), data = dat(r[m.data]);
+      var cancelada = /cancel/.test(sts), devolvida = /devol|reembols/.test(sts);
+      var ctx = { plat: 'ml', venda: venda, anuncio: anuncio, titulo: titulo, data: data };
+      saida.vendas.push({ id: venda, data: data, receita: cancelada ? 0 : receita, cancelada: cancelada });
+      if (cancelada && total < -TOL) saida.achados.push(achado(Object.assign({ regra: 'cancelada_cobrada', conf: 'alta', valor: -total,
+        detalhe: 'Venda cancelada com saldo de ' + brl(total) + ' (tarifa de venda ' + brl(tar) + ', envio ' + brl(tarEnv) + ', reembolsos ' + brl(canc) + ').' }, ctx)));
+      else if (devolvida && !cancelada && total < -TOL) saida.achados.push(achado(Object.assign({ regra: 'devolucao_saldo', conf: 'conferir', valor: Math.min(-total, Math.abs(tar) || -total),
+        detalhe: 'Venda com devolução e saldo de ' + brl(total) + '. A tarifa de venda (' + brl(tar) + ') deveria voltar se a culpa não foi sua.' }, ctx)));
+      if (!cancelada && receita >= 79 && tar < 0) {
+        var esp = receita * par.tetoML / 100;
+        if (-tar - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: -tar - esp,
+          detalhe: 'Tarifa e impostos de ' + brl(-tar) + ' sobre receita de ' + brl(receita) + ' (' + pct(-tar / receita) + '), acima do teto de ' + String(par.tetoML).replace('.', ',') + '%.' }, ctx)));
+      }
+      if (!cancelada) {
+        var k = anuncio || sku || titulo || '(sem anúncio)', g = porAnuncio[k] || (porAnuncio[k] = { chave: k, plat: 'ml', anuncio: anuncio, sku: sku, titulo: titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, fretes: [] });
+        var un = nm(r, m.un) || 1;
+        g.un += un; g.receita += receita; g.tarifas += -tar; g.frete += -tarEnv - recEnv; g.liquido += total; g.vendas++;
+        if (tarEnv < 0) g.fretes.push({ v: -tarEnv, ctx: ctx, un: un });
+      }
+    });
+    Object.keys(porAnuncio).forEach(function (k) {
+      var g = porAnuncio[k]; saida.grupos.push(g);
+      if (g.fretes.length >= 4) {
+        var med = mediana(g.fretes.map(function (f) { return f.v / f.un; }));
+        g.fretes.forEach(function (f) {
+          var por = f.v / f.un;
+          if (med > 0 && por > med * 1.4 && por - med >= 5) saida.achados.push(achado(Object.assign({ regra: 'frete_fora', conf: 'conferir', valor: (por - med) * f.un,
+            detalhe: 'Frete de ' + brl(f.v) + ' nesta venda; nas outras vendas do mesmo anúncio o valor típico é ' + brl(med * f.un) + '. Diferença de ' + brl((por - med) * f.un) + '.' }, f.ctx)));
+        });
+      }
+      delete g.fretes;
+    });
+  }
+
+  function analisarMLFat(rows, rec, par, saida) {
+    var m = rec.mapa, linhas = [], estornados = {}, porVenda = {}, porAnuncio = {};
+    rows.forEach(function (r) {
+      var v = nm(r, m.valor); if (v == null) return;
+      var det = txt(r, m.detalhe), dk = chave(det), ref = txt(r, m.estornada);
+      var est = /estorn/.test(dk) || (ref !== '' && chave(ref) !== 'nao se aplica');
+      var o = { venda: txt(r, m.venda), anuncio: txt(r, m.anuncio), titulo: txt(r, m.titulo), detalhe: det, dk: dk, valor: Math.abs(v), est: est,
+        num: txt(r, m.numTarifa), ref: ref, data: dat(r[m.data]), preco: nm(r, m.preco), qtd: nm(r, m.qtd) };
+      if (est && o.ref) estornados[o.ref] = true;
+      linhas.push(o);
+    });
+    var cobr = linhas.filter(function (o) { return !o.est && !estornados[o.num]; }), dups = {};
+    cobr.forEach(function (o) {
+      var ctx = { plat: 'ml', venda: o.venda || '(sem venda)', anuncio: o.anuncio, titulo: o.titulo, data: o.data };
+      if (o.venda && !porVenda[o.venda]) { porVenda[o.venda] = 1; if (o.preco != null) saida.vendas.push({ id: o.venda, data: o.data, receita: o.preco * (o.qtd || 1), cancelada: false }); }
+      if (!o.venda && /envio|frete|tarifa/.test(o.dk) && !/publicidade|ads|armazen|full|gest|fatura/.test(o.dk))
+        saida.achados.push(achado(Object.assign({ regra: 'sem_venda', conf: 'conferir', valor: o.valor, detalhe: o.detalhe + ' de ' + brl(o.valor) + ' sem número de venda associado.' }, ctx)));
+      if (/diferen/.test(o.dk) && /medida|peso/.test(o.dk))
+        saida.achados.push(achado(Object.assign({ regra: 'diferenca_medidas', conf: 'conferir', valor: o.valor, detalhe: 'Custo por diferença de medidas ou peso de ' + brl(o.valor) + '. Compare com as medidas reais do produto (foto com régua e balança).' }, ctx)));
+      else if (/devolu/.test(o.dk))
+        saida.achados.push(achado(Object.assign({ regra: 'tarifa_devolucao', conf: 'conferir', valor: o.valor, detalhe: o.detalhe + ' de ' + brl(o.valor) + '. Contestável quando a devolução não foi culpa sua.' }, ctx)));
+      if (/tarifa de venda/.test(o.dk) && o.preco) {
+        var base = o.preco * (o.qtd || 1), esp = base * par.tetoML / 100;
+        if (base >= 79 && o.valor - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: o.valor - esp,
+          detalhe: 'Tarifa de venda de ' + brl(o.valor) + ' sobre ' + brl(base) + ' (' + pct(o.valor / base) + '), acima do teto de ' + String(par.tetoML).replace('.', ',') + '%.' }, ctx)));
+      }
+      if (o.venda && o.num) { var k = [o.venda, o.anuncio, o.dk, o.valor.toFixed(2)].join('|'); (dups[k] = dups[k] || []).push(o); }
+      var ak = o.anuncio || o.titulo || '(sem anúncio)', g = porAnuncio[ak] || (porAnuncio[ak] = { chave: ak, plat: 'ml', anuncio: o.anuncio, sku: '', titulo: o.titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, _v: {} });
+      var ehFrete = /envio|frete/.test(o.dk);
+      g.tarifas += ehFrete ? 0 : o.valor; g.frete += ehFrete ? o.valor : 0;
+      if (o.venda && !g._v[o.venda]) { g._v[o.venda] = 1; g.vendas++; g.un += o.qtd || 1; g.receita += (o.preco || 0) * (o.qtd || 1); }
+    });
+    Object.keys(dups).forEach(function (k) {
+      var l = dups[k]; if (l.length < 2) return;
+      var o = l[0], unica = (o.qtd || 1) <= 1;
+      saida.achados.push(achado({ plat: 'ml', venda: o.venda, anuncio: o.anuncio, titulo: o.titulo, data: o.data, regra: 'cobranca_duplicada', conf: unica ? 'alta' : 'conferir', valor: o.valor * (l.length - 1),
+        detalhe: o.detalhe + ' de ' + brl(o.valor) + ' lançada ' + l.length + ' vezes para a mesma venda e o mesmo anúncio (tarifas ' + l.map(function (x) { return x.num; }).join(', ') + '). Excedente: ' + brl(o.valor * (l.length - 1)) + '.' }));
+    });
+    Object.keys(porAnuncio).forEach(function (k) { var g = porAnuncio[k]; g.liquido = g.receita - g.tarifas - g.frete; delete g._v; saida.grupos.push(g); });
+  }
+
+  function analisarShopee(rows, rec, par, saida) {
+    var m = rec.mapa, pedidos = {}, ordem = [];
+    rows.forEach(function (r) {
+      var id = txt(r, m.pedido); if (!id) return;
+      var o = pedidos[id]; if (!o) { o = pedidos[id] = { id: id, status: chave(txt(r, m.status)), data: dat(r[m.data]), taxa: 0, itens: [] }; ordem.push(id); }
+      var t = Math.abs(nm(r, m.comissao) || 0) + Math.abs(nm(r, m.servico) || 0) + Math.abs(nm(r, m.transacao) || 0);
+      if (t > o.taxa) o.taxa = t; // as taxas do pedido se repetem em cada linha de item
+      o.itens.push({ sku: txt(r, m.sku), produto: txt(r, m.produto), qtd: nm(r, m.qtd) || 1, receita: nm(r, m.receita) || 0 });
+    });
+    var porItem = {};
+    ordem.forEach(function (id) {
+      var o = pedidos[id], rc = o.itens.reduce(function (s, i) { return s + i.receita; }, 0), cancelado = /cancel/.test(o.status);
+      var ctx = { plat: 'shopee', venda: id, anuncio: '', titulo: o.itens[0] ? o.itens[0].produto : '', data: o.data };
+      saida.vendas.push({ id: id, data: o.data, receita: cancelado ? 0 : rc, cancelada: cancelado });
+      if (cancelado && o.taxa > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_cancelado', conf: 'alta', valor: o.taxa,
+        detalhe: 'Pedido cancelado com ' + brl(o.taxa) + ' em taxas (comissão, serviço e transação).' }, ctx)));
+      else if (!cancelado && rc >= 20 && o.taxa > 0) {
+        var esp = rc * par.tetoShopee / 100;
+        if (o.taxa - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_taxa_alta', conf: 'conferir', valor: o.taxa - esp,
+          detalhe: 'Taxas de ' + brl(o.taxa) + ' sobre ' + brl(rc) + ' (' + pct(o.taxa / rc) + '), acima do teto de ' + String(par.tetoShopee).replace('.', ',') + '%.' }, ctx)));
+      }
+      if (!cancelado) o.itens.forEach(function (i) {
+        var k = i.sku || i.produto || '(sem identificação)', g = porItem[k] || (porItem[k] = { chave: k, plat: 'shopee', anuncio: '', sku: i.sku, titulo: i.produto, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0 });
+        var parte = rc > 0 ? i.receita / rc : 1 / o.itens.length;
+        g.un += i.qtd; g.receita += i.receita; g.tarifas += o.taxa * parte; g.liquido += i.receita - o.taxa * parte; g.vendas++;
+      });
+    });
+    Object.keys(porItem).forEach(function (k) { saida.grupos.push(porItem[k]); });
+  }
+
+  function analisarPlanilhas(planilhas, nome, par, saida) {
+    for (var s = 0; s < planilhas.length; s++) {
+      var rec = reconhecer(planilhas[s]); if (!rec) continue;
+      var linhas = planilhas[s].slice(rec.cab + 1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+      ({ mlVendas: analisarMLVendas, mlFat: analisarMLFat, shopee: analisarShopee })[rec.tipo](linhas, rec, par, saida);
+      saida.arquivos.push({ nome: nome, tipo: rec.tipo, linhas: linhas.length });
+      return true;
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- resumo, margem, CPF
+  function novoResultado() { return { achados: [], grupos: [], vendas: [], arquivos: [], erros: [] }; }
+  function finalizar(res) {
+    res.achados.sort(function (a, b) { return (a.conf === b.conf ? 0 : a.conf === 'alta' ? -1 : 1) || b.valor - a.valor; });
+    var soma = function (c) { return arred(res.achados.filter(function (a) { return !c || a.conf === c; }).reduce(function (s, a) { return s + a.valor; }, 0)); };
+    res.totalAlta = soma('alta'); res.totalConferir = soma('conferir'); res.total = arred(res.totalAlta + res.totalConferir);
+    res.porRegra = {};
+    res.achados.forEach(function (a) { var x = res.porRegra[a.regra] || (res.porRegra[a.regra] = { rotulo: a.rotulo, n: 0, valor: 0 }); x.n++; x.valor = arred(x.valor + a.valor); });
+    var mapa = {};
+    res.grupos.forEach(function (g) {
+      var x = mapa[g.plat + '|' + g.chave]; if (!x) { mapa[g.plat + '|' + g.chave] = Object.assign({}, g); return; }
+      ['un', 'receita', 'tarifas', 'frete', 'liquido', 'vendas'].forEach(function (c) { x[c] += g[c]; });
+    });
+    res.grupos = Object.keys(mapa).map(function (k) { return mapa[k]; }).sort(function (a, b) { return b.receita - a.receita; });
+    res.cpf = termometroCPF(res.vendas);
+    return res;
+  }
+  // custoUnit = custo do produto informado pelo vendedor (opcional)
+  function margem(g, custoUnit) {
+    var c = custoUnit > 0 ? custoUnit * g.un : 0;
+    return { antes: g.receita > 0 ? g.liquido / g.receita : null, real: custoUnit > 0 && g.receita > 0 ? (g.liquido - c) / g.receita : null, lucro: g.liquido - c };
+  }
+  function precoNovo(g, custoUnit, alvoPct) {
+    if (!(custoUnit > 0) || !(g.un > 0) || !(g.receita > 0)) return null;
+    var taxa = g.tarifas / g.receita, freteUn = g.frete / g.un, den = 1 - taxa - alvoPct / 100;
+    if (den <= 0.05) return { inviavel: true, taxa: taxa };
+    var p = (custoUnit + freteUn) / den, novo = Math.ceil(p) - 0.1;
+    if (novo < p) novo += 1;
+    return { novo: arred(novo), atual: arred(g.receita / g.un), taxa: taxa, freteUn: freteUn, inviavel: false };
+  }
+  function termometroCPF(vendas) {
+    var v = vendas.filter(function (x) { return x.data != null && !x.cancelada; });
+    if (!v.length) return null;
+    var fim = Math.max.apply(null, v.map(function (x) { return x.data; })), ini = Math.min.apply(null, v.map(function (x) { return x.data; }));
+    var dias = Math.max(1, Math.round((fim - ini) / 86400000) + 1), d90 = fim - 89 * 86400000, ids = {}, ped90 = 0, fat = 0;
+    v.forEach(function (x) { fat += x.receita; if (x.data >= d90 && !ids[x.id]) { ids[x.id] = 1; ped90++; } });
+    return { pedidos90: ped90, dias: dias, faturado: arred(fat), anual: arred(dias >= 20 ? fat / dias * 365 : fat), cobreAno: dias >= 360, fim: fim, ini: ini, limitePedidos: 450, limiteAno: 81000 };
+  }
+
+  // ---------------------------------------------------------------- saídas pagas
+  var CORPO = {
+    cancelada_cobrada: 'A venda foi cancelada e ficou uma cobrança sem estorno. Peço o estorno do valor de {v}.',
+    devolucao_saldo: 'Houve devolução e a tarifa de venda não voltou por inteiro. Se a devolução não foi por culpa minha, peço a revisão e o estorno de {v}.',
+    tarifa_alta: 'A tarifa cobrada ficou acima do percentual esperado para a categoria e o tipo de anúncio. Peço a conferência e o estorno da diferença de {v}.',
+    frete_fora: 'O frete desta venda saiu bem acima do valor das outras vendas do mesmo anúncio, com a mesma embalagem. Peço nova medição e o estorno da diferença de {v}.',
+    cobranca_duplicada: 'A mesma cobrança foi lançada mais de uma vez para esta venda. Peço o estorno do valor duplicado, {v}.',
+    sem_venda: 'Há uma cobrança sem número de venda associado. Peço que informem a origem ou estornem o valor de {v}.',
+    diferenca_medidas: 'Foi cobrado custo por diferença de medidas e peso que não confere com o produto real. Peço nova medição e o estorno de {v}.',
+    tarifa_devolucao: 'Foi cobrada tarifa de devolução. Se a devolução não foi por culpa minha, peço a revisão e o estorno de {v}.',
+    shopee_cancelado: 'O pedido foi cancelado e as taxas continuaram cobradas. Peço o estorno de {v}.',
+    shopee_taxa_alta: 'As taxas deste pedido ficaram acima do esperado pela tabela vigente. Peço a conferência e o estorno da diferença de {v}.'
+  };
+  function textoReclamacao(a) {
+    var plat = a.plat === 'ml' ? 'Mercado Livre' : 'Shopee', ref = (a.plat === 'ml' ? 'venda ' : 'pedido ') + '#' + a.venda;
+    return 'Olá. Gostaria de abrir uma reclamação sobre uma cobrança da ' + plat + ' na ' + ref + (a.anuncio ? ' (anúncio ' + a.anuncio + ')' : '') + '.\n' +
+      a.detalhe + '\n' + CORPO[a.regra].replace('{v}', brl(a.valor)) + '\n' +
+      'Posso enviar fotos, medidas e comprovantes, se for preciso. Peço o retorno por este chamado.';
+  }
+  function csvCelula(v) { v = String(v == null ? '' : v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvVirg(n) { return n == null || n === '' ? '' : Number(n).toFixed(2).replace('.', ','); }
+  function csvAchados(achados) {
+    var l = [['Plataforma', 'Venda', 'Anúncio', 'Título', 'Regra', 'Confiança', 'Valor (R$)', 'Detalhe'].join(';')];
+    achados.forEach(function (a) { l.push([a.plat === 'ml' ? 'Mercado Livre' : 'Shopee', a.venda, a.anuncio, a.titulo, a.rotulo, a.conf === 'alta' ? 'Alta' : 'Conferir', csvVirg(a.valor), a.detalhe].map(csvCelula).join(';')); });
+    return '﻿' + l.join('\r\n');
+  }
+  function csvPrecos(grupos, custos, alvo) {
+    var l = [['Plataforma', 'Número do anúncio', 'SKU', 'Título', 'Preço atual (R$)', 'Preço novo (R$)', 'Custo do produto (R$)', 'Margem alvo (%)', 'Observação'].join(';')];
+    grupos.forEach(function (g) {
+      var c = custos[g.plat + '|' + g.chave], p = precoNovo(g, c, alvo); if (!p) return;
+      var obs = p.inviavel ? 'Margem alvo inviável com tarifa de ' + pct(p.taxa)
+        : g.plat === 'shopee' && p.novo >= 80 && p.novo <= 85 ? 'Faixa dos R$ 80: confira se compensa ficar em R$ 79,99' : '';
+      l.push([g.plat === 'ml' ? 'Mercado Livre' : 'Shopee', g.anuncio, g.sku, g.titulo, p.inviavel ? '' : csvVirg(arred(g.receita / g.un)), p.inviavel ? '' : csvVirg(p.novo), csvVirg(c), alvo, obs].map(csvCelula).join(';'));
+    });
+    return '﻿' + l.join('\r\n');
+  }
+
+  var API = { chave: chave, num: num, dat: dat, brl: brl, pct: pct, lerCSV: lerCSV, lerXLSX: lerXLSX, lerArquivo: lerArquivo, reconhecer: reconhecer,
+    novoResultado: novoResultado, analisarPlanilhas: analisarPlanilhas, finalizar: finalizar, margem: margem, precoNovo: precoNovo, textoReclamacao: textoReclamacao,
+    csvAchados: csvAchados, csvPrecos: csvPrecos, PADRAO: PADRAO, ROTULOS: ROTULOS };
+  root.AuditorMargem = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);

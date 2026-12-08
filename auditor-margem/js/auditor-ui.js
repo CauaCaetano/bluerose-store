@@ -1,0 +1,212 @@
+/*
+ * Interface do Auditor de Margem. Só lê o arquivo escolhido, mostra o resultado e gera downloads locais.
+ * A planilha nunca sai do navegador. A única conexão externa (permitida pela CSP, só para supabase.co) é o login e a
+ * consulta "esta conta tem assinatura ativa?" (RPC auditor_margem_acesso), feita só quando a pessoa pede a versão completa.
+ */
+(function () {
+  'use strict';
+  var A = window.AuditorMargem, $ = function (id) { return document.getElementById(id); };
+  if (!A) return;
+
+  // Versão paga. A planilha é processada aqui no navegador, então esta trava é de produto (login + assinatura da conta,
+  // checada no banco por RPC que só enxerga o próprio usuário), não uma proteção criptográfica. Nenhum segredo fica no front-end.
+  // Para ver a versão completa durante o desenvolvimento: abrir em localhost com ?pro=1.
+  var APP = 'auditor-margem', PRODUTO = 'a-sis-auditor-margem', PRECO = 39.9;
+  var acesso = { ativo: false };
+  function assinaturaAtiva() {
+    return acesso.ativo || (/^(localhost|127.0.0.1)$/.test(location.hostname) && /[?&]pro=1(&|$)/.test(location.search));
+  }
+  function msg(t, erro) { var m = $('pago-msg'); if (!m) return; m.textContent = t; m.classList.toggle('erro', !!erro); }
+  // pergunta ao banco se a conta logada tem assinatura (ou teste) valendo; falha de rede nunca libera
+  function consultarAcesso() {
+    return window.BR_CONTA.sb().then(function (c) { return c.rpc('auditor_margem_acesso'); }).then(function (r) {
+      if (r.error) throw r.error;
+      acesso = r.data && r.data.ativo === true ? { ativo: true, status: r.data.status, ate: r.data.ate } : { ativo: false };
+      return acesso;
+    });
+  }
+  function liberarSePago() { if (estado.res) desenharMargem(), desenharPago(); }
+  // botão "ver versão completa": exige login, confere a assinatura; sem assinatura abre o teste grátis de 7 dias
+  var ocupado = false;
+  function verCompleto() {
+    if (ocupado) return;
+    if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
+    ocupado = true; $('assinar').disabled = true; msg('Abrindo a sua conta…');
+    window.BR_CONTA.exigirLogin('Para ver a versão completa do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
+      .then(function () { msg('Conferindo a sua assinatura…'); return consultarAcesso(); })
+      .then(function (a) {
+        if (a.ativo) { msg(''); liberarSePago(); return; }
+        msg('Sem assinatura ativa nesta conta. Escolha abaixo como começar: 7 dias grátis ou assinar agora.');
+        return window.BR_CONTA.teste(APP, 'Auditor de Margem', PRECO, false, PRODUTO);
+      })
+      .catch(function (e) { msg((e && e.message) || 'Não consegui conferir a assinatura agora. Tente de novo em instantes.', true); })
+      .then(function () { ocupado = false; var b = $('assinar'); if (b) b.disabled = false; });
+  }
+  // quem já entrou neste navegador tem a assinatura conferida sozinha (só se houver sessão guardada)
+  function conferirSessaoGuardada() {
+    if (!window.BR_CONTA || !window.BR_CONTA.sessao()) return;
+    consultarAcesso().then(liberarSePago).catch(function () { /* sem rede: segue na versão grátis */ });
+  }
+
+  var estado = { res: null, custos: {}, alvo: A.PADRAO.margemAlvo };
+
+  function el(tag, attrs, filhos) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    [].concat(filhos || []).forEach(function (f) { if (f != null) e.appendChild(typeof f === 'string' ? document.createTextNode(f) : f); });
+    return e;
+  }
+  function baixar(nome, conteudo, tipo) {
+    var url = URL.createObjectURL(new Blob([conteudo], { type: tipo || 'text/plain;charset=utf-8' }));
+    var a = el('a', { href: url, download: nome }); document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+  function parametros() {
+    return { tetoML: Number($('teto-ml').value) || A.PADRAO.tetoML, tetoShopee: Number($('teto-sp').value) || A.PADRAO.tetoShopee };
+  }
+
+  // ---------------------------------------------------------------- entrada
+  var ultimos = [];
+  async function processar(arquivos) {
+    var status = $('status'); status.className = 'am-status'; status.textContent = 'Lendo no seu navegador…';
+    var res = A.novoResultado(), par = parametros();
+    for (var i = 0; i < arquivos.length; i++) {
+      try {
+        var lido = await A.lerArquivo(arquivos[i]);
+        if (!A.analisarPlanilhas(lido.planilhas, arquivos[i].name, par, res)) res.erros.push(arquivos[i].name + ': não reconheci as colunas. Confira se é o relatório de vendas, de faturamento ou de pedidos do Mercado Livre ou da Shopee, sem edição.');
+      } catch (e) { res.erros.push(arquivos[i].name + ': ' + (e && e.message ? e.message : 'não consegui abrir o arquivo.')); }
+    }
+    if (!res.arquivos.length) {
+      status.className = 'am-status erro'; status.textContent = res.erros.join(' ') || 'Nenhum arquivo lido.';
+      $('resultado').hidden = true; return;
+    }
+    A.finalizar(res); estado.res = res; estado.custos = {};
+    var linhas = res.arquivos.reduce(function (s, a) { return s + a.linhas; }, 0);
+    status.textContent = res.arquivos.length + ' arquivo(s) lido(s), ' + linhas.toLocaleString('pt-BR') + ' linhas.' + (res.erros.length ? ' Atenção: ' + res.erros.join(' ') : '');
+    if (res.erros.length) status.className = 'am-status aviso';
+    desenhar();
+  }
+
+  // ---------------------------------------------------------------- desenho
+  function desenhar() {
+    var res = estado.res; $('resultado').hidden = false;
+    $('r-total').textContent = A.brl(res.total);
+    $('r-sub').textContent = res.achados.length
+      ? A.brl(res.totalAlta) + ' com alta confiança e ' + A.brl(res.totalConferir) + ' para conferir, em ' + res.achados.length + ' ocorrência(s).'
+      : 'Nenhuma cobrança fora do padrão nas regras aplicadas a esta planilha. Se for o relatório de vendas, experimente também o de faturamento.';
+    var ul = $('r-regras'); ul.textContent = '';
+    Object.keys(res.porRegra).sort(function (a, b) { return res.porRegra[b].valor - res.porRegra[a].valor; }).forEach(function (k) {
+      var r = res.porRegra[k];
+      ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
+    });
+    desenharMargem(); desenharPago();
+    if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
+  }
+
+  function chaveGrupo(g) { return g.plat + '|' + g.chave; }
+  function nomeGrupo(g) {
+    var t = g.titulo || g.sku || g.chave;
+    return [el('span', { class: 'am-plat', text: g.plat === 'ml' ? 'ML' : 'Shopee' }), el('span', { text: ' ' + (t.length > 70 ? t.slice(0, 67) + '…' : t) }),
+      g.anuncio || (g.sku && g.sku !== t) ? el('small', { text: g.anuncio || g.sku }) : null];
+  }
+  function celulaMargem(g) {
+    var m = A.margem(g, estado.custos[chaveGrupo(g)]), v = m.real != null ? m.real : m.antes;
+    return { txt: v == null ? '-' : A.pct(v), rot: m.real != null ? 'real' : 'antes do custo', neg: v != null && v < 0 };
+  }
+  function linhaMargem(g) {
+    var cm = celulaMargem(g), td = el('td', { class: 'n am-marg' });
+    var val = el('b', { text: cm.txt }), rot = el('small', { text: cm.rot }); td.appendChild(val); td.appendChild(rot);
+    if (cm.neg) td.classList.add('neg');
+    var inp = el('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: '0,00', 'aria-label': 'Custo por unidade de ' + (g.titulo || g.chave) });
+    inp.addEventListener('input', function () {
+      var v = Number(String(inp.value).replace(',', '.')); estado.custos[chaveGrupo(g)] = v > 0 ? v : undefined;
+      var c = celulaMargem(g); val.textContent = c.txt; rot.textContent = c.rot; td.classList.toggle('neg', c.neg);
+    });
+    return el('tr', {}, [el('th', { scope: 'row' }, nomeGrupo(g)), el('td', { class: 'n', text: Math.round(g.un).toLocaleString('pt-BR') }), el('td', { class: 'n', text: A.brl(g.receita) }),
+      el('td', { class: 'n', text: A.brl(g.tarifas + g.frete) }), el('td', { class: 'n' }, inp), td]);
+  }
+  function desenharMargem() {
+    var tb = $('tab-margem').tBodies[0], gs = estado.res.grupos, pro = assinaturaAtiva();
+    tb.textContent = '';
+    gs.slice(0, pro ? 300 : 5).forEach(function (g) { tb.appendChild(linhaMargem(g)); });
+    $('m-leia').textContent = pro ? 'Todos os anúncios da planilha, do que mais faturou para o que menos faturou. Digite o custo do produto (por unidade) para ver a margem real e para gerar a planilha de preços novos.'
+      : 'Os 5 anúncios que mais faturaram. Digite o custo do produto (o que você pagou por unidade) para ver a margem real; sem o custo, a coluna mostra o que sobra depois das tarifas e do frete.';
+    if (!gs.length) tb.appendChild(el('tr', {}, el('td', { colspan: '6', text: 'Esta planilha não traz receita por anúncio. Suba também o relatório de vendas.' })));
+  }
+
+  function desenharPago() {
+    var pro = assinaturaAtiva(), aberto = $('pago-aberto');
+    $('pago-bloqueado').hidden = pro; aberto.hidden = !pro;
+    if (!pro) return;
+    aberto.textContent = '';
+    var res = estado.res;
+
+    // lista completa + textos
+    var topo = el('div', { class: 'am-acoes' });
+    var b1 = el('button', { type: 'button', class: 'btn btn-primary', text: 'Baixar lista (CSV)' });
+    b1.addEventListener('click', function () { baixar('cobrancas-a-mais.csv', A.csvAchados(res.achados), 'text/csv;charset=utf-8'); });
+    var b2 = el('button', { type: 'button', class: 'btn btn-outline', text: 'Baixar todos os textos (TXT)' });
+    b2.addEventListener('click', function () {
+      baixar('textos-de-reclamacao.txt', res.achados.map(function (a, i) { return '=== Caso ' + (i + 1) + ' | ' + a.rotulo + ' | ' + A.brl(a.valor) + ' ===\n' + A.textoReclamacao(a); }).join('\n\n'));
+    });
+    topo.appendChild(b1); topo.appendChild(b2);
+    aberto.appendChild(el('h3', { text: 'Lista completa de cobranças' })); aberto.appendChild(topo);
+    var tb = el('tbody');
+    res.achados.slice(0, 500).forEach(function (a) {
+      var det = el('details', { class: 'am-texto' }, [el('summary', { text: 'Texto para o chamado' }), el('pre', { text: A.textoReclamacao(a) })]);
+      var cp = el('button', { type: 'button', class: 'am-copiar', text: 'Copiar' });
+      cp.addEventListener('click', function () {
+        var t = A.textoReclamacao(a);
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = 'Copiado'; }, function () { det.open = true; cp.textContent = 'Selecione o texto'; });
+      });
+      det.appendChild(cp);
+      tb.appendChild(el('tr', {}, [el('td', { text: (a.plat === 'ml' ? 'ML ' : 'Shopee ') + '#' + a.venda }), el('td', {}, [el('span', { text: a.rotulo }), el('small', { text: a.detalhe }), det]),
+        el('td', { class: 'n', text: A.brl(a.valor) }), el('td', { text: a.conf === 'alta' ? 'Alta' : 'Conferir' })]));
+    });
+    if (!res.achados.length) tb.appendChild(el('tr', {}, el('td', { colspan: '4', text: 'Nada para listar.' })));
+    aberto.appendChild(el('div', { class: 'am-tab-rolagem' }, el('table', { class: 'am-tab' }, [
+      el('thead', {}, el('tr', {}, ['Venda', 'Cobrança', 'Valor', 'Confiança'].map(function (h, i) { return el('th', { scope: 'col', class: i === 2 ? 'n' : '', text: h }); }))), tb])));
+    if (res.achados.length > 500) aberto.appendChild(el('p', { class: 'am-nota', text: 'Mostrando as 500 maiores; o CSV traz todas.' }));
+
+    // preços novos
+    aberto.appendChild(el('h3', { text: 'Planilha de preços novos' }));
+    aberto.appendChild(el('p', { text: 'Preencha o custo do produto na tabela de margem (acima) e escolha a margem que quer. O preço novo cobre custo, tarifa e frete médio observados nas suas vendas e termina em ,90. O arquivo sai em CSV com o número do anúncio; cole os preços novos no modelo de edição em massa do seu painel.' }));
+    var alvo = el('input', { type: 'number', id: 'alvo', min: '1', max: '70', step: '1', value: String(estado.alvo) });
+    alvo.addEventListener('input', function () { estado.alvo = Number(alvo.value) || A.PADRAO.margemAlvo; });
+    var b3 = el('button', { type: 'button', class: 'btn btn-primary', text: 'Baixar preços novos (CSV)' }), msg = el('span', { class: 'am-nota', role: 'status' });
+    b3.addEventListener('click', function () {
+      var com = res.grupos.filter(function (g) { return A.precoNovo(g, estado.custos[chaveGrupo(g)], estado.alvo); }).length;
+      if (!com) { msg.textContent = 'Preencha o custo de pelo menos um anúncio na tabela de margem.'; return; }
+      msg.textContent = com + ' anúncio(s) na planilha.'; baixar('precos-novos.csv', A.csvPrecos(res.grupos, estado.custos, estado.alvo), 'text/csv;charset=utf-8');
+    });
+    aberto.appendChild(el('div', { class: 'am-acoes' }, [el('label', { for: 'alvo', text: 'Margem desejada (%) ' }), alvo, b3, msg]));
+
+    // termômetro CPF
+    aberto.appendChild(el('h3', { text: 'Termômetro do vendedor CPF' }));
+    var c = res.cpf;
+    if (!c) { aberto.appendChild(el('p', { text: 'A planilha não traz datas de venda, então não dá para medir os limites.' })); return; }
+    var dt = function (ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); };
+    aberto.appendChild(el('p', { text: 'Período da planilha: ' + dt(c.ini) + ' a ' + dt(c.fim) + ' (' + c.dias + ' dias).' }));
+    function medidor(rot, valor, max, texto) {
+      var m = el('meter', { min: '0', max: String(max), low: String(max * 0.6), high: String(max * 0.85), optimum: '0', value: String(Math.min(valor, max)) });
+      return el('div', { class: 'am-medidor' }, [el('label', {}, [el('span', { text: rot }), m]), el('b', { text: texto })]);
+    }
+    aberto.appendChild(medidor('Pedidos nos últimos 90 dias', c.pedidos90, c.limitePedidos, c.pedidos90 + ' de ' + c.limitePedidos + ' (' + Math.round(c.pedidos90 / c.limitePedidos * 100) + '%)'));
+    aberto.appendChild(medidor(c.cobreAno ? 'Faturamento do período' : 'Faturamento projetado para 12 meses', c.anual, c.limiteAno, A.brl(c.anual) + ' de ' + A.brl(c.limiteAno) + ' (' + Math.round(c.anual / c.limiteAno * 100) + '%)'));
+    aberto.appendChild(el('p', { class: 'am-nota', text: (c.cobreAno ? '' : 'A projeção multiplica o ritmo do período da planilha por 365 dias; com poucos dias ela fica imprecisa. ') + 'Os limites (450 pedidos em 90 dias para a cobrança extra por item e R$ 81 mil por ano para a exigência de CNPJ) vêm de fontes do mercado e podem mudar. Confirme as regras vigentes no seu painel.' }));
+  }
+
+  // ---------------------------------------------------------------- eventos
+  var campo = $('arquivo'), drop = $('drop');
+  campo.addEventListener('change', function () { if (campo.files.length) { ultimos = [].slice.call(campo.files); processar(ultimos); } });
+  ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('sobre'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('sobre'); }); });
+  drop.addEventListener('drop', function (e) { var f = [].slice.call(e.dataTransfer.files); if (f.length) { ultimos = f; processar(f); } });
+  ['teto-ml', 'teto-sp'].forEach(function (id) { $(id).addEventListener('change', function () { if (ultimos.length) processar(ultimos); }); });
+  $('assinar').addEventListener('click', verCompleto);
+  window.addEventListener('load', conferirSessaoGuardada);
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+})();
