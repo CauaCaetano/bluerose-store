@@ -3,13 +3,15 @@
  *
  * Partes:
  *   Chamada (pílula)                    botão minimizado no canto: avatar em pixel art (img/assistente-avatar.webp)
- *                                       com anel azul, "Assistente Blue Rose · IA" e "Fale com o nosso Assistente"
+ *                                       com anel azul, "Assistente Blue Rose" e "Fale com o nosso Assistente"
  *                                       em texto de verdade (pedido do dono, 08/11; substitui o personagem antigo).
  *   Animador (máquina de estados)       poses e animações do avatar (img/assistente/*.webp, folhas horizontais de
  *                                       quadros 128x128 recortados das poses do dono): neutro, abrindo, pensando,
  *                                       falando, ideia, joinha, surpreso. As folhas só carregam quando o painel abre.
  *   AssistantKnowledge                  dúvidas e respostas prontas de cada parte do site, em
- *                                       js/assistente-dados.json (gerado do próprio site; nada é inventado).
+ *                                       js/assistente-dados.json (feito a partir das páginas do site; nada é inventado).
+ *                                       NÃO usa modelo de IA, chave nem servidor: as respostas são fixas. O texto digitado
+ *                                       só é comparado no navegador com palavras-chave (campo "livres" do JSON).
  *   VirtualAssistant / AssistantChat    balão que muda de fala conforme a página e a seção na tela,
  *                                       painel "Como posso ajudar?" com as dúvidas daquela parte e as respostas.
  *
@@ -24,7 +26,7 @@
     avatar: 'img/assistente-avatar.webp?v=2',
     folhas: ['expressoes', 'fala', 'pensando', 'ideia', 'joinha', 'gesto'],   // img/assistente/<nome>.webp
     versaoFolhas: 2,
-    dados: 'js/assistente-dados.json?v=25',
+    dados: 'js/assistente-dados.json?v=27',
   };
   var reduzMov = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var semMovimento = function () { return !!(reduzMov && reduzMov.matches); };
@@ -37,15 +39,38 @@
   /* AssistantKnowledge: dúvidas e respostas prontas de cada parte do site */
   /* ===================================================================== */
   // seções da página inicial, na ordem em que aparecem
-  var SECOES = ['produtos', 'solucoes', 'demo', 'processo', 'tecnologias', 'precos', 'perguntas', 'contato'];
+  var SECOES = ['servicos', 'produtos', 'solucoes', 'como-contratar', 'diferenciais', 'confianca', 'perguntas', 'contato'];
   var paginaAtual = function () { var p = (location.pathname.split('/').pop() || 'index.html').toLowerCase(); return p.indexOf('.') < 0 ? p + '.html' : p; };
 
-  function AssistantKnowledge(dados) { this.d = dados; }
+  // tira acento e caixa, para comparar o que o visitante digitou
+  var semAcento = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+
+  function AssistantKnowledge(dados) {
+    this.d = dados;
+    this.porId = {};                       // respostas prontas por id, para a escrita livre
+    var self = this;
+    Object.keys(dados.contextos).forEach(function (c) {
+      dados.contextos[c].perguntas.forEach(function (q) { if (q.id) self.porId[q.id] = q; });
+    });
+  }
+
+  // pergunta digitada -> resposta pronta (primeira regra que casar) ou a resposta "não sei, fale com a equipe"
+  AssistantKnowledge.prototype.livre = function (texto) {
+    var n = semAcento(texto), L = this.d.livres || [];
+    for (var i = 0; i < L.length; i++) {
+      try {
+        if (new RegExp(L[i].re).test(n) && (!L[i].se || new RegExp(L[i].se).test(n)) && this.porId[L[i].ref]) return this.porId[L[i].ref];
+      } catch (e) { /* regra inválida: ignora */ }
+    }
+    return this.d.fallback;
+  };
 
   // contexto da página (as seções da página inicial são tratadas à parte)
   AssistantKnowledge.prototype.contextoDaPagina = function () {
     var p = paginaAtual(), d = this.d;
-    var porPagina = { 'sistemas.html': 'sistemas', 'laboratorio.html': 'laboratorio', 'conta.html': 'conta', 'termos.html': 'legal', 'privacidade.html': 'legal' };
+    var porPagina = { 'sistemas.html': 'sistemas', 'laboratorio.html': 'laboratorio', 'conta.html': 'conta', 'termos.html': 'legal', 'privacidade.html': 'legal', 'seguranca.html': 'legal',
+      'leilao.html': 'leilao', 'fiado.html': 'fiado', 'crediario.html': 'crediario', 'afiliados.html': 'afiliados', 'anshur.html': 'anshur',
+      'relatorio-pulverizacao-drone.html': 'sis-hersa', 'como-funciona.html': 'como-contratar' };
     if (porPagina[p]) return porPagina[p];
     for (var i = 0; i < d.sistemas.length; i++) {
       var s = d.sistemas[i];
@@ -60,7 +85,7 @@
     var l = [];
     if (window.BR_WA) l.push({ rotulo: 'Chamar no WhatsApp', href: 'https://wa.me/' + window.BR_WA, externo: true });
     if (window.BR_EMAIL) l.push({ rotulo: 'Mandar um e-mail', href: 'mailto:' + window.BR_EMAIL });
-    l.push({ rotulo: 'Formulário de contato', href: 'index.html#contato' });
+    l.push({ rotulo: 'Formulário de contato', href: '/index.html#contato' });
     return l;
   };
 
@@ -77,7 +102,7 @@
     return {
       estado: 'explaining',
       texto: [s.nome + ' (' + s.ramo.toLowerCase() + '): ' + s.para, s.mensal + ' por mês, ' + s.extra + '. Dá para abrir a demonstração agora, sem cadastro, testar 7 dias grátis no plano mensal (pede o cartão, nada é cobrado antes do 8º dia) ou pagar na página do sistema, no Pix ou no cartão.'],
-      links: [{ rotulo: 'Ver a página do ' + s.nome, href: s.pagina }, { rotulo: 'Abrir a demonstração', href: s.demo }, { rotulo: 'Pague aqui', href: s.pagina + '#precos' }],
+      links: [{ rotulo: 'Ver a página do ' + s.nome, href: '/' + s.pagina }, { rotulo: 'Abrir a demonstração', href: s.demo }, { rotulo: 'Pague aqui', href: '/' + s.pagina + '#precos' }],
     };
   };
 
@@ -106,14 +131,14 @@
   VirtualAssistant.prototype.montar = function () {
     var self = this;
     var raiz = this.raiz = el('div', { classe: 'va', 'data-aberto': 'false' });
-    // chamada minimizada: pílula com avatar, nome e etiqueta IA (texto de verdade, não imagem)
+    // chamada minimizada: pílula com avatar e nome (texto de verdade, não imagem)
     var avatar = function (classe) {
       return el('span', { classe: classe, 'aria-hidden': 'true' }, [el('img', { src: CFG.avatar, alt: '', width: '256', height: '256', decoding: 'async' }), el('span', { classe: 'va-sp' })]);
     };
-    this.botao = el('button', { classe: 'va-chamada', type: 'button', 'aria-label': 'Abrir o Assistente Blue Rose (IA)', 'aria-expanded': 'false', 'aria-controls': 'va-painel' }, [
+    this.botao = el('button', { classe: 'va-chamada', type: 'button', 'aria-label': 'Abrir o Assistente Blue Rose', 'aria-expanded': 'false', 'aria-controls': 'va-painel' }, [
       avatar('va-av'),
       el('span', { classe: 'va-chamada-txt', 'aria-hidden': 'true' }, [
-        el('b', null, [document.createTextNode('Assistente Blue Rose '), el('span', { classe: 'va-ia', texto: 'IA' })]),
+        el('b', { texto: 'Assistente Blue Rose' }),
         el('small', { texto: 'Fale com o nosso Assistente' }),
       ]),
     ]);
@@ -138,7 +163,10 @@
       ]),
     ]);
     var rodape = el('div', { classe: 'va-rodape' }, [this.rapidas, this.mais]);
-    this.painel = el('div', { classe: 'va-painel', id: 'va-painel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'va-titulo', hidden: '' }, [cab, this.lista, rodape]);
+    // pergunta escrita: comparada no navegador com palavras-chave, nada é enviado a servidor
+    this.campo = el('input', { type: 'text', name: 'duvida', maxlength: '200', autocomplete: 'off', placeholder: 'Escreva a sua dúvida', 'aria-label': 'Escreva a sua dúvida' });
+    this.form = el('form', { classe: 'va-form', autocomplete: 'off' }, [this.campo, el('button', { type: 'submit', texto: 'Enviar' })]);
+    this.painel = el('div', { classe: 'va-painel', id: 'va-painel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'va-titulo', hidden: '' }, [cab, this.lista, this.form, rodape]);
     raiz.appendChild(this.painel); raiz.appendChild(this.balao); raiz.appendChild(this.botao); raiz.appendChild(this.status);
     document.body.appendChild(raiz);
     // reserva o espaço da pílula no fim da página (tinta.css: html.va-ativo): rolando até o fundo, ela não cobre nada
@@ -156,8 +184,9 @@
       if (a === 'fechar' || a === 'minimizar') self.fechar();
       else if (a === 'limpar') self.limpar();
       else if (a === 'outras') self.outras();
-      else if (a === 'equipe') self.perguntar({ p: 'Quero falar com a equipe', r: ['A equipe responde em até 1 dia útil, sem compromisso. Escolha o canal:'], e: 'confident', contato: true });
+      else if (a === 'equipe') self.perguntar({ p: 'Quero falar com a equipe', r: ['Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil. Escolha o canal:'], e: 'confident', contato: true });
     });
+    this.form.addEventListener('submit', function (e) { e.preventDefault(); var t = self.campo.value; self.campo.value = ''; self.escrever(t); });
     this.painel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); self.fechar(); } });
     this.lista.addEventListener('click', function (e) { self.cliqueLink(e); });
     this.rapidas.addEventListener('click', function (e) {
@@ -175,7 +204,7 @@
     this.gestoRaro();
     this.ajustarAoAvisoDeCookies();
     this.naoCobrir();
-    // as respostas prontas (38 KB) vêm depois que a página terminou de abrir, quando o aparelho está livre; abrir o painel antes busca na hora
+    // as respostas prontas (40 KB) vêm depois que a página terminou de abrir, quando o aparelho está livre; abrir o painel antes busca na hora
     var depois = function () { self.carregarDados().then(function () { if (self.k) self.acompanharPagina(); }); };
     var ocioso = function () { if (window.requestIdleCallback) requestIdleCallback(depois, { timeout: 3000 }); else setTimeout(depois, 1200); };
     if (document.readyState === 'complete') ocioso(); else window.addEventListener('load', ocioso, { once: true });
@@ -335,7 +364,7 @@
     this.painel.hidden = true;
     this.raiz.setAttribute('data-aberto', 'false');
     this.botao.setAttribute('aria-expanded', 'false');
-    this.botao.setAttribute('aria-label', 'Abrir o Assistente Blue Rose (IA)');
+    this.botao.setAttribute('aria-label', 'Abrir o Assistente Blue Rose');
     this.estado('idle', 'Assistente minimizado.');
     clearTimeout(this.anim.tFala); this.anim.ir('neutro');
     this.botao.focus({ preventScroll: true });
@@ -356,11 +385,11 @@
       return;
     }
     if (!this.k) {
-      this.desenharMsg({ de: 'bot', texto: ['Não consegui carregar as dúvidas agora. Você pode falar direto com a equipe pelo formulário de contato.'], links: [{ rotulo: 'Formulário de contato', href: 'index.html#contato' }] }, true);
+      this.desenharMsg({ de: 'bot', texto: ['Não consegui carregar as dúvidas agora. Você pode falar direto com a equipe pelo formulário de contato.'], links: [{ rotulo: 'Formulário de contato', href: '/index.html#contato' }] }, true);
       var anim = this.anim; anim.carregar().then(function () { anim.ir('surpreso'); });
       return;
     }
-    this.desenharMsg({ de: 'bot', texto: ['Olá! Sou o assistente virtual da Blue Rose Express. Posso ajudar você a navegar pelo site, encontrar nossos serviços e esclarecer suas dúvidas. Escolha uma dúvida abaixo:'] }, true);
+    this.desenharMsg({ de: 'bot', texto: ['Olá! Sou o assistente da Blue Rose. Respondo as dúvidas mais comuns sobre serviços, sistemas e preços. Escolha uma abaixo ou escreva a sua; para o resto, chamo a equipe.'] }, true);
   };
 
   // dúvidas da parte do site em que o visitante está
@@ -383,7 +412,7 @@
   // todas as partes do site, para quem quer ver as dúvidas de outro assunto
   VirtualAssistant.prototype.outras = function () {
     var self = this, r = this.rapidas; r.textContent = '';
-    var ids = ['inicio', 'produtos', 'precos', 'perguntas', 'solucoes', 'processo', 'conta', 'contato'];
+    var ids = ['inicio', 'servicos', 'produtos', 'solucoes', 'como-contratar', 'perguntas', 'conta', 'contato'];
     ids.forEach(function (id) {
       var b = el('button', { type: 'button', classe: 'va-tema', texto: self.k.ctx(id).nome });
       b.addEventListener('click', function () { self.contexto = id; self.onde.textContent = 'Assunto: ' + self.k.ctx(id).nome; self.mostrarRapidas(); var p = r.querySelector('button'); if (p) p.focus(); });
@@ -398,6 +427,15 @@
     var self = this, resp = this.k.resposta(q);
     if (/obrigad|valeu|agrade[cç]|thank/i.test(q.p)) resp.estado = 'agradecido';
     this.desenharMsg({ de: 'eu', texto: [q.p] });
+    this.responder(resp, resp.ramos ? this.ramos() : null);
+  };
+
+  // pergunta digitada: acha a resposta pronta mais próxima ou manda para a equipe
+  VirtualAssistant.prototype.escrever = function (texto) {
+    texto = String(texto || '').trim().slice(0, 200);
+    if (!texto || this.ocupado || !this.k) return;
+    var resp = this.k.resposta(this.k.livre(texto));
+    this.desenharMsg({ de: 'eu', texto: [texto] });
     this.responder(resp, resp.ramos ? this.ramos() : null);
   };
 
@@ -469,7 +507,7 @@
     var a = e.target.closest('.va-links a'); if (!a) return;
     var href = a.getAttribute('href');
     if (a.target === '_blank') return;
-    var partes = href.split('#'), aqui = paginaAtual();
+    var partes = href.replace(/^\//, '').split('#'), aqui = paginaAtual();
     if (partes[1] && (partes[0] === '' || partes[0] === aqui)) {
       var alvo = document.getElementById(partes[1]);
       if (alvo) {
