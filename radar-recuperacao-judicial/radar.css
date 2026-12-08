@@ -1,0 +1,40 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2333;background:#f6f4ef}
+a{color:#1f3b8a}
+.topo{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#101b36}
+.topo a{color:#fff;text-decoration:none;margin-left:18px}
+.topo .marca{font-weight:700;margin:0;letter-spacing:.04em}
+main{max-width:1000px;margin:0 auto;padding:0 18px}
+.hero{padding:48px 0 24px}
+.sel{display:inline-block;margin:0 0 12px;padding:2px 10px;border:1px solid #101b36;color:#101b36;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+h1,h2{color:#101b36;line-height:1.2}
+h1{font-size:2rem;margin:0 0 16px}
+h2{font-size:1.5rem}
+h3{margin:0 0 6px;color:#101b36;font-size:1.05rem}
+.lead{font-size:1.1rem;max-width:720px}
+.btn{display:inline-block;background:#101b36;color:#fff;border:0;padding:13px 22px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;border-radius:4px}
+.btn:hover{background:#1f3b8a}
+.bloco{padding:28px 0;border-top:1px solid #d9d4c6}
+.nota{font-size:.88rem;color:#4a5368}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+label{display:block;font-size:.9rem;font-weight:600}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid #98a0b3;border-radius:4px;background:#fff;color:#1b2333}
+.status{min-height:1.4em;font-weight:600}
+.status.erro{color:#a1241c}
+.status.ok{color:#17653a}
+.tabela-box{overflow-x:auto;background:#fff;border:1px solid #d9d4c6}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ece8dc;vertical-align:top}
+th{background:#101b36;color:#fff;white-space:nowrap}
+td.nw{white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.78rem;background:#e7ebf5;color:#101b36}
+.tag.fal{background:#f3dcda;color:#7d1b14}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.grade article{background:#fff;border:1px solid #d9d4c6;padding:16px}
+.grade .dest{border:2px solid #101b36}
+.preco{font-size:1.8rem;font-weight:700;margin:4px 0;color:#101b36}
+.preco span{font-size:.95rem;font-weight:400}
+#form-lead{display:grid;gap:12px;max-width:560px}
+.pe{padding:24px 18px;text-align:center;font-size:.85rem;color:#4a5368}
+:focus-visible{outline:3px solid #1f3b8a;outline-offset:2px}
+@media(max-width:600px){h1{font-size:1.55rem}}

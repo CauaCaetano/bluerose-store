@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Empresas em recuperação judicial e falência: lista dos últimos 90 dias | Radar RJ</title>
+<meta name="description" content="Lista atualizada de empresas com recuperação judicial ou falência publicada nos últimos 90 dias, por estado. Monitore até 10 CNPJs grátis por 14 dias.">
+<link rel="canonical" href="https://bluerose-store.com/radar-recuperacao-judicial/">
+<meta name="theme-color" content="#101b36">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Empresas em recuperação judicial e falência, por estado | Radar RJ">
+<meta property="og:description" content="Descubra no dia da publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
+<meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="stylesheet" href="radar.css?v=1">
+<script src="radar.js?v=1" defer></script>
+</head>
+<body>
+<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="#lista">Lista</a><a href="#planos">Planos</a><a href="#teste">Teste grátis</a></nav></header>
+<main>
+<section class="hero">
+  <p class="sel">Radar RJ</p>
+  <h1>Seu cliente entrou em recuperação judicial e você só soube depois de vender a prazo?</h1>
+  <p class="lead">O edital saiu no diário do tribunal numa terça. Na quinta você faturou mais um pedido para ele. A habilitação do crédito tem prazo curto, e quem descobre tarde entra no fim da fila. O Radar RJ lê as publicações dos tribunais todo dia útil e avisa quando um CNPJ da sua carteira aparece.</p>
+  <p><a class="btn" href="#teste">Quero testar 14 dias grátis</a></p>
+</section>
+
+<section class="bloco" id="lista">
+  <h2>Publicações dos últimos 90 dias</h2>
+  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: depende da publicação de cada tribunal e pode ter atraso de dias. Confira sempre no processo.</p>
+  <div class="filtros">
+    <label>Estado
+      <select id="f-uf"><option value="">Todos</option></select>
+    </label>
+    <label>Tipo de evento
+      <select id="f-tipo">
+        <option value="">Todos</option>
+        <option value="falencia_decretada">Falência decretada</option>
+        <option value="rj_processamento_deferido">RJ: processamento deferido</option>
+        <option value="rj_pedido_ou_deferimento">RJ: pedido ou deferimento</option>
+        <option value="rj_andamento">RJ: andamento</option>
+        <option value="falencia_andamento">Falência: andamento</option>
+      </select>
+    </label>
+    <label>Buscar empresa ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    </label>
+  </div>
+  <p id="status" class="status" role="status">Carregando publicações…</p>
+  <div class="tabela-box">
+    <table>
+      <thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="nota">Dados públicos do DJEN/CNJ (Diário de Justiça Eletrônico Nacional). O Radar RJ não é consulta de crédito nem score.</p>
+</section>
+
+<section class="bloco" id="para-quem">
+  <h2>Para quem vende a prazo ou empresta dinheiro</h2>
+  <div class="grade">
+    <article><h3>Factoring e ESC</h3><p>Antes de comprar a duplicata, veja se o sacado está em RJ ou falência. Um aviso por e-mail custa menos que um título que não volta.</p></article>
+    <article><h3>Fornecedores e distribuidoras</h3><p>Suba a lista de clientes com CNPJ. Quando um deles aparece numa publicação, você trava o limite antes do próximo pedido.</p></article>
+    <article><h3>Crédito e cobrança</h3><p>Cruze a carteira inteira com as publicações do dia, sem abrir diário por diário nem digitar CNPJ um a um.</p></article>
+    <article><h3>Advogados de credor</h3><p>O prazo de habilitação conta a partir do edital. Saber no dia da publicação é o que separa habilitar no prazo de pedir habilitação retardatária.</p></article>
+  </div>
+</section>
+
+<section class="bloco" id="planos">
+  <h2>Planos</h2>
+  <div class="grade planos">
+    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Alerta por e-mail quando um CNPJ monitorado aparece.</p></article>
+    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Carteira maior, vários estados e histórico exportável em planilha.</p></article>
+    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto e mais de um destinatário.</p></article>
+  </div>
+  <p class="nota">Todos começam com o teste grátis de 14 dias, sem cartão.</p>
+</section>
+
+<section class="bloco" id="teste">
+  <h2>Teste grátis por 14 dias: monitore até 10 CNPJs</h2>
+  <form id="form-lead" novalidate>
+    <label>E-mail <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Seu nome <input name="nome" type="text" maxlength="120" autocomplete="name"></label>
+    <label>Empresa <input name="empresa" type="text" maxlength="160" autocomplete="organization"></label>
+    <label>Estado de maior interesse
+      <select name="uf_interesse"><option value="">Não sei / todos</option></select>
+    </label>
+    <label>CNPJs para monitorar (até 10, um por linha)
+      <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
+    </label>
+    <button class="btn" type="submit">Começar o teste grátis</button>
+    <p id="form-msg" class="status" role="status"></p>
+  </form>
+  <p class="nota">Usamos seu e-mail só para enviar os alertas do teste e falar do plano. Sem spam.</p>
+</section>
+</main>
+<footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
+</body>
+</html>

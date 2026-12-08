@@ -1,0 +1,118 @@
+(function () {
+  'use strict';
+  var BASE = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/';
+  var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave publica (anon); a service_role nunca vai ao front
+  var UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  var ROTULOS = {
+    falencia_decretada: 'Falência decretada',
+    rj_processamento_deferido: 'RJ: processamento deferido',
+    rj_pedido_ou_deferimento: 'RJ: pedido ou deferimento',
+    rj_andamento: 'RJ: andamento',
+    falencia_andamento: 'Falência: andamento'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var dados = [];
+
+  function hdr() { return { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' }; }
+  function fmtData(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function fmtCnpj(c) {
+    c = String(c || '').replace(/\D/g, '');
+    return c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '';
+  }
+  function td(txt, cls) { var e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; }
+
+  function desenhar() {
+    var uf = $('f-uf').value, tipo = $('f-tipo').value;
+    var q = $('f-q').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    var lista = dados.filter(function (r) {
+      if (uf && r.uf !== uf) return false;
+      if (tipo && r.tipo_evento !== tipo) return false;
+      if (q) {
+        var alvo = (r.empresa + ' ' + r.processo).toLowerCase();
+        if (alvo.indexOf(q) < 0 && !(qd.length >= 4 && String(r.cnpj || '').indexOf(qd) >= 0)) return false;
+      }
+      return true;
+    });
+    var corpo = $('corpo');
+    corpo.textContent = '';
+    lista.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.appendChild(td(fmtData(r.data), 'nw'));
+      tr.appendChild(td(r.uf || '', 'nw'));
+      var te = document.createElement('td'), tag = document.createElement('span');
+      tag.className = 'tag' + (String(r.tipo_evento).indexOf('falencia') === 0 ? ' fal' : '');
+      tag.textContent = ROTULOS[r.tipo_evento] || r.tipo_evento || '';
+      te.appendChild(tag); tr.appendChild(te);
+      tr.appendChild(td(r.empresa || ''));
+      tr.appendChild(td(fmtCnpj(r.cnpj) || 'não informado em texto', 'nw'));
+      tr.appendChild(td(r.processo || '', 'nw'));
+      corpo.appendChild(tr);
+    });
+    var s = $('status');
+    s.className = 'status';
+    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.';
+  }
+
+  function carregar() {
+    fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify({ p_limite: 500 }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { dados = Array.isArray(j) ? j : []; desenhar(); })
+      .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui carregar a lista agora. Tente de novo em alguns minutos.'; });
+  }
+
+  function validaCnpj(c) {
+    if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+    function dv(n) {
+      var pesos = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2], s = 0, i;
+      for (i = 0; i < n; i++) s += +c[i] * pesos[i];
+      var r = s % 11; return r < 2 ? 0 : 11 - r;
+    }
+    return dv(12) === +c[12] && dv(13) === +c[13];
+  }
+
+  function enviar(ev) {
+    ev.preventDefault();
+    var f = ev.target, m = $('form-msg');
+    m.className = 'status';
+    var email = f.email.value.trim();
+    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) { m.className = 'status erro'; m.textContent = 'Confira o e-mail.'; return; }
+    var cnpjs = [];
+    var bruto = f.cnpjs.value.split(/[\n,;]+/).map(function (x) { return x.replace(/\D/g, ''); }).filter(Boolean);
+    for (var i = 0; i < bruto.length; i++) {
+      if (!validaCnpj(bruto[i])) { m.className = 'status erro'; m.textContent = 'CNPJ inválido na linha ' + (i + 1) + '.'; return; }
+      if (cnpjs.indexOf(bruto[i]) < 0) cnpjs.push(bruto[i]);
+    }
+    if (cnpjs.length > 10) { m.className = 'status erro'; m.textContent = 'No teste grátis são até 10 CNPJs.'; return; }
+    var corpo = {
+      email: email,
+      nome: f.nome.value.trim() || null,
+      empresa: f.empresa.value.trim() || null,
+      uf_interesse: f.uf_interesse.value || null,
+      cnpjs: cnpjs,
+      origem: 'radar-site'
+    };
+    var h = hdr(); h.Prefer = 'return=minimal';
+    var b = f.querySelector('button'); b.disabled = true; m.textContent = 'Enviando…';
+    fetch(BASE + 'radar_rj_leads', { method: 'POST', headers: h, body: JSON.stringify(corpo) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        m.className = 'status ok';
+        m.textContent = 'Pronto. Você recebe os alertas por e-mail durante 14 dias.';
+        f.reset();
+      })
+      .catch(function () { m.className = 'status erro'; m.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; })
+      .then(function () { b.disabled = false; });
+  }
+
+  function init() {
+    UFS.forEach(function (u) {
+      ['f-uf'].forEach(function (id) { var o = document.createElement('option'); o.value = u; o.textContent = u; $(id).appendChild(o); });
+      var o2 = document.createElement('option'); o2.value = u; o2.textContent = u; document.querySelector('#form-lead select').appendChild(o2);
+    });
+    ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
+    $('f-q').addEventListener('input', desenhar);
+    $('form-lead').addEventListener('submit', enviar);
+    carregar();
+  }
+  init();
+})();
