@@ -64,6 +64,25 @@
 .fx-cel{display:grid;grid-template-columns:repeat(2,minmax(0,260px));justify-content:center;gap:22px;margin-top:22px}
 .fx-cel figure{margin:0}.fx-cel figcaption{text-align:center;font-weight:600;margin-top:8px}
 </style>
+<style>
+/* QA espaco: botoes de preco/CTA com gap 12, mesma altura e largura, empilhados no celular */
+#precos .pl-tabela .pl-preco{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;max-width:288px;min-height:56px;padding:8px 16px}
+#precos .pl-tabela .pl-preco .pl-pague{margin:0;flex:none;display:inline-flex;align-items:center;min-height:32px;padding:4px 12px}
+#precos .pl-tabela .pl-equiv{margin-top:8px;max-width:288px}
+#precos .pl-teste-bts,#precos .impl-bts,.np-cta{gap:12px}
+#precos .pl-teste-bts .btn,#precos .impl-bts .btn{min-height:48px;justify-content:center}
+.np-final .np-cta .btn,.np-final .np-cta .np-direto{min-width:220px;min-height:48px;justify-content:center;margin-top:0}
+@media (max-width:700px){
+#precos .pl-tabela tr{grid-template-columns:minmax(0,1fr)}
+#precos .pl-tabela td{padding:8px 20px 20px}
+#precos .pl-tabela .pl-preco,#precos .pl-tabela .pl-equiv{max-width:none}
+}
+@media (max-width:380px){#precos .pl-tabela .pl-preco{flex-wrap:wrap;gap:8px 12px}}
+@media (max-width:560px){
+.np-cta{flex-direction:column;align-items:stretch}
+.np-cta .btn,.np-cta .np-direto{width:100%;min-width:0;min-height:48px;justify-content:center;margin-top:0}
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
