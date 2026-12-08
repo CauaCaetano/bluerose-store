@@ -3,7 +3,7 @@
 .pf h1, .pf h2, .pf h3 { color: var(--pf-tinta); font-family: var(--font-titulo); font-weight: 600; letter-spacing: var(--ls-titulo); }
 .pf-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 12px; }
 .pf-links { display: flex; gap: 20px; flex-wrap: wrap; }
-.pf-links a { color: var(--pf-tinta); font-weight: 500; text-decoration: none; }
+.pf-links a { color: #fff; font-weight: 500; text-decoration: none; }
 .pf-links a:hover { text-decoration: underline; }
 .pf-hero { padding-block: var(--ritmo-g, 56px) var(--ritmo-p, 24px); max-width: 860px; margin-inline: 0 auto; }
 .pf-hero h1 { font-size: var(--fs-h1); line-height: var(--lh-titulo); margin: 12px 0 18px; max-width: 24ch; }
@@ -50,3 +50,12 @@
 .pf-fontes li { font-size: .92rem; }
 @media (max-width: 600px) { .pf-form { padding: 14px; } .pf table { font-size: .9rem; } }
 .pf [hidden] { display: none !important; }
+.pf-mig { margin: 0 0 8px; font-size: .92rem; color: var(--pf-tinta); }
+.pf-mig a { color: var(--pf-tinta); }
+.pf-nota { font-size: .92rem; margin: 6px 0 0; }
+.pf caption { text-align: left; font-weight: 600; padding: 0 0 6px; color: var(--pf-tinta); }
+.pf-lista { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 14px; max-width: 900px; }
+.pf-lista a { display: block; padding: 10px 14px; border: 1px solid var(--pf-linha); border-radius: 10px; background: var(--pf-fundo); color: var(--pf-tinta); font-weight: 600; text-decoration: none; }
+.pf-lista a:hover { text-decoration: underline; }
+.pf-txt h2 { margin-top: 26px; }
+.pf .nav .brand { color: #fff; }
