@@ -80,3 +80,5 @@ td.nw{white-space:nowrap}
 .lista-guias{list-style:none;padding:0}
 .lista-guias li{margin:1em 0;padding:16px 18px;border:1px solid #d9d4c6;background:#fff}
 .lista-guias a{font-weight:700;font-size:1.1rem}
+
+.tag.novo{margin-left:6px;background:#d8f0dd;color:#14532d}
