@@ -66,7 +66,9 @@
 </style>
 <style>
 /* QA espaco: botoes de preco/CTA com gap 12, mesma altura e largura, empilhados no celular */
-#precos .pl-tabela .pl-preco{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;max-width:288px;min-height:56px;padding:8px 16px}
+#precos .pl-tabela .pl-preco{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:12px;box-sizing:border-box;width:100%;max-width:288px;min-height:56px;padding:8px 16px}
+#precos .pl-tabela .pl-preco span:not(.pl-pague){margin-right:auto}
+#precos .pl-tabela .pl-notas li{display:list-item;margin:0 0 4px}
 #precos .pl-tabela .pl-preco .pl-pague{margin:0;flex:none;display:inline-flex;align-items:center;min-height:32px;padding:4px 12px}
 #precos .pl-tabela .pl-equiv{margin-top:8px;max-width:288px}
 #precos .pl-teste-bts,#precos .impl-bts,.np-cta{gap:12px}
