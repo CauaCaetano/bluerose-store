@@ -15,8 +15,10 @@
 <meta property="og:description" content="Descubra no dia da publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="radar.css?v=1">
+<link rel="stylesheet" href="radar.css?v=2">
+<script src="../js/conta.js?v=23" defer></script>
 <script src="radar.js?v=2" defer></script>
+<script src="assinar.js?v=1" defer></script>
 </head>
 <body>
 <header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="#lista">Lista</a><a href="#planos">Planos</a><a href="#teste">Teste grátis</a></nav></header>
@@ -73,11 +75,12 @@
 <section class="bloco" id="planos">
   <h2>Planos</h2>
   <div class="grade planos">
-    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Alerta por e-mail quando um CNPJ monitorado aparece.</p></article>
-    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Carteira maior, vários estados e histórico exportável em planilha.</p></article>
-    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto e mais de um destinatário.</p></article>
+    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Alerta por e-mail quando um CNPJ monitorado aparece.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
+    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Carteira maior, vários estados e histórico exportável em planilha.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
+    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto e mais de um destinatário.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
   </div>
-  <p class="nota">Todos começam com o teste grátis de 14 dias, sem cartão.</p>
+  <p id="assinar-msg" class="status" role="status"></p>
+  <p class="nota">Teste grátis de 14 dias, sem cartão, pelo <a href="#teste">formulário abaixo</a>. Para assinar, você entra ou cria a sua conta e paga pelo Mercado Pago (cartão ou Pix). Sem fidelidade: cancele quando quiser em Minha conta.</p>
 </section>
 
 <section class="bloco" id="teste">

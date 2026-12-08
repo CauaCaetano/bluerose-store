@@ -38,3 +38,30 @@ td.nw{white-space:nowrap}
 .pe{padding:24px 18px;text-align:center;font-size:.85rem;color:#4a5368}
 :focus-visible{outline:3px solid #1f3b8a;outline-offset:2px}
 @media(max-width:600px){h1{font-size:1.55rem}}
+/* botão Assinar e janela de conta (conta.js) */
+.grade article .btn{margin-top:10px}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn-ghost{background:transparent;color:#101b36;border:1px solid #101b36}
+.btn-primary{background:#101b36}
+.conta-dlg{border:0;padding:0;background:transparent;max-width:min(460px,calc(100vw - 24px));width:100%;color:#1b2333}
+.conta-dlg::backdrop{background:rgb(5 8 15 / .62)}
+.conta-caixa{position:relative;background:#fff;border:1px solid #d9d4c6;border-radius:8px;padding:28px 26px 22px}
+.conta-caixa h3{font-size:1.3rem;margin:6px 0}
+.conta-caixa .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#4a5368}
+.conta-x{position:absolute;right:10px;top:8px;width:34px;height:34px;border:0;background:transparent;font-size:22px;cursor:pointer;color:#4a5368}
+.conta-sub{color:#4a5368;font-size:.95rem;margin:0 0 12px}
+.conta-form{display:grid;gap:12px;margin-top:8px}
+.conta-form .btn{width:100%}
+.conta-form small{font-weight:400;color:#4a5368}
+.conta-aceite{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.conta-aceite input{width:auto;margin-top:3px}
+.conta-erro{color:#a1241c;font-size:.9rem;min-height:1em;margin:0}
+.conta-lista{margin:4px 0 14px;padding-left:18px;display:grid;gap:6px;font-size:.95rem}
+.conta-link{font:inherit;font-size:.9rem;background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;color:#4a5368}
+.conta-ou{text-align:center;color:#4a5368;font-size:.85rem;margin:12px 0 2px}
+.conta-links{text-align:center;font-size:.9rem;margin:14px 0 0}
+.conta-g{width:100%;background:#fff;color:#1f1f1f;border:1px solid #c6c9ce}
+.conta-pix-qr{display:block;margin:10px auto}
+.conta-pix-valor{font-size:1.5rem;font-weight:700;text-align:center;margin:6px 0}
+.conta-pix-ajuda,.conta-pix-nota{font-size:.88rem;color:#4a5368}
+.conta-pix-cod textarea{font-size:.8rem}
