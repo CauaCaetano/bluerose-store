@@ -13,6 +13,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var dados = [];
   var UF_FIXA = (document.body.getAttribute('data-uf') || '').toUpperCase();
+  var SETOR = document.body.getAttribute('data-setor') || '';
 
   function hdr() { return { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' }; }
   function fmtData(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
@@ -53,13 +54,15 @@
     });
     var s = $('status');
     s.className = 'status';
-    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : (UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro nos últimos 90 dias.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.');
+    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : (SETOR ? 'Nenhuma publicação deste setor com esse filtro nos últimos 90 dias.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro nos últimos 90 dias.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.');
   }
 
   function carregar() {
     fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { dados = Array.isArray(j) ? j : []; desenhar(); })
+      .then(function (j) { dados = Array.isArray(j) ? j : [];
+        if (SETOR && window.RADAR_SETOR) dados = dados.filter(function (r) { return window.RADAR_SETOR.classify(r).indexOf(SETOR) >= 0; });
+        desenhar(); })
       .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui carregar a lista agora. Tente de novo em alguns minutos.'; });
   }
 
