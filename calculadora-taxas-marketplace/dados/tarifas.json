@@ -1,0 +1,42 @@
+{
+  "atualizado_em": "2026-12-08",
+  "atualizado_texto": "8 de dezembro de 2026",
+  "observacao": "Para atualizar: mude os numeros abaixo e a data. A calculadora le este arquivo, nao precisa mexer no JS. Fontes: as mesmas dos guias em /guias-seller/ (tarifas-mercado-livre-2026-por-categoria e taxas-shopee-2026-vendedor-cpf-cnpj).",
+  "ml": {
+    "premium_pontos_a_mais": 5,
+    "frete_vendedor_a_partir_de": 79,
+    "categorias": [
+      {"nome": "Moda e calçados", "classico_min": 14, "classico_max": 14, "premium_min": 19, "premium_max": 19},
+      {"nome": "Beleza e cuidado pessoal", "classico_min": 13, "classico_max": 14, "premium_min": 18, "premium_max": 19},
+      {"nome": "Casa e decoração", "classico_min": 12, "classico_max": 14, "premium_min": 17, "premium_max": 19},
+      {"nome": "Eletrônicos e celulares", "classico_min": 11, "classico_max": 13, "premium_min": 16, "premium_max": 18},
+      {"nome": "Acessórios para veículos", "classico_min": 11, "classico_max": 12, "premium_min": 16, "premium_max": 17},
+      {"nome": "Outra categoria (faixa geral)", "classico_min": 10, "classico_max": 14, "premium_min": 15, "premium_max": 19}
+    ],
+    "faixas_custo_fixo": [
+      {"de": 0.01, "ate": 18.99, "fixo_min": 5.65, "fixo_max": 6.25, "limite_metade_do_preco": true},
+      {"de": 19.00, "ate": 48.99, "fixo_min": 6.85, "fixo_max": 7.45},
+      {"de": 49.00, "ate": 78.99, "fixo_min": 8.15, "fixo_max": 8.75},
+      {"de": 79.00, "ate": null, "fixo_min": 0, "fixo_max": 0}
+    ]
+  },
+  "shopee": {
+    "cpf_acima_450_pedidos_90_dias_extra_por_item": 3.00,
+    "frete_gratis_adicional_pct": 6,
+    "frete_gratis_confirmado": false,
+    "faixas": [
+      {"de": 0.01, "ate": 79.99, "comissao_pct": 20, "taxa_fixa": 4.50, "limite_metade_do_preco": true},
+      {"de": 80.00, "ate": 99.99, "comissao_pct": 14, "taxa_fixa": 16.00},
+      {"de": 100.00, "ate": 199.99, "comissao_pct": 14, "taxa_fixa": 20.00},
+      {"de": 200.00, "ate": null, "comissao_pct": 14, "taxa_fixa": 26.00}
+    ]
+  },
+  "fontes": [
+    {"nome": "Vendedorix, Tarifas do Mercado Livre 2026 (atualizado em 21/10/2026)", "url": "https://vendedorix.com.br/blog/mercado-livre-tarifas-2026-tabela-completa"},
+    {"nome": "GestorShop, Comissões do Mercado Livre 2026", "url": "https://www.gestorshop.com.br/blog/comissoes-mercado-livre-2026-tabela"},
+    {"nome": "Koncili, categorias do Mercado Livre 2026", "url": "https://www.koncili.com/blog/categorias-do-mercado-livre/"},
+    {"nome": "Hunter Hub, Calculadora Shopee 2026 (atualizado em 11/11/2026)", "url": "https://hunterhub.com.br/calculadora-shopee/"},
+    {"nome": "Mamba Digital, Taxas da Shopee 2026", "url": "https://mambadigital.com.br/blog/quais-sao-as-taxas-da-shopee/"},
+    {"nome": "Kntria, Taxas da Shopee 2026", "url": "https://kntria.com.br/guia/taxas-da-shopee/"}
+  ]
+}
