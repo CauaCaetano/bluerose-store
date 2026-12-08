@@ -43,7 +43,9 @@
       var te = document.createElement('td'), tag = document.createElement('span');
       tag.className = 'tag' + (String(r.tipo_evento).indexOf('falencia') === 0 ? ' fal' : '');
       tag.textContent = ROTULOS[r.tipo_evento] || r.tipo_evento || '';
-      te.appendChild(tag); tr.appendChild(te);
+      te.appendChild(tag);
+      if (r.novo) { var nv = document.createElement('span'); nv.className = 'tag novo'; nv.textContent = 'novo'; te.appendChild(nv); }
+      tr.appendChild(te);
       tr.appendChild(td(r.empresa || ''));
       tr.appendChild(td(fmtCnpj(r.cnpj) || 'não informado em texto', 'nw'));
       tr.appendChild(td(r.processo || '', 'nw'));
