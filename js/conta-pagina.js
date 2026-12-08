@@ -3,7 +3,7 @@
   var C = window.BR_CONTA, raiz = document.getElementById('conta-raiz');
   if (!C || !raiz) return;
   var esc = C.esc, reais = C.reais, resumo = document.getElementById('conta-resumo');
-  function appUrl(app) { return app === 'anshur' ? 'anshur/' : 'app/' + esc(app) + '/'; } // o Anshur fica em /anshur/, os outros em app/<sistema>/
+  function appUrl(app) { return app === 'anshur' ? 'anshur/' : app === 'auditor-margem' ? 'auditor-margem/' : 'app/' + esc(app) + '/'; } // o Anshur fica em /anshur/, os outros em app/<sistema>/
   var params = new URLSearchParams(location.search), volta = params.get('volta');
   if (volta && !/^[A-Za-z0-9_-]{1,64}$/.test(volta)) volta = null; /* id de assinatura: só caracteres seguros (UUID ou número) */
   var NOMES = { teste: 'Teste grátis', assinatura: 'Assinatura', compra: 'Compra' };

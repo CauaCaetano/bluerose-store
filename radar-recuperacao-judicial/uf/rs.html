@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Empresas em recuperação judicial e falência em Rio Grande do Sul (RS): últimos 90 dias | Radar RJ</title>
+<meta name="description" content="Publicações de recuperação judicial e falência de empresas de Rio Grande do Sul nos últimos 90 dias, com dados do DJEN/CNJ. Monitore até 10 CNPJs grátis por 14 dias.">
+<link rel="canonical" href="https://bluerose-store.com/radar-recuperacao-judicial/uf/rs.html">
+<meta name="theme-color" content="#101b36">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Empresas em recuperação judicial em Rio Grande do Sul | Radar RJ">
+<meta property="og:description" content="Veja quem entrou em recuperação judicial ou faliu em Rio Grande do Sul e receba alerta quando um cliente seu aparecer.">
+<meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/uf/rs.html">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="stylesheet" href="../radar.css?v=1">
+<script src="../radar.js?v=2" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Empresas em recuperação judicial e falência em Rio Grande do Sul", "url": "https://bluerose-store.com/radar-recuperacao-judicial/uf/rs.html", "inLanguage": "pt-BR", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Como saber se uma empresa de Rio Grande do Sul entrou em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Consulte o processo no TJRS ou acompanhe o Diário da Justiça Eletrônico. O Radar RJ lê as publicações dos tribunais e avisa por e-mail quando um CNPJ da sua carteira aparece."}}, {"@type": "Question", "name": "A lista é oficial?", "acceptedAnswer": {"@type": "Answer", "text": "Não. É um serviço informativo com dados públicos do DJEN/CNJ. Pode haver atraso de dias e a conferência no processo é sempre necessária."}}, {"@type": "Question", "name": "Qual o prazo para habilitar o crédito?", "acceptedAnswer": {"@type": "Answer", "text": "O prazo conta a partir da publicação do edital do administrador judicial. Quem perde o prazo precisa pedir habilitação retardatária; confirme com seu advogado."}}]}</script>
+</head>
+<body data-uf="RS">
+<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="../">Radar RJ</a><a href="#lista">Lista</a><a href="#teste">Teste grátis</a></nav></header>
+<main>
+<section class="hero">
+  <p class="sel">Radar RJ · RS</p>
+  <h1>Empresas em recuperação judicial e falência em Rio Grande do Sul</h1>
+  <p class="lead">No Rio Grande do Sul, a recuperação judicial e a falência correm no TJRS, com varas especializadas em Porto Alegre e processos em comarcas do interior. Reportagens recentes apontam o estado como o segundo em número de empresas em recuperação, e entre os primeiros proporcionalmente ao total de empresas.</p>
+  <p>Acompanhe o Diário da Justiça Eletrônico do TJRS e o portal de consulta processual, com atenção ao edital do administrador judicial.</p>
+  <p><a class="btn" href="#teste">Quero testar 14 dias grátis</a></p>
+</section>
+<section class="bloco" id="lista">
+  <h2>Publicações de Rio Grande do Sul nos últimos 90 dias</h2>
+  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: depende da publicação de cada tribunal e pode ter atraso de dias. Confira sempre no processo.</p>
+  <div class="filtros">
+    <label>Estado
+      <select id="f-uf"><option value="">Todos</option></select>
+    </label>
+    <label>Tipo de evento
+      <select id="f-tipo">
+        <option value="">Todos</option>
+        <option value="falencia_decretada">Falência decretada</option>
+        <option value="rj_processamento_deferido">RJ: processamento deferido</option>
+        <option value="rj_pedido_ou_deferimento">RJ: pedido ou deferimento</option>
+        <option value="rj_andamento">RJ: andamento</option>
+        <option value="falencia_andamento">Falência: andamento</option>
+      </select>
+    </label>
+    <label>Buscar empresa ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    </label>
+  </div>
+  <p id="status" class="status" role="status">Carregando publicações…</p>
+  <div class="tabela-box">
+    <table>
+      <thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+</section>
+<section class="bloco">
+  <h2>Perguntas frequentes sobre Rio Grande do Sul</h2>
+  <h3>Como saber se uma empresa de Rio Grande do Sul entrou em recuperação judicial?</h3><p>Consulte o processo no TJRS ou acompanhe o Diário da Justiça Eletrônico. O Radar RJ lê as publicações dos tribunais e avisa por e-mail quando um CNPJ da sua carteira aparece.</p><h3>A lista é oficial?</h3><p>Não. É um serviço informativo com dados públicos do DJEN/CNJ. Pode haver atraso de dias e a conferência no processo é sempre necessária.</p><h3>Qual o prazo para habilitar o crédito?</h3><p>O prazo conta a partir da publicação do edital do administrador judicial. Quem perde o prazo precisa pedir habilitação retardatária; confirme com seu advogado.</p>
+</section>
+<section class="bloco">
+  <h2>Por estado</h2>
+  <p><a href="../">Todos os estados</a> · <a href="sp.html">São Paulo</a> · <a href="rj.html">Rio de Janeiro</a> · <a href="mg.html">Minas Gerais</a> · <a href="pr.html">Paraná</a> · <a href="sc.html">Santa Catarina</a> · <a href="go.html">Goiás</a> · <a href="ba.html">Bahia</a> · <a href="pe.html">Pernambuco</a> · <a href="df.html">Distrito Federal</a></p>
+</section>
+<section class="bloco" id="teste">
+  <h2>Teste grátis por 14 dias: monitore até 10 CNPJs</h2>
+  <form id="form-lead" novalidate>
+    <label>E-mail <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Seu nome <input name="nome" type="text" maxlength="120" autocomplete="name"></label>
+    <label>Empresa <input name="empresa" type="text" maxlength="160" autocomplete="organization"></label>
+    <label>Estado de maior interesse
+      <select name="uf_interesse"><option value="">Não sei / todos</option></select>
+    </label>
+    <label>CNPJs para monitorar (até 10, um por linha)
+      <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
+    </label>
+    <button class="btn" type="submit">Começar o teste grátis</button>
+    <p id="form-msg" class="status" role="status"></p>
+  </form>
+  <p class="nota">Usamos seu e-mail só para enviar os alertas do teste e falar do plano. Sem spam.</p>
+</section>
+</main>
+<footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
+</body>
+</html>

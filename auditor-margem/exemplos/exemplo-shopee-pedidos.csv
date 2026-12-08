@@ -1,0 +1,41 @@
+﻿ID do pedido;Status do pedido;Data de criação do pedido;Nome do produto;Número de referência SKU;Preço acordado;Quantidade;Subtotal do produto;Taxa de comissão;Taxa de serviço;Taxa de transação;Valor total
+2611240023SH;Concluído;01/11/2026 10:00;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240041SH;Concluído;02/11/2026 10:01;Capa de celular transparente;CAP-TR-01;19,90;1;19,90;2,79;0,00;4,00;19,90
+2611240054SH;Concluído;03/11/2026 10:02;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240083SH;Concluído;04/11/2026 10:03;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240089SH;Cancelado;05/11/2026 10:04;Cabo USB-C trançado 2m;CAB-C-2M;29,90;1;29,90;4,19;0,00;4,00;29,90
+2611240104SH;Concluído;06/11/2026 10:05;Suporte de celular para carro;SUP-CAR-02;39,90;1;39,90;5,59;0,00;4,00;39,90
+2611240126SH;Concluído;07/11/2026 10:06;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240166SH;Concluído;08/11/2026 10:07;Suporte de celular para carro;SUP-CAR-02;39,90;1;39,90;5,59;0,00;4,00;39,90
+2611240197SH;Concluído;09/11/2026 10:08;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;28,87;84,90
+2611240203SH;Concluído;10/11/2026 10:09;Cabo USB-C trançado 2m;CAB-C-2M;29,90;2;59,80;8,37;0,00;4,00;59,80
+2611240216SH;Concluído;11/11/2026 10:10;Capa de celular transparente;CAP-TR-01;19,90;1;19,90;2,79;0,00;4,00;19,90
+2611240244SH;Concluído;12/11/2026 10:11;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240270SH;Concluído;13/11/2026 10:12;Cabo USB-C trançado 2m;CAB-C-2M;29,90;1;29,90;4,19;0,00;4,00;29,90
+2611240276SH;Concluído;14/11/2026 10:13;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240285SH;Concluído;15/11/2026 10:14;Suporte de celular para carro;SUP-CAR-02;39,90;1;39,90;5,59;0,00;4,00;39,90
+2611240323SH;Concluído;16/11/2026 10:15;Capa de celular transparente;CAP-TR-01;19,90;1;19,90;2,79;0,00;4,00;19,90
+2611240333SH;Cancelado;17/11/2026 10:16;Kit 6 potes herméticos;POT-6;89,90;2;179,80;25,17;0,00;4,00;179,80
+2611240364SH;Concluído;18/11/2026 10:17;Fone bluetooth sem fio;FON-BT-1;84,90;2;169,80;23,77;0,00;4,00;169,80
+2611240400SH;Concluído;19/11/2026 10:18;Cabo USB-C trançado 2m;CAB-C-2M;29,90;1;29,90;4,19;0,00;4,00;29,90
+2611240402SH;Concluído;20/11/2026 10:19;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240409SH;Concluído;21/11/2026 10:20;Capa de celular transparente;CAP-TR-01;19,90;2;39,80;5,57;0,00;4,00;39,80
+2611240418SH;Concluído;22/11/2026 10:21;Fone bluetooth sem fio;FON-BT-1;84,90;2;169,80;23,77;0,00;4,00;169,80
+2611240432SH;Concluído;23/11/2026 10:22;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240446SH;Concluído;24/11/2026 10:23;Capa de celular transparente;CAP-TR-01;19,90;1;19,90;2,79;0,00;4,00;19,90
+2611240462SH;Concluído;25/11/2026 10:24;Cabo USB-C trançado 2m;CAB-C-2M;29,90;2;59,80;8,37;0,00;4,00;59,80
+2611240479SH;Concluído;26/11/2026 10:25;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240488SH;Concluído;27/11/2026 10:26;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240511SH;Concluído;28/11/2026 10:27;Capa de celular transparente;CAP-TR-01;19,90;2;39,80;5,57;0,00;4,00;39,80
+2611240549SH;Concluído;29/11/2026 10:28;Kit 6 potes herméticos;POT-6;89,90;2;179,80;25,17;0,00;4,00;179,80
+2611240582SH;Concluído;30/11/2026 10:29;Fone bluetooth sem fio;FON-BT-1;84,90;1;84,90;11,89;0,00;4,00;84,90
+2611240592SH;Concluído;01/11/2026 10:30;Suporte de celular para carro;SUP-CAR-02;39,90;2;79,80;11,17;0,00;4,00;79,80
+2611240594SH;Concluído;02/11/2026 10:31;Fone bluetooth sem fio;FON-BT-1;84,90;2;169,80;23,77;0,00;4,00;169,80
+2611240633SH;Concluído;03/11/2026 10:32;Kit 6 potes herméticos;POT-6;89,90;1;89,90;12,59;0,00;4,00;89,90
+2611240645SH;Concluído;04/11/2026 10:33;Capa de celular transparente;CAP-TR-01;19,90;1;19,90;2,79;0,00;4,00;19,90
+2611240685SH;Concluído;05/11/2026 10:34;Suporte de celular para carro;SUP-CAR-02;39,90;1;39,90;5,59;0,00;4,00;39,90
+2611240689SH;Concluído;06/11/2026 10:35;Capa de celular transparente;CAP-TR-01;19,90;2;39,80;5,57;0,00;4,00;39,80
+2611240723SH;Concluído;07/11/2026 10:36;Cabo USB-C trançado 2m;CAB-C-2M;29,90;2;59,80;8,37;0,00;4,00;59,80
+2611240754SH;Concluído;08/11/2026 10:37;Fone bluetooth sem fio;FON-BT-1;84,90;2;169,80;23,77;0,00;4,00;169,80
+2611240758SH;Concluído;09/11/2026 10:38;Capa de celular transparente;CAP-TR-01;19,90;2;39,80;5,57;0,00;4,00;39,80
+2611240776SH;Concluído;10/11/2026 10:39;Suporte de celular para carro;SUP-CAR-02;39,90;1;39,90;5,59;0,00;4,00;39,90
