@@ -97,7 +97,7 @@
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         m.className = 'status ok';
-        m.textContent = 'Pronto. Você recebe os alertas por e-mail durante 14 dias.';
+        m.textContent = 'Pronto. Enviamos um link para o seu e-mail: confirme para começar os 14 dias de alertas.';
         f.reset();
       })
       .catch(function () { m.className = 'status erro'; m.textContent = 'Não consegui registrar agora. Tente de novo em instantes.'; })
