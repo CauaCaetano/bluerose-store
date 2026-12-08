@@ -1,0 +1,6 @@
+Vendas Mercado Livre;;;;;;;;;
+Gerado em 30/11/2026;;;;;;;;;
+;;;;;;;;;
+Nº de venda;Data da venda;Estado;Descrição do status;Unidades;Receita por produtos (BRL);Receita por envio (BRL);Tarifa de venda e impostos (BRL);Tarifas de envio (BRL);Cancelamentos e reembolsos (BRL);Total (BRL);SKU;# de anúncio;Título do anúncio
+2000910001;03/11/2026 14:55;Entregue;Entregue;1;159,90;0,00;-28,78;-38,00;0,00;93,12;ALM-1;MLB5001;Almofada ortopédica
+2000910002;04/11/2026 09:10;Cancelada;Cancelada pelo comprador;1;89,90;0,00;-16,18;-22,50;-51,22;-30,00;CAN-2;MLB5002;Caneca térmica

@@ -132,26 +132,38 @@
   }
 
   // ---------------------------------------------------------------- reconhecimento de colunas
+  // Aliases já normalizados por chave(): sem acento, minúsculas, sem "(BRL)", pontuação vira espaço.
+  // Fontes dos nomes: ver negocios/marketplace/formatos-planilhas.md (verificado vs. não verificado).
   var CAMPOS = {
     mlVendas: {
-      venda: ['n o de venda', 'n de venda', 'numero da venda', 'numero de venda'], data: ['data da venda'],
-      estado: ['estado', 'status', 'status da venda'], descStatus: ['descricao do status'], un: ['unidades'],
-      receita: ['receita por produtos'], recEnvio: ['receita por envio'], tarifa: ['tarifa de venda e impostos'],
-      tarifaEnvio: ['tarifas de envio'], cancel: ['cancelamentos e reembolsos'], total: ['total'],
-      sku: ['sku'], anuncio: ['de anuncio', 'n o de anuncio', 'numero do anuncio', 'n de anuncio'], titulo: ['titulo do anuncio']
+      venda: ['n o de venda', 'n de venda', 'no de venda', 'nr de venda', 'numero da venda', 'numero de venda', 'id da venda', 'n o da venda'],
+      data: ['data da venda', 'data de venda', 'data do pedido'],
+      // CSV público de 2023 tem "Status" + "Estado" (UF do comprador); o .xlsx "Vendas BR" tem "Estado" como status.
+      // Por isso "status" vem primeiro; "estado" só vale se for a primeira ocorrência e não houver "status".
+      estado: ['status', 'status da venda', 'estado'], descStatus: ['descricao do status'], un: ['unidades', 'quantidade', 'unidades vendidas'],
+      receita: ['receita por produtos', 'receita por produto'], recEnvio: ['receita por envio'],
+      tarifa: ['tarifa de venda e impostos', 'tarifas de venda e impostos', 'tarifa de venda'],
+      tarifaEnvio: ['tarifas de envio', 'tarifa de envio'], medidas: ['custo de envio com base nas medidas e peso declarados'],
+      cancel: ['cancelamentos e reembolsos', 'cancelamento e reembolso'], total: ['total', 'total brl'],
+      sku: ['sku'], anuncio: ['de anuncio', 'n o de anuncio', 'numero do anuncio', 'n de anuncio', 'id do anuncio', 'item id'],
+      titulo: ['titulo do anuncio', 'titulo']
     },
     mlFat: {
-      venda: ['numero da venda', 'n o da venda'], detalhe: ['detalhe'], valor: ['valor da tarifa'], numTarifa: ['numero da tarifa'],
+      venda: ['numero da venda', 'n o da venda', 'numero de venda', 'n o de venda'], detalhe: ['detalhe'], valor: ['valor da tarifa'], numTarifa: ['numero da tarifa'],
       estornada: ['tarifa estornada'], statusTarifa: ['status da tarifa'], descontado: ['descontado da operacao'],
       data: ['data da tarifa'], preco: ['preco do produto'], qtd: ['quantidade vendida'],
       anuncio: ['numero do anuncio', 'n o do anuncio'], titulo: ['titulo']
     },
     shopee: {
-      pedido: ['id do pedido', 'n o do pedido', 'order id'], status: ['status do pedido', 'order status'],
-      data: ['data de criacao do pedido', 'hora de criacao do pedido', 'order creation date'],
-      comissao: ['taxa de comissao'], servico: ['taxa de servico'], transacao: ['taxa de transacao'],
-      receita: ['subtotal do produto', 'preco acordado', 'preco original do produto', 'preco original', 'valor total do pedido', 'valor total'],
-      qtd: ['quantidade'], sku: ['numero de referencia sku', 'numero de referencia do sku', 'sku'], produto: ['nome do produto']
+      pedido: ['id do pedido', 'n o do pedido', 'numero do pedido', 'order id', 'pedido'], status: ['status do pedido', 'order status', 'status'],
+      data: ['data de criacao do pedido', 'hora de criacao do pedido', 'data do pedido', 'data de criacao', 'hora do pedido', 'order creation date'],
+      // Desde dez/2025 a Shopee mostra comissão e serviço já líquidas ("Comissão líquida", "Taxa de serviço líquida"); as "brutas" são ignoradas de propósito.
+      comissao: ['taxa de comissao liquida', 'comissao liquida', 'taxa de comissao', 'comissao', 'commission fee'],
+      servico: ['taxa de servico liquida', 'taxa de servico', 'service fee'], transacao: ['taxa de transacao', 'transaction fee'],
+      receita: ['subtotal do produto', 'product subtotal', 'valor bruto'],
+      unit: ['preco acordado', 'preco unitario acordado', 'preco negociado', 'deal price', 'original product price', 'preco original do produto', 'preco original', 'original price'],
+      totalPedido: ['total global', 'valor total do pedido', 'valor total', 'total amount'],
+      qtd: ['quantidade', 'quantity'], sku: ['numero de referencia sku', 'numero de referencia do sku', 'sku reference no', 'sku'], produto: ['nome do produto', 'product name']
     }
   };
   function mapear(cab, tipo) {
@@ -163,7 +175,7 @@
     return mapa;
   }
   function reconhecer(rows) {
-    for (var i = 0; i < Math.min(rows.length, 25); i++) {
+    for (var i = 0; i < Math.min(rows.length, 40); i++) {
       var cab = rows[i], k = cab.map(chave);
       if (k.indexOf('valor da tarifa') >= 0 && k.indexOf('detalhe') >= 0) return { tipo: 'mlFat', plat: 'ml', cab: i, mapa: mapear(cab, 'mlFat') };
       var mv = mapear(cab, 'mlVendas');
@@ -199,7 +211,7 @@
       var venda = txt(r, m.venda); if (!venda) return;
       var sts = chave(txt(r, m.estado) + ' ' + txt(r, m.descStatus));
       var receita = nm(r, m.receita) || 0, recEnv = nm(r, m.recEnvio) || 0, tar = nm(r, m.tarifa) || 0, tarEnv = nm(r, m.tarifaEnvio) || 0, canc = nm(r, m.cancel) || 0;
-      var total = nm(r, m.total); if (total == null) total = receita + recEnv + tar + tarEnv + canc;
+      var total = nm(r, m.total); if (total == null) total = receita + recEnv + tar + tarEnv + canc + (nm(r, m.medidas) || 0);
       var anuncio = txt(r, m.anuncio), titulo = txt(r, m.titulo), sku = txt(r, m.sku), data = dat(r[m.data]);
       var cancelada = /cancel/.test(sts), devolvida = /devol|reembols/.test(sts);
       var ctx = { plat: 'ml', venda: venda, anuncio: anuncio, titulo: titulo, data: data };
@@ -279,14 +291,18 @@
     var m = rec.mapa, pedidos = {}, ordem = [];
     rows.forEach(function (r) {
       var id = txt(r, m.pedido); if (!id) return;
-      var o = pedidos[id]; if (!o) { o = pedidos[id] = { id: id, status: chave(txt(r, m.status)), data: dat(r[m.data]), taxa: 0, itens: [] }; ordem.push(id); }
+      var o = pedidos[id]; if (!o) { o = pedidos[id] = { id: id, status: chave(txt(r, m.status)), data: dat(r[m.data]), taxa: 0, totalPed: 0, itens: [] }; ordem.push(id); }
       var t = Math.abs(nm(r, m.comissao) || 0) + Math.abs(nm(r, m.servico) || 0) + Math.abs(nm(r, m.transacao) || 0);
       if (t > o.taxa) o.taxa = t; // as taxas do pedido se repetem em cada linha de item
-      o.itens.push({ sku: txt(r, m.sku), produto: txt(r, m.produto), qtd: nm(r, m.qtd) || 1, receita: nm(r, m.receita) || 0 });
+      var qi = nm(r, m.qtd) || 1, rec = nm(r, m.receita), un = nm(r, m.unit);
+      if (rec == null) rec = un != null ? un * qi : 0; // sem subtotal: preço unitário vezes quantidade
+      var tp = nm(r, m.totalPedido); if (tp != null && Math.abs(tp) > o.totalPed) o.totalPed = Math.abs(tp);
+      o.itens.push({ sku: txt(r, m.sku), produto: txt(r, m.produto), qtd: qi, receita: rec });
     });
     var porItem = {};
     ordem.forEach(function (id) {
       var o = pedidos[id], rc = o.itens.reduce(function (s, i) { return s + i.receita; }, 0), cancelado = /cancel/.test(o.status);
+      if (rc <= 0 && o.totalPed > 0) { rc = o.totalPed; if (o.itens.length === 1) o.itens[0].receita = rc; } // último recurso: total do pedido
       var ctx = { plat: 'shopee', venda: id, anuncio: '', titulo: o.itens[0] ? o.itens[0].produto : '', data: o.data };
       saida.vendas.push({ id: id, data: o.data, receita: cancelado ? 0 : rc, cancelada: cancelado });
       if (cancelado && o.taxa > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_cancelado', conf: 'alta', valor: o.taxa,
