@@ -76,3 +76,16 @@
 @media (max-width: 760px) { .am-total { grid-template-columns: 1fr; padding: 20px; } .am-medidor { grid-template-columns: 1fr; } }
 
 .am-nota.erro { color: #8a1f1f; font-weight: 600; }
+
+/* Celular: sombra na borda direita mostra que a tabela continua para o lado */
+@media (max-width: 720px) {
+  .am-tab-rolagem {
+    background:
+      linear-gradient(to right, var(--am-fundo) 30%, transparent) left center / 40px 100% no-repeat local,
+      linear-gradient(to left, var(--am-fundo) 30%, transparent) right center / 40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.18), transparent) left center / 14px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.18), transparent) right center / 14px 100% no-repeat scroll,
+      var(--am-fundo);
+  }
+  .am-tab-rolagem::after { content: "Arraste a tabela para o lado para ver custo e margem."; display: block; position: sticky; left: 0; padding: 6px 10px; font-size: 12px; color: #555; }
+}
