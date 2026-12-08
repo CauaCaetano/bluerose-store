@@ -140,7 +140,7 @@
   }
   // "Indique e ganhe": link único da conta, progresso e prêmio
   function indicacao() {
-    var bloco = document.getElementById('indique'); if (!bloco) return;
+    var bloco = document.getElementById('indique'); if (!bloco || !document.getElementById('ind-link')) return;
     C.sb().then(function (c) { return c.rpc('nexo_minha_indicacao'); }).then(function (r) {
       var d = r && r.data; if (!d || !d.codigo) return;
       var link = 'https://bluerose-store.com/?indica=' + d.codigo, naRoda = d.confirmados % 3;
