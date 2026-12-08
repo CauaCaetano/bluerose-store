@@ -4,6 +4,14 @@
   var num = document.getElementById('imovel');
   var cid = document.getElementById('cidade');
   var erro = document.getElementById('pedido-erro');
+  // Vindo do Radar (/leilao/radar/...): preenche numero e cidade a partir de ?imovel=&cidade=
+  try {
+    var q = new URLSearchParams(window.location.search);
+    var qn = (q.get('imovel') || '').replace(/\D/g, '').slice(0, 20);
+    var qc = (q.get('cidade') || '').replace(/[^\p{L}\p{M}\s'.-]/gu, '').trim().slice(0, 60);
+    if (qn && !num.value) num.value = qn;
+    if (qc && !cid.value) cid.value = qc;
+  } catch (e) {}
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var n = (num.value || '').replace(/\D/g, '');
