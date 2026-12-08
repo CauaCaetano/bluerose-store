@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickUp Print and PDF Problems: Missing Tasks, Tags, Custom Fields | ReportPDF</title>
+<meta name="description" content="Fixes and workarounds for ClickUp printing and export problems: tasks cut off at the bottom, missing tags, long descriptions, custom fields, subtasks and collapsed groups.">
+<link rel="canonical" href="https://bluerose-store.com/reportpdf/guides/clickup-print-pdf-problems">
+<meta name="theme-color" content="#1f4d3f">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ClickUp print and PDF problems, and workarounds">
+<meta property="og:description" content="Fixes and workarounds for ClickUp printing and export problems: tasks cut off at the bottom, missing tags, long descriptions, custom fields, subtasks and collapsed groups.">
+<meta property="og:url" content="https://bluerose-store.com/reportpdf/guides/clickup-print-pdf-problems">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css?v=1">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "ClickUp print and PDF problems, and workarounds", "description": "Fixes and workarounds for ClickUp printing and export problems: tasks cut off at the bottom, missing tags, long descriptions, custom fields, subtasks and collapsed groups.", "datePublished": "2026-12-08", "dateModified": "2026-12-08", "mainEntityOfPage": "https://bluerose-store.com/reportpdf/guides/clickup-print-pdf-problems", "author": {"@type": "Organization", "name": "Blue Rose"}, "publisher": {"@type": "Organization", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why are tasks missing from my printed ClickUp List?", "acceptedAnswer": {"@type": "Answer", "text": "ClickUp says to scroll to the bottom of a List view until all tasks have loaded before printing. Printing before then can leave tasks out."}}, {"@type": "Question", "name": "How do I get tags to show in a printed view?", "acceptedAnswer": {"@type": "Answer", "text": "ClickUp suggests enabling Background graphics under More settings in your browser's print dialog."}}, {"@type": "Question", "name": "Does ClickUp export custom fields?", "acceptedAnswer": {"@type": "Answer", "text": "The List and Table view export lets you export all Custom fields or select specific ones, as a CSV or Excel file. It is not a PDF export."}}, {"@type": "Question", "name": "Can ReportPDF print descriptions or custom fields in the PDF?", "acceptedAnswer": {"@type": "Answer", "text": "No. Its PDF table covers name, status, assignees, priority, dates and tags. Custom fields are available in its CSV and Excel exports with the lifetime license."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../">ReportPDF for ClickUp</a>
+<nav aria-label="Main"><a href="../#how">How it works</a><a href="../#pricing">Pricing</a><a href="./">Guides</a><a href="../support">Support</a></nav>
+</div></header>
+<main><div class="wrap"><article class="doc">
+<p class="meta"><a href="./">Guides</a> / ClickUp print and PDF problems, and workarounds</p>
+<h1>ClickUp print and PDF problems, and workarounds</h1>
+
+<p>You press Ctrl+P on a ClickUp List, save the PDF, and the result is missing something: a description that stops mid-sentence, a custom field column that is not there, tags that vanished, tasks at the bottom that never appear. Below is what ClickUp's help center says, and what you can try for each symptom.</p>
+<p>A note on sourcing. ClickUp's printing article covers a short list of behaviors. Where a problem below is not in that article, I say so and label the workaround as a suggestion rather than ClickUp guidance.</p>
+
+<h2>Tasks missing at the bottom of a printed List</h2>
+<p>ClickUp says that to print all tasks in List view you should scroll to the bottom of the screen until all tasks have loaded, then print (<a href="https://help.clickup.com/hc/en-us/articles/6311616796439-Printing-in-ClickUp" rel="noopener">Printing in ClickUp</a>). If you press Ctrl+P right after opening a long List, you may print only what has rendered so far. Scroll to the end first, and expand any collapsed groups you want to see.</p>
+
+<h2>Tags or colors missing</h2>
+<p>ClickUp's troubleshooting step for view issues is to turn on background graphics in the browser's print settings: More settings, then Background graphics (<a href="https://help.clickup.com/hc/en-us/articles/6311616796439-Printing-in-ClickUp" rel="noopener">Printing in ClickUp</a>). It says this brings in additional features like tags.</p>
+
+<h2>A long description is cut off</h2>
+<p>ClickUp does not document a description-length limit for printing. Its instructions for printing a task say to open the task, use the ellipsis menu, choose Print, and that this prints everything in the task description (<a href="https://help.clickup.com/hc/en-us/articles/6311616796439-Printing-in-ClickUp" rel="noopener">Printing in ClickUp</a>). Printing the whole List view is a different path and shows task rows, not full descriptions. If you need full descriptions for many tasks, the Workspace task export includes the description in a Task Content column of a CSV (<a href="https://help.clickup.com/hc/en-us/articles/6310551109527-Export-task-data" rel="noopener">Export task data</a>). That needs an admin or owner. Neither route gives you a formatted PDF of many descriptions at once.</p>
+<p>ReportPDF does not help here: it does not put task descriptions in its PDF.</p>
+
+<h2>Custom fields missing</h2>
+<p>A printed view contains what is on screen, so a custom field that is not shown as a column in the view will not print. Add the column to the view first (suggestion; the help center article on printing does not mention custom fields). For a file with the fields in it, ClickUp's List or Table view export lets you choose visible columns or all columns, and says you can export all Custom fields or select specific ones (<a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a>). That is CSV or Excel. It is a Business plan feature for unlimited use, and Free Forever and Unlimited get five view exports (<a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a>).</p>
+<p>ReportPDF can add custom fields to its CSV and Excel exports with the lifetime license. They do not appear in its PDF table.</p>
+
+<h2>Subtasks not in the export</h2>
+<p>ClickUp's view export includes subtasks only when you turn them on in the view first: "As separate tasks" in List view, or "Showing Subtasks" in Table view (<a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a>). In ReportPDF there is a Subtasks checkbox, and subtasks are listed under their parent.</p>
+
+<h2>Collapsed groups are empty in the export</h2>
+<p>ClickUp states plainly that collapsed groups are not included in the view export (<a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a>). Expand them before exporting.</p>
+
+<h2>The Export option is missing or limited</h2>
+<p>Exporting views needs both a Workspace-level permission and at least Edit access to the location. Limited members and guests generally cannot export. On Business Plus and above, admins can switch the permission off for roles, so a missing button may be a permission and not a bug (<a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a>).</p>
+
+<h2>Print is not available at all</h2>
+<p>ClickUp says printing is only available in the web app, so it will not work from mobile apps (<a href="https://help.clickup.com/hc/en-us/articles/6311616796439-Printing-in-ClickUp" rel="noopener">Printing in ClickUp</a>).</p>
+
+<h2>Export failed or the link expired</h2>
+<p>ClickUp says exported data links expire after one hour and that very large Workspaces or projects may fail. Its advice is to export only the locations you need (<a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a>).</p>
+
+<h2>When to stop fighting the print dialog</h2>
+<p>If every Friday you tweak browser print settings to get a presentable List, a tool that builds the PDF from the data is less work. ReportPDF for ClickUp pulls the List from ClickUp's API and lays out the same columns every time: name, status, assignees, priority, start, due, tags. Because it reads the data from the API, there is no scrolling to load rows and no print layout to adjust. It is a fit for List tables, and not for descriptions or comments.</p>
+
+<p><a class="btn" href="/reportpdf/#pricing">See ReportPDF pricing: US$29 lifetime</a></p>
+<h2>Questions</h2>
+<details><summary>Why are tasks missing from my printed ClickUp List?</summary><p>ClickUp says to scroll to the bottom of a List view until all tasks have loaded before printing. Printing before then can leave tasks out.</p></details><details><summary>How do I get tags to show in a printed view?</summary><p>ClickUp suggests enabling Background graphics under More settings in your browser&#x27;s print dialog.</p></details><details><summary>Does ClickUp export custom fields?</summary><p>The List and Table view export lets you export all Custom fields or select specific ones, as a CSV or Excel file. It is not a PDF export.</p></details><details><summary>Can ReportPDF print descriptions or custom fields in the PDF?</summary><p>No. Its PDF table covers name, status, assignees, priority, dates and tags. Custom fields are available in its CSV and Excel exports with the lifetime license.</p></details>
+<h2>Sources</h2>
+<ul><li><a href="https://help.clickup.com/hc/en-us/articles/6311616796439-Printing-in-ClickUp" rel="noopener">Printing in ClickUp</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6310551109527-Export-task-data" rel="noopener">Export task data</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a></li></ul>
+<p class="meta">ReportPDF for ClickUp is an independent extension, not affiliated with ClickUp. It is in store review for Edge and Firefox, so it is not installable yet. ClickUp details on this page come from the help center articles listed under Sources and were checked on December 8, 2026; plans and menus change, so confirm in your own Workspace.</p>
+</article></div></main>
+<footer><div class="wrap">
+<p>Not affiliated with ClickUp. ClickUp is a trademark of its owner.</p>
+<p><a href="../privacy">Privacy policy</a> &middot; <a href="../support">Support</a> &middot; <a href="./">Guides</a> &middot; <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a></p>
+<p>Made by Blue Rose</p>
+</div></footer>
+</body>
+</html>
