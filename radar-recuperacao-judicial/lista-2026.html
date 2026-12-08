@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Empresas em recuperação judicial em 2026: lista atualizada | Radar RJ</title>
+<meta name="description" content="Lista atualizada de empresas em recuperação judicial e falência publicadas no DJEN/CNJ nos últimos 90 dias, com filtro por estado e CNPJ. Receba alerta grátis por 14 dias.">
+<link rel="canonical" href="https://bluerose-store.com/radar-recuperacao-judicial/lista-2026.html">
+<meta name="theme-color" content="#101b36">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Empresas em recuperação judicial em 2026: lista atualizada | Radar RJ">
+<meta property="og:description" content="Lista atualizada de empresas em recuperação judicial e falência publicadas no DJEN/CNJ nos últimos 90 dias, com filtro por estado e CNPJ. Receba alerta grátis por 14 dias.">
+<meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/lista-2026.html">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="stylesheet" href="radar.css?v=2">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebPage", "name": "Empresas em recuperação judicial em 2026: lista atualizada", "url": "https://bluerose-store.com/radar-recuperacao-judicial/lista-2026.html", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "A lista de empresas em recuperação judicial é oficial?", "acceptedAnswer": {"@type": "Answer", "text": "Não. É um serviço informativo que organiza publicações públicas do DJEN/CNJ. Pode haver atraso de dias, e a conferência no processo é sempre necessária. Não é consulta de crédito."}}, {"@type": "Question", "name": "Qual o período da lista?", "acceptedAnswer": {"@type": "Answer", "text": "As publicações dos últimos 90 dias, com data de cada uma. A lista mostra no máximo as 500 mais recentes e se atualiza a cada dia útil."}}, {"@type": "Question", "name": "Por que algumas empresas aparecem sem CNPJ?", "acceptedAnswer": {"@type": "Answer", "text": "Nem toda publicação traz o CNPJ no texto. Nesses casos a empresa aparece só pelo nome e pelo número do processo."}}, {"@type": "Question", "name": "Como ser avisado quando um cliente meu entrar em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Cadastre até 10 CNPJs no teste grátis de 14 dias e receba um e-mail quando algum deles aparecer numa publicação."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Empresas em recuperação judicial em 2026: lista atualizada", "item": "https://bluerose-store.com/radar-recuperacao-judicial/lista-2026.html"}]}]</script>
+<script src="radar.js?v=2" defer></script>
+<script src="lista-2026.js?v=1" defer></script>
+</head>
+<body>
+<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="./">Radar RJ</a><a href="#lista">Lista</a><a href="guias/">Guias</a><a href="#teste">Teste grátis</a></nav></header>
+<main>
+<section class="hero">
+  <p class="sel">Radar RJ · Lista de 2026</p>
+  <h1>Empresas em recuperação judicial em 2026: lista atualizada</h1>
+  <p class="lead">Você vendeu a prazo na semana passada e hoje alguém avisa que o cliente "entrou com pedido na Justiça". Esta página reúne o que os tribunais publicaram nos últimos 90 dias sobre recuperação judicial e falência de empresas, de todos os estados, para você conferir o nome e o CNPJ antes do próximo embarque.</p>
+  <p><a class="btn" href="#teste">Quero ser avisado grátis por 14 dias</a></p>
+</section>
+
+<section class="bloco" id="lista">
+  <h2>Publicações recentes, todos os estados</h2>
+  <p class="nota">Atualizado a cada dia útil. Última publicação na lista: <b id="res-data">carregando…</b>. Dados públicos do DJEN/CNJ, só pessoas jurídicas. Informativo: depende da publicação de cada tribunal e pode ter atraso de dias. Confira sempre no processo.</p>
+  <div class="grade">
+    <article><h3>Recuperação judicial</h3><p><b id="res-rj">…</b> publicações na lista</p></article>
+    <article><h3>Falência</h3><p><b id="res-fal">…</b> publicações na lista</p></article>
+    <article><h3>Estados com publicação</h3><p><b id="res-uf">…</b> de 27 unidades</p></article>
+  </div>
+  <div class="filtros">
+    <label>Estado
+      <select id="f-uf"><option value="">Todos</option></select>
+    </label>
+    <label>Tipo de evento
+      <select id="f-tipo">
+        <option value="">Todos</option>
+        <option value="falencia_decretada">Falência decretada</option>
+        <option value="rj_processamento_deferido">RJ: processamento deferido</option>
+        <option value="rj_pedido_ou_deferimento">RJ: pedido ou deferimento</option>
+        <option value="rj_andamento">RJ: andamento</option>
+        <option value="falencia_andamento">Falência: andamento</option>
+      </select>
+    </label>
+    <label>Buscar empresa ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    </label>
+  </div>
+  <p id="status" class="status" role="status">Carregando publicações…</p>
+  <div class="tabela-box">
+    <table>
+      <thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="nota">Dados públicos do DJEN/CNJ (Diário de Justiça Eletrônico Nacional). A lista mostra até as 500 publicações mais recentes dos últimos 90 dias, e não o total do ano. O Radar RJ não é consulta de crédito nem score.</p>
+</section>
+
+<section class="bloco" id="como-ler">
+  <h2>Como ler a lista</h2>
+  <p><b>Processamento deferido</b> é o momento em que o juiz aceita o pedido e a recuperação começa: a partir dali ficam suspensas as cobranças por créditos anteriores e corre o prazo de 15 dias para o credor habilitar o que tem a receber (Lei 11.101/2005, arts. 6º, 7º e 52). <b>Falência decretada</b> é a sentença que encerra a atividade e abre a fila de pagamento dos credores (art. 99). Os eventos de <b>andamento</b> são publicações posteriores no mesmo processo.</p>
+  <p>Se o nome do seu cliente apareceu, a primeira conta é de prazo: veja <a href="guias/habilitar-credito-recuperacao-judicial-prazo-documentos.html">como habilitar o crédito</a>, a <a href="guias/prazos-recuperacao-judicial-suspensao-180-dias-plano-assembleia.html">tabela de prazos da recuperação judicial</a> e, se for falência, <a href="guias/falencia-de-cliente-restituicao-mercadoria-contestacao-prazos.html">o que fazer com a mercadoria entregue</a>. Para conferir uma empresa que não aparece aqui, use o <a href="guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia.html">passo a passo de consulta</a>.</p>
+  <p class="nota">Por estado: <a href="uf/sp.html">São Paulo</a> · <a href="uf/rj.html">Rio de Janeiro</a> · <a href="uf/mg.html">Minas Gerais</a> · <a href="uf/pr.html">Paraná</a> · <a href="uf/rs.html">Rio Grande do Sul</a> · <a href="uf/sc.html">Santa Catarina</a> · <a href="uf/go.html">Goiás</a> · <a href="uf/ba.html">Bahia</a> · <a href="uf/pe.html">Pernambuco</a> · <a href="uf/df.html">Distrito Federal</a></p>
+</section>
+
+<section class="bloco">
+  <h2>Perguntas frequentes</h2>
+  <h3>A lista de empresas em recuperação judicial é oficial?</h3><p>Não. É um serviço informativo que organiza publicações públicas do DJEN/CNJ. Pode haver atraso de dias, e a conferência no processo é sempre necessária. Não é consulta de crédito.</p><h3>Qual o período da lista?</h3><p>As publicações dos últimos 90 dias, com data de cada uma. A lista mostra no máximo as 500 mais recentes e se atualiza a cada dia útil.</p><h3>Por que algumas empresas aparecem sem CNPJ?</h3><p>Nem toda publicação traz o CNPJ no texto. Nesses casos a empresa aparece só pelo nome e pelo número do processo.</p><h3>Como ser avisado quando um cliente meu entrar em recuperação judicial?</h3><p>Cadastre até 10 CNPJs no teste grátis de 14 dias e receba um e-mail quando algum deles aparecer numa publicação.</p>
+</section>
+
+<section class="bloco" id="teste">
+  <h2>Teste grátis por 14 dias: monitore até 10 CNPJs</h2>
+  <form id="form-lead" novalidate>
+    <label>E-mail <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Seu nome <input name="nome" type="text" maxlength="120" autocomplete="name"></label>
+    <label>Empresa <input name="empresa" type="text" maxlength="160" autocomplete="organization"></label>
+    <label>Estado de maior interesse
+      <select name="uf_interesse"><option value="">Não sei / todos</option></select>
+    </label>
+    <label>CNPJs para monitorar (até 10, um por linha)
+      <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
+    </label>
+    <button class="btn" type="submit">Começar o teste grátis</button>
+    <p id="form-msg" class="status" role="status"></p>
+  </form>
+  <p class="nota">Usamos seu e-mail só para enviar os alertas do teste e falar do plano. Sem spam.</p>
+</section>
+</main>
+<footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
+</body>
+</html>

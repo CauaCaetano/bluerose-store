@@ -1,0 +1,28 @@
+(function () {
+  'use strict';
+  var BASE = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/';
+  var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave publica (anon)
+  var $ = function (id) { return document.getElementById(id); };
+  function fmtData(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function set(id, t) { var e = $(id); if (e) e.textContent = t; }
+  fetch(BASE + 'rpc/radar_rj_publico', {
+    method: 'POST',
+    headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_limite: 500 })
+  })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) {
+      if (!Array.isArray(j) || !j.length) return;
+      var rj = 0, fal = 0, ufs = {}, ultima = '';
+      j.forEach(function (r) {
+        if (String(r.tipo_evento).indexOf('falencia') === 0) fal++; else rj++;
+        if (r.uf) ufs[r.uf] = 1;
+        if (r.data && r.data > ultima) ultima = r.data;
+      });
+      set('res-rj', String(rj));
+      set('res-fal', String(fal));
+      set('res-uf', String(Object.keys(ufs).length));
+      set('res-data', fmtData(ultima));
+    })
+    .catch(function () { set('res-data', 'indisponível agora'); });
+})();
