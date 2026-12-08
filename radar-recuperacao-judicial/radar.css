@@ -65,3 +65,18 @@ td.nw{white-space:nowrap}
 .conta-pix-valor{font-size:1.5rem;font-weight:700;text-align:center;margin:6px 0}
 .conta-pix-ajuda,.conta-pix-nota{font-size:.88rem;color:#4a5368}
 .conta-pix-cod textarea{font-size:.8rem}
+.art{max-width:760px;margin:0 auto;padding:28px 18px 56px;line-height:1.7;font-size:1.04rem}
+.art h1{font-size:2rem;line-height:1.2}
+.art h2{font-size:1.4rem;margin:1.8em 0 .5em}
+.art .meta{font-size:.9rem;color:#4a5368}
+.art li{margin:.4em 0}
+.art table{background:#fff;border:1px solid #d9d4c6;margin:1em 0}
+.art .aviso{padding:14px 16px;border-left:4px solid #101b36;background:#e7ebf5;margin:1.2em 0;font-size:.97rem}
+.art .cta{margin:2em 0;padding:20px 22px;border:2px solid #101b36;background:#fff}
+.art .cta p{margin:.4em 0}
+.art details{margin:.6em 0;padding:10px 14px;border:1px solid #d9d4c6;background:#fff}
+.art summary{cursor:pointer;font-weight:600}
+.art .fontes li{font-size:.92rem}
+.lista-guias{list-style:none;padding:0}
+.lista-guias li{margin:1em 0;padding:16px 18px;border:1px solid #d9d4c6;background:#fff}
+.lista-guias a{font-weight:700;font-size:1.1rem}
