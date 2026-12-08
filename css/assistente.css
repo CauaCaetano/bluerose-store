@@ -188,3 +188,11 @@ body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"
 .va-rodape { max-height: min(196px, 32dvh); }
 .va-msgs { min-height: min(220px, 34dvh); }
 @media (max-width: 640px) { .va-rodape { max-height: min(176px, 28dvh); } }
+
+/* pergunta escrita (campo de texto sob a conversa) */
+.va-form { display: flex; gap: 6px; padding: 10px 14px 0; flex: none; border-top: 1px solid var(--line, rgba(214, 224, 245, .09)); }
+.va-form input { flex: 1; min-width: 0; font: 500 14px/1.2 var(--font, system-ui); color: var(--ink, #edf1f7); background: transparent; border: 1px solid var(--line-2, rgba(214, 224, 245, .16)); border-radius: 10px; padding: 0 12px; min-height: 44px; }
+.va-form input::placeholder { color: var(--ink-3, #8a93a5); }
+.va-form input:focus-visible, .va-form button:focus-visible { outline: 2px solid var(--accent, #6d97ff); outline-offset: 1px; }
+.va-form button { font: 600 13px/1.2 var(--font, system-ui); color: var(--ink, #edf1f7); background: var(--accent-soft, rgba(91, 140, 255, .18)); border: 1px solid var(--accent, #6d97ff); border-radius: 10px; padding: 0 14px; min-height: 44px; cursor: pointer; }
+.va-form button:hover { background: var(--accent, #6d97ff); color: #fff; }

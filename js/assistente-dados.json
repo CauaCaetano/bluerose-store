@@ -1,246 +1,86 @@
 {
- "gerado_de": "bluerose-store.com (index.html, seções produtos, preços e perguntas)",
+ "gerado_de": "bluerose-store.com em 08/12/2026: index, sistemas, leilao, hersa, relatorio-pulverizacao-drone, fiado, crediario, annona, afiliados (so leitura). Sem modelo de IA: respostas fixas; nada e enviado a servidor.",
  "empresa": {
   "nome": "Blue Rose Express",
-  "resumo": "A Blue Rose Express faz sistemas prontos para cada tipo de negócio e sistemas sob medida. Os sistemas organizam o dia a dia da empresa e abrem numa demonstração antes de assinar.",
-  "servicos": [
-   [
-    "Sistemas prontos",
-    "Seis sistemas à venda, com demonstração aberta e pagamento no Pix ou no cartão.",
-    "sistemas.html"
-   ],
-   [
-    "Software e ERP sob medida",
-    "Sob orçamento, com preço fechado por escrito, ou ERP por assinatura a partir de R$ 299/mês.",
-    "#precos"
-   ]
-  ],
-  "processo": [
-   "Diagnóstico: uma conversa para entender como a empresa vende, atende e controla hoje.",
-   "Proposta: escopo, prazo e valor fechados por escrito.",
-   "Implantação: configuramos com a sua marca e importamos clientes, produtos e históricos das planilhas.",
-   "Treinamento e suporte: treinamos a equipe e acompanhamos as primeiras semanas."
-  ],
-  "instagram": "https://www.instagram.com/blue.rose.express/",
-  "instagrams": [
-   "https://www.instagram.com/blue.rose.express/",
-   "https://www.instagram.com/cau4caetano/",
-   "https://www.instagram.com/leone.008/"
-  ],
-  "resposta_contato": "Respondemos em até 1 dia útil."
+  "atendimento": "Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
  },
- "planos": {
-  "assinatura": "Assinatura (plano único): equipe sem limite, histórico de quem fez o quê e até 10 empresas, hospedagem, atualizações e cópias de segurança. Sem entrada e sem fidelidade.",
-  "anual": "Pagando por ano, os sistemas prontos saem 20% mais baratos que 12 mensalidades.",
-  "compra": "Os sistemas prontos são só por assinatura, num plano único (Assinatura): sem entrada e sem fidelidade.",
-  "sob_medida": "Software e ERP sob medida: sob orçamento, com preço fechado por escrito, escopo e prazo combinados. ERP por assinatura a partir de R$ 299/mês.",
-  "pagamento": "Pagamento único: 50% de entrada e 50% na entrega, por PIX, cartão em até 6x ou boleto. Assinatura: no cartão, pelo Mercado Pago, sem entrada. Nenhum plano tem fidelidade: cancela quando quiser."
- },
- "perguntas_rapidas": [
-  "O que a Blue Rose Express faz?",
-  "Quais serviços vocês oferecem?",
-  "Qual sistema serve para o meu negócio?",
-  "Quanto custa?",
-  "Como eu pago?",
-  "Como falo com a equipe?",
-  "Tenho outra dúvida"
- ],
- "faq": [
-  {
-   "pergunta": "Posso testar antes de contratar?",
-   "resposta": "Sim. Os sistemas abrem no navegador com dados de exemplo, sem cadastro, com as mesmas telas da assinatura. E o Jano, o Arca, o Peplo, o Annona, o Atria, o Popina e o Tecton têm teste grátis de 7 dias no plano mensal, com os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela quando quiser em Minha conta. Um teste por pessoa."
-  },
-  {
-   "pergunta": "Tem mais de um plano?",
-   "resposta": "Não. Os sistemas são por assinatura num plano único, a Assinatura, sem entrada e sem fidelidade. Ele inclui equipe sem limite, o histórico de quem fez o quê e até 10 empresas. Pagando por ano, sai 20% mais barato que 12 mensalidades."
-  },
-  {
-   "pergunta": "Vocês levam os dados das minhas planilhas?",
-   "resposta": "Sim. Nos sistemas prontos, você mesmo sobe as planilhas do Excel em Importar planilha e o sistema preenche nomes, datas, horários, valores e fotos sozinho, com vídeo tutorial de cada passo. Nos sistemas feitos sob medida, nós importamos e testamos com você antes de entregar."
-  },
-  {
-   "pergunta": "Funciona no celular?",
-   "resposta": "Sim. Todos os sistemas funcionam no computador e no celular. Dá para usar pelo navegador ou instalar como aplicativo: no computador ele ganha ícone na área de trabalho e abre em janela própria. Os dados ficam salvos na nuvem e aparecem em qualquer aparelho."
-  },
-  {
-   "pergunta": "Posso pedir mudanças depois de pronto?",
-   "resposta": "Cada projeto sob medida inclui rodadas de ajuste. Recursos novos são orçados por escrito antes."
-  },
-  {
-   "pergunta": "Como funciona o pagamento?",
-   "resposta": "Nos sistemas prontos, assinatura mensal ou anual, sem entrada e sem fidelidade, paga aqui no site pelo Mercado Pago. No sistema sob medida, pagamento único: metade para começar e metade na entrega, ou em até 6x no cartão."
-  },
-  {
-   "pergunta": "Qual é o horário de atendimento?",
-   "resposta": "Atendemos de segunda a sexta, das 8h às 18h, pelo WhatsApp e pelo formulário do site. Os sistemas ficam no ar 24 horas."
-  },
-  {
-   "pergunta": "Tem assistente com IA?",
-   "resposta": "Sim, grátis em todos os sistemas: 20 perguntas por dia por empresa. Quem quiser usar mais pode conectar a própria conta do Gemini ou do ChatGPT na janela do Assistente IA: vale só para aquela pessoa, e cada um da equipe conecta a sua se quiser. Ele vê só os números e avisos do resumo do dia, nunca telefones ou e-mails dos seus clientes."
-  },
-  {
-   "pergunta": "Se der erro no sistema, como peço ajuda?",
-   "resposta": "Pelo item Suporte, no menu do sistema, ou em Minha conta: você abre um chamado e ele já leva a tela e os detalhes técnicos. Respondemos em até 1 dia útil, ali mesmo e no seu e-mail."
-  },
-  {
-   "pergunta": "Meus dados ficam guardados?",
-   "resposta": "Sim, na nuvem, com cópias de segurança. E você exporta os seus dados para planilha quando quiser."
-  },
-  {
-   "pergunta": "Como mando uma sugestão?",
-   "resposta": "No menu do sistema, em Enviar feedback. A mensagem chega direto no e-mail da equipe."
-  }
- ],
  "sistemas": [
   {
-   "id": "atria",
-   "nome": "Atria",
-   "pagina": "atria.html",
-   "ramo": "Construção e reforma",
-   "para": "App de celular para quem trabalha na construção e na reforma: orçamento por m², diária, ponto ou empreitada pronto no WhatsApp, Pix com QR direto na sua conta, sem taxa do app, e vitrine com o seu antes e depois.",
-   "mensal": "a partir de R$ 39",
-   "extra": "Pro R$ 50 por mês, ou R$ 374 por ano no Básico",
-   "demo": "demos/sistemas/atria/app.html",
-   "teste": "app/atria/",
-   "linha": "Marca própria da Blue Rose",
-   "palavras": [
-    "obra",
-    "reforma",
-    "construc",
-    "empreiteir",
-    "pedreiro",
-    "azulejista",
-    "eletricista",
-    "encanador",
-    "pintor",
-    "marceneiro",
-    "gesseiro",
-    "canteiro",
-    "atria"
-   ],
-   "negocio": "Construção e reforma"
-  },
-  {
-   "id": "agenda",
+   "id": "jano",
    "nome": "Jano",
    "pagina": "jano.html",
    "ramo": "Agenda e atendimento",
-   "para": "Para salões, estética e barbearias, no app de celular Essencial.",
-   "mensal": "a partir de R$ 49",
-   "extra": "sem entrada, ou R$ 470 por ano",
-   "demo": "demos/sistemas/agenda-essencial/?celular=1",
-   "teste": "app/agendaessencial/",
-   "linha": "Veltria",
-   "palavras": [
-    "agenda",
-    "agendamento",
-    "salao",
-    "barbearia",
-    "estetica",
-    "manicure",
-    "cabeleireir",
-    "horario marcado",
-    "trinks"
-   ],
-   "negocio": "Salão, barbearia e estética"
+   "para": "App de celular de quem atende com hora marcada: a cliente marca pelo seu link, o sinal no Pix segura o horário e o lembrete sai pelo WhatsApp.",
+   "mensal": "R$ 49",
+   "extra": "ou R$ 470 por ano",
+   "demo": "/demos/sistemas/agenda-essencial/?celular=1",
+   "negocio": "Agenda e atendimento"
   },
   {
-   "id": "financeiro",
+   "id": "arca",
    "nome": "Arca",
    "pagina": "arca.html",
    "ramo": "Financeiro da empresa",
-   "para": "Para empresa pequena, média e grande, feito para o computador e com versão de celular.",
-   "mensal": "a partir de R$ 59",
-   "extra": "sem entrada, ou R$ 566 por ano",
-   "demo": "demos/sistemas/arca/app.html",
-   "teste": "app/financeiroessencial/",
-   "linha": "",
-   "palavras": [
-    "financeiro",
-    "fluxo de caixa",
-    "contas a pagar",
-    "contas a receber",
-    "assistencia tecnica",
-    "prestador",
-    "cobranca",
-    "conta azul",
-    "centro de custo",
-    "conciliação bancária",
-    "reservas",
-    "sistema financeiro para empresas",
-    "arca",
-    "veltria financeiro"
-   ],
-   "negocio": "Assistência técnica e serviços"
+   "para": "O caixa da empresa: contas a pagar e a receber, fluxo de caixa de até 90 dias e conciliação do extrato. É financeiro gerencial, não contabilidade.",
+   "mensal": "R$ 59",
+   "extra": "ou R$ 566 por ano",
+   "demo": "/demos/sistemas/arca/app.html",
+   "negocio": "Financeiro da empresa"
+  },
+  {
+   "id": "peplo",
+   "nome": "Peplo",
+   "pagina": "peplo.html",
+   "ramo": "Loja de roupas",
+   "para": "A loja de roupas inteira: caixa, estoque por tamanho e cor, relatórios e crediário com limite. A nota fiscal continua no emissor que você já usa.",
+   "mensal": "R$ 59",
+   "extra": "ou R$ 566 por ano",
+   "demo": "/demos/sistemas/peplo/app.html",
+   "negocio": "Loja de roupas"
   },
   {
    "id": "popina",
    "nome": "Popina",
    "pagina": "popina.html",
-   "ramo": "Restaurante, lanchonete, pizzaria e bar",
-   "para": "Para restaurantes, lanchonetes, pizzarias e bares: comanda no celular do garçom, tela da cozinha e do bar, cardápio com QR na mesa, delivery com taxa por bairro, caixa com Pix, troco e conta dividida, impressão na térmica de 80 mm e fechamento do dia no WhatsApp.",
+   "ramo": "Restaurante e lanchonete",
+   "para": "O pedido sai do celular do garçom e aparece na cozinha na hora. Cobre salão, balcão, delivery, cozinha, caixa e estoque simples.",
    "mensal": "R$ 79",
-   "extra": "teste grátis de 7 dias no mensal (pede o cartão, nada é cobrado antes do 8º dia), ou R$ 758 por ano; equipe e aparelhos sem limite; não emite nota fiscal",
-   "demo": "demos/sistemas/popina/app.html",
-   "teste": "app/popina/",
-   "linha": "Marca própria da Blue Rose",
-   "palavras": [
-    "restaurante",
-    "lanchonete",
-    "pizzaria",
-    "bar",
-    "comanda",
-    "garçom",
-    "garcom",
-    "cardápio",
-    "cardapio",
-    "delivery",
-    "cozinha",
-    "mesa",
-    "popina",
-    "hamburgueria"
-   ],
+   "extra": "ou R$ 758 por ano",
+   "demo": "/demos/sistemas/popina/app.html",
    "negocio": "Restaurante e lanchonete"
   },
   {
-   "id": "tecton",
-   "nome": "Tecton",
-   "pagina": "tecton.html",
-   "ramo": "Construtora, loja de material de construção e imobiliária",
-   "para": "Para construtoras e empreiteiras (obras com cronograma, orçamento com BDI, medições, aditivos, diário com fotos e link para o cliente), lojas de material de construção (balcão com código de barras, orçamento no WhatsApp, entregas, conta da obra e fiado) e imobiliárias e incorporadoras (espelho de vendas, contratos com parcelas e correção, aluguel com repasse e comissões). A empresa escolhe o ramo e vê só as telas dele.",
-   "mensal": "R$ 129",
-   "extra": "teste grátis de 7 dias no mensal (pede o cartão, nada é cobrado antes do 8º dia), ou R$ 1.238 por ano; equipe e aparelhos sem limite; não emite nota fiscal nem boleto",
-   "demo": "demos/sistemas/tecton/app.html",
-   "teste": "app/tecton/",
-   "linha": "Marca própria da Blue Rose",
-   "palavras": [
-    "construtora",
-    "empreiteira",
-    "obra",
-    "obras",
-    "cronograma",
-    "medição",
-    "medicao",
-    "diário de obra",
-    "diario de obra",
-    "bdi",
-    "loja de material",
-    "material de construção",
-    "material de construcao",
-    "depósito",
-    "deposito",
-    "conta da obra",
-    "imobiliária",
-    "imobiliaria",
-    "incorporadora",
-    "lançamento",
-    "espelho de vendas",
-    "aluguel",
-    "repasse",
-    "corretor",
-    "tecton"
-   ],
-   "negocio": "Construção e imóveis"
+   "id": "annona",
+   "nome": "Annona",
+   "pagina": "annona.html",
+   "ramo": "Mercadinho e mercearia",
+   "para": "Estoque e vendas do mercadinho: validade por lote, entrada pela nota (XML), o que está parado e quanto você lucra de verdade.",
+   "mensal": "R$ 59",
+   "extra": "ou R$ 566 por ano",
+   "demo": "/demos/sistemas/annona/app.html",
+   "negocio": "Mercadinho e mercearia"
+  },
+  {
+   "id": "atria",
+   "nome": "Atria",
+   "pagina": "atria.html",
+   "ramo": "Construção e reforma",
+   "para": "App de celular para quem trabalha na obra: orçamento pronto no WhatsApp, Pix com QR direto na sua conta e vitrine com o antes e depois. Funciona sem internet.",
+   "mensal": "a partir de R$ 39",
+   "extra": "plano Básico; o Pro, com pedidos de trabalho da sua cidade, é R$ 50 por mês",
+   "demo": "/demos/sistemas/atria/app.html",
+   "negocio": "Construção e reforma"
+  },
+  {
+   "id": "hersa",
+   "nome": "Hersa",
+   "pagina": "hersa.html",
+   "ramo": "Pulverização com drone",
+   "para": "Cada hectare que o seu drone aplicou, provado para o produtor e pronto para o MAPA: talhões, clima de cada voo, prova de cobertura e relatório em PDF no WhatsApp.",
+   "mensal": "R$ 179",
+   "extra": "ou R$ 1.718 por ano; sem assinatura, o 1º relatório é grátis e depois R$ 119 por relatório",
+   "demo": "/demos/sistemas/hersa/app.html",
+   "negocio": "Pulverização com drone"
   }
  ],
  "contextos": {
@@ -249,368 +89,460 @@
    "fala": "Olá! Quer ajuda para escolher por onde começar?",
    "perguntas": [
     {
-     "p": "O que a Blue Rose Express faz?",
+     "p": "O que a Blue Rose faz?",
      "e": "explaining",
      "r": [
-      "A Blue Rose Express faz sistemas prontos para cada tipo de negócio e sistemas sob medida.",
-      "Os sistemas prontos organizam o dia a dia da empresa por assinatura; o sob medida é feito do zero para o jeito que a sua empresa trabalha."
+      "A Blue Rose Express faz dois tipos de coisa. Serviços feitos por nós: relatório de imóvel da Caixa, relatório de pulverização com drone e o caderno de fiado passado a limpo.",
+      "E sistemas prontos por assinatura mensal, para loja de roupas, restaurante, mercadinho, agenda, financeiro, obra e pulverização com drone. Quando nenhum serve, tem o sistema sob medida."
      ],
      "k": [
       [
-       "Ver os sistemas",
-       "sistemas.html"
+       "Ver os serviços",
+       "/index.html#servicos"
       ],
       [
-       "Pedir sistema sob medida",
-       "index.html#contato"
+       "Ver os sistemas",
+       "/sistemas.html"
       ]
-     ]
-    },
-    {
-     "p": "Qual sistema serve para o meu negócio?",
-     "e": "idea",
-     "ramos": true,
-     "r": [
-      "Me diga o seu ramo que eu mostro o sistema certo, com o preço e o link da demonstração:"
-     ]
-    },
-    {
-     "p": "Posso testar antes de contratar?",
-     "r": [
-      "Sim. Os sistemas abrem no navegador com dados de exemplo, sem cadastro, com as mesmas telas da assinatura."
      ],
-     "e": "confident",
-     "k": []
+     "id": "oque"
+    },
+    {
+     "p": "Quanto custa o relatório de imóvel da Caixa?",
+     "e": "explaining",
+     "r": [
+      "R$ 127 por imóvel, pagamento único. Você manda o número do imóvel da Caixa e recebe o custo total em 2 cenários, o que a matrícula diz, quem paga cada dívida segundo o anúncio e a lista do que conferir antes da proposta.",
+      "O site informa entrega em até 24 horas úteis. Antes de pagar, dá para pedir uma prévia grátis."
+     ],
+     "k": [
+      [
+       "Pedir o relatório",
+       "/leilao.html#pedido"
+      ],
+      [
+       "Preços e garantia",
+       "/leilao/precos.html"
+      ]
+     ],
+     "id": "leilao_preco"
+    },
+    {
+     "p": "Tem plano mensal?",
+     "e": "explaining",
+     "r": [
+      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
+      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
+     ],
+     "k": [
+      [
+       "Ver os sistemas e preços",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "mensal"
     },
     {
      "p": "Como falo com a equipe?",
      "e": "confident",
-     "contato": true,
      "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. A equipe responde em até 1 dia útil, sem compromisso.",
-      "Atendemos de segunda a sexta, das 8h às 18h."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "servicos": {
+   "nome": "Serviços feitos por nós",
+   "fala": "Aqui estão os serviços: você manda o material e recebe o trabalho pronto.",
+   "perguntas": [
+    {
+     "p": "Quanto custa o relatório de imóvel da Caixa?",
+     "e": "explaining",
+     "r": [
+      "R$ 127 por imóvel, pagamento único. Você manda o número do imóvel da Caixa e recebe o custo total em 2 cenários, o que a matrícula diz, quem paga cada dívida segundo o anúncio e a lista do que conferir antes da proposta.",
+      "O site informa entrega em até 24 horas úteis. Antes de pagar, dá para pedir uma prévia grátis."
+     ],
+     "k": [
+      [
+       "Pedir o relatório",
+       "/leilao.html#pedido"
+      ],
+      [
+       "Preços e garantia",
+       "/leilao/precos.html"
+      ]
+     ],
+     "id": "leilao_preco"
+    },
+    {
+     "p": "Quanto custa o relatório do Hersa?",
+     "e": "explaining",
+     "r": [
+      "O primeiro relatório é grátis: você manda os dados de um voo pelo WhatsApp e recebe o PDF pronto, sem cartão (o site informa até 2 dias úteis). Depois, R$ 119 por relatório, sem mensalidade e sem fidelidade.",
+      "Quem prefere usar o sistema completo, com equipe sem limite, paga a assinatura de R$ 179 por mês (ou R$ 1.718 por ano)."
+     ],
+     "k": [
+      [
+       "Pedir meu 1º relatório grátis",
+       "/hersa.html"
+      ],
+      [
+       "Ver relatório de exemplo",
+       "/hersa/relatorio-exemplo.html"
+      ]
+     ],
+     "id": "hersa_preco"
+    },
+    {
+     "p": "Como funciona o caderno de fiado?",
+     "e": "explaining",
+     "r": [
+      "Você manda a foto do caderno. A gente passa tudo para o celular, soma quanto cada cliente deve e entrega a mensagem de cada um pronta, com o Pix do mercado. Quem envia é você, do seu WhatsApp.",
+      "São R$ 97 uma vez, até 150 clientes. A primeira página é somada de graça. Se em 30 dias nenhum cliente acertar nada pela mensagem, os R$ 97 são devolvidos."
+     ],
+     "k": [
+      [
+       "Ver o fiado",
+       "/fiado.html"
+      ]
+     ],
+     "id": "fiado"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
   "produtos": {
-   "nome": "Sistemas prontos",
-   "fala": "Aqui estão os sistemas prontos. Use as abas para ver a Veltria e os outros sistemas.",
+   "nome": "Sistemas mensais",
+   "fala": "Aqui estão os sistemas prontos, por assinatura mensal.",
    "perguntas": [
     {
-     "p": "Qual a diferença entre a Veltria e os outros sistemas?",
+     "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "A Veltria tem dois sistemas prontos, um para cada ramo: Agenda e Financeiro, os dois no app de celular Essencial.",
-      "Também temos o Blue Rose Ofixl, um app para celular de serviços técnicos, que chega em breve ao Google Play."
-     ]
+      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
+      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
+     ],
+     "k": [
+      [
+       "Ver os sistemas e preços",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "mensal"
     },
     {
      "p": "Qual sistema serve para o meu negócio?",
      "e": "idea",
-     "ramos": true,
      "r": [
-      "Me diga o seu ramo que eu mostro o sistema certo, com o preço e o link da demonstração:"
-     ]
+      "Escolha o seu ramo que eu mostro o sistema, o preço e o link da demonstração:"
+     ],
+     "id": "qual",
+     "ramos": true
     },
     {
-     "p": "Como eu pago?",
-     "e": "explaining",
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
      "r": [
-      "Aqui no site, no botão Pague aqui de cada sistema, pelo Mercado Pago.",
-      "No plano mensal, Pix ou cartão; no anual, cartão, com 20% a menos. O sistema fica liberado assim que o pagamento é confirmado."
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
      ],
      "k": [
       [
-       "Pague aqui",
-       "sistemas.html#pague"
+       "Ver os sistemas",
+       "/sistemas.html"
       ]
-     ]
+     ],
+     "id": "teste"
     },
     {
-     "p": "O que é a demonstração?",
-     "e": "idea",
+     "p": "Vocês configuram o sistema para mim?",
+     "e": "explaining",
      "r": [
-      "É o sistema de verdade, aberto no navegador com dados de exemplo e sem cadastro. O que você mexe fica só no seu navegador, então pode clicar à vontade."
-     ]
+      "Sim, se você quiser. A implantação custa R$ 197, taxa única e opcional: cadastramos produtos, clientes e serviços e importamos a sua planilha. O site informa em até 3 dias úteis. A assinatura em si continua sem taxa de entrada."
+     ],
+     "k": [
+      [
+       "Quero a implantação",
+       "/index.html#contato"
+      ]
+     ],
+     "id": "implantacao"
     }
    ]
   },
   "solucoes": {
    "nome": "Sob medida",
-   "fala": "Aqui está o sistema sob medida: feito do zero para o jeito que a sua empresa trabalha.",
+   "fala": "Aqui está o sistema sob medida, com preço fechado por escrito.",
    "perguntas": [
     {
-     "p": "O que dá para fazer sob medida?",
+     "p": "Vocês fazem sistema sob medida?",
      "e": "explaining",
      "r": [
-      "Sistema ou ERP feito do zero para a sua empresa: estoque, compras, vendas, clientes e indicadores, no computador e no celular."
+      "Fazemos, quando nenhum sistema pronto serve. O preço é fechado e vem por escrito antes de começar: metade para começar e metade na entrega, por Pix, cartão em até 6x ou boleto.",
+      "Quem contrata como consumidor tem 7 dias para desistir, e erro técnico no que foi entregue é corrigido sem custo por 90 dias."
      ],
      "k": [
       [
        "Pedir orçamento",
-       "index.html#contato"
+       "/index.html#contato"
+      ],
+      [
+       "Regras do sob medida",
+       "/termos.html#orcamento"
       ]
-     ]
+     ],
+     "id": "sobmedida"
     },
     {
-     "p": "Como funciona o pagamento do sob medida?",
-     "e": "explaining",
-     "r": [
-      "Preço fechado por escrito antes de começar: metade para começar e metade na entrega, por PIX, cartão em até 6x ou boleto."
-     ]
-    },
-    {
-     "p": "Vocês levam os dados das minhas planilhas?",
+     "p": "Como falo com a equipe?",
      "e": "confident",
      "r": [
-      "Sim. No sob medida, nós importamos e testamos com você antes de entregar."
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
      ],
-     "k": []
-    },
-    {
-     "p": "O que são os textos com IA?",
-     "e": "idea",
-     "r": [
-      "São descrições de produto, respostas prontas e resumos escritos pela IA a partir dos seus dados, sem inventar o que não foi informado."
-     ],
-     "k": [
-      [
-       "Testar no Laboratório",
-       "laboratorio.html"
-      ]
-     ]
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
-  "demo": {
-   "nome": "Automação ao vivo",
-   "fala": "Escolha um cenário e aperte \"Rodar automação\" para ver cada etapa acontecendo.",
+  "como-contratar": {
+   "nome": "Como contratar",
+   "fala": "Aqui estão os dois caminhos: assinatura ou sob medida.",
    "perguntas": [
     {
-     "p": "Essa simulação manda mensagem de verdade?",
+     "p": "Como eu pago?",
      "e": "confident",
      "r": [
-      "Não. É uma simulação no navegador: nenhuma mensagem real é enviada. Em produção, as mesmas etapas se conectam à API oficial do WhatsApp e ao sistema de pagamento ou de agenda do seu negócio."
-     ]
-    },
-    {
-     "p": "O que é o Laboratório?",
-     "e": "idea",
-     "r": [
-      "É uma página onde os scripts Python reais rodam no seu navegador, com os seus dados de teste. Nada é instalado e nada sai do seu computador."
+      "Nos sistemas, no botão Pague aqui da página de cada um, pelo Mercado Pago: Pix ou cartão no mensal, cartão no anual. O sistema libera assim que o pagamento é confirmado.",
+      "Nos serviços (relatório de imóvel, fiado), o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
      ],
      "k": [
       [
-       "Abrir o Laboratório",
-       "laboratorio.html"
+       "Ver os sistemas",
+       "/sistemas.html"
       ]
-     ]
-    }
-   ]
-  },
-  "processo": {
-   "nome": "Implantação",
-   "fala": "Esse é o passo a passo, do diagnóstico ao sistema rodando na sua equipe.",
-   "perguntas": [
-    {
-     "p": "Como funciona cada etapa?",
-     "e": "explaining",
-     "r": [
-      "São quatro etapas:"
      ],
-     "l": [
-      "1. Diagnóstico: uma conversa para entender como a empresa vende, atende e controla hoje.",
-      "2. Proposta: escopo, prazo e valor fechados por escrito.",
-      "3. Implantação: configuramos com a sua marca e testamos com os seus dados.",
-      "4. Treinamento e suporte: treinamos a equipe e acompanhamos as primeiras semanas."
-     ]
+     "id": "pagar"
     },
     {
-     "p": "Vocês levam os dados das minhas planilhas?",
-     "r": [
-      "Sim. Nos sistemas prontos, você mesmo sobe as planilhas do Excel em Importar planilha e o sistema preenche nomes, datas, horários, valores e fotos sozinho, com vídeo tutorial de cada passo. Nos sistemas feitos sob medida, nós importamos e testamos com você antes de entregar."
-     ],
-     "e": "confident",
-     "k": []
-    },
-    {
-     "p": "Quando eu pago?",
-     "e": "explaining",
-     "r": [
-      "O preço é fechado antes de começar. No pagamento único, metade é para começar e a outra metade na entrega, depois de ver funcionando com os seus dados. Na assinatura, não há entrada."
-     ]
-    }
-   ]
-  },
-  "tecnologias": {
-   "nome": "Tecnologia",
-   "fala": "Aqui está a tecnologia e a segurança por trás dos sistemas.",
-   "perguntas": [
-    {
-     "p": "Meus dados ficam seguros?",
+     "p": "Posso testar antes de pagar?",
      "e": "confident",
      "r": [
-      "Os dados de cada empresa ficam separados, com HTTPS em todos os sistemas e cópias de segurança diárias nos planos com hospedagem."
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
      ],
      "k": [
       [
-       "Política de Privacidade",
-       "privacidade.html"
+       "Ver os sistemas",
+       "/sistemas.html"
       ]
-     ]
-    },
-    {
-     "p": "Funciona no celular?",
-     "r": [
-      "Sim. Todos os sistemas funcionam no computador e no celular. Dá para usar pelo navegador ou instalar como aplicativo: no computador ele ganha ícone na área de trabalho e abre em janela própria. Os dados ficam salvos na nuvem e aparecem em qualquer aparelho."
      ],
-     "e": "confident",
-     "k": []
+     "id": "teste"
     },
     {
-     "p": "E se a IA falhar?",
+     "p": "Como cancelo a assinatura?",
      "e": "confident",
      "r": [
-      "Existe um plano B sem IA: se a API falhar, o fluxo continua com texto local. E a qualificação de leads usa regras fixas, que dá para conferir."
-     ]
-    }
-   ]
-  },
-  "precos": {
-   "nome": "Preços",
-   "fala": "Nos preços você vê o valor e o prazo de cada plano. Quer que eu explique?",
-   "perguntas": [
-    {
-     "p": "Tem mais de um plano?",
-     "r": [
-      "Não. Os sistemas são por assinatura num plano único, a Assinatura, sem entrada e sem fidelidade. Ele inclui equipe sem limite, o histórico de quem fez o quê e até 10 empresas. Pagando por ano, sai 20% mais barato que 12 mensalidades."
-     ],
-     "e": "explaining",
-     "k": []
-    },
-    {
-     "p": "Quanto custam os sistemas prontos?",
-     "e": "explaining",
-     "r": [
-      "De R$ 49 a R$ 69 por mês, conforme o sistema, sem fidelidade e com 20% a menos no plano anual. Os sistemas prontos são só por assinatura, num plano único: sem entrada."
-     ],
-     "ramos": true
-    },
-    {
-     "p": "Tem mais de um plano?",
-     "e": "explaining",
-     "r": [],
-     "l": [
-      "Assinatura (plano único): equipe sem limite, histórico de quem fez o quê e até 10 empresas, hospedagem, atualizações e cópias de segurança. Sem entrada e sem fidelidade.",
-      "Preço por sistema: Atria R$ 39/mês, Agenda R$ 49/mês, Financeiro, Peplo e Annona R$ 59/mês, Popina R$ 79/mês e Tecton R$ 129/mês. No plano anual, 20% a menos."
-     ],
-     "k": [
-      [
-       "Ver os planos",
-       "index.html#precos"
-      ]
-     ]
-    },
-    {
-     "p": "Como funciona o Indique e ganhe?",
-     "e": "idea",
-     "r": [
-      "Cada conta tem um link de indicação único, em Minha conta e no Painel do dono. A cada 3 pessoas que assinarem pelo seu link, você ganha 1 mês grátis: 6 pessoas dão 2 meses, 9 dão 3 meses, e assim por diante. O valor da próxima mensalidade paga volta para o seu cartão.",
-      "Conta quando a pessoa cria uma conta nova pelo seu link e paga a primeira mensalidade."
+      "Em Minha conta, sem multa. Você usa até o fim do período pago. Dá para exportar tudo para o Excel, e se a assinatura acabar os dados ficam guardados por 90 dias antes de serem apagados."
      ],
      "k": [
       [
        "Abrir Minha conta",
-       "conta.html"
-      ],
-      [
-       "Regras do programa",
-       "termos.html#indicacao"
+       "/conta.html"
       ]
-     ]
-    },
-    {
-     "p": "Como funciona o pagamento?",
-     "r": [
-      "Nos sistemas prontos, assinatura mensal ou anual, sem entrada e sem fidelidade, paga aqui no site pelo Mercado Pago. No sistema sob medida, pagamento único: metade para começar e metade na entrega, ou em até 6x no cartão."
      ],
-     "e": "explaining",
-     "k": []
+     "id": "cancelar"
     },
     {
-     "p": "Tem fidelidade?",
-     "e": "confident",
+     "p": "Vocês fazem sistema sob medida?",
+     "e": "explaining",
      "r": [
-      "Não. Nenhum plano tem fidelidade: os sistemas por assinatura você cancela quando quiser, sem multa."
+      "Fazemos, quando nenhum sistema pronto serve. O preço é fechado e vem por escrito antes de começar: metade para começar e metade na entrega, por Pix, cartão em até 6x ou boleto.",
+      "Quem contrata como consumidor tem 7 dias para desistir, e erro técnico no que foi entregue é corrigido sem custo por 90 dias."
      ],
      "k": [
       [
-       "Termos de Serviço",
-       "termos.html"
+       "Pedir orçamento",
+       "/index.html#contato"
+      ],
+      [
+       "Regras do sob medida",
+       "/termos.html#orcamento"
       ]
-     ]
+     ],
+     "id": "sobmedida"
+    }
+   ]
+  },
+  "confianca": {
+   "nome": "Confira antes de pagar",
+   "fala": "Aqui você confere o que prometemos antes de pagar.",
+   "perguntas": [
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
     },
     {
-     "p": "Tem assistente com IA?",
-     "e": "idea",
+     "p": "Como cancelo a assinatura?",
+     "e": "confident",
      "r": [
-      "Sim, grátis em todos os sistemas: 20 perguntas por dia por empresa. Quem quiser usar mais pode conectar a própria conta do Gemini ou do ChatGPT na janela do Assistente IA: vale só para aquela pessoa, e cada um da equipe conecta a sua se quiser. Ele vê só os números e avisos do resumo do dia, nunca telefones ou e-mails dos seus clientes."
-     ]
+      "Em Minha conta, sem multa. Você usa até o fim do período pago. Dá para exportar tudo para o Excel, e se a assinatura acabar os dados ficam guardados por 90 dias antes de serem apagados."
+     ],
+     "k": [
+      [
+       "Abrir Minha conta",
+       "/conta.html"
+      ]
+     ],
+     "id": "cancelar"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "diferenciais": {
+   "nome": "Confira antes de pagar",
+   "fala": "Aqui você confere o que prometemos antes de pagar.",
+   "perguntas": [
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como cancelo a assinatura?",
+     "e": "confident",
+     "r": [
+      "Em Minha conta, sem multa. Você usa até o fim do período pago. Dá para exportar tudo para o Excel, e se a assinatura acabar os dados ficam guardados por 90 dias antes de serem apagados."
+     ],
+     "k": [
+      [
+       "Abrir Minha conta",
+       "/conta.html"
+      ]
+     ],
+     "id": "cancelar"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
   "perguntas": {
    "nome": "Perguntas frequentes",
-   "fala": "Essas são as dúvidas mais comuns. Clique em mim que eu respondo.",
+   "fala": "Essas são as dúvidas mais comuns. Escolha uma e eu respondo.",
    "perguntas": [
     {
-     "p": "Posso testar antes de contratar?",
-     "r": [
-      "Sim. Os sistemas abrem no navegador com dados de exemplo, sem cadastro, com as mesmas telas da assinatura."
-     ],
+     "p": "Tem plano mensal?",
      "e": "explaining",
-     "k": []
+     "r": [
+      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
+      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
+     ],
+     "k": [
+      [
+       "Ver os sistemas e preços",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "mensal"
     },
     {
-     "p": "Tem mais de um plano?",
+     "p": "Como eu pago?",
+     "e": "confident",
      "r": [
-      "Não. Os sistemas são por assinatura num plano único, a Assinatura, sem entrada e sem fidelidade. Ele inclui equipe sem limite, o histórico de quem fez o quê e até 10 empresas. Pagando por ano, sai 20% mais barato que 12 mensalidades."
+      "Nos sistemas, no botão Pague aqui da página de cada um, pelo Mercado Pago: Pix ou cartão no mensal, cartão no anual. O sistema libera assim que o pagamento é confirmado.",
+      "Nos serviços (relatório de imóvel, fiado), o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
      ],
-     "e": "explaining",
-     "k": []
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "pagar"
     },
     {
-     "p": "Vocês levam os dados das minhas planilhas?",
+     "p": "Como cancelo a assinatura?",
+     "e": "confident",
      "r": [
-      "Sim. Nos sistemas prontos, você mesmo sobe as planilhas do Excel em Importar planilha e o sistema preenche nomes, datas, horários, valores e fotos sozinho, com vídeo tutorial de cada passo. Nos sistemas feitos sob medida, nós importamos e testamos com você antes de entregar."
+      "Em Minha conta, sem multa. Você usa até o fim do período pago. Dá para exportar tudo para o Excel, e se a assinatura acabar os dados ficam guardados por 90 dias antes de serem apagados."
      ],
-     "e": "explaining",
-     "k": []
+     "k": [
+      [
+       "Abrir Minha conta",
+       "/conta.html"
+      ]
+     ],
+     "id": "cancelar"
     },
     {
-     "p": "Funciona no celular?",
-     "r": [
-      "Sim. Todos os sistemas funcionam no computador e no celular. Dá para usar pelo navegador ou instalar como aplicativo: no computador ele ganha ícone na área de trabalho e abre em janela própria. Os dados ficam salvos na nuvem e aparecem em qualquer aparelho."
-     ],
+     "p": "Tem sistema para clínica?",
      "e": "explaining",
-     "k": []
+     "r": [
+      "Não temos sistema pronto de clínica à venda hoje. Se você só precisa de agenda com hora marcada, o Jano é o app de agenda e atendimento. Para outra necessidade, o caminho é o sob medida, com proposta por escrito."
+     ],
+     "k": [
+      [
+       "Ver o Jano",
+       "/jano.html"
+      ],
+      [
+       "Pedir orçamento sob medida",
+       "/index.html#contato"
+      ]
+     ],
+     "id": "clinica"
     },
     {
-     "p": "Posso pedir mudanças depois de pronto?",
+     "p": "Como falo com a equipe?",
+     "e": "confident",
      "r": [
-      "Cada projeto sob medida inclui rodadas de ajuste. Recursos novos são orçados por escrito antes."
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
      ],
-     "e": "explaining",
-     "k": []
-    },
-    {
-     "p": "Como funciona o pagamento?",
-     "r": [
-      "Nos sistemas prontos, assinatura mensal ou anual, sem entrada e sem fidelidade, paga aqui no site pelo Mercado Pago. No sistema sob medida, pagamento único: metade para começar e metade na entrega, ou em até 6x no cartão."
-     ],
-     "e": "explaining",
-     "k": []
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
@@ -621,25 +553,30 @@
     {
      "p": "Como falo com a equipe?",
      "e": "confident",
-     "contato": true,
      "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. A equipe responde em até 1 dia útil, sem compromisso.",
-      "Atendemos de segunda a sexta, das 8h às 18h."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     },
     {
-     "p": "O que acontece depois que eu envio?",
+     "p": "Vocês fazem sistema sob medida?",
      "e": "explaining",
      "r": [
-      "A equipe responde em até 1 dia útil com o sistema mais indicado e um valor fechado, sem compromisso."
-     ]
-    },
-    {
-     "p": "Preciso preencher tudo?",
-     "e": "confident",
-     "r": [
-      "Não. O nome do negócio e o WhatsApp são opcionais. Conte só o que você quer resolver."
-     ]
+      "Fazemos, quando nenhum sistema pronto serve. O preço é fechado e vem por escrito antes de começar: metade para começar e metade na entrega, por Pix, cartão em até 6x ou boleto.",
+      "Quem contrata como consumidor tem 7 dias para desistir, e erro técnico no que foi entregue é corrigido sem custo por 90 dias."
+     ],
+     "k": [
+      [
+       "Pedir orçamento",
+       "/index.html#contato"
+      ],
+      [
+       "Regras do sob medida",
+       "/termos.html#orcamento"
+      ]
+     ],
+     "id": "sobmedida"
     }
    ]
   },
@@ -650,459 +587,1080 @@
     {
      "p": "Qual sistema serve para o meu negócio?",
      "e": "idea",
-     "ramos": true,
      "r": [
-      "Me diga o seu ramo que eu mostro o sistema certo, com o preço e o link da demonstração:"
-     ]
+      "Escolha o seu ramo que eu mostro o sistema, o preço e o link da demonstração:"
+     ],
+     "id": "qual",
+     "ramos": true
     },
     {
-     "p": "Como eu pago?",
+     "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "Aqui no site, no botão Pague aqui de cada sistema, pelo Mercado Pago.",
-      "No plano mensal, Pix ou cartão; no anual, cartão, com 20% a menos. O sistema fica liberado assim que o pagamento é confirmado."
+      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
+      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
       [
-       "Pague aqui",
-       "sistemas.html#pague"
+       "Ver os sistemas e preços",
+       "/sistemas.html"
       ]
-     ]
+     ],
+     "id": "mensal"
     },
     {
-     "p": "Tem mais de um plano?",
-     "e": "explaining",
-     "r": [],
-     "l": [
-      "Assinatura (plano único): equipe sem limite, histórico de quem fez o quê e até 10 empresas, hospedagem, atualizações e cópias de segurança. Sem entrada e sem fidelidade.",
-      "Preço por sistema: Atria R$ 39/mês, Agenda R$ 49/mês, Financeiro, Peplo e Annona R$ 59/mês, Popina R$ 79/mês e Tecton R$ 129/mês. No plano anual, 20% a menos."
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
      ],
      "k": [
       [
-       "Ver os planos",
-       "index.html#precos"
+       "Ver os sistemas",
+       "/sistemas.html"
       ]
-     ]
-    },
-    {
-     "p": "Posso pagar por ano?",
-     "e": "confident",
-     "r": [
-      "Pagando por ano, os sistemas prontos saem 20% mais baratos que 12 mensalidades.",
-      "Você escolhe o plano anual ao assinar, ou muda depois pelo Painel do dono, dentro do sistema."
-     ]
-    },
-    {
-     "p": "Funciona no celular?",
-     "r": [
-      "Sim. Todos os sistemas funcionam no computador e no celular. Dá para usar pelo navegador ou instalar como aplicativo: no computador ele ganha ícone na área de trabalho e abre em janela própria. Os dados ficam salvos na nuvem e aparecem em qualquer aparelho."
      ],
-     "e": "confident",
-     "k": []
+     "id": "teste"
     },
     {
-     "p": "Tem assistente com IA?",
-     "e": "idea",
+     "p": "Vocês configuram o sistema para mim?",
+     "e": "explaining",
      "r": [
-      "Sim, grátis em todos os sistemas: 20 perguntas por dia por empresa. Quem quiser usar mais pode conectar a própria conta do Gemini ou do ChatGPT na janela do Assistente IA: vale só para aquela pessoa, e cada um da equipe conecta a sua se quiser. Ele vê só os números e avisos do resumo do dia, nunca telefones ou e-mails dos seus clientes."
-     ]
+      "Sim, se você quiser. A implantação custa R$ 197, taxa única e opcional: cadastramos produtos, clientes e serviços e importamos a sua planilha. O site informa em até 3 dias úteis. A assinatura em si continua sem taxa de entrada."
+     ],
+     "k": [
+      [
+       "Quero a implantação",
+       "/index.html#contato"
+      ]
+     ],
+     "id": "implantacao"
     },
     {
-     "p": "Meus dados ficam guardados?",
-     "e": "confident",
+     "p": "Tem sistema para clínica?",
+     "e": "explaining",
      "r": [
-      "Sim, na nuvem, com cópias de segurança. E você exporta os seus dados para planilha quando quiser."
-     ]
+      "Não temos sistema pronto de clínica à venda hoje. Se você só precisa de agenda com hora marcada, o Jano é o app de agenda e atendimento. Para outra necessidade, o caminho é o sob medida, com proposta por escrito."
+     ],
+     "k": [
+      [
+       "Ver o Jano",
+       "/jano.html"
+      ],
+      [
+       "Pedir orçamento sob medida",
+       "/index.html#contato"
+      ]
+     ],
+     "id": "clinica"
     }
    ]
   },
-  "laboratorio": {
-   "nome": "Laboratório",
-   "fala": "Aqui você roda as automações em Python no seu navegador. Escolha uma aba e aperte rodar.",
+  "leilao": {
+   "nome": "Relatório de imóvel da Caixa",
+   "fala": "Quer entender o que vem no relatório do imóvel da Caixa?",
    "perguntas": [
     {
-     "p": "Como uso o Laboratório?",
+     "p": "Quanto custa o relatório de imóvel da Caixa?",
      "e": "explaining",
      "r": [
-      "Escolha um script nas abas, use o exemplo pronto ou coloque os seus dados e aperte o botão Rodar. O resultado aparece logo abaixo."
-     ],
-     "l": [
-      "Relatório de vendas: soma um CSV de vendas por categoria e por mês.",
-      "Organizador de arquivos: separa uma pasta bagunçada em subpastas por tipo.",
-      "Qualificador de leads: classifica um lead como QUENTE, MORNO ou FRIO.",
-      "Recuperação de PIX: só lembra quem ainda não pagou.",
-      "Descrições de produto: textos escritos a partir dos seus dados."
-     ]
-    },
-    {
-     "p": "Meus arquivos saem do computador?",
-     "e": "confident",
-     "r": [
-      "Não. Os scripts rodam no seu navegador: nada é instalado e nada sai do seu computador."
-     ]
-    },
-    {
-     "p": "Dá para ter algo assim na minha empresa?",
-     "e": "explaining",
-     "r": [
-      "Sim, dentro de um sistema sob medida. O escopo, o prazo e o valor vêm por escrito antes de começar."
+      "R$ 127 por imóvel, pagamento único. Você manda o número do imóvel da Caixa e recebe o custo total em 2 cenários, o que a matrícula diz, quem paga cada dívida segundo o anúncio e a lista do que conferir antes da proposta.",
+      "O site informa entrega em até 24 horas úteis. Antes de pagar, dá para pedir uma prévia grátis."
      ],
      "k": [
       [
-       "Pedir orçamento",
-       "index.html#contato"
+       "Pedir o relatório",
+       "/leilao.html#pedido"
+      ],
+      [
+       "Preços e garantia",
+       "/leilao/precos.html"
       ]
-     ]
+     ],
+     "id": "leilao_preco"
+    },
+    {
+     "p": "O que vem no relatório do imóvel?",
+     "e": "explaining",
+     "r": [
+      "Custo total em 2 cenários, a modalidade e as regras dela, quem paga os débitos do anúncio, a leitura da matrícula que a Caixa publica, imóveis comparáveis e um checklist antes da proposta.",
+      "Não é parecer jurídico nem recomendação de compra. É a leitura do anúncio, do edital e da matrícula, com as contas feitas."
+     ],
+     "k": [
+      [
+       "Ver um relatório de exemplo",
+       "/leilao/exemplo.html"
+      ],
+      [
+       "Como funciona",
+       "/leilao/como-funciona.html"
+      ]
+     ],
+     "id": "leilao_oque"
+    },
+    {
+     "p": "Isso é parecer jurídico?",
+     "e": "explaining",
+     "r": [
+      "Não. É um checklist informativo, feito com apoio de IA e revisão humana, sem advogado assinando. Se houver ônus, ocupação ou disputa, o relatório recomenda consultar um advogado.",
+      "Também não dizemos se você deve comprar, e não acompanhamos o leilão nem damos lance por você."
+     ],
+     "k": [
+      [
+       "Preços e garantia",
+       "/leilao/precos.html"
+      ]
+     ],
+     "id": "leilao_juridico"
+    },
+    {
+     "p": "Tem como ver imóveis da Caixa de graça?",
+     "e": "explaining",
+     "r": [
+      "Sim. O Radar usa a lista pública da Caixa, não pede cadastro e não cobra nada. O relatório completo, que lê o edital do imóvel, é o de R$ 127."
+     ],
+     "k": [
+      [
+       "Abrir o Radar",
+       "/leilao/radar/"
+      ],
+      [
+       "Pedir o relatório",
+       "/leilao.html#pedido"
+      ]
+     ],
+     "id": "leilao_radar"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "hersa": {
+   "nome": "Hersa",
+   "fala": "Esta é a página do Hersa. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "O que é o Hersa?",
+     "e": "explaining",
+     "r": [
+      "É o sistema para empresa ou piloto de pulverização com drone. Cada aplicação vira um relatório com o mapa do que foi coberto, o vento e o Delta T de cada voo, e o aceite do produtor pelo WhatsApp. O relatório mensal do MAPA sai montado, mas o envio ao ministério continua sendo seu.",
+      "O Hersa não controla o drone: ele entrega a borda do talhão para o controle e lê o trajeto que o drone gravou."
+     ],
+     "k": [
+      [
+       "Ver o Hersa",
+       "/hersa.html"
+      ],
+      [
+       "Abrir a demonstração",
+       "/demos/sistemas/hersa/app.html"
+      ]
+     ],
+     "id": "hersa_oque"
+    },
+    {
+     "p": "Quanto custa o relatório do Hersa?",
+     "e": "explaining",
+     "r": [
+      "O primeiro relatório é grátis: você manda os dados de um voo pelo WhatsApp e recebe o PDF pronto, sem cartão (o site informa até 2 dias úteis). Depois, R$ 119 por relatório, sem mensalidade e sem fidelidade.",
+      "Quem prefere usar o sistema completo, com equipe sem limite, paga a assinatura de R$ 179 por mês (ou R$ 1.718 por ano)."
+     ],
+     "k": [
+      [
+       "Pedir meu 1º relatório grátis",
+       "/hersa.html"
+      ],
+      [
+       "Ver relatório de exemplo",
+       "/hersa/relatorio-exemplo.html"
+      ]
+     ],
+     "id": "hersa_preco"
+    },
+    {
+     "p": "O Hersa envia o relatório ao MAPA?",
+     "e": "explaining",
+     "r": [
+      "Não. O relatório mensal sai montado, com o aviso do que está faltando, e exporta em planilha e PDF. O envio ao ministério continua sendo feito por você."
+     ],
+     "k": [
+      [
+       "Relatório do MAPA",
+       "/relatorio-pulverizacao-drone.html"
+      ]
+     ],
+     "id": "hersa_mapa"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "fiado": {
+   "nome": "Fiado passado a limpo",
+   "fala": "Quer entender como o fiado volta para o caixa?",
+   "perguntas": [
+    {
+     "p": "Como funciona o caderno de fiado?",
+     "e": "explaining",
+     "r": [
+      "Você manda a foto do caderno. A gente passa tudo para o celular, soma quanto cada cliente deve e entrega a mensagem de cada um pronta, com o Pix do mercado. Quem envia é você, do seu WhatsApp.",
+      "São R$ 97 uma vez, até 150 clientes. A primeira página é somada de graça. Se em 30 dias nenhum cliente acertar nada pela mensagem, os R$ 97 são devolvidos."
+     ],
+     "k": [
+      [
+       "Ver o fiado",
+       "/fiado.html"
+      ]
+     ],
+     "id": "fiado"
+    },
+    {
+     "p": "Quanto custa o fiado?",
+     "e": "explaining",
+     "r": [
+      "O caderno passado a limpo custa R$ 97, uma vez, no Pix. Se você gostar, o acompanhamento mensal custa R$ 59 por mês, sem multa para cancelar."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/fiado.html#preco"
+      ]
+     ],
+     "id": "fiado_preco"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "crediario": {
+   "nome": "Crediário passado a limpo",
+   "fala": "Quer entender como o crediário volta para o caixa?",
+   "perguntas": [
+    {
+     "p": "Tem para crediário de loja de roupa?",
+     "e": "explaining",
+     "r": [
+      "Tem. Funciona igual ao fiado: você manda a foto do caderno ou dos carnês, e a gente entrega a lista de parcelas com a mensagem de cada cliente pronta. R$ 97 uma vez, até 150 clientes."
+     ],
+     "k": [
+      [
+       "Ver o crediário",
+       "/crediario.html"
+      ]
+     ],
+     "id": "crediario"
+    },
+    {
+     "p": "Quanto custa o crediário?",
+     "e": "explaining",
+     "r": [
+      "O caderno passado a limpo custa R$ 97, uma vez, no Pix. O acompanhamento mensal custa R$ 59 por mês, sem multa para cancelar."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/crediario.html#preco"
+      ]
+     ],
+     "id": "crediario_preco"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "afiliados": {
+   "nome": "Afiliados",
+   "fala": "Quer entender como ganhar 10% indicando a Blue Rose?",
+   "perguntas": [
+    {
+     "p": "Como funciona o programa de afiliados?",
+     "e": "explaining",
+     "r": [
+      "Você cria a conta no site, gera o seu link e indica. Ganha 10% de cada mensalidade paga por quem assinar pelo seu link, por até 12 meses, e 10% do valor de sistemas sob medida.",
+      "O pagamento é por Pix, todo dia 10, com mínimo de R$ 50. Teste grátis não conta como venda."
+     ],
+     "k": [
+      [
+       "Ver as regras e pegar meu link",
+       "/afiliados.html"
+      ]
+     ],
+     "id": "afiliados"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "anshur": {
+   "nome": "Anshur",
+   "fala": "Esta é a página do Anshur, o sistema para revendas de máquinas agrícolas.",
+   "perguntas": [
+    {
+     "p": "O que é o Anshur?",
+     "e": "explaining",
+     "r": [
+      "É um sistema para revendas de máquinas agrícolas: usados e trocas, máquinas novas, financeiro, oficina, peças, vendas, fiscal e relatórios num portal só.",
+      "Antes de pagar, existe o teste às cegas grátis: você manda 5 trocas antigas por mensagem e recebe por escrito o que o Anshur teria mandado pagar em cada uma."
+     ],
+     "k": [
+      [
+       "Ver o Anshur",
+       "/anshur.html"
+      ]
+     ],
+     "id": "anshur"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
   "conta": {
    "nome": "Minha conta",
-   "fala": "Aqui ficam os seus sistemas, as assinaturas e o token de dono.",
+   "fala": "Aqui ficam os seus sistemas e as assinaturas.",
    "perguntas": [
-    {
-     "p": "O que é o token de dono?",
-     "e": "idea",
-     "r": [
-      "É um código que confirma que você é o dono da empresa. Ele é pedido uma única vez, no primeiro acesso ao sistema, e chega no e-mail usado na assinatura. Também aparece aqui em Minha conta."
-     ]
-    },
-    {
-     "p": "Não recebi o token, e agora?",
-     "e": "explaining",
-     "r": [
-      "Confira a caixa de spam. Na tela do primeiro acesso há o link \"Não recebeu? Enviar de novo para o meu e-mail\". Se ainda assim não chegar, fale com a equipe."
-     ],
-     "contato": true
-    },
-    {
-     "p": "Tem teste grátis?",
-     "e": "confident",
-     "r": [
-      "Sim, no Jano, no Arca, no Peplo, no Annona, no Atria, no Popina e no Tecton: 7 dias grátis no plano mensal, com os dados da sua empresa. Pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia; cancele quando quiser em Minha conta e não paga nada. Um teste por pessoa. A demonstração com dados de exemplo também abre sem cadastro."
-     ]
-    },
     {
      "p": "Como cancelo a assinatura?",
      "e": "confident",
      "r": [
-      "Aqui mesmo, em Minha conta. O acesso continua até o fim do período pago (ou do teste grátis); cancelando no teste, nada é cobrado."
-     ]
-    },
-    {
-     "p": "Quem processa o pagamento?",
-     "e": "explaining",
-     "r": [
-      "O Mercado Pago. As assinaturas também aparecem no app do Mercado Pago."
-     ]
-    },
-    {
-     "p": "Como começo a usar o sistema?",
-     "e": "idea",
-     "r": [
-      "Clique em Abrir o sistema, crie a empresa com o token de dono (ela começa em branco) e suba as suas planilhas. No cartão de cada sistema tem o link do vídeo tutorial. Dúvidas? Escreva para o nosso e-mail: respondemos em até 1 dia útil."
-     ]
-    },
-    {
-     "p": "Como funciona o Indique e ganhe?",
-     "e": "idea",
-     "r": [
-      "Cada conta tem um link de indicação único, em Minha conta e no Painel do dono. A cada 3 pessoas que assinarem pelo seu link, você ganha 1 mês grátis: 6 pessoas dão 2 meses, 9 dão 3 meses, e assim por diante. O valor da próxima mensalidade paga volta para o seu cartão.",
-      "Conta quando a pessoa cria uma conta nova pelo seu link e paga a primeira mensalidade."
+      "Em Minha conta, sem multa. Você usa até o fim do período pago. Dá para exportar tudo para o Excel, e se a assinatura acabar os dados ficam guardados por 90 dias antes de serem apagados."
      ],
      "k": [
       [
        "Abrir Minha conta",
-       "conta.html"
-      ],
-      [
-       "Regras do programa",
-       "termos.html#indicacao"
+       "/conta.html"
       ]
-     ]
+     ],
+     "id": "cancelar"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
     },
     {
      "p": "Como abro um chamado de suporte?",
      "e": "explaining",
      "r": [
-      "Desça até Suporte, nesta página, ou use o item Suporte no menu do sistema. Escolha o tipo, conte o que aconteceu e envie. A resposta chega aqui e no seu e-mail."
+      "Use a área de Suporte nesta página ou o item Suporte no menu do sistema. Escolha o tipo, conte o que aconteceu e envie."
      ],
      "k": [
       [
        "Ir para Suporte",
        "#suporte"
       ]
-     ]
+     ],
+     "id": "suporte"
     },
     {
-     "p": "Como acho um sistema aqui?",
-     "e": "idea",
-     "r": [
-      "Use a barra Procurar sistema, no topo da lista: digite o nome ou o ramo (por exemplo, agenda ou financeiro). Se ainda não tiver, aparece o botão para ver e testar."
-     ]
-    },
-    {
-     "p": "Meus dados ficam guardados?",
+     "p": "Como falo com a equipe?",
      "e": "confident",
      "r": [
-      "Sim, na nuvem, com cópias de segurança. E você exporta os seus dados para planilha quando quiser."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
   "legal": {
    "nome": "Termos e privacidade",
-   "fala": "Aqui estão as regras de uso e de privacidade. Posso resumir os pontos principais.",
+   "fala": "Aqui estão as regras de uso e de privacidade.",
    "perguntas": [
-    {
-     "p": "Quais cookies o site usa?",
-     "e": "confident",
-     "r": [
-      "Os necessários para o site funcionar ficam sempre ligados. Estatística (páginas e cliques, medidos no nosso próprio banco, sem IP e sem terceiros) e marketing (de onde você veio) só com o seu aceite. Você muda a escolha a qualquer momento em \"Preferências de cookies\", no rodapé."
-     ],
-     "k": [
-      [
-       "Política de Privacidade",
-       "privacidade.html#cookies"
-      ]
-     ]
-    },
     {
      "p": "Meus dados ficam seguros?",
      "e": "confident",
      "r": [
-      "Os dados de cada empresa ficam separados, com HTTPS em todos os sistemas e cópias de segurança diárias nos planos com hospedagem."
+      "Os dados de cada empresa ficam separados, no banco de dados em São Paulo, e o cartão é digitado no Mercado Pago: a gente não recebe o número. Detalhes na página de Segurança e dados."
      ],
      "k": [
       [
+       "Segurança e dados",
+       "/seguranca.html"
+      ],
+      [
        "Política de Privacidade",
-       "privacidade.html"
+       "/privacidade.html"
       ]
-     ]
+     ],
+     "id": "dados"
     },
     {
      "p": "Tem fidelidade?",
      "e": "confident",
      "r": [
-      "Não. Nenhum plano tem fidelidade: os sistemas por assinatura você cancela quando quiser, sem multa."
+      "Não. Os sistemas por assinatura você cancela quando quiser, sem multa."
      ],
      "k": [
       [
        "Termos de Serviço",
-       "termos.html"
+       "/termos.html"
       ]
-     ]
+     ],
+     "id": "fidelidade"
     },
     {
      "p": "Como falo com a equipe?",
      "e": "confident",
-     "contato": true,
      "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. A equipe responde em até 1 dia útil, sem compromisso.",
-      "Atendemos de segunda a sexta, das 8h às 18h."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
-  "sis-agenda": {
+  "laboratorio": {
+   "nome": "Laboratório",
+   "fala": "Aqui você roda as automações em Python no seu navegador.",
+   "perguntas": [
+    {
+     "p": "O que é o Laboratório?",
+     "e": "explaining",
+     "r": [
+      "São scripts Python do portfólio rodando no seu navegador, com os seus dados. Nada é instalado e nada sai do seu computador."
+     ],
+     "id": "lab"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-jano": {
    "nome": "Jano",
-   "sistema": "agenda",
    "fala": "Esta é a página do Jano. Quer ver como ele funciona?",
    "perguntas": [
     {
      "p": "Para quem é o Jano?",
      "e": "explaining",
      "r": [
-      "Para salões, estética, barbearias e clínicas. É o sistema de agenda e atendimento."
+      "App de celular de quem atende com hora marcada: a cliente marca pelo seu link, o sinal no Pix segura o horário e o lembrete sai pelo WhatsApp."
      ],
      "k": [
       [
-       "Abrir a demonstração",
-       "demos/sistemas/agenda-essencial/?celular=1"
+       "Ver a demonstração",
+       "/demos/sistemas/agenda-essencial/?celular=1"
       ]
-     ]
+     ],
+     "id": "sis_jano_para"
     },
     {
      "p": "Quanto custa o Jano?",
      "e": "explaining",
      "r": [
-      "É vendido na versão Essencial: R$ 49 por mês (app de celular para quem atende sozinha). Sem entrada e sem fidelidade."
+      "R$ 49 por mês, ou R$ 470 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
      ],
      "k": [
       [
-       "Pague aqui",
-       "jano.html#precos"
+       "Ver o preço",
+       "/jano.html#precos"
       ]
-     ]
+     ],
+     "id": "sis_jano_preco"
     },
     {
-     "p": "Como testo o Jano?",
-     "e": "idea",
-     "r": [
-      "Abra a demonstração agora, sem cadastro. Se gostar, assine pelo botão Pague aqui, no Pix ou no cartão."
-     ],
-     "k": [
-      [
-       "Abrir a demonstração",
-       "demos/sistemas/agenda-essencial/?celular=1"
-      ],
-      [
-       "Pague aqui",
-       "jano.html#precos"
-      ]
-     ]
-    },
-    {
-     "p": "Tem mais de um plano?",
-     "e": "explaining",
-     "r": [],
-     "l": [
-      "Assinatura (plano único): equipe sem limite, histórico de quem fez o quê e até 10 empresas, hospedagem, atualizações e cópias de segurança. Sem entrada e sem fidelidade.",
-      "Preço por sistema: Atria R$ 39/mês, Agenda R$ 49/mês, Financeiro, Peplo e Annona R$ 59/mês, Popina R$ 79/mês e Tecton R$ 129/mês. No plano anual, 20% a menos."
-     ],
-     "k": [
-      [
-       "Ver os planos",
-       "index.html#precos"
-      ]
-     ]
-    },
-    {
-     "p": "Como começo a usar depois de assinar?",
-     "e": "idea",
-     "r": [
-      "Fica pronto na hora: você cria a empresa em branco, sobe as suas planilhas e convida a equipe. O vídeo tutorial desta página mostra cada passo. Ficou alguma dúvida? Escreva para o nosso e-mail: respondemos em até 1 dia útil."
-     ],
-     "k": [
-      [
-       "Ver o vídeo tutorial",
-       "#tutorial"
-      ]
-     ]
-    },
-    {
-     "p": "Vocês levam os dados das minhas planilhas?",
-     "r": [
-      "Sim. Nos sistemas prontos, você mesmo sobe as planilhas do Excel em Importar planilha e o sistema preenche nomes, datas, horários, valores e fotos sozinho, com vídeo tutorial de cada passo. Nos sistemas feitos sob medida, nós importamos e testamos com você antes de entregar."
-     ],
+     "p": "Posso testar antes de pagar?",
      "e": "confident",
-     "k": []
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
     },
     {
-     "p": "Tem assistente com IA?",
-     "e": "idea",
+     "p": "Como falo com a equipe?",
+     "e": "confident",
      "r": [
-      "Sim, grátis em todos os sistemas: 20 perguntas por dia por empresa. Quem quiser usar mais pode conectar a própria conta do Gemini ou do ChatGPT na janela do Assistente IA: vale só para aquela pessoa, e cada um da equipe conecta a sua se quiser. Ele vê só os números e avisos do resumo do dia, nunca telefones ou e-mails dos seus clientes."
-     ]
-    },
-    {
-     "p": "Se der erro, como peço ajuda?",
-     "e": "explaining",
-     "r": [
-      "Pelo item Suporte, no menu do sistema, ou em Minha conta: você abre um chamado e ele já leva a tela e os detalhes técnicos. Respondemos em até 1 dia útil, ali mesmo e no seu e-mail."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   },
-  "sis-financeiro": {
+  "sis-arca": {
    "nome": "Arca",
-   "sistema": "financeiro",
-   "fala": "Esta é a página do Arca, o financeiro da empresa. Quer ver como ele funciona?",
+   "fala": "Esta é a página do Arca. Quer ver como ele funciona?",
    "perguntas": [
     {
      "p": "Para quem é o Arca?",
      "e": "explaining",
      "r": [
-      "Para empresa pequena, média e grande que quer o caixa em ordem no computador (e no celular): o que entra dividido em reservas para imposto, fornecedores, folha e emergência, contas a pagar e a receber com PIX e lembrete no WhatsApp, fluxo de caixa de até 90 dias, conciliação do extrato OFX/CSV e relatórios por centro de custo."
+      "O caixa da empresa: contas a pagar e a receber, fluxo de caixa de até 90 dias e conciliação do extrato. É financeiro gerencial, não contabilidade."
      ],
      "k": [
       [
-       "Abrir a demonstração",
-       "demos/sistemas/arca/app.html"
+       "Ver a demonstração",
+       "/demos/sistemas/arca/app.html"
       ]
-     ]
+     ],
+     "id": "sis_arca_para"
     },
     {
      "p": "Quanto custa o Arca?",
      "e": "explaining",
      "r": [
-      "R$ 59 por mês, ou R$ 566 por ano (20% a menos). Um plano só, com equipe sem limite. Sem entrada e sem fidelidade."
+      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
      ],
      "k": [
       [
-       "Pague aqui",
-       "arca.html#precos"
+       "Ver o preço",
+       "/arca.html#precos"
       ]
-     ]
+     ],
+     "id": "sis_arca_preco"
     },
     {
-     "p": "Como testo o Arca?",
-     "e": "idea",
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
      "r": [
-      "Abra a demonstração agora, sem cadastro. Se gostar, assine pelo botão Pague aqui, no Pix ou no cartão."
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
      ],
      "k": [
       [
-       "Abrir a demonstração",
-       "demos/sistemas/arca/app.html"
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-peplo": {
+   "nome": "Peplo",
+   "fala": "Esta é a página do Peplo. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "Para quem é o Peplo?",
+     "e": "explaining",
+     "r": [
+      "A loja de roupas inteira: caixa, estoque por tamanho e cor, relatórios e crediário com limite. A nota fiscal continua no emissor que você já usa."
+     ],
+     "k": [
+      [
+       "Ver a demonstração",
+       "/demos/sistemas/peplo/app.html"
+      ]
+     ],
+     "id": "sis_peplo_para"
+    },
+    {
+     "p": "Quanto custa o Peplo?",
+     "e": "explaining",
+     "r": [
+      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/peplo.html#precos"
+      ]
+     ],
+     "id": "sis_peplo_preco"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-popina": {
+   "nome": "Popina",
+   "fala": "Esta é a página do Popina. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "Para quem é o Popina?",
+     "e": "explaining",
+     "r": [
+      "O pedido sai do celular do garçom e aparece na cozinha na hora. Cobre salão, balcão, delivery, cozinha, caixa e estoque simples."
+     ],
+     "k": [
+      [
+       "Ver a demonstração",
+       "/demos/sistemas/popina/app.html"
+      ]
+     ],
+     "id": "sis_popina_para"
+    },
+    {
+     "p": "Quanto custa o Popina?",
+     "e": "explaining",
+     "r": [
+      "R$ 79 por mês, ou R$ 758 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/popina.html#precos"
+      ]
+     ],
+     "id": "sis_popina_preco"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-annona": {
+   "nome": "Annona",
+   "fala": "Esta é a página do Annona. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "Para quem é o Annona?",
+     "e": "explaining",
+     "r": [
+      "Estoque e vendas do mercadinho: validade por lote, entrada pela nota (XML), o que está parado e quanto você lucra de verdade."
+     ],
+     "k": [
+      [
+       "Ver a demonstração",
+       "/demos/sistemas/annona/app.html"
+      ]
+     ],
+     "id": "sis_annona_para"
+    },
+    {
+     "p": "Quanto custa o Annona?",
+     "e": "explaining",
+     "r": [
+      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/annona.html#precos"
+      ]
+     ],
+     "id": "sis_annona_preco"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-atria": {
+   "nome": "Atria",
+   "fala": "Esta é a página do Atria. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "Para quem é o Atria?",
+     "e": "explaining",
+     "r": [
+      "App de celular para quem trabalha na obra: orçamento pronto no WhatsApp, Pix com QR direto na sua conta e vitrine com o antes e depois. Funciona sem internet."
+     ],
+     "k": [
+      [
+       "Ver a demonstração",
+       "/demos/sistemas/atria/app.html"
+      ]
+     ],
+     "id": "sis_atria_para"
+    },
+    {
+     "p": "Quanto custa o Atria?",
+     "e": "explaining",
+     "r": [
+      "a partir de R$ 39 por mês, plano Básico; o Pro, com pedidos de trabalho da sua cidade, é R$ 50 por mês. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
+     ],
+     "k": [
+      [
+       "Ver o preço",
+       "/atria.html#precos"
+      ]
+     ],
+     "id": "sis_atria_preco"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
+  },
+  "sis-hersa": {
+   "nome": "Hersa",
+   "fala": "Esta é a página do Hersa. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "O que é o Hersa?",
+     "e": "explaining",
+     "r": [
+      "É o sistema para empresa ou piloto de pulverização com drone. Cada aplicação vira um relatório com o mapa do que foi coberto, o vento e o Delta T de cada voo, e o aceite do produtor pelo WhatsApp. O relatório mensal do MAPA sai montado, mas o envio ao ministério continua sendo seu.",
+      "O Hersa não controla o drone: ele entrega a borda do talhão para o controle e lê o trajeto que o drone gravou."
+     ],
+     "k": [
+      [
+       "Ver o Hersa",
+       "/hersa.html"
       ],
       [
-       "Pague aqui",
-       "arca.html#precos"
+       "Abrir a demonstração",
+       "/demos/sistemas/hersa/app.html"
       ]
-     ]
+     ],
+     "id": "hersa_oque"
     },
     {
-     "p": "Tem mais de um plano?",
+     "p": "Quanto custa o relatório do Hersa?",
      "e": "explaining",
-     "r": [],
-     "l": [
-      "Assinatura (plano único): equipe sem limite, histórico de quem fez o quê e até 10 empresas, hospedagem, atualizações e cópias de segurança. Sem entrada e sem fidelidade.",
-      "Preço por sistema: Atria R$ 39/mês, Agenda R$ 49/mês, Financeiro, Peplo e Annona R$ 59/mês, Popina R$ 79/mês e Tecton R$ 129/mês. No plano anual, 20% a menos."
+     "r": [
+      "O primeiro relatório é grátis: você manda os dados de um voo pelo WhatsApp e recebe o PDF pronto, sem cartão (o site informa até 2 dias úteis). Depois, R$ 119 por relatório, sem mensalidade e sem fidelidade.",
+      "Quem prefere usar o sistema completo, com equipe sem limite, paga a assinatura de R$ 179 por mês (ou R$ 1.718 por ano)."
      ],
      "k": [
       [
-       "Ver os planos",
-       "index.html#precos"
+       "Pedir meu 1º relatório grátis",
+       "/hersa.html"
+      ],
+      [
+       "Ver relatório de exemplo",
+       "/hersa/relatorio-exemplo.html"
       ]
-     ]
+     ],
+     "id": "hersa_preco"
     },
     {
-     "p": "Como começo a usar depois de assinar?",
-     "e": "idea",
+     "p": "O Hersa envia o relatório ao MAPA?",
+     "e": "explaining",
      "r": [
-      "Fica pronto na hora: você cria a empresa em branco, sobe as suas planilhas e convida a equipe. O vídeo tutorial desta página mostra cada passo. Ficou alguma dúvida? Escreva para o nosso e-mail: respondemos em até 1 dia útil."
+      "Não. O relatório mensal sai montado, com o aviso do que está faltando, e exporta em planilha e PDF. O envio ao ministério continua sendo feito por você."
      ],
      "k": [
       [
-       "Ver o vídeo tutorial",
-       "#tutorial"
+       "Relatório do MAPA",
+       "/relatorio-pulverizacao-drone.html"
       ]
-     ]
+     ],
+     "id": "hersa_mapa"
     },
     {
-     "p": "Vocês levam os dados das minhas planilhas?",
-     "r": [
-      "Sim. Nos sistemas prontos, você mesmo sobe as planilhas do Excel em Importar planilha e o sistema preenche nomes, datas, horários, valores e fotos sozinho, com vídeo tutorial de cada passo. Nos sistemas feitos sob medida, nós importamos e testamos com você antes de entregar."
-     ],
+     "p": "Posso testar antes de pagar?",
      "e": "confident",
-     "k": []
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
     },
     {
-     "p": "Tem assistente com IA?",
-     "e": "idea",
+     "p": "Como falo com a equipe?",
+     "e": "confident",
      "r": [
-      "Sim, grátis em todos os sistemas: 20 perguntas por dia por empresa. Quem quiser usar mais pode conectar a própria conta do Gemini ou do ChatGPT na janela do Assistente IA: vale só para aquela pessoa, e cada um da equipe conecta a sua se quiser. Ele vê só os números e avisos do resumo do dia, nunca telefones ou e-mails dos seus clientes."
-     ]
-    },
-    {
-     "p": "Se der erro, como peço ajuda?",
-     "e": "explaining",
-     "r": [
-      "Pelo item Suporte, no menu do sistema, ou em Minha conta: você abre um chamado e ele já leva a tela e os detalhes técnicos. Respondemos em até 1 dia útil, ali mesmo e no seu e-mail."
-     ]
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
     }
    ]
   }
+ },
+ "livres": [
+  {
+   "re": "cl[i]nica|dentist|odonto|consultorio|medic|fisioterap|psicolog|paciente|prontuario",
+   "ref": "clinica"
+  },
+  {
+   "re": "humano|pessoa de verdade|atendente|falar com (alguem|a equipe|voces|o dono|um)|equipe|whats|telefone|ligar|e-?mail|contato",
+   "ref": "equipe"
+  },
+  {
+   "re": "afiliad|indicar|indicacao|comissao|ganhar dinheiro",
+   "ref": "afiliados"
+  },
+  {
+   "re": "leilao|caixa economica|imovel|matricula|edital|\\blance\\b",
+   "ref": "leilao_preco",
+   "se": "(quanto|preco|custa|valor|r\\$)|^(leilao|imovel)"
+  },
+  {
+   "re": "leilao|caixa economica|imovel|matricula|edital|\\blance\\b",
+   "ref": "leilao_oque"
+  },
+  {
+   "re": "\\bhersa\\b|drone|pulveriza|\\bmapa\\b|talhao",
+   "ref": "hersa_preco",
+   "se": "(quanto|preco|custa|valor|relatorio gratis|gratis)"
+  },
+  {
+   "re": "\\bhersa\\b|drone|pulveriza|talhao",
+   "ref": "hersa_oque"
+  },
+  {
+   "re": "mensal|mensalidade|plano|assinatura|assinar|por mes",
+   "ref": "mensal"
+  },
+  {
+   "re": "fiado|caderno|pendurar|caderneta",
+   "ref": "fiado"
+  },
+  {
+   "re": "crediario|carne",
+   "ref": "crediario"
+  },
+  {
+   "re": "sob medida|\\berp\\b|orcamento|personalizad|desenvolv",
+   "ref": "sobmedida"
+  },
+  {
+   "re": "testar|teste|demonstracao|\\bdemo\\b|experimentar|gratis",
+   "ref": "teste"
+  },
+  {
+   "re": "cancel",
+   "ref": "cancelar"
+  },
+  {
+   "re": "pagar|pagamento|\\bpago\\b|\\bpix\\b|cartao|boleto|mercado pago",
+   "ref": "pagar"
+  },
+  {
+   "re": "implanta|configurar|configuracao|importar|planilha",
+   "ref": "implantacao"
+  },
+  {
+   "re": "\\banshur\\b|revenda|maquina agricola|trator",
+   "ref": "anshur"
+  },
+  {
+   "re": "seguranca|dados|privacidade|lgpd|cookies",
+   "ref": "dados"
+  },
+  {
+   "re": "\\bjano\\b|agenda|hora marcada|salao|barbearia|manicure|esteticista",
+   "ref": "sis_jano_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\bjano\\b|agenda|hora marcada|salao|barbearia|manicure|esteticista",
+   "ref": "sis_jano_para"
+  },
+  {
+   "re": "\\barca\\b|financeiro|fluxo de caixa|contas a pagar",
+   "ref": "sis_arca_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\barca\\b|financeiro|fluxo de caixa|contas a pagar",
+   "ref": "sis_arca_para"
+  },
+  {
+   "re": "\\bpeplo\\b|loja de roupa|roupa",
+   "ref": "sis_peplo_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\bpeplo\\b|loja de roupa|roupa",
+   "ref": "sis_peplo_para"
+  },
+  {
+   "re": "\\bpopina\\b|restaurante|lanchonete|garcom|delivery|pizzaria",
+   "ref": "sis_popina_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\bpopina\\b|restaurante|lanchonete|garcom|delivery|pizzaria",
+   "ref": "sis_popina_para"
+  },
+  {
+   "re": "\\bannona\\b|mercadinho|mercearia|estoque|validade|padaria",
+   "ref": "sis_annona_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\bannona\\b|mercadinho|mercearia|estoque|validade|padaria",
+   "ref": "sis_annona_para"
+  },
+  {
+   "re": "\\batria\\b|\\bobra\\b|reforma|pedreiro|construcao|eletricista|pintor",
+   "ref": "sis_atria_preco",
+   "se": "quanto|preco|custa|valor|r\\$"
+  },
+  {
+   "re": "\\batria\\b|\\bobra\\b|reforma|pedreiro|construcao|eletricista|pintor",
+   "ref": "sis_atria_para"
+  },
+  {
+   "re": "preco|quanto custa|valor|tabela",
+   "ref": "mensal"
+  },
+  {
+   "re": "o que (voces )?(fazem|vendem)|quem (sao|e) (voces|a blue)|serv[i]cos",
+   "ref": "oque"
+  }
+ ],
+ "fallback": {
+  "r": [
+   "Não tenho essa resposta pronta. Escolha uma dúvida abaixo ou fale com a equipe, que responde em até 1 dia útil."
+  ],
+  "e": "confident",
+  "contato": true
  }
 }
