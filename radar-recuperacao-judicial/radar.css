@@ -107,3 +107,7 @@ table.comp thead th{white-space:normal}
 .bt-peq{padding:5px 12px;font-size:.85rem}
 #p-wh-segredo{word-break:break-all}
 code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
+
+.print{margin:16px 0;max-width:560px}
+.print img{width:100%;height:auto;border:1px solid #d9d4c4;border-radius:6px;display:block}
+.print figcaption{font-size:.85rem;color:#4a4f5c;margin-top:6px}
