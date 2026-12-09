@@ -11,7 +11,7 @@
   // Versão paga. A planilha é processada aqui no navegador, então esta trava é de produto (login + assinatura da conta,
   // checada no banco por RPC que só enxerga o próprio usuário), não uma proteção criptográfica. Nenhum segredo fica no front-end.
   // Para ver a versão completa durante o desenvolvimento: abrir em localhost com ?pro=1.
-  var APP = 'auditor-margem', PRODUTO = 'a-sis-auditor-margem', PRECO = 39.9;
+  var APP = 'auditor-margem', PRODUTO = 'a-sis-auditor-margem', PRECO = 39.9, PRODUTO_ANUAL = 'a-sis-auditor-margem-anual', PRECO_ANUAL = 399;
   var acesso = { ativo: false };
   function assinaturaAtiva() {
     return acesso.ativo || (/^(localhost|127.0.0.1)$/.test(location.hostname) && /[?&]pro=1(&|$)/.test(location.search));
@@ -41,6 +41,16 @@
       })
       .catch(function (e) { msg((e && e.message) || 'Não consegui conferir a assinatura agora. Tente de novo em instantes.', true); })
       .then(function () { ocupado = false; var b = $('assinar'); if (b) b.disabled = false; });
+  }
+  // plano anual (R$ 399/ano): sem teste grátis, a assinatura começa no pagamento. Quem já tem o mensal também pode trocar.
+  function verAnual() {
+    if (ocupado) return;
+    if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
+    ocupado = true; $('assinar-anual').disabled = true; msg('Abrindo a sua conta…');
+    window.BR_CONTA.exigirLogin('Para assinar o plano anual do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
+      .then(function () { msg(''); return window.BR_CONTA.teste(APP, 'Auditor de Margem (anual)', PRECO_ANUAL, true, PRODUTO_ANUAL); })
+      .catch(function (e) { msg((e && e.message) || 'Não consegui abrir a assinatura agora. Tente de novo em instantes.', true); })
+      .then(function () { ocupado = false; var b = $('assinar-anual'); if (b) b.disabled = false; });
   }
   // quem já entrou neste navegador tem a assinatura conferida sozinha (só se houver sessão guardada)
   function conferirSessaoGuardada() {
@@ -226,6 +236,7 @@
   drop.addEventListener('drop', function (e) { var f = [].slice.call(e.dataTransfer.files); if (f.length) { ultimos = f; processar(f); } });
   ['teto-ml', 'teto-sp'].forEach(function (id) { $(id).addEventListener('change', function () { if (ultimos.length) processar(ultimos); }); });
   $('assinar').addEventListener('click', verCompleto);
+  $('assinar-anual').addEventListener('click', verAnual);
   window.addEventListener('load', conferirSessaoGuardada);
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); });

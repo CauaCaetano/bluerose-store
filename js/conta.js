@@ -254,7 +254,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   function vagas() { return Promise.resolve(0); }
   // produto: plano diferente do básico do sistema (data-produto, ex.: a-sis-atria-pro). Quem já tem o Básico pode mudar para o Pro.
   function teste(app, nome, mensal, direto, produto) {
-    var pro = /-pro(-anual)?$/.test(produto || '');
+    var pro = /-pro(-anual)?$/.test(produto || ''), anual = /-anual$/.test(produto || '');
     // guarda o pedido: quem confirma o e-mail ou entra com o Google volta para esta página e o teste abre sozinho (06/12/2026)
     try { localStorage.setItem('br-teste-pendente', JSON.stringify({ app: app, nome: nome, mensal: mensal, direto: !!direto, produto: produto || '', t: Date.now() })); } catch (x) { /* ok */ }
     return exigirLogin((direto ? 'Para assinar o ' : 'Para começar o teste grátis do ') + nome + ', entre ou crie a sua conta.' + (direto || !mensal ? '' : ' No passo seguinte você cadastra o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia.')).then(function (s) {
@@ -262,14 +262,14 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       return Promise.all([s, acessos(), vagas()]);
     }).then(function (sm) {
       var s = sm[0], n = sm[2];
-      if (sm[1][app] && (!pro || sm[1][app + ':pro'])) { location.href = raiz + 'app/' + app + '/'; return; }
+      if (sm[1][app] && !anual && (!pro || sm[1][app + ':pro'])) { location.href = raiz + 'app/' + app + '/'; return; }
       var metade = Math.round(mensal * 50) / 100;
       var oferta = n > 0 ? '<li class="conta-oferta"><b>Oferta de lançamento:</b> ' + reais(metade) + '/mês nos 3 primeiros meses, depois ' + reais(mensal) + '/mês. Restam ' + n + (n === 1 ? ' vaga' : ' vagas') + '.</li>' : '';
       var d = janela('<span class="eyebrow">' + (direto ? (pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
-        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.</li><li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
+        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + (anual ? reais(mensal) + '/ano</b> no cartão, cobrada uma vez por ano, pelo Mercado Pago. Se você já tem o plano mensal, ele é cancelado quando o anual começa.' : reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.') + '</li><li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
         '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>.</li><li>Para começar, <b>cadastre o cartão no Mercado Pago</b>. Nada é cobrado antes do 8º dia.</li><li>Se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia, com tudo o que você cadastrou. Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>: cancelando no teste, nada é cobrado.</li><li>Avisamos por e-mail 2 dias antes do fim do teste.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>') +
         '<form class="conta-form" novalidate>' + (true ? '<label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="' + esc(s.user.email) + '" required><small>' + (direto ? 'A assinatura fica na conta do Mercado Pago com este e-mail.' : 'O cartão do teste fica na conta do Mercado Pago com este e-mail. Não tem conta lá? Ela é criada na hora, de graça, no próximo passo.') + '</small></label>' : '') +
-        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? ' e, no cartão, a cobrança mensal' : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
+        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? (anual ? ' e, no cartão, a cobrança anual' : ' e, no cartão, a cobrança mensal') : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
         '<p class="conta-erro" role="alert"></p><button class="btn btn-primary" type="submit">' + (direto ? 'Assinar agora' : 'Começar o teste grátis') + '</button>' +
         (direto ? (pixDisponivel() ? '<button type="button" class="btn btn-ghost" data-pix>Pagar com Pix</button><small class="conta-pix-nota">No Pix não há cobrança automática: o acesso vale pelo período pago e você renova com um novo Pix.</small>' : '') : '<button type="button" class="conta-link conta-direto" data-direto>' + (pixDisponivel() ? 'Prefiro assinar agora, no cartão ou no Pix' : 'Prefiro assinar agora') + '</button>') + '</form>');
       var f = d.querySelector('form'), erro = d.querySelector('.conta-erro'), bt = f.querySelector('button');
