@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2333;background:#f6f4ef}
 a{color:#1f3b8a}
 .topo{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#101b36}
