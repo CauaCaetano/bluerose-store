@@ -136,7 +136,27 @@
     if (!gs.length) tb.appendChild(el('tr', {}, el('td', { colspan: '6', text: 'Esta planilha não traz receita por anúncio. Suba também o relatório de vendas.' })));
   }
 
+  // grátis: as 2 maiores cobranças por completo, com o texto pronto (o resto da lista fica na versão completa)
+  function desenharGratis() {
+    var alvo = $('gratis-casos'), sec = $('sec-casos'); if (!alvo) return;
+    alvo.textContent = '';
+    var top = estado.res.achados.slice().sort(function (a, b) { return b.valor - a.valor; }).slice(0, 2);
+    sec.hidden = !top.length;
+    top.forEach(function (a, i) {
+      var pre = el('pre', { text: A.textoReclamacao(a) });
+      var cp = el('button', { type: 'button', class: 'am-copiar', text: 'Copiar texto' });
+      cp.addEventListener('click', function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(A.textoReclamacao(a)) : Promise.reject()).then(function () { cp.textContent = 'Copiado'; }, function () { cp.textContent = 'Selecione o texto'; });
+      });
+      alvo.appendChild(el('article', { class: 'am-caso' }, [
+        el('h3', { text: 'Caso ' + (i + 1) + ': ' + a.rotulo + ', ' + A.brl(a.valor) }),
+        el('p', { text: (a.plat === 'ml' ? 'Mercado Livre' : 'Shopee') + ', venda #' + a.venda + '. Confiança: ' + (a.conf === 'alta' ? 'alta' : 'conferir') + '. ' + a.detalhe }),
+        el('p', { class: 'am-nota', text: 'Texto para o chamado:' }), pre, cp]));
+    });
+  }
+
   function desenharPago() {
+    desenharGratis();
     var pro = assinaturaAtiva(), aberto = $('pago-aberto');
     $('pago-bloqueado').hidden = pro; aberto.hidden = !pro;
     if (!pro) return;

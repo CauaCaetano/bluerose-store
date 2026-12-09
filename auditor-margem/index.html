@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=16">
-<link rel="stylesheet" href="css/auditor.css?v=2">
+<link rel="stylesheet" href="css/auditor.css?v=4">
 <script src="../js/conta.js?v=23" defer></script>
 <script src="js/auditor.js?v=1" defer></script>
-<script src="js/auditor-ui.js?v=2" defer></script>
+<script src="js/auditor-ui.js?v=3" defer></script>
 </head>
 <body class="am">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -49,7 +49,8 @@
     <span class="eyebrow">Ferramenta grátis · Mercado Livre e Shopee</span>
     <h1>Quanto o marketplace cobrou a mais de você?</h1>
     <p class="am-sub">A venda de R$ 100 não cai R$ 100 na sua conta. Sobra o que a tarifa, o frete e uma cobrança em duplicidade deixaram. Suba a planilha que você já baixa do painel e veja o valor estimado que foi cobrado a mais e a margem real dos anúncios que mais vendem.</p>
-    <p class="am-sub"><b>De graça:</b> o total cobrado a mais e a margem dos 5 anúncios que mais faturaram. <b>Versão completa:</b> R$ 39,90 por mês, com 7 dias grátis.</p>
+    <p class="am-sub"><b>De graça:</b> o total cobrado a mais, as 2 maiores cobranças completas com o texto pronto para reclamar, e a margem dos 5 anúncios que mais faturaram. <b>Versão completa:</b> R$ 39,90 por mês, com 7 dias grátis.</p>
+    <p class="am-confianca"><b>Preço e cancelamento:</b> R$ 39,90 por mês, sem fidelidade. Você cancela sozinho, direto em <a href="../conta">Minha conta</a>, sem ligar nem escrever para ninguém. O plano é só mensal; não existe plano anual neste produto.</p>
     <p class="am-priv"><b>O arquivo não sai do seu computador.</b> A conta roda aqui, no seu navegador. A planilha e os dados das suas vendas nunca são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. Isso vale também para a LGPD: não recebemos nenhum dado seu nem dos seus compradores. A única consulta à internet é a da sua conta, e só quando você pede a versão completa: ela confere se a assinatura está ativa.</p>
   </section>
 
@@ -102,6 +103,12 @@
       <p class="am-aviso">É uma estimativa feita só com o que está na planilha. Quem decide o estorno é o marketplace. Os valores marcados como <i>conferir</i> dependem de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria).</p>
     </section>
 
+    <section class="wrap am-sec" aria-labelledby="t-casos" id="sec-casos">
+      <h2 id="t-casos">As 2 maiores cobranças, completas e grátis</h2>
+      <p class="am-leia">Aqui estão as duas cobranças de maior valor que a planilha apontou, com o texto pronto para colar no chamado do marketplace. As demais ficam na versão completa.</p>
+      <div id="gratis-casos"></div>
+    </section>
+
     <section class="wrap am-sec" aria-labelledby="t-mar">
       <h2 id="t-mar">3. Margem por anúncio</h2>
       <p class="am-leia" id="m-leia">Os 5 anúncios que mais faturaram. Digite o custo do produto (o que você pagou por unidade) para ver a margem real; sem o custo, a coluna mostra o que sobra depois das tarifas e do frete.</p>
@@ -115,24 +122,35 @@
       <h2 id="t-pago">4. Versão completa <span class="am-preco">R$ 39,90 por mês</span></h2>
       <div id="pago-bloqueado">
         <ul class="am-lista">
-          <li><b>Lista completa</b> de cada cobrança a mais, venda por venda, com o valor e o motivo.</li>
-          <li><b>Texto pronto</b> para abrir a reclamação no chamado do marketplace, um por caso.</li>
+          <li><b>Lista completa</b> de cada cobrança a mais, venda por venda, com o valor e o motivo (no grátis você vê as 2 maiores).</li>
+          <li><b>Texto pronto</b> de reclamação para todos os casos, não só os 2 maiores.</li>
           <li><b>Planilha de preços novos</b> para você subir na edição em massa, com a margem que escolher.</li>
           <li><b>Termômetro do vendedor CPF</b>: onde você está em relação ao limite de pedidos em 90 dias e ao faturamento do ano.</li>
         </ul>
+        <p class="am-nota">Cancelamento sozinho em Minha conta, sem fidelidade.</p>
         <p><button type="button" class="btn btn-primary" id="assinar">Entrar e ver a versão completa</button></p>
-        <p class="am-nota" id="pago-msg" role="status">7 dias grátis: você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês; cancele quando quiser em Minha conta. Quem já assina só entra com o e-mail e a senha. A sua planilha não é enviada: o arquivo continua só no seu computador.</p>
+        <p class="am-nota" id="pago-msg" role="status">7 dias grátis: você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês; cancele sozinho em Minha conta, sem fidelidade. Dúvida sobre devolução: veja a <a href="../termos#cancelamento">política de cancelamento e reembolso</a>. Quem já assina só entra com o e-mail e a senha. A sua planilha não é enviada: o arquivo continua só no seu computador.</p>
       </div>
       <div id="pago-aberto" hidden></div>
     </section>
   </div>
+
+  <section class="wrap am-sec" aria-labelledby="t-prints">
+    <h2 id="t-prints">Como fica o resultado</h2>
+    <p class="am-leia">Prints da própria ferramenta rodando nas planilhas de exemplo desta página. <b>Exemplo com dados fictícios</b>: as vendas, os anúncios e os valores não são de nenhum vendedor.</p>
+    <div class="am-prints">
+      <figure><img src="img/resultado-total.webp" width="1400" height="1056" loading="lazy" alt="Tela do Auditor de Margem com o total estimado cobrado a mais e a lista de regras que acharam cobranças, em planilha de exemplo"><figcaption>O total estimado e quanto cada tipo de problema somou. Exemplo com dados fictícios.</figcaption></figure>
+      <figure><img src="img/resultado-casos.webp" width="1400" height="1064" loading="lazy" alt="As duas maiores cobranças com o texto de reclamação pronto para copiar, em planilha de exemplo"><figcaption>As 2 maiores cobranças, com o texto pronto para colar no chamado. Essa parte é grátis. Exemplo com dados fictícios.</figcaption></figure>
+      <figure><img src="img/resultado-margem.webp" width="1400" height="724" loading="lazy" alt="Tabela de margem por anúncio com o custo do produto preenchido, em planilha de exemplo"><figcaption>A margem dos 5 anúncios que mais faturaram, antes e depois de digitar o custo do produto. Exemplo com dados fictícios.</figcaption></figure>
+    </div>
+  </section>
 
   <section class="wrap am-sec am-fim" aria-labelledby="t-faq">
     <h2 id="t-faq">Perguntas de quem vende no Mercado Livre e na Shopee</h2>
     <details class="am-det"><summary>Minha planilha vai para algum servidor?</summary><div class="am-det-corpo"><p>Não. A conta roda no seu navegador. A planilha e os dados das suas vendas não são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. A única consulta à internet é a da sua conta, e só quando você pede a versão completa: ela confere se a assinatura está ativa.</p></div></details>
     <details class="am-det"><summary>Preciso dar a senha do Mercado Livre ou da Shopee?</summary><div class="am-det-corpo"><p>Não. A ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você baixa a planilha do painel, sobe aqui, revisa o resultado e cola o texto no atendimento.</p></div></details>
     <details class="am-det"><summary>O valor que aparece é garantido?</summary><div class="am-det-corpo"><p>É uma estimativa feita só com o que está na planilha. Quem decide o estorno é o marketplace. O que a planilha prova entra como alta confiança; o que depende de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria) fica marcado como conferir.</p></div></details>
-    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total estimado cobrado a mais e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa custa R$ 39,90 por mês e traz a lista de cada cobrança venda por venda, o texto pronto para a reclamação, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
+    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total estimado cobrado a mais, as 2 maiores cobranças (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa custa R$ 39,90 por mês e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
     <details class="am-det"><summary>Como funciona o teste e como cancelo?</summary><div class="am-det-corpo"><p>Você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês, e dá para cancelar quando quiser em Minha conta.</p></div></details>
     <h2>Como a conferência é feita</h2>
     <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete muito acima do padrão do próprio anúncio e tarifa acima do teto que você define. O que a planilha prova entra como <i>alta confiança</i>; o que depende de contexto fica como <i>conferir</i>.</p>
@@ -151,7 +169,7 @@
       <a href="../termos">Termos de Serviço</a>
       <a href="../privacidade">Privacidade</a>
     </nav>
-    <div class="linha2"><span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span></div>
+    <div class="linha2"><span>© 2026 Blue Rose Express, Orlândia/SP. E-mail: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="../termos#cancelamento">Política de cancelamento e reembolso</a>. Atendimento de segunda a sexta, das 8h às 18h.</span></div>
   </div>
 </footer>
 <script src="/js/contador-visitas.js?v=1" defer></script>
