@@ -14,7 +14,7 @@
     anshur: { nome: 'Anshur', alvo: 'revendas de máquinas' },
     // 19/11: agenda = Jano (ex-Veltria Agenda) e financeiro = Arca (ex-Veltria Financeiro); as chaves seguem as antigas no banco
     agenda: { nome: 'Jano', alvo: 'salões, barbearias, manicures, estética, clínicas, consultórios, personais e pet shops que atendem com hora marcada' },
-    financeiro: { nome: 'Arca', alvo: 'empresas pequenas, médias e grandes (comércio, indústria, distribuidoras, serviços com equipe, transportadoras e agro), não MEI' },
+    // 09/12: Arca saiu das abas (fora da venda); os prospects dele seguem no banco
     peplo: { nome: 'Peplo', alvo: 'lojas de roupas' },
     annona: { nome: 'Annona', alvo: 'mercadinhos, mercearias e empórios' },
     atria: { nome: 'Atria', alvo: 'profissionais da construção e da reforma' },
