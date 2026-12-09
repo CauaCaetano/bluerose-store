@@ -86,3 +86,14 @@ td.nw{white-space:nowrap}
 .faq details{margin:.6em 0;padding:10px 14px;border:1px solid #d9d4c6;background:#fff;max-width:760px}
 .faq summary{cursor:pointer;font-weight:600;color:#101b36}
 .faq details p{margin:.6em 0 0}
+h3.sub{margin:28px 0 6px;font-size:1.15rem}
+table.comp th[scope=row]{background:#efe9da;color:#101b36;white-space:nowrap}
+table.comp thead th{white-space:normal}
+.email-ex{background:#fff;border:1px solid #98a0b3;border-radius:6px;padding:0 0 12px;max-width:680px;margin:10px 0}
+.email-ex>.nota{padding:0 16px;margin:8px 0 0}
+.email-cab{margin:0;padding:12px 16px;background:#efe9da;border-bottom:1px solid #d9d4c6;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:.9rem}
+.email-cab dt{font-weight:700;color:#101b36}
+.email-cab dd{margin:0}
+.email-corpo{padding:8px 16px;font-family:Arial,sans-serif;font-size:.95rem}
+.email-corpo table{font-size:.85rem}
+.email-corpo th{background:#f3f5fa;color:#101b36}

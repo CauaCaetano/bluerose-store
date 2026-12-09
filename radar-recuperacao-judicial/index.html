@@ -12,10 +12,10 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Empresas em recuperação judicial e falência, por estado | Radar RJ">
-<meta property="og:description" content="Descubra no dia da publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
+<meta property="og:description" content="Descubra na manhã seguinte à publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="radar.css?v=3">
+<link rel="stylesheet" href="radar.css?v=4">
 <script src="../js/conta.js?v=23" defer></script>
 <script src="radar.js?v=2" defer></script>
 <script src="assinar.js?v=1" defer></script>
@@ -33,7 +33,7 @@
 
 <section class="bloco" id="lista">
   <h2>Publicações dos últimos 90 dias</h2>
-  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: depende da publicação de cada tribunal e pode ter atraso de dias. Confira sempre no processo.</p>
+  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: o aviso sai no dia útil seguinte à publicação no DJEN, <a href="#prazo-aviso">veja os horários</a>. Depende da publicação de cada tribunal. Confira sempre no processo.</p>
   <p class="nota">Guias para credores: <a href="/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos.html">como habilitar crédito</a> · <a href="/radar-recuperacao-judicial/guias/duplicata-boleto-cliente-recuperacao-judicial.html">duplicata e boleto em RJ</a> · <a href="/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html">RJ, extrajudicial e falência</a></p>
   <p class="nota">Ferramenta grátis: <a href="/radar-recuperacao-judicial/calculadora-prazos/">calculadora de prazos da recuperação judicial</a> (habilitação, impugnação, plano e 180 dias).</p>
   <p class="nota">Veja também a <a href="/radar-recuperacao-judicial/lista-2026.html">lista de empresas em recuperação judicial em 2026</a>, com todos os estados, e os guias de <a href="/radar-recuperacao-judicial/guias/prazos-recuperacao-judicial-suspensao-180-dias-plano-assembleia.html">prazos da recuperação judicial</a>, <a href="/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia.html">como saber se uma empresa está em RJ</a> e <a href="/radar-recuperacao-judicial/guias/falencia-de-cliente-restituicao-mercadoria-contestacao-prazos.html">falência de cliente</a>.</p>
@@ -81,20 +81,57 @@
   <h2>Planos</h2>
   <div class="grade planos">
     <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Alerta por e-mail quando um CNPJ monitorado aparece.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
-    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Carteira maior, vários estados e histórico exportável em planilha.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
-    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto e mais de um destinatário.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
+    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Para carteira maior. O limite de CNPJs do plano é combinado por e-mail antes de assinar.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
+    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto de CNPJs.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
   </div>
   <p id="assinar-msg" class="status" role="status"></p>
+
+  <h3 class="sub">O que cada plano traz hoje</h3>
+  <p class="nota">Só o que o sistema garante. Onde o limite por plano ainda não existe, está escrito.</p>
+  <div class="tabela-box"><table class="comp">
+    <thead><tr><th scope="col">Item</th><th scope="col">Teste grátis</th><th scope="col">Carteira R$ 97</th><th scope="col">Pro R$ 297</th><th scope="col">Escritório R$ 697</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">CNPJs monitorados</th><td>Até 10</td><td colspan="3">Sem limite por plano definido no sistema. Diga o tamanho da sua carteira por e-mail antes de assinar.</td></tr>
+      <tr><th scope="row">Tribunais lidos</th><td colspan="4">Os 27 tribunais de justiça estaduais e do DF, no DJEN.</td></tr>
+      <tr><th scope="row">Alerta por e-mail</th><td colspan="4">Um e-mail por dia útil, só quando há publicação nova de CNPJ da sua lista. No teste, é preciso confirmar o e-mail antes.</td></tr>
+      <tr><th scope="row">Estado de interesse</th><td colspan="4">Dá para escolher um estado e receber todas as publicações de RJ e falência dele.</td></tr>
+      <tr><th scope="row">Exportação em planilha</th><td colspan="4">Ainda não existe. A lista dos últimos 90 dias fica aberta nesta página, sem login.</td></tr>
+      <tr><th scope="row">Histórico</th><td colspan="4">A lista pública guarda os últimos 90 dias. Não há histórico maior por plano.</td></tr>
+      <tr><th scope="row">Usuários</th><td colspan="4">Um e-mail de alerta por cadastro. Não há vários usuários por plano.</td></tr>
+      <tr><th scope="row">Duração</th><td>14 dias, sem cartão</td><td colspan="3">Mensal, sem fidelidade. Cancele em Minha conta.</td></tr>
+    </tbody></table></div>
+
+  <h3 class="sub" id="exemplo-alerta">Exemplo de e-mail de alerta</h3>
+  <p class="nota">Exemplo com empresa fictícia. É o mesmo formato do e-mail que enviamos. O alerta mostra a <b>data da publicação</b> no diário; a <b>data do aviso</b> é o dia em que o e-mail chega.</p>
+  <div class="email-ex" aria-label="Exemplo de e-mail de alerta, com dados fictícios">
+    <dl class="email-cab">
+      <dt>De</dt><dd>Radar RJ | Blue Rose &lt;radar@bluerose-store.com&gt;</dd>
+      <dt>Recebido</dt><dd>sexta, 04/12/2026, por volta das 8h (data do aviso)</dd>
+      <dt>Assunto</dt><dd>Radar RJ: 1 alerta(s) na sua carteira</dd>
+    </dl>
+    <div class="email-corpo">
+      <p><b>1 publicação(ões) de CNPJ da sua lista.</b></p>
+      <p>Publicações novas desde o último aviso:</p>
+      <table><thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th></tr></thead>
+      <tbody><tr><td>03/12/2026</td><td>SP</td><td>RJ: pedido ou deferimento</td><td>Exemplo Ltda<br><small>00.000.000/0001-00 | 0000000-00.2026.8.26.0000</small></td></tr></tbody></table>
+      <p class="nota">Serviço informativo com base em dados públicos do DJEN/CNJ. Depende da publicação de cada tribunal e pode ter atraso. Confira sempre no processo. Não é consulta de crédito nem assessoria jurídica.</p>
+    </div>
+    <p class="nota">Neste exemplo, o tribunal publicou na quinta, 03/12 (data da publicação). O aviso chegou na sexta, 04/12 (data do aviso).</p>
+  </div>
+
+  <h3 class="sub" id="prazo-aviso">Quando o aviso chega</h3>
+  <p>Começamos a ler o DJEN de segunda a sexta, às 5h (horário de Brasília), olhando os últimos 4 dias de publicações. O e-mail sai a partir das 8h do mesmo dia útil, com o que o tribunal publicou até o dia anterior. Publicação de quinta chega na sexta de manhã. Publicação de sexta, de sábado ou de domingo chega na segunda.</p>
+  <p class="nota">O prazo depende da publicação oficial. Se o tribunal demorar para publicar no DJEN, o aviso demora junto. Confira sempre no processo.</p>
   <p class="nota">Teste grátis de 14 dias, sem cartão, pelo <a href="#teste">formulário abaixo</a>. Para assinar, você entra ou cria a sua conta e paga pelo Mercado Pago (cartão ou Pix). Sem fidelidade: cancele quando quiser em Minha conta.</p>
 </section>
 
 <section class="bloco faq" id="duvidas">
   <h2>Dúvidas de quem vende a prazo</h2>
   <details><summary>De onde vêm as informações?</summary><p>De dados públicos do DJEN/CNJ, o Diário de Justiça Eletrônico Nacional. O Radar RJ lê as publicações dos tribunais todo dia útil e cruza com os CNPJs da sua carteira.</p></details>
-  <details><summary>Dá para confiar no aviso?</summary><p>Ele é informativo. Depende da publicação de cada tribunal e pode ter atraso de dias, então confira sempre no processo. O Radar RJ não é consulta de crédito nem score e não substitui assessoria jurídica.</p></details>
-  <details><summary>Como funciona o teste grátis?</summary><p>Por 14 dias você monitora até 10 CNPJs, sem cartão. Basta o e-mail para começar; nome, empresa, estado e CNPJs ajudam a deixar o teste mais útil. Usamos o e-mail só para enviar os alertas do teste e falar do plano.</p></details>
+  <details><summary>Dá para confiar no aviso?</summary><p>Ele é informativo. Lemos o DJEN de segunda a sexta, a partir das 5h, e o e-mail sai a partir das 8h do mesmo dia, com o que foi publicado até o dia anterior. Se o tribunal demorar para publicar no DJEN, o aviso demora junto, então confira sempre no processo. O Radar RJ não é consulta de crédito nem score e não substitui assessoria jurídica.</p></details>
+  <details><summary>Como funciona o teste grátis?</summary><p>Por 14 dias você monitora até 10 CNPJs, sem cartão. Basta o e-mail para começar, mas é preciso clicar no link de confirmação que enviamos: sem isso nenhum alerta sai. Você recebe no máximo um e-mail por dia útil; nome, empresa, estado e CNPJs ajudam a deixar o teste mais útil. Usamos o e-mail só para enviar os alertas do teste e falar do plano.</p></details>
   <details><summary>Quanto custa depois do teste e posso cancelar?</summary><p>Carteira R$ 97 por mês, Pro R$ 297 e Escritório R$ 697. O pagamento é pelo Mercado Pago, com cartão ou Pix. Não tem fidelidade: você cancela quando quiser em Minha conta.</p></details>
-  <details><summary>Qual plano serve para mim?</summary><p>Carteira é para quem tem uma carteira pequena de clientes a prazo. Pro tem carteira maior, vários estados e histórico exportável em planilha. Escritório é para factoring, escritórios e áreas de crédito com volume alto e mais de um destinatário.</p></details>
+  <details><summary>Qual plano serve para mim?</summary><p>Carteira é para quem tem uma carteira pequena de clientes a prazo. Pro e Escritório são para carteiras maiores. Hoje o sistema não separa os planos por limite de CNPJs, de estados ou de usuários, e não exporta planilha: diga o tamanho da sua carteira por e-mail e vemos qual faz sentido.</p></details>
 </section>
 
 <section class="bloco" id="teste">
@@ -115,7 +152,7 @@
   <p class="nota">Usamos seu e-mail só para enviar os alertas do teste e falar do plano. Sem spam.</p>
 </section>
 </main>
-<footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
+<footer class="pe"><p>Blue Rose Express, Orlândia/SP. E-mail: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="/termos#cancelamento">Política de cancelamento e reembolso</a>.</p><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
 <script src="/js/contador-visitas.js?v=1" defer></script>
 </body>
 </html>
