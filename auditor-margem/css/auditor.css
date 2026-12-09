@@ -89,3 +89,21 @@
   }
   .am-tab-rolagem::after { content: "Arraste a tabela para o lado para ver custo e margem."; display: block; position: sticky; left: 0; padding: 6px 10px; font-size: 12px; color: #555; }
 }
+
+/* 2 maiores cobranças grátis */
+.am-caso { border: 1px solid var(--am-linha); border-radius: 10px; background: var(--am-fundo); padding: 16px 18px; margin: 0 0 16px; color: var(--am-tinta); }
+.am-caso h3 { margin: 0 0 8px; }
+.am-caso p { margin: 0 0 8px; line-height: 1.5; }
+.am-caso pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--am-linha); border-radius: 8px; padding: 10px; margin: 8px 0; font-family: var(--font-texto); font-size: var(--fs-legenda); color: var(--am-tinta); }
+
+/* Como fica o resultado */
+.am-prints { display: grid; gap: 24px; }
+.am-prints figure { margin: 0; }
+.am-prints img { display: block; width: 100%; height: auto; border: 1px solid var(--am-linha); border-radius: 10px; background: #fff; }
+.am-prints figcaption { margin-top: 8px; color: var(--am-tinta); line-height: 1.5; font-size: var(--fs-corpo-p); }
+
+/* Contato e preço */
+.am-confianca { border-left: 4px solid var(--am-tinta); padding: 12px 16px; background: var(--am-fundo); color: var(--am-tinta); max-width: 72ch; line-height: 1.55; margin: 16px 0 0; }
+.am-contato { color: var(--am-tinta); line-height: 1.6; }
+.am-contato a { color: var(--am-enf); text-decoration: underline; }
+.rodape-site .linha2 a { color: inherit; text-decoration: underline; }
