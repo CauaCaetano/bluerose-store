@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co https://brasilapi.com.br https://router.project-osrm.org https://nominatim.openstreetmap.org; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculadora piso mínimo de frete ANTT 2026: tabelas A, B, C e D</title>
@@ -23,9 +23,11 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=16">
-<link rel="stylesheet" href="css/piso.css?v=3">
-<script src="js/piso.js?v=2" defer></script>
+<link rel="stylesheet" href="css/piso.css?v=4">
+<script src="js/piso.js?v=3" defer></script>
 <script src="js/alerta.js?v=1" defer></script>
+<script src="../js/conta.js?v=23" defer></script>
+<script src="js/piso-pro.js?v=1" defer></script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora do piso mínimo de frete ANTT 2026","url":"https://bluerose-store.com/piso-frete-antt/","applicationCategory":"BusinessApplication","operatingSystem":"Navegador","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"dateModified":"2026-12-08","publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Piso mínimo de frete ANTT","item":"https://bluerose-store.com/piso-frete-antt/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Como calcular o piso mínimo de frete da ANTT?","acceptedAnswer":{"@type":"Answer","text":"Piso = (distância em km × CCD) + CC. O CCD é o coeficiente de deslocamento, em reais por km, e o CC é o coeficiente de carga e descarga, em reais por viagem. Os dois vêm da tabela do Anexo II da Resolução ANTT 5.867/2020, conforme o tipo de carga e o número de eixos, e estão reajustados pela Portaria SUROC 22/2026. O pedágio não entra no piso: é somado por fora."}},{"@type":"Question","name":"Qual a diferença entre as tabelas A, B, C e D?","acceptedAnswer":{"@type":"Answer","text":"A: o transportador entra com o veículo e o implemento (carreta, baú), ou é caminhão simples. B: contrata-se só o veículo automotor, e o implemento é do contratante. C e D são as mesmas situações, mas para operações de alto desempenho. A maior parte dos fretes de carga lotação usa a tabela A."}},{"@type":"Question","name":"O retorno vazio sempre entra no piso?","acceptedAnswer":{"@type":"Answer","text":"Não. O retorno vazio é obrigatório só no transporte de contêineres e para frotas dedicadas ou fidelizadas por razão sanitária ou certificação que limite o produto transportado. Nesse caso soma-se ao piso de ida 0,92 × distância de retorno × CCD. Se houver nova carga na volta, ela é outra operação, com piso próprio, e não se cobra retorno vazio na primeira."}},{"@type":"Question","name":"O que acontece se eu pagar abaixo do piso?","acceptedAnswer":{"@type":"Answer","text":"Segundo a ANTT, quem responde é o contratante ou subcontratante: pode ser autuado e ter de indenizar o transportador, além de outras penalidades da Lei 13.703/2018. O caminhoneiro autônomo (TAC) não é multado por aceitar frete abaixo do piso. O valor pago e o contratado precisam bater com o que está no CIOT e nos documentos fiscais."}},{"@type":"Question","name":"Quando a ANTT atualiza o piso mínimo?","acceptedAnswer":{"@type":"Answer","text":"Ordinariamente até 20 de janeiro e 20 de julho de cada ano, e fora desse calendário sempre que o diesel oscilar mais de 5%. A Portaria SUROC 22/2026, em vigor desde 30/09/2026, usou o diesel S10 a R$ 7,33 por litro. Esta calculadora usa essa tabela e mostra a data de conferência."}},{"@type":"Question","name":"O resultado da calculadora vale como cálculo oficial?","acceptedAnswer":{"@type":"Answer","text":"É uma conta conferida com a calculadora oficial da ANTT (calculadorafrete.antt.gov.br) em 3 casos, mas não substitui a norma. Confira o valor final na calculadora da ANTT antes de fechar o frete ou emitir o CIOT, e use a distância e a configuração de eixos da operação real."}}]}]</script>
 </head>
 <body class="pf">
@@ -76,6 +78,36 @@
       <button type="button" class="btn btn-primary pf-copiar" id="copiar" disabled>Copiar resultado</button>
       <span class="pf-copiar-st" id="copiar-st" role="status" aria-live="polite"></span>
     </div>
+
+    <section class="pf-pro" id="pro" aria-labelledby="t-pro">
+      <h2 id="t-pro">Piso Pro <span class="pf-pro-preco">R$ 29 por mês</span></h2>
+      <div id="pro-bloq">
+        <ul class="pf-pro-lista">
+          <li><b>Distância por CEP:</b> digite o CEP de origem e o de destino e o km sai preenchido na calculadora.</li>
+          <li><b>Histórico:</b> cada cálculo fica salvo na sua conta, para abrir de novo quando precisar.</li>
+          <li><b>PDF do cálculo</b> com a portaria e a conta aberta, para anexar ao contrato.</li>
+          <li><b>Aviso de portaria nova</b> por e-mail: já é grátis (formulário mais abaixo) e continua incluso.</li>
+        </ul>
+        <p><button type="button" class="btn btn-primary" id="pro-assinar">Testar 7 dias grátis</button> <a class="pf-pro-mais" href="pro/">Ver o que vem no Pro</a></p>
+        <p class="pf-pro-nota" id="pro-msg" role="status">7 dias grátis: você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 29 por mês, sem fidelidade; cancele quando quiser em Minha conta. A calculadora grátis continua do mesmo jeito.</p>
+      </div>
+      <div id="pro-aberto" hidden>
+        <p class="pf-pro-nota">Assinatura ativa. O km que sair daqui vai para o campo Distância lá em cima e o piso já é calculado.</p>
+        <form id="form-cep" class="pf-cep" novalidate autocomplete="off">
+          <label for="cep-o">CEP de origem<input id="cep-o" type="text" inputmode="numeric" maxlength="9" placeholder="14620-000"></label>
+          <label for="cep-d">CEP de destino<input id="cep-d" type="text" inputmode="numeric" maxlength="9" placeholder="01001-000"></label>
+          <div><button type="submit" class="btn btn-primary" id="cep-ir">Calcular o km</button></div>
+        </form>
+        <p class="pf-pro-st" id="cep-st" role="status" aria-live="polite"></p>
+        <h3>Histórico e PDF</h3>
+        <div class="pf-cep">
+          <label for="hist-rotulo">Referência do cálculo (opcional)<input id="hist-rotulo" type="text" maxlength="120" placeholder="ex.: contrato soja Orlândia"></label>
+          <div class="pf-h-botoes"><button type="button" class="btn btn-primary" id="hist-salvar">Salvar no histórico</button> <button type="button" class="btn" id="hist-pdf">Gerar PDF deste cálculo</button></div>
+        </div>
+        <p class="pf-pro-st" id="hist-st" role="status" aria-live="polite"></p>
+        <ul class="pf-h-lista" id="hist-lista"></ul>
+      </div>
+    </section>
 
     <aside class="pf-ciot" aria-labelledby="t-ciot">
       <h2 id="t-ciot">CIOT e multa: o que muda se o frete ficar abaixo do piso</h2>

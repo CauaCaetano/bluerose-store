@@ -54,9 +54,12 @@
     var cab = el('thead'); var trc = el('tr');
     ['Etapa', 'Conta', 'Valor'].forEach(function (t) { trc.appendChild(el('th', t)); }); cab.appendChild(trc); tb.appendChild(cab);
     var corpo = el('tbody');
-    linha(corpo, 'Deslocamento', kmf.format(km) + ' km × R$ ' + n4.format(ccd) + ' (CCD)', brl.format(desloc));
-    linha(corpo, 'Carga e descarga', 'CC da tabela ' + tab + ', ' + eixos + ' eixos', brl.format(cc));
-    linha(corpo, 'Piso de ida', 'deslocamento + CC', brl.format(ida), rv ? '' : 'pf-total');
+    var linhas = [['Deslocamento', kmf.format(km) + ' km × R$ ' + n4.format(ccd) + ' (CCD)', brl.format(desloc)],
+      ['Carga e descarga', 'CC da tabela ' + tab + ', ' + eixos + ' eixos', brl.format(cc)],
+      ['Piso de ida', 'deslocamento + CC', brl.format(ida)]];
+    linha(corpo, linhas[0][0], linhas[0][1], linhas[0][2]);
+    linha(corpo, linhas[1][0], linhas[1][1], linhas[1][2]);
+    linha(corpo, linhas[2][0], linhas[2][1], linhas[2][2], rv ? '' : 'pf-total');
     var total = ida, texto = [
       'Piso mínimo de frete ANTT (Portaria SUROC 22/2026, vigente desde 30/09/2026)',
       nomeCarga + ', ' + eixos + ' eixos, tabela ' + tab + ', ' + kmf.format(km) + ' km',
@@ -69,12 +72,15 @@
       total = arred(ida + vol);
       linha(corpo, 'Retorno vazio obrigatório', '0,92 × ' + kmf.format(kmRet) + ' km × R$ ' + n4.format(ccd), brl.format(vol));
       linha(corpo, 'Piso total', 'ida + retorno vazio', brl.format(total), 'pf-total');
+      linhas.push(['Retorno vazio obrigatório', '0,92 × ' + kmf.format(kmRet) + ' km × R$ ' + n4.format(ccd), brl.format(vol)], ['Piso total', 'ida + retorno vazio', brl.format(total)]);
       texto.push('Retorno vazio: 0,92 x ' + kmf.format(kmRet) + ' x ' + n4.format(ccd) + ' = ' + brl.format(vol));
       texto.push('Piso total: ' + brl.format(total));
     }
     texto.push('Sem pedágio, que deve ser somado. Calculadora Blue Rose, confira em calculadorafrete.antt.gov.br');
     tb.appendChild(corpo);
     ultimoTexto = texto.join('\n');
+    // usado pelo Piso Pro (historico e PDF): so os numeros e as linhas da conta
+    window.PISO_ULTIMO = { carga: carga, nomeCarga: nomeCarga, tabela: tab, eixos: eixos, km: km, rv: rv, kmRet: rv ? kmRet : null, total: total, linhas: linhas, texto: ultimoTexto };
     $('nota-eixo').hidden = eixos !== 8;
     $('res').hidden = false; $('copiar').disabled = false;
     $('copiar-st').textContent = '';
@@ -105,6 +111,15 @@
     $('form-calc').addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
     $('copiar').addEventListener('click', copiar);
   }
+
+  // o Piso Pro reabre um cálculo do histórico pelos mesmos campos do formulário
+  window.PISO_PREENCHER = function (d) {
+    if (!D || !d) return;
+    $('carga').value = d.carga; $('tabela').value = d.tabela; $('eixos').value = String(d.eixos);
+    $('km').value = String(d.km).replace('.', ',');
+    $('rv').checked = !!d.rv; $('bloco-ret').hidden = !d.rv; $('km-ret').value = d.rv && d.kmRet ? String(d.kmRet).replace('.', ',') : '';
+    calcular();
+  };
 
   fetch('dados/coeficientes.json?v=1', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) { D = j; iniciar(); })
