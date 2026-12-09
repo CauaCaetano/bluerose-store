@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickUp Custom Fields in Exported Reports: What Shows and What Doesn&#x27;t | ReportPDF</title>
+<meta name="description" content="Which ClickUp exports carry custom field values, why a field can be missing from a printed view, and how to get a field into a report for a client.">
+<link rel="canonical" href="https://bluerose-store.com/reportpdf/guides/clickup-custom-fields-in-exported-reports">
+<meta name="theme-color" content="#1f4d3f">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ClickUp custom fields in exported reports: what shows and what doesn&#x27;t">
+<meta property="og:description" content="Which ClickUp exports carry custom field values, why a field can be missing from a printed view, and how to get a field into a report for a client.">
+<meta property="og:url" content="https://bluerose-store.com/reportpdf/guides/clickup-custom-fields-in-exported-reports">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css?v=1">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "ClickUp custom fields in exported reports: what shows and what doesn't", "description": "Which ClickUp exports carry custom field values, why a field can be missing from a printed view, and how to get a field into a report for a client.", "datePublished": "2026-12-09", "dateModified": "2026-12-09", "mainEntityOfPage": "https://bluerose-store.com/reportpdf/guides/clickup-custom-fields-in-exported-reports", "author": {"@type": "Organization", "name": "Blue Rose"}, "publisher": {"@type": "Organization", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does ClickUp's view export include custom fields?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ClickUp says List and Table views can be exported as CSV or Excel with all Custom Fields or only selected ones."}}, {"@type": "Question", "name": "Why is my custom field missing from the export?", "acceptedAnswer": {"@type": "Answer", "text": "It may not be added to the List, not shown as a column while you exported Visible columns, or inside a collapsed group, which ClickUp does not include in view exports."}}, {"@type": "Question", "name": "Does the ReportPDF PDF include custom fields?", "acceptedAnswer": {"@type": "Answer", "text": "No. The PDF table shows task name, status, assignees, priority, dates and tags. Custom fields are in its CSV and Excel exports with the lifetime license."}}, {"@type": "Question", "name": "Can I hide a custom field from clients?", "acceptedAnswer": {"@type": "Answer", "text": "ClickUp lets you hide individual Custom Fields from all guests in your Workspace. For files you send, check the column headers before attaching."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ReportPDF for ClickUp", "item": "https://bluerose-store.com/reportpdf/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://bluerose-store.com/reportpdf/guides/"}, {"@type": "ListItem", "position": 3, "name": "ClickUp custom fields in exported reports: what shows and what doesn't", "item": "https://bluerose-store.com/reportpdf/guides/clickup-custom-fields-in-exported-reports"}]}</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../">ReportPDF for ClickUp</a>
+<nav aria-label="Main"><a href="../#how">How it works</a><a href="../#pricing">Pricing</a><a href="./">Guides</a><a href="../support">Support</a></nav>
+</div></header>
+<main><div class="wrap"><article class="doc">
+<p class="meta"><a href="./">Guides</a> / ClickUp custom fields in exported reports: what shows and what doesn&#x27;t</p>
+<h1>ClickUp custom fields in exported reports: what shows and what doesn&#x27;t</h1>
+
+<p>You added a "Budget" field and a "Client approval" dropdown to your List, and now the report you sent is missing both. This is a common surprise, and it has a few distinct causes. Here is what ClickUp documents, by export route.</p>
+
+<h2>Start with how fields reach a view</h2>
+<p>A Custom Field only exists where you added it: a Space, Folder, Subfolder, List, or by task type. Adding a field to a List shows it on all tasks and subtasks in that List (<a href="https://help.clickup.com/hc/en-us/articles/6303536766231-Intro-to-Custom-Fields" rel="noopener">Intro to Custom Fields</a>). If a field is not on the location, it cannot show up in anything exported from there.</p>
+<p>Showing it is a second step. In List and Table view, fields appear as columns: open the view, click the plus icon or Add, go to the "Add existing" tab and toggle each field on. Board and Calendar views have a Fields option under Customize, and ClickUp notes that not every field type can be displayed in those two (<a href="https://help.clickup.com/hc/en-us/articles/6330455628439-Show-Custom-Fields-in-tasks-and-views" rel="noopener">Show Custom Fields in tasks and views</a>).</p>
+<p>Two more details from that article matter for reporting. On the Free Forever plan there are 60 Custom Field uses; paid plans are unlimited. And inside a task, ClickUp displays only pinned, required and filled-in fields by default, so an empty field can look as if it does not exist until you click "Show empty fields".</p>
+
+<h2>What each route carries</h2>
+<table>
+<tr><th>Route</th><th>Custom fields</th></tr>
+<tr><td>Browser print of a view</td><td>Only what is on screen. ClickUp's article on custom fields does not describe printing, so treat this as general behavior of printing a page, not a documented guarantee. If the column is not in the view, it is not on paper.</td></tr>
+<tr><td>List or Table view export (CSV or Excel)</td><td>Yes. ClickUp says you can export all Custom Fields or select specific ones. "Visible columns" exports what the view shows; "All columns" exports all the data for the tasks regardless of what you are viewing (<a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a>).</td></tr>
+<tr><td>ReportPDF PDF table</td><td>No. The table has task name, status, assignees, priority, dates and tags.</td></tr>
+<tr><td>ReportPDF CSV or Excel</td><td>Custom fields are part of the lifetime license, per the product page. Excel export and subtasks are there too.</td></tr>
+</table>
+
+<h2>The traps</h2>
+<ul>
+<li><b>Collapsed groups.</b> ClickUp states that collapsed groups are not included in a view export (<a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a>). Expand them first.</li>
+<li><b>Subtasks.</b> Included only if you turn them on in the view: "As separate tasks" in List view, "Showing Subtasks" in Table view.</li>
+<li><b>Visible versus all columns.</b> If your colleague tidied the view last week and hid a field, "Visible columns" will silently skip it. Choose "All columns" when you need everything.</li>
+<li><b>Export limits.</b> Free Forever and Unlimited can export five List, Table or Form views in total; unlimited List view exports start on the Business plan, and the Core plan has no Table or Form view exports (<a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a>). Download links sent by email expire after one hour.</li>
+<li><b>Permissions.</b> You need at least Edit on the List and the Export Views permission for your role. ClickUp's table shows guests as unable to export.</li>
+</ul>
+
+<h2>Keep internal fields away from the client</h2>
+<p>Custom fields often hold things a client should not see: hourly rate, internal score, margin. Before sending any file, open the export and read the column headers. If you share a live view or invite a guest instead, ClickUp lets you hide individual Custom Fields from all guests in your Workspace (<a href="https://help.clickup.com/hc/en-us/articles/6310022323991-Guest-type-user-roles" rel="noopener">Guest-type user roles</a>). For a public view link, ClickUp has a "Share task properties" setting that selects what task info can be seen (<a href="https://help.clickup.com/hc/en-us/articles/6309298874775-Share-locations-and-items-with-a-public-link" rel="noopener">Share locations and items with a public link</a>); check it for the item you are sharing.</p>
+
+<h2>A practical setup for client reports</h2>
+<ol>
+<li>Decide which two or three fields the client cares about, for example "Phase" and "Client approval".</li>
+<li>Add them as columns in a dedicated view, and hide everything internal.</li>
+<li>For a spreadsheet, export that view as Excel with "Visible columns".</li>
+<li>For a PDF with a clean table, produce the PDF and mention the field values in your cover note, or attach the spreadsheet next to it.</li>
+</ol>
+<p>If you only need the PDF table of tasks with status, assignees, priority, dates and tags, ReportPDF builds it from a List in your browser. The free version covers one List up to 50 tasks.</p>
+
+<h2>Related guides</h2>
+<ul><li><a href="export-clickup-tasks-to-pdf">How to export ClickUp tasks or a List to PDF</a></li><li><a href="weekly-client-status-report-clickup">How to send a weekly client status report from ClickUp</a></li><li><a href="clickup-print-pdf-problems">ClickUp print and PDF problems, and workarounds</a></li><li><a href="share-clickup-progress-with-clients-without-account">How to share ClickUp progress with clients who don't have a ClickUp account</a></li><li><a href="monthly-agency-client-report-template-clickup">A monthly client report template built from ClickUp lists</a></li></ul>
+<p><a class="btn" href="/reportpdf/#pricing">See ReportPDF pricing: US$29 lifetime</a></p>
+<h2>Questions</h2>
+<details><summary>Does ClickUp&#x27;s view export include custom fields?</summary><p>Yes. ClickUp says List and Table views can be exported as CSV or Excel with all Custom Fields or only selected ones.</p></details><details><summary>Why is my custom field missing from the export?</summary><p>It may not be added to the List, not shown as a column while you exported Visible columns, or inside a collapsed group, which ClickUp does not include in view exports.</p></details><details><summary>Does the ReportPDF PDF include custom fields?</summary><p>No. The PDF table shows task name, status, assignees, priority, dates and tags. Custom fields are in its CSV and Excel exports with the lifetime license.</p></details><details><summary>Can I hide a custom field from clients?</summary><p>ClickUp lets you hide individual Custom Fields from all guests in your Workspace. For files you send, check the column headers before attaching.</p></details>
+<h2>Sources</h2>
+<ul><li><a href="https://help.clickup.com/hc/en-us/articles/6303536766231-Intro-to-Custom-Fields" rel="noopener">Intro to Custom Fields</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6330455628439-Show-Custom-Fields-in-tasks-and-views" rel="noopener">Show Custom Fields in tasks and views</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6310174308631-Export-List-and-Table-views" rel="noopener">Export List and Table views</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/30782347809815-Import-and-export-feature-availability-and-limits" rel="noopener">Import and export feature availability and limits</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6310022323991-Guest-type-user-roles" rel="noopener">Guest-type user roles</a></li><li><a href="https://help.clickup.com/hc/en-us/articles/6309298874775-Share-locations-and-items-with-a-public-link" rel="noopener">Share locations and items with a public link</a></li></ul>
+<p class="meta">ReportPDF for ClickUp is an independent extension, not affiliated with ClickUp. It is in store review for Edge and Firefox, so it is not installable yet. ClickUp details on this page come from the help center articles listed under Sources and were checked on December 9, 2026; plans and menus change, so confirm in your own Workspace.</p>
+</article></div></main>
+<footer><div class="wrap">
+<p>Not affiliated with ClickUp. ClickUp is a trademark of its owner.</p>
+<p><a href="../privacy">Privacy policy</a> &middot; <a href="../support">Support</a> &middot; <a href="./">Guides</a> &middot; <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a></p>
+<p>Made by Blue Rose</p>
+</div></footer>
+<script src="/js/contador-visitas.js?v=1" defer></script>
+</body>
+</html>
