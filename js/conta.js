@@ -40,6 +40,10 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function reais(n) { return 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  // Auditor de Margem, Piso Pro e Radar RJ não têm /app/<nome>/: abrem na página do próprio produto (09/12/2026)
+  var FORA_APP = { 'auditor-margem': 'auditor-margem/', 'piso-pro': 'piso-frete-antt/pro/', 'radar-rj': 'radar-recuperacao-judicial/painel.html' };
+  function foraApp(app) { return Object.prototype.hasOwnProperty.call(FORA_APP, app); }
+  function urlApp(app) { return raiz + (foraApp(app) ? FORA_APP[app] : 'app/' + encodeURIComponent(app) + '/'); }
 
   // ------------------------------------------------ menu: "Entrar" ou "Minha conta"
   function marcarMenu() {
@@ -223,7 +227,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
           if (r.status !== 'ativa' || String(r.pago_ate || '') === String(j.pago_ate || '')) return conferir();
           acessoCache = null;
           estado.className = 'conta-pix-estado ok';
-          estado.innerHTML = 'Pagamento confirmado. Obrigado! <a href="' + raiz + 'app/' + encodeURIComponent(r.app) + '/">Abrir o sistema</a>';
+          estado.innerHTML = 'Pagamento confirmado. Obrigado! <a href="' + esc(urlApp(r.app)) + '">Abrir o sistema</a>';
           d.dispatchEvent(new CustomEvent('pix-confirmado'));
         }).catch(conferir);
       }, 5000);
@@ -262,7 +266,8 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       return Promise.all([s, acessos(), vagas()]);
     }).then(function (sm) {
       var s = sm[0], n = sm[2];
-      if (sm[1][app] && !anual && (!pro || sm[1][app + ':pro'])) { location.href = raiz + 'app/' + app + '/'; return; }
+      // os produtos com página própria conferem o acesso no banco antes de chamar esta janela: aqui nunca redirecionam (Pix vencido ainda aparece como 'ativa')
+      if (sm[1][app] && !anual && !foraApp(app) && (!pro || sm[1][app + ':pro'])) { location.href = urlApp(app); return; }
       var metade = Math.round(mensal * 50) / 100;
       var oferta = n > 0 ? '<li class="conta-oferta"><b>Oferta de lançamento:</b> ' + reais(metade) + '/mês nos 3 primeiros meses, depois ' + reais(mensal) + '/mês. Restam ' + n + (n === 1 ? ' vaga' : ' vagas') + '.</li>' : '';
       var d = janela('<span class="eyebrow">' + (direto ? (pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
@@ -313,7 +318,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       bts.forEach(function (b) {
         var app = b.getAttribute('data-assinar-app') || b.getAttribute('data-teste'); if (!m[app]) return;
         if (!b.hasAttribute('data-assinar-app') && (b.tagName === 'BUTTON' || document.querySelector('[data-assinar-app="' + app + '"]'))) { (b.closest('.pl-teste') || b).style.display = 'none'; return; }
-        b.removeAttribute('data-assinar-app'); b.removeAttribute('data-teste'); b.href = raiz + 'app/' + app + '/'; b.textContent = 'Abrir o sistema';
+        b.removeAttribute('data-assinar-app'); b.removeAttribute('data-teste'); b.href = urlApp(app); b.textContent = 'Abrir o sistema';
         var cta = b.closest('.np-cta'); if (!cta) return;
         var sec = cta.closest('.np-final'), h = sec && sec.querySelector('h2');
         if (h) h.textContent = m[app] === 'teste' ? 'O seu teste está valendo.' : 'O seu sistema está pronto.';
