@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Painel | Radar RJ</title>
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="stylesheet" href="radar.css?v=5">
+<script src="../js/conta.js?v=24" defer></script>
+<script src="painel.js?v=1" defer></script>
+</head>
+<body>
+<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="./">Radar RJ</a><a href="./#planos">Planos</a></nav></header>
+<main>
+<section class="hero">
+  <span class="sel">Radar RJ</span>
+  <h1>Painel da sua conta</h1>
+  <p class="lead">Carteira de CNPJs, destinatários dos alertas, exportação em CSV e webhook. Os limites abaixo são os do seu plano e são conferidos no servidor.</p>
+  <p id="p-entrar-bloco"><button type="button" class="btn" id="p-entrar">Entrar na minha conta</button></p>
+  <p id="p-msg" class="status" role="status"></p>
+</section>
+
+<div id="p-sem-plano" hidden>
+  <section class="bloco">
+    <h2>Esta conta ainda não tem plano do Radar RJ</h2>
+    <p>O painel é dos planos Carteira, Pro e Escritório. O teste grátis de 14 dias é por e-mail e não usa este painel. <a href="./#planos">Ver os planos</a>.</p>
+  </section>
+</div>
+
+<div id="p-ativo" hidden>
+  <section class="bloco">
+    <h2>Seu plano: <span id="p-plano"></span></h2>
+    <p id="p-uso"></p>
+    <p class="nota">Os alertas saem por e-mail uma vez por dia útil, só quando há publicação nova de CNPJ da sua carteira. O Radar lê o CNPJ da empresa devedora. Publicações sem CNPJ no texto não casam com a carteira.</p>
+  </section>
+
+  <section class="bloco" id="p-carteira">
+    <h2>Carteira de CNPJs</h2>
+    <form id="p-form-cnpj">
+      <label for="p-cnpjs">Adicionar CNPJs (um por linha, ou separados por vírgula ou ponto e vírgula)</label>
+      <textarea id="p-cnpjs" rows="4" maxlength="200000" placeholder="12.345.678/0001-95"></textarea>
+      <p><button type="submit" class="btn">Adicionar à carteira</button></p>
+    </form>
+    <p id="p-cnpj-st" class="status" role="status"></p>
+    <label for="p-filtro">Buscar na carteira<input id="p-filtro" type="search" maxlength="20" placeholder="parte do CNPJ"></label>
+    <div class="tabela-box"><table><thead><tr><th>CNPJ</th><th>Adicionado em</th><th></th></tr></thead><tbody id="p-lista"></tbody></table></div>
+    <p class="nota" id="p-lista-nota"></p>
+    <p>
+      <button type="button" class="btn btn-ghost" id="p-csv-carteira">Exportar carteira (CSV)</button>
+      <button type="button" class="btn btn-ghost" id="p-csv-alertas">Exportar alertas dos últimos 90 dias (CSV)</button>
+    </p>
+    <p class="nota" id="p-csv-nota"></p>
+  </section>
+
+  <section class="bloco" id="p-dest">
+    <h2>Destinatários dos alertas</h2>
+    <p class="nota">Cada destinatário novo recebe um e-mail de confirmação. Só depois de clicar no link ele entra nos avisos. O e-mail do seu login já vale confirmado.</p>
+    <form id="p-form-dest" class="linha-form">
+      <label for="p-email">E-mail<input id="p-email" type="email" maxlength="160" autocomplete="off" required></label>
+      <button type="submit" class="btn">Adicionar</button>
+    </form>
+    <p><button type="button" class="conta-link" id="p-meu-email">Usar o e-mail do meu login</button></p>
+    <p id="p-dest-st" class="status" role="status"></p>
+    <div class="tabela-box"><table><thead><tr><th>E-mail</th><th>Situação</th><th></th></tr></thead><tbody id="p-dest-lista"></tbody></table></div>
+  </section>
+
+  <section class="bloco" id="p-webhook">
+    <h2>Webhook</h2>
+    <div id="p-wh-bloq" hidden><p>O webhook é do plano Escritório.</p></div>
+    <div id="p-wh-aberto" hidden>
+      <p>Quando sai um alerta de CNPJ da sua carteira, o Radar envia um POST em JSON para a URL abaixo. Só aceita <b>https</b>, porta 443 e domínio público. Endereços IP, localhost e redes internas são bloqueados. A resposta tem até 5 segundos e redirecionamento não é seguido.</p>
+      <form id="p-form-wh">
+        <label for="p-wh-url">URL do webhook (https)<input id="p-wh-url" type="url" maxlength="500" placeholder="https://sistema.suaempresa.com.br/radar"></label>
+        <p><label class="ck"><input type="checkbox" id="p-wh-ativo" checked> Webhook ligado</label></p>
+        <p><button type="submit" class="btn">Salvar webhook</button> <button type="button" class="btn btn-ghost" id="p-wh-remover">Remover</button></p>
+      </form>
+      <p id="p-wh-st" class="status" role="status"></p>
+      <div id="p-wh-seg" hidden>
+        <h3>Segredo de assinatura</h3>
+        <p class="nota">Só você, dono da conta, vê este segredo. Use-o para conferir que a chamada veio do Radar. Cada chamada traz os cabeçalhos <code>X-Radar-Timestamp</code> e <code>X-Radar-Signature</code> (<code>sha256=</code> seguido do HMAC-SHA256, em hexadecimal, do texto <code>timestamp + "." + corpo</code> com este segredo).</p>
+        <p><code id="p-wh-segredo">••••••••••••</code></p>
+        <p><button type="button" class="btn btn-ghost" id="p-wh-ver">Mostrar</button> <button type="button" class="btn btn-ghost" id="p-wh-novo">Gerar novo segredo</button></p>
+        <p class="nota" id="p-wh-ultimo"></p>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Serviço informativo com base em dados públicos do DJEN/CNJ.</p></footer>
+</body>
+</html>
