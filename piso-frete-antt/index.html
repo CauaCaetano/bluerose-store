@@ -23,11 +23,12 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=16">
-<link rel="stylesheet" href="css/piso.css?v=4">
+<link rel="stylesheet" href="css/piso.css?v=5">
 <script src="js/piso.js?v=3" defer></script>
 <script src="js/alerta.js?v=1" defer></script>
 <script src="../js/conta.js?v=23" defer></script>
 <script src="js/piso-pro.js?v=1" defer></script>
+<script src="js/piso-local.js?v=1" defer></script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora do piso mínimo de frete ANTT 2026","url":"https://bluerose-store.com/piso-frete-antt/","applicationCategory":"BusinessApplication","operatingSystem":"Navegador","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"dateModified":"2026-12-08","publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Piso mínimo de frete ANTT","item":"https://bluerose-store.com/piso-frete-antt/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Como calcular o piso mínimo de frete da ANTT?","acceptedAnswer":{"@type":"Answer","text":"Piso = (distância em km × CCD) + CC. O CCD é o coeficiente de deslocamento, em reais por km, e o CC é o coeficiente de carga e descarga, em reais por viagem. Os dois vêm da tabela do Anexo II da Resolução ANTT 5.867/2020, conforme o tipo de carga e o número de eixos, e estão reajustados pela Portaria SUROC 22/2026. O pedágio não entra no piso: é somado por fora."}},{"@type":"Question","name":"Qual a diferença entre as tabelas A, B, C e D?","acceptedAnswer":{"@type":"Answer","text":"A: o transportador entra com o veículo e o implemento (carreta, baú), ou é caminhão simples. B: contrata-se só o veículo automotor, e o implemento é do contratante. C e D são as mesmas situações, mas para operações de alto desempenho. A maior parte dos fretes de carga lotação usa a tabela A."}},{"@type":"Question","name":"O retorno vazio sempre entra no piso?","acceptedAnswer":{"@type":"Answer","text":"Não. O retorno vazio é obrigatório só no transporte de contêineres e para frotas dedicadas ou fidelizadas por razão sanitária ou certificação que limite o produto transportado. Nesse caso soma-se ao piso de ida 0,92 × distância de retorno × CCD. Se houver nova carga na volta, ela é outra operação, com piso próprio, e não se cobra retorno vazio na primeira."}},{"@type":"Question","name":"O que acontece se eu pagar abaixo do piso?","acceptedAnswer":{"@type":"Answer","text":"Segundo a ANTT, quem responde é o contratante ou subcontratante: pode ser autuado e ter de indenizar o transportador, além de outras penalidades da Lei 13.703/2018. O caminhoneiro autônomo (TAC) não é multado por aceitar frete abaixo do piso. O valor pago e o contratado precisam bater com o que está no CIOT e nos documentos fiscais."}},{"@type":"Question","name":"Quando a ANTT atualiza o piso mínimo?","acceptedAnswer":{"@type":"Answer","text":"Ordinariamente até 20 de janeiro e 20 de julho de cada ano, e fora desse calendário sempre que o diesel oscilar mais de 5%. A Portaria SUROC 22/2026, em vigor desde 30/09/2026, usou o diesel S10 a R$ 7,33 por litro. Esta calculadora usa essa tabela e mostra a data de conferência."}},{"@type":"Question","name":"O resultado da calculadora vale como cálculo oficial?","acceptedAnswer":{"@type":"Answer","text":"É uma conta conferida com a calculadora oficial da ANTT (calculadorafrete.antt.gov.br) em 3 casos, mas não substitui a norma. Confira o valor final na calculadora da ANTT antes de fechar o frete ou emitir o CIOT, e use a distância e a configuração de eixos da operação real."}}]}]</script>
 </head>
 <body class="pf">
@@ -79,12 +80,18 @@
       <span class="pf-copiar-st" id="copiar-st" role="status" aria-live="polite"></span>
     </div>
 
+    <div class="pf-ult" id="ult-local" hidden>
+      <h3>Seus últimos cálculos</h3>
+      <p>Ficam só neste navegador (os 5 mais recentes), sem login e sem envio. Se você limpar os dados do navegador, somem. <button type="button" class="pf-h-bt btn" id="ult-limpar">Apagar a lista</button></p>
+      <ul class="pf-h-lista" id="ult-lista"></ul>
+    </div>
+
     <section class="pf-pro" id="pro" aria-labelledby="t-pro">
       <h2 id="t-pro">Piso Pro <span class="pf-pro-preco">R$ 29 por mês</span></h2>
       <div id="pro-bloq">
         <ul class="pf-pro-lista">
           <li><b>Distância por CEP:</b> digite o CEP de origem e o de destino e o km sai preenchido na calculadora.</li>
-          <li><b>Histórico:</b> cada cálculo fica salvo na sua conta, para abrir de novo quando precisar.</li>
+          <li><b>Histórico na conta:</b> cada cálculo fica salvo na sua conta e abre em qualquer aparelho. No grátis, os 5 últimos ficam só neste navegador.</li>
           <li><b>PDF do cálculo</b> com a portaria e a conta aberta, para anexar ao contrato.</li>
           <li><b>Aviso de portaria nova</b> por e-mail: já é grátis (formulário mais abaixo) e continua incluso.</li>
         </ul>
@@ -129,6 +136,20 @@
   </section>
 
   <section class="wrap pf-sec pf-txt">
+    <h2>Esta calculadora × a calculadora oficial da ANTT</h2>
+    <p>A oficial (calculadorafrete.antt.gov.br) é a referência: o valor dela é o "valor tabela ANTT oficial". Esta aqui chega ao mesmo número com menos campos e mostra a conta aberta. Contei os passos da oficial em 9 de dezembro de 2026.</p>
+    <div class="pf-tw"><table class="pf-cmp">
+      <thead><tr><th scope="col">Item</th><th scope="col">Oficial da ANTT</th><th scope="col">Esta calculadora</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Campos para chegar ao piso</th><td>6: tipo de carga, eixos, distância e três perguntas Sim/Não (composição veicular, alto desempenho, retorno vazio).</td><td>4: carga, tabela (A a D), eixos e distância. O retorno vazio é uma caixa opcional.</td></tr>
+        <tr><th scope="row">Passos até o valor</th><td>7: os 6 campos e o botão Calcular.</td><td>5: os 4 campos e o botão Calcular.</td></tr>
+        <tr><th scope="row">A tabela (A a D)</th><td>Sai das respostas Sim/Não. Os botões já vêm com uma resposta marcada: no meu teste, sem mexer neles, saiu a Tabela D (alto desempenho).</td><td>Você escolhe a tabela. Precisa saber qual é; a explicação está no campo.</td></tr>
+        <tr><th scope="row">O que aparece</th><td>Valor de ida, CCD, CC e as notas da resolução.</td><td>A conta linha por linha, com botão para copiar e colar no contrato ou no WhatsApp.</td></tr>
+        <tr><th scope="row">Tempo de espera</th><td>Não calcula no formulário.</td><td>Calculadora própria em <a href="tempo-de-espera/">tempo de espera na carga e descarga</a>. É outra página, não o mesmo formulário.</td></tr>
+        <tr><th scope="row">Km por CEP</th><td>Não tem. Você digita o km.</td><td>No Piso Pro (R$ 29 por mês).</td></tr>
+        <tr><th scope="row">Valor oficial</th><td>Sim.</td><td>Não. Conferida com a oficial, mas a norma é a da ANTT.</td></tr>
+      </tbody>
+    </table></div>
     <h2>Como a conta é feita</h2>
     <p>A Política Nacional de Pisos Mínimos (Lei 13.703/2018, regulamentada pela Resolução ANTT 5.867/2020) fixa o menor valor de frete por tipo de carga e número de eixos. A conta tem dois pedaços:</p>
     <ul>
