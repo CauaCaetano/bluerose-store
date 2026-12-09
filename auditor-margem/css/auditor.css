@@ -107,3 +107,8 @@
 .am-contato { color: var(--am-tinta); line-height: 1.6; }
 .am-contato a { color: var(--am-enf); text-decoration: underline; }
 .rodape-site .linha2 a { color: inherit; text-decoration: underline; }
+.am-planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; max-width: 640px; margin: 0 0 16px; }
+.am-plano { border: 1px solid var(--am-linha); background: var(--am-fundo); padding: 16px 20px; }
+.am-plano h3 { margin: 0 0 4px; }
+.am-valor { font-family: var(--font-titulo); font-size: var(--fs-h3); font-weight: 600; margin: 0 0 8px; color: var(--am-tinta); }
+.am-valor span { font-size: var(--fs-corpo); font-weight: 500; }

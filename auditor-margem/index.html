@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=16">
-<link rel="stylesheet" href="css/auditor.css?v=4">
-<script src="../js/conta.js?v=23" defer></script>
+<link rel="stylesheet" href="css/auditor.css?v=5">
+<script src="../js/conta.js?v=24" defer></script>
 <script src="js/auditor.js?v=1" defer></script>
-<script src="js/auditor-ui.js?v=3" defer></script>
+<script src="js/auditor-ui.js?v=4" defer></script>
 </head>
 <body class="am">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -49,8 +49,8 @@
     <span class="eyebrow">Ferramenta grátis · Mercado Livre e Shopee</span>
     <h1>Quanto o marketplace cobrou a mais de você?</h1>
     <p class="am-sub">A venda de R$ 100 não cai R$ 100 na sua conta. Sobra o que a tarifa, o frete e uma cobrança em duplicidade deixaram. Suba a planilha que você já baixa do painel e veja o valor estimado que foi cobrado a mais e a margem real dos anúncios que mais vendem.</p>
-    <p class="am-sub"><b>De graça:</b> o total cobrado a mais, as 2 maiores cobranças completas com o texto pronto para reclamar, e a margem dos 5 anúncios que mais faturaram. <b>Versão completa:</b> R$ 39,90 por mês, com 7 dias grátis.</p>
-    <p class="am-confianca"><b>Preço e cancelamento:</b> R$ 39,90 por mês, sem fidelidade. Você cancela sozinho, direto em <a href="../conta">Minha conta</a>, sem ligar nem escrever para ninguém. O plano é só mensal; não existe plano anual neste produto.</p>
+    <p class="am-sub"><b>De graça:</b> o total cobrado a mais, as 2 maiores cobranças completas com o texto pronto para reclamar, e a margem dos 5 anúncios que mais faturaram. <b>Versão completa:</b> R$ 39,90 por mês, com 7 dias grátis, ou R$ 399 por ano.</p>
+    <p class="am-confianca"><b>Preço e cancelamento:</b> R$ 39,90 por mês, sem fidelidade. Você cancela sozinho, direto em <a href="../conta">Minha conta</a>, sem ligar nem escrever para ninguém. O plano anual (R$ 399 por ano, o equivalente a 2 meses grátis) tem o mesmo cancelamento: você desliga a renovação em Minha conta.</p>
     <p class="am-priv"><b>O arquivo não sai do seu computador.</b> A conta roda aqui, no seu navegador. A planilha e os dados das suas vendas nunca são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. Isso vale também para a LGPD: não recebemos nenhum dado seu nem dos seus compradores. A única consulta à internet é a da sua conta, e só quando você pede a versão completa: ela confere se a assinatura está ativa.</p>
   </section>
 
@@ -127,8 +127,21 @@
           <li><b>Planilha de preços novos</b> para você subir na edição em massa, com a margem que escolher.</li>
           <li><b>Termômetro do vendedor CPF</b>: onde você está em relação ao limite de pedidos em 90 dias e ao faturamento do ano.</li>
         </ul>
-        <p class="am-nota">Cancelamento sozinho em Minha conta, sem fidelidade.</p>
-        <p><button type="button" class="btn btn-primary" id="assinar">Entrar e ver a versão completa</button></p>
+        <div class="am-planos">
+          <div class="am-plano">
+            <h3>Mensal</h3>
+            <p class="am-valor">R$ 39,90<span>/mês</span></p>
+            <p class="am-nota">7 dias grátis com cartão no Mercado Pago. Nada é cobrado antes do 8º dia. Sem fidelidade.</p>
+            <p><button type="button" class="btn btn-primary" id="assinar">Entrar e ver a versão completa</button></p>
+          </div>
+          <div class="am-plano">
+            <h3>Anual</h3>
+            <p class="am-valor">R$ 399<span>/ano</span></p>
+            <p class="am-nota">Equivale a 2 meses grátis: 12 meses a R$ 39,90 somam R$ 478,80. Cobrado uma vez por ano, sem teste grátis (quer testar? comece pelo mensal).</p>
+            <p><button type="button" class="btn btn-ghost" id="assinar-anual">Assinar o plano anual</button></p>
+          </div>
+        </div>
+        <p class="am-nota">Cancelamento sozinho em Minha conta, sem fidelidade, nos dois planos.</p>
         <p class="am-nota" id="pago-msg" role="status">7 dias grátis: você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês; cancele sozinho em Minha conta, sem fidelidade. Dúvida sobre devolução: veja a <a href="../termos#cancelamento">política de cancelamento e reembolso</a>. Quem já assina só entra com o e-mail e a senha. A sua planilha não é enviada: o arquivo continua só no seu computador.</p>
       </div>
       <div id="pago-aberto" hidden></div>
@@ -150,8 +163,8 @@
     <details class="am-det"><summary>Minha planilha vai para algum servidor?</summary><div class="am-det-corpo"><p>Não. A conta roda no seu navegador. A planilha e os dados das suas vendas não são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. A única consulta à internet é a da sua conta, e só quando você pede a versão completa: ela confere se a assinatura está ativa.</p></div></details>
     <details class="am-det"><summary>Preciso dar a senha do Mercado Livre ou da Shopee?</summary><div class="am-det-corpo"><p>Não. A ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você baixa a planilha do painel, sobe aqui, revisa o resultado e cola o texto no atendimento.</p></div></details>
     <details class="am-det"><summary>O valor que aparece é garantido?</summary><div class="am-det-corpo"><p>É uma estimativa feita só com o que está na planilha. Quem decide o estorno é o marketplace. O que a planilha prova entra como alta confiança; o que depende de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria) fica marcado como conferir.</p></div></details>
-    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total estimado cobrado a mais, as 2 maiores cobranças (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa custa R$ 39,90 por mês e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
-    <details class="am-det"><summary>Como funciona o teste e como cancelo?</summary><div class="am-det-corpo"><p>Você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês, e dá para cancelar quando quiser em Minha conta.</p></div></details>
+    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total estimado cobrado a mais, as 2 maiores cobranças (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa custa R$ 39,90 por mês (ou R$ 399 por ano) e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
+    <details class="am-det"><summary>Como funciona o teste e como cancelo?</summary><div class="am-det-corpo"><p>No plano mensal você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês, e dá para cancelar quando quiser em Minha conta. O plano anual (R$ 399) não tem teste: a cobrança é feita ao assinar, e você desliga a renovação também em Minha conta.</p></div></details>
     <h2>Como a conferência é feita</h2>
     <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete muito acima do padrão do próprio anúncio e tarifa acima do teto que você define. O que a planilha prova entra como <i>alta confiança</i>; o que depende de contexto fica como <i>conferir</i>.</p>
     <p>Esta ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você revisa e cola o texto no atendimento.</p>
