@@ -104,3 +104,5 @@
 .pf-ult { margin: 22px 0 0; max-width: 76ch; color: var(--pf-tinta); }
 .pf-ult h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .pf-ult p { margin: 4px 0 8px; line-height: 1.5; }
+.pf-cta { margin: 18px 0 0; padding: 14px 18px; border: 2px solid var(--pf-tinta); border-radius: 12px; background: var(--pf-fundo); color: var(--pf-tinta); max-width: 76ch; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+.pf-cta p { margin: 0; line-height: 1.5; flex: 1 1 280px; }

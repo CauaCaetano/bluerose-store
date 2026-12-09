@@ -112,3 +112,4 @@
 .am-plano h3 { margin: 0 0 4px; }
 .am-valor { font-family: var(--font-titulo); font-size: var(--fs-h3); font-weight: 600; margin: 0 0 8px; color: var(--am-tinta); }
 .am-valor span { font-size: var(--fs-corpo); font-weight: 500; }
+.am-selo { display: inline-block; margin-left: 8px; padding: 2px 8px; background: var(--am-tinta); color: #fff; font-size: .75rem; font-weight: 700; vertical-align: middle; border-radius: 3px; }
