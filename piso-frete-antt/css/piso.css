@@ -99,3 +99,8 @@
   #pf-print .pf-p-total td { font-weight: 700; }
   #pf-print .pf-p-nota { font-size: 10pt; margin: 8pt 0; }
 }
+.pf-cmp { margin: 12px 0 8px; }
+.pf-cmp td, .pf-cmp th { font-size: .94rem; }
+.pf-ult { margin: 22px 0 0; max-width: 76ch; color: var(--pf-tinta); }
+.pf-ult h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.pf-ult p { margin: 4px 0 8px; line-height: 1.5; }
