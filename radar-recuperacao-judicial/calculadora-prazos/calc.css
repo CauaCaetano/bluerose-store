@@ -1,0 +1,15 @@
+.calc{max-width:860px;margin:0 auto;padding:28px 18px 56px;line-height:1.65}
+.calc h1{font-size:2rem;line-height:1.2}
+.calc h2{font-size:1.4rem;margin:1.8em 0 .5em}
+.calc .meta{font-size:.9rem;color:#4a5368}
+.aviso-fixo{padding:14px 16px;border-left:4px solid #a1241c;background:#f3dcda;margin:1.2em 0;font-size:.95rem}
+.calc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.calc-form small{display:block;font-weight:400;color:#4a5368}
+.calc-acoes{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.calc .tabela-box{margin:14px 0}
+.calc .tabela-box td .tag{margin-left:8px}
+.calc details{margin:.6em 0;padding:10px 14px;border:1px solid #d9d4c6;background:#fff}
+.calc summary{cursor:pointer;font-weight:600}
+.calc .cta{margin:2em 0;padding:20px 22px;border:2px solid #101b36;background:#fff}
+.calc .cta p{margin:.4em 0}
+.calc .fontes li{font-size:.92rem}
