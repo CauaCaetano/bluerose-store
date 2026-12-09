@@ -15,13 +15,13 @@
 <meta property="og:description" content="Descubra na manhã seguinte à publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="radar.css?v=4">
+<link rel="stylesheet" href="radar.css?v=5">
 <script src="../js/conta.js?v=23" defer></script>
 <script src="radar.js?v=2" defer></script>
 <script src="assinar.js?v=1" defer></script>
 </head>
 <body>
-<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="#lista">Lista</a><a href="#planos">Planos</a><a href="setor/">Setores</a><a href="guias/">Guias</a><a href="#teste">Teste grátis</a></nav></header>
+<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="#lista">Lista</a><a href="#planos">Planos</a><a href="setor/">Setores</a><a href="guias/">Guias</a><a href="#teste">Teste grátis</a><a href="painel.html">Painel</a></nav></header>
 <main>
 <section class="hero">
   <p class="sel">Radar RJ</p>
@@ -80,24 +80,25 @@
 <section class="bloco" id="planos">
   <h2>Planos</h2>
   <div class="grade planos">
-    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Alerta por e-mail quando um CNPJ monitorado aparece.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
-    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Para carteira maior. O limite de CNPJs do plano é combinado por e-mail antes de assinar.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
-    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito com volume alto de CNPJs.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
+    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Para quem tem uma carteira pequena de clientes a prazo. Até 50 CNPJs e 1 destinatário de e-mail.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
+    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Para carteira maior. Até 300 CNPJs, 3 destinatários e exportação de alertas e carteira em CSV.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
+    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Para factoring, escritórios e áreas de crédito. Até 2.000 CNPJs, 10 destinatários, CSV e webhook para o seu sistema.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
   </div>
   <p id="assinar-msg" class="status" role="status"></p>
 
-  <h3 class="sub">O que cada plano traz hoje</h3>
-  <p class="nota">Só o que o sistema garante. Onde o limite por plano ainda não existe, está escrito.</p>
+  <h3 class="sub">O que cada plano traz</h3>
+  <p class="nota">Estes limites são conferidos no servidor. Quem já assina gerencia tudo no <a href="painel.html">painel</a>.</p>
   <div class="tabela-box"><table class="comp">
     <thead><tr><th scope="col">Item</th><th scope="col">Teste grátis</th><th scope="col">Carteira R$ 97</th><th scope="col">Pro R$ 297</th><th scope="col">Escritório R$ 697</th></tr></thead>
     <tbody>
-      <tr><th scope="row">CNPJs monitorados</th><td>Até 10</td><td colspan="3">Sem limite por plano definido no sistema. Diga o tamanho da sua carteira por e-mail antes de assinar.</td></tr>
+      <tr><th scope="row">CNPJs monitorados</th><td>Até 10</td><td>Até 50</td><td>Até 300</td><td>Até 2.000</td></tr>
       <tr><th scope="row">Tribunais lidos</th><td colspan="4">Os 27 tribunais de justiça estaduais e do DF, no DJEN.</td></tr>
-      <tr><th scope="row">Alerta por e-mail</th><td colspan="4">Um e-mail por dia útil, só quando há publicação nova de CNPJ da sua lista. No teste, é preciso confirmar o e-mail antes.</td></tr>
-      <tr><th scope="row">Estado de interesse</th><td colspan="4">Dá para escolher um estado e receber todas as publicações de RJ e falência dele.</td></tr>
-      <tr><th scope="row">Exportação em planilha</th><td colspan="4">Ainda não existe. A lista dos últimos 90 dias fica aberta nesta página, sem login.</td></tr>
+      <tr><th scope="row">Alerta por e-mail</th><td colspan="4">Um e-mail por dia útil, só quando há publicação nova de CNPJ da sua lista. Cada destinatário precisa confirmar o e-mail antes.</td></tr>
+      <tr><th scope="row">Estado de interesse</th><td>Sim</td><td colspan="3">Não nos planos pagos: o alerta é só dos CNPJs da carteira.</td></tr>
+      <tr><th scope="row">Exportação em CSV</th><td>Não</td><td>Não</td><td>Alertas e carteira</td><td>Alertas e carteira</td></tr>
       <tr><th scope="row">Histórico</th><td colspan="4">A lista pública guarda os últimos 90 dias. Não há histórico maior por plano.</td></tr>
-      <tr><th scope="row">Usuários</th><td colspan="4">Um e-mail de alerta por cadastro. Não há vários usuários por plano.</td></tr>
+      <tr><th scope="row">Destinatários de e-mail</th><td>1</td><td>1</td><td>Até 3</td><td>Até 10</td></tr>
+      <tr><th scope="row">Webhook</th><td>Não</td><td>Não</td><td>Não</td><td>Sim: POST em JSON para uma URL https sua, com assinatura HMAC</td></tr>
       <tr><th scope="row">Duração</th><td>14 dias, sem cartão</td><td colspan="3">Mensal, sem fidelidade. Cancele em Minha conta.</td></tr>
     </tbody></table></div>
 
@@ -131,7 +132,7 @@
   <details><summary>Dá para confiar no aviso?</summary><p>Ele é informativo. Lemos o DJEN de segunda a sexta, a partir das 5h, e o e-mail sai a partir das 8h do mesmo dia, com o que foi publicado até o dia anterior. Se o tribunal demorar para publicar no DJEN, o aviso demora junto, então confira sempre no processo. O Radar RJ não é consulta de crédito nem score e não substitui assessoria jurídica.</p></details>
   <details><summary>Como funciona o teste grátis?</summary><p>Por 14 dias você monitora até 10 CNPJs, sem cartão. Basta o e-mail para começar, mas é preciso clicar no link de confirmação que enviamos: sem isso nenhum alerta sai. Você recebe no máximo um e-mail por dia útil; nome, empresa, estado e CNPJs ajudam a deixar o teste mais útil. Usamos o e-mail só para enviar os alertas do teste e falar do plano.</p></details>
   <details><summary>Quanto custa depois do teste e posso cancelar?</summary><p>Carteira R$ 97 por mês, Pro R$ 297 e Escritório R$ 697. O pagamento é pelo Mercado Pago, com cartão ou Pix. Não tem fidelidade: você cancela quando quiser em Minha conta.</p></details>
-  <details><summary>Qual plano serve para mim?</summary><p>Carteira é para quem tem uma carteira pequena de clientes a prazo. Pro e Escritório são para carteiras maiores. Hoje o sistema não separa os planos por limite de CNPJs, de estados ou de usuários, e não exporta planilha: diga o tamanho da sua carteira por e-mail e vemos qual faz sentido.</p></details>
+  <details><summary>Qual plano serve para mim?</summary><p>Carteira é para quem tem uma carteira pequena de clientes a prazo. Pro e Escritório são para carteiras maiores. Carteira cobre até 50 CNPJs e 1 destinatário. Pro vai até 300 CNPJs e 3 destinatários, e exporta a carteira e os alertas em CSV. Escritório vai até 2.000 CNPJs e 10 destinatários e manda os alertas por webhook para o seu sistema. Se a sua carteira passa de 2.000, escreva por e-mail.</p></details>
 </section>
 
 <section class="bloco" id="teste">
