@@ -1,4 +1,4 @@
-// Quíron · Banho e Tosa: quadro do dia, serviços e preços por porte e pelagem, pacotes e assinaturas (Pix manual)
+// Quíron · Banho e Tosa: indicadores, quadro do dia, pacotes, assinaturas, comissões e cobranças Pix (pagamento marcado à mão), e preços por porte e pelagem.
 import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=2';
 import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=2';
 import { fotoPet, refazer, formAgendamento } from './forms.js?v=2';
@@ -9,12 +9,31 @@ const PROX = { agendado: 'recebido', recebido: 'em_banho', em_banho: 'em_tosa', 
 const ROT_PROX = { agendado: 'Pet chegou', recebido: 'Ir para o banho', em_banho: 'Ir para a tosa', em_tosa: 'Ficou pronto', finalizado: 'Entregar' };
 const ST = { aguardando: ['Aguardando pagamento', 'r-amb'], ativa: ['Ativa', 'r-verde'], pausada: ['Pausada', 'r-cinza'], cancelada: ['Cancelada', 'r-verm'] };
 
+const ETAPA_ATIVA = ['recebido', 'em_banho', 'em_tosa'];
+const hojeMes = () => iso(new Date()).slice(0, 7);
+function banhosHoje() {
+  const hj = iso(new Date());
+  return S.D.agenda.filter((a) => a.tipo === 'banho' && iso(new Date(a.inicio)) === hj && !['cancelado', 'faltou'].includes(a.status)).sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+function indicadores(ags) {
+  const emAt = ags.filter((a) => ETAPA_ATIVA.includes(a.etapa)).length, prontos = ags.filter((a) => a.etapa === 'finalizado').length;
+  const card = (ic, nome, n) => `<div class="bn-ind">${ico(ic)}<span><small>${esc(nome)}</small><b>${n}</b></span></div>`;
+  return `<div class="bn-inds">${card('agenda', 'Agendados hoje', ags.length)}${card('tesoura', 'Em atendimento', emAt)}${card('check', 'Prontos', prontos)}</div>`;
+}
+// Porte ou pelagem: na tosa mostra a pelagem; no banho, o porte.
+const porteOuPelagem = (p, etapa) => (['recebido', 'em_tosa'].includes(etapa) ? (PELAGEM[p?.pelagem] ? 'Pelagem ' + PELAGEM[p.pelagem].toLowerCase() : '') : (PORTE[p?.porte] ? 'Porte ' + PORTE[p.porte].toLowerCase() : ''));
+function cartaoB(a, e) {
+  const p = pet(a.pet_id);
+  return `<article class="cartao-b"><div class="pet-mini">${fotoPet(p)}<span class="cb-nome"><b>${esc(p?.nome)}</b><small>${esc(p?.raca || '')}</small></span></div><div class="ps">${ico('tesoura')} <span class="cb-porte">${esc(porteOuPelagem(p, e))}</span><span class="hora">${esc(horaBR(a.inicio))}</span></div>${p?.alergias ? `<div class="ps" style="color:var(--verm)">${ico('alerta')} Alergia: ${esc(p.alergias)}</div>` : ''}
+    <div class="acoes">${PROX[e] ? `<button class="bt bt-pri" data-acao="avancar" data-id="${esc(a.id)}">${esc(ROT_PROX[e])}</button>` : a.venda_id ? '<span class="rotulo r-verde">Pago</span>' : `<button class="bt bt-pri" data-ir="#/pdv?ag=${esc(a.id)}">Cobrar</button>`}${e === 'finalizado' ? `<button class="bt" data-whats="banho_pronto" data-tutor="${esc(a.tutor_id)}" data-pet="${esc(a.pet_id)}" data-ag="${esc(a.id)}" aria-label="Avisar tutor">${ico('whats')}</button>` : ''}</div></article>`;
+}
 function quadro() {
-  const hj = iso(new Date()); const ags = S.D.agenda.filter((a) => a.tipo === 'banho' && iso(new Date(a.inicio)) === hj && !['cancelado', 'faltou'].includes(a.status)).sort((a, b) => a.inicio.localeCompare(b.inicio));
-  return `<div class="quadro">${ETAPAS.map(([e, nome]) => { const c = ags.filter((a) => a.etapa === e); return `<section class="col-b cb-${e}" aria-label="${esc(nome)}"><h3>${esc(nome)} <em>${c.length}</em></h3>${c.map((a) => { const p = pet(a.pet_id), t = tutor(a.tutor_id);
-    return `<article class="cartao-b"><div class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(t?.nome)}</small></span><span class="hora">${esc(horaBR(a.inicio))}</span></div><div class="ps">${ico('tesoura')} ${esc(servico(a.servico_id)?.nome || '')} · ${esc(nomeProf(a.profissional_id))}</div>${p?.alergias ? `<div class="ps" style="color:var(--verm)">${ico('alerta')} ${esc(p.alergias)}</div>` : ''}
-    <div class="acoes">${PROX[e] ? `<button class="bt bt-pri" data-acao="avancar" data-id="${esc(a.id)}">${esc(ROT_PROX[e])}</button>` : a.venda_id ? '<span class="rotulo r-verde">Pago</span>' : `<button class="bt bt-pri" data-ir="#/pdv?ag=${esc(a.id)}">Cobrar</button>`}${e === 'finalizado' ? `<button class="bt" data-whats="banho_pronto" data-tutor="${esc(a.tutor_id)}" data-pet="${esc(a.pet_id)}" data-ag="${esc(a.id)}" aria-label="Avisar tutor">${ico('whats')}</button>` : ''}</div></article>`; }).join('') || '<p class="sub">Vazio</p>'}</section>`; }).join('')}</div>
-  <p class="sub">Toque no botão do cartão para andar com o pet de uma etapa para a próxima. Ao entregar, cobre pelo PDV (ou o crédito do pacote já cobre).</p>`;
+  const ags = banhosHoje();
+  return `<div class="quadro">${ETAPAS.map(([e, nome]) => { const c = ags.filter((a) => a.etapa === e); return `<section class="col-b cb-${e}" aria-label="${esc(nome)}"><h3>${esc(nome)} <em>${c.length}</em></h3>${c.map((a) => cartaoB(a, e)).join('') || '<p class="sub">Vazio</p>'}</section>`; }).join('')}</div>
+  <p class="sub">Toque no botão do cartão para andar com o pet de uma etapa para a próxima. Ao entregar, cobre pelo PDV (ou o crédito do pacote já cobre).</p>${baixo()}`;
+}
+function baixo() {
+  return `<div class="bn-baixo"><div class="bn-col">${pacotes()}</div><div class="bn-col bn-meio">${assinaturas()}</div><div class="bn-col">${comissoes()}${cobrancas()}</div></div>`;
 }
 function precos() {
   const svs = S.D.servicos.filter((s) => s.area === 'banho' && s.usa_tabela && s.ativo); if (!svSel || !svs.some((s) => s.id === svSel)) svSel = svs[0]?.id;
@@ -25,20 +44,31 @@ function precos() {
   <section class="card"><div class="card-t">${ico('tesoura')} Serviços <button class="lk" data-acao="novo-sv">Novo</button></div>${S.D.servicos.filter((s) => s.area === 'banho').map((s) => `<div class="lin"><span>${esc(s.nome)}${s.ativo ? '' : ' (arquivado)'}</span><span>${s.usa_tabela ? '<span class="rotulo">por porte</span>' : `<b>${brl(s.preco)}</b>`} <button class="bt bt-peq" data-acao="edita-sv" data-id="${esc(s.id)}" aria-label="Editar ${esc(s.nome)}">${ico('lapis')}</button></span></div>`).join('')}${outros.length ? '' : ''}</section></div>`;
 }
 function pacotes() {
-  return `<section class="card"><div class="card-t">${ico('caixa')} Pacotes de banho <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="novo-pk">${ico('mais')} Novo pacote</button></div><div class="tab-rolagem"><table class="t"><thead><tr><th>Pacote</th><th class="n">Banhos</th><th class="n">Preço</th><th>Cobrança</th><th></th></tr></thead><tbody>${S.D.pacotes.map((k) => `<tr><td><b>${esc(k.nome)}</b>${k.ativo ? '' : ' <span class="rotulo r-cinza">arquivado</span>'}</td><td class="n">${k.creditos}</td><td class="n">${brl(k.preco)}</td><td>${k.recorrente ? 'Todo mês (Pix manual)' : 'Uma vez'}</td><td class="n"><button class="bt bt-peq" data-acao="edita-pk" data-id="${esc(k.id)}" aria-label="Editar">${ico('lapis')}</button></td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhum pacote. Crie o primeiro.</td></tr>'}</tbody></table></div></section>`;
+  return `<section class="card"><div class="card-t">${ico('caixa')} Pacotes de banho</div>${S.D.pacotes.map((k) => `<div class="pk-lin"><span class="pk-ic">${ico('tesoura')}</span><span><b>${esc(k.nome)}</b><small>${k.creditos} banhos${k.recorrente ? ' · todo mês' : ''}${k.ativo ? '' : ' · arquivado'}</small></span><b class="pk-preco">${brl(k.preco)}${k.recorrente ? '/mês' : ''}</b><button class="bt bt-peq" data-acao="edita-pk" data-id="${esc(k.id)}" aria-label="Editar pacote ${esc(k.nome)}">${ico('lapis')}</button></div>`).join('') || '<p class="vazio">Nenhum pacote. Crie o primeiro.</p>'}<button class="bt bn-cheio" data-acao="novo-pk">${ico('mais')} Novo pacote</button></section>`;
 }
 function assinaturas() {
-  const hj = iso(new Date()); const pend = S.D.cobrancas.filter((c) => c.status === 'pendente').sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-  return `<div class="g-31"><section class="card"><div class="card-t">${ico('pata')} Assinaturas dos pets <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="nova-as">${ico('mais')} Nova assinatura</button></div><div class="tab-rolagem"><table class="t"><thead><tr><th>Pet</th><th>Pacote</th><th class="n">Saldo</th><th>Próxima cobrança</th><th>Situação</th><th></th></tr></thead><tbody>${S.D.assinaturas_pet.filter((a) => a.status !== 'cancelada').map((a) => { const p = pet(a.pet_id); return `<tr><td><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(tutor(a.tutor_id)?.nome)}</small></span></span></td><td>${esc(a.nome)}</td><td class="n"><b>${a.creditos_total - a.creditos_usados}</b>/${a.creditos_total}</td><td>${a.proxima_cobranca ? esc(dataBR(a.proxima_cobranca)) : ''}</td><td><span class="rotulo ${ST[a.status][1]}">${ST[a.status][0]}</span></td><td class="n"><button class="bt bt-peq" data-acao="cancela-as" data-id="${esc(a.id)}">Cancelar</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="vazio">Nenhuma assinatura.</td></tr>'}</tbody></table></div></section>
-  <section class="card"><div class="card-t">${ico('moedas')} Cobranças em aberto</div>${pend.map((c) => { const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const p = pet(a?.pet_id); const atras = c.vencimento < hj;
-    return `<div class="lin" style="align-items:center;flex-wrap:wrap"><span><b>${esc(p?.nome)}</b><small class="sub"> ${esc(a?.nome)}<br>Vence ${esc(dataBR(c.vencimento))}${atras ? ' (atrasada)' : ''}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><b>${brl(c.valor)}</b><button class="bt bt-peq bt-pri" data-acao="pago" data-id="${esc(c.id)}">${ico('check')} Marcar como pago</button>${tutor(a?.tutor_id)?.telefone ? `<button class="bt bt-peq" data-acao="cobrar" data-id="${esc(c.id)}" aria-label="Cobrar por WhatsApp">${ico('whats')}</button>` : ''}</span></div>`; }).join('') || '<p class="vazio">Nenhuma cobrança em aberto.</p>'}<p class="sub">Receba pelo Pix da clínica (a chave fica em Configurações) e toque em "Marcar como pago": o pacote é liberado e a venda entra no caixa e no DRE.</p></section></div>`;
+  const as = S.D.assinaturas_pet.filter((a) => a.status !== 'cancelada');
+  return `<section class="card"><div class="card-t">${ico('pata')} Assinaturas recorrentes (${as.length}) <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="nova-as">${ico('mais')} Criar assinatura</button></div><div class="tab-rolagem"><table class="t"><thead><tr><th>Pet / tutor</th><th>Pacote</th><th class="n">Créditos</th><th>Próxima cobrança</th><th>Situação</th><th></th></tr></thead><tbody>${as.map((a) => { const p = pet(a.pet_id); return `<tr><td><b>${esc(p?.nome)}</b><small class="sub" style="display:block">${esc(tutor(a.tutor_id)?.nome)}</small></td><td>${esc(a.nome)}</td><td class="n"><b>${a.creditos_total - a.creditos_usados}</b> de ${a.creditos_total}</td><td>${a.proxima_cobranca ? esc(dataBR(a.proxima_cobranca)) : '—'}</td><td><span class="rotulo ${ST[a.status][1]}">${ST[a.status][0]}</span></td><td class="n"><button class="bt bt-peq" data-acao="cancela-as" data-id="${esc(a.id)}" aria-label="Cancelar assinatura de ${esc(p?.nome)}" title="Cancelar assinatura">${ico('x')}</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="vazio">Nenhuma assinatura. Crie a primeira.</td></tr>'}</tbody></table></div></section>`;
+}
+function comissoes() {
+  const mes = hojeMes(), por = {};
+  S.D.comissoes.filter((c) => c.area === 'banho' && String(c.data).startsWith(mes)).forEach((c) => { const n = nomeProf(c.profissional_id) || 'Sem profissional'; por[n] = (por[n] || 0) + Number(c.valor || 0); });
+  const linhas = Object.entries(por).sort((a, b) => b[1] - a[1]), total = linhas.reduce((s, [, v]) => s + v, 0);
+  return `<section class="card"><div class="card-t">${ico('pessoas')} Comissões (mês) <b style="margin-left:auto">${brl(total)}</b></div>${linhas.map(([n, v]) => `<div class="lin"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('') || '<p class="vazio">Sem comissão de banho e tosa neste mês.</p>'}</section>`;
+}
+function cobrancas() {
+  const pend = S.D.cobrancas.filter((c) => c.status === 'pendente').sort((a, b) => a.vencimento.localeCompare(b.vencimento)), hj = iso(new Date());
+  const total = pend.reduce((s, c) => s + Number(c.valor || 0), 0);
+  return `<section class="card bn-pix"><div class="card-t">${ico('moedas')} Próximas cobranças (Pix)</div>${pend.length ? `<p class="sub" style="margin:0 0 8px"><b>${brl(total)}</b> em ${pend.length} ${pend.length === 1 ? 'cobrança' : 'cobranças'}.</p>` : ''}<p class="aviso" style="margin:0 0 10px">${ico('alerta')}<span>O Pix não é automático. Quando o tutor pagar, toque em <b>Marcar como pago</b>: o pacote é liberado e a venda entra no caixa.</span></p>${pend.map((c) => { const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const p = pet(a?.pet_id); const atras = c.vencimento < hj;
+    return `<div class="lin cob-lin"><span><b>${esc(p?.nome)}</b><small class="sub">${esc(a?.nome)}<br>Vence ${esc(dataBR(c.vencimento))}${atras ? ' (atrasada)' : ''}</small></span><span class="cob-acoes"><b>${brl(c.valor)}</b><button class="bt bt-peq bt-pri" data-acao="pago" data-id="${esc(c.id)}">${ico('check')} Marcar como pago</button>${tutor(a?.tutor_id)?.telefone ? `<button class="bt bt-peq" data-acao="cobrar" data-id="${esc(c.id)}" aria-label="Abrir WhatsApp com a cobrança de ${esc(p?.nome)}">${ico('whats')}</button>` : ''}</span></div>`; }).join('') || '<p class="vazio">Nenhuma cobrança em aberto.</p>'}</section>`;
 }
 export default {
   render({ q }) {
-    if (q.get('aba') && ['quadro', 'precos', 'pacotes', 'assinaturas'].includes(q.get('aba'))) aba = q.get('aba');
-    const abas = [['quadro', 'Quadro do dia'], ['precos', 'Serviços e preços'], ['pacotes', 'Pacotes'], ['assinaturas', 'Assinaturas']];
-    return `<div class="cab"><div><h1>Banho e Tosa</h1><p>Andamento do dia, preços por porte e pelagem, pacotes e assinaturas.</p></div><div class="dir"><button class="bt bt-pri" data-agendar="banho">${ico('mais')} Novo banho</button></div></div>
-    <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${{ quadro, precos, pacotes, assinaturas }[aba]()}`;
+    if (q.get('aba') && ['quadro', 'precos'].includes(q.get('aba'))) aba = q.get('aba');
+    const abas = [['quadro', 'Atendimento'], ['precos', 'Serviços e preços']];
+    return `<div class="cab"><div><h1>Banho e Tosa</h1><p>Serviços, pacotes e assinaturas.</p></div><div class="dir"><button class="bt bt-pri" data-agendar="banho">${ico('mais')} Registrar banho</button></div></div>
+    ${aba === 'quadro' ? indicadores(banhosHoje()) : ''}
+    <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${aba === 'precos' ? precos() : quadro()}`;
   },
   muda(el) { if (el.dataset.f === 'sv') { svSel = el.value; refazer(); } },
   async envia(form) {

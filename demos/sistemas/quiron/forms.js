@@ -4,7 +4,8 @@ import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, pro
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
-export const fotoPet = (p, cls = '') => `<span class="foto ${p?.especie === 'gato' ? 'gato' : p?.especie === 'outro' ? 'outro' : ''} ${cls}" aria-hidden="true">${p?.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ico(p?.especie === 'gato' ? 'gato' : 'cachorro')}</span>`;
+const FOTO_OK = /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/; // só foto WebP em base64 é desenhada; qualquer outra coisa cai no desenho da espécie
+export const fotoPet = (p, cls = '') => `<span class="foto ${p?.especie === 'gato' ? 'gato' : p?.especie === 'outro' ? 'outro' : ''} ${cls}" aria-hidden="true">${FOTO_OK.test(p?.foto || '') ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ico(p?.especie === 'gato' ? 'gato' : 'cachorro')}</span>`;
 export const fotoProf = (x, cls = '') => `<span class="foto redonda ${cls}" aria-hidden="true">${x?.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : esc(iniciais(x?.nome))}</span>`;
 // campo de foto (celular ou computador): reduz no navegador para webp pequeno e guarda o texto da imagem num campo escondido
 export const campoFoto = (rotulo, atual, quem) => `<div class="cp campo-foto"><span>${esc(rotulo)}</span><div class="cf-lin">${quem === 'prof' ? fotoProf({ foto: atual, nome: '?' }, 'g2') : fotoPet({ foto: atual, especie: quem }, 'g2')}<div class="cf-bt"><label class="bt bt-peq">${ico('camera')} Enviar foto<input type="file" name="fotoarq" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="bt bt-peq" data-tirar-foto ${atual ? '' : 'hidden'}>Tirar a foto</button><small>JPG, PNG ou WebP. A foto é reduzida aqui no aparelho.</small></div></div><input type="hidden" name="foto" value="${esc(atual || '')}"></div>`;
