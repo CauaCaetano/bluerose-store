@@ -1,5 +1,5 @@
 // Quíron · Relacionamento (clientes): mensagens de confirmação e vacina para abrir no WhatsApp, fila, modelos, tutores e link do tutor
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area } from './util.js?v=2';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=2';
 import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=2';
 import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=2';
 import { linkWhats } from './util.js?v=2';
@@ -42,13 +42,13 @@ function filtrados() {
 function indicadoresRel() {
   const hj = iso(new Date()), tudo = itens(), ag7 = tudo.filter((i) => i.tipo === 'confirmacao' && i.dia >= hj && i.dia <= DIAS(7));
   const conf = ag7.filter((i) => i.sit === 'confirmado').length, abertos = S.D.lembretes.filter((l) => new Date(l.criado).getTime() >= ha30()).length;
-  const card = (ic, nome, v) => `<div class="bn-ind">${ico(ic)}<span><small>${esc(nome)}</small><b>${esc(v)}</b></span></div>`;
-  return `<div class="bn-inds rel-inds">${card('whats', 'WhatsApp abertos (30 dias)', abertos)}${card('check', 'Confirmados (7 dias)', ag7.length ? Math.round((conf * 100) / ag7.length) + '%' : '—')}${card('alerta', 'Pendentes (7 dias)', ag7.length - conf)}${card('seringa', 'Vacinas a vencer (30 dias)', tudo.filter((i) => i.tipo === 'vacina').length)}</div>`;
+  const card = (ic, nome, v, tom) => `<div class="bn-ind ${tom}">${ico(ic)}<span><small>${esc(nome)}</small><b>${esc(v)}</b></span></div>`;
+  return `<div class="bn-inds rel-inds">${card('whats', 'WhatsApp abertos (30 dias)', abertos, 'tom-verde')}${card('check', 'Confirmados (7 dias)', ag7.length ? Math.round((conf * 100) / ag7.length) + '%' : '—', 'tom-verde')}${card('alerta', 'Pendentes (7 dias)', ag7.length - conf, 'tom-laranja')}${card('seringa', 'Vacinas a vencer (30 dias)', tudo.filter((i) => i.tipo === 'vacina').length, 'tom-lilas')}</div>`;
 }
 const focoItem = (lista) => lista.find((i) => i.key === L.foco) || lista.find((i) => L.sel.has(i.key)) || lista[0] || null;
 function linhaMsg(i) {
   const t = tutor(i.tutor_id), p = pet(i.pet_id);
-  return `<tr><td><input type="checkbox" data-sel="${esc(i.key)}" ${L.sel.has(i.key) ? 'checked' : ''} aria-label="Selecionar mensagem de ${esc(t?.nome)}"></td><td><button class="lk-n" data-acao="foco" data-id="${esc(i.key)}"><b>${esc(t?.nome)}</b></button><small class="sub" style="display:block">${esc(foneBR(t?.telefone))}</small></td><td>${esc(p?.nome)}</td><td>${esc(i.servico)}</td><td>${esc(i.data)}${i.hora ? ' ' + esc(i.hora) : ''}</td><td><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}" aria-label="Abrir WhatsApp para ${esc(t?.nome)}">${ico('whats')} Abrir</button></td><td><span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span></td></tr>`;
+  return `<tr><td><input type="checkbox" data-sel="${esc(i.key)}" ${L.sel.has(i.key) ? 'checked' : ''} aria-label="Selecionar mensagem de ${esc(t?.nome)}"></td><td><button class="lk-n" data-acao="foco" data-id="${esc(i.key)}"><b>${esc(t?.nome)}</b></button><small class="sub" style="display:block">${esc(foneBR(t?.telefone))}</small></td><td><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(p?.raca || ESPECIE[p?.especie] || '')}</small></span></span></td><td><span class="rotulo ${i.tipo === 'vacina' ? 'r-roxo' : 'r-azul'}">${ico(i.tipo === 'vacina' ? 'seringa' : 'tesoura')} ${esc(i.servico)}</span></td><td>${esc(i.data)}${i.hora ? ' ' + esc(i.hora) : ''}</td><td><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}" aria-label="Abrir WhatsApp para ${esc(t?.nome)}">${ico('whats')} Abrir</button></td><td><span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span></td></tr>`;
 }
 function previa(i) {
   if (!i) return '<section class="card"><div class="card-t">' + ico('whats') + ' Pré-visualização da mensagem</div><p class="vazio">Nenhuma mensagem no filtro.</p></section>';
@@ -97,7 +97,7 @@ export default {
     const abas = [['mensagens', 'Mensagens'], ['tutores', 'Tutores'], ['modelos', 'Modelos de mensagem'], ['historico', 'Histórico']];
     return `<div class="cab"><div><h1>Relacionamento</h1><p>Confirmações e lembretes para enviar pelo WhatsApp.</p></div><div class="dir"><button class="bt bt-pri" data-novo-tutor>${ico('mais')} Novo tutor</button></div></div>
     ${aba === 'mensagens' ? indicadoresRel() : ''}
-    <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${{ mensagens, tutores, modelos, historico }[aba]()}`;
+    <div class="abas-linha"><div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${aba === 'mensagens' ? '<button class="bt bt-pri" data-acao="enviar-lembrete">' + ico('whats') + ' Enviar lembrete</button>' : ''}</div>${{ mensagens, tutores, modelos, historico }[aba]()}`;
   },
   digita(el) { if (el.dataset.f === 'busca') { L.busca = el.value; const p = el.selectionStart; refazer(); const n = document.querySelector('[data-f=busca]'); n?.focus(); n?.setSelectionRange(p, p); } },
   muda(el) {
@@ -115,6 +115,7 @@ export default {
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
       else if (acao === 'foco') { L.foco = el.dataset.id; refazer(); }
+      else if (acao === 'enviar-lembrete') { const i = focoItem(filtrados()); if (i) { await abrirWhats(i.tipo === 'vacina' ? 'vacina' : 'confirmacao', i.tutor_id, i.pet_id, i.agenda_id, i.ctx); refazer(); } else toast('Nenhuma mensagem no filtro.'); }
       else if (acao === 'wa') { const i = itens().find((x) => x.key === el.dataset.id); if (i) { await abrirWhats(i.tipo === 'vacina' ? 'vacina' : 'confirmacao', i.tutor_id, i.pet_id, i.agenda_id, i.ctx); refazer(); } }
       else if (acao === 'editar') formTutor(t);
       else if (acao === 'copiar-link') { await copiar(linkTutor(t)); toast('Link copiado.'); }
