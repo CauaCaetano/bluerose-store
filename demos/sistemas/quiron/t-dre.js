@@ -1,8 +1,8 @@
 // Quíron · DRE por área: cartões, tabela, participação na receita, gráfico de 6 meses e indicadores. Regime de caixa.
 // Tudo sai do mesmo cálculo (quiron_dre): cartões, tabela e gráfico somam igual, e o último mês do gráfico é o mesmo número do cartão.
-import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=10';
-import { S, tem, rpc, falha, buscar } from './dados.js?v=10';
-import { refazer } from './forms.js?v=10';
+import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=11';
+import { S, tem, rpc, falha, buscar } from './dados.js?v=11';
+import { refazer } from './forms.js?v=11';
 
 const AREAS = [['clinica', 'Clínica', 'esteto', '#0a7a64'], ['banho', 'Banho e Tosa', 'tesoura', '#e9a24b'], ['loja', 'Loja', 'loja', '#8f86e0']];
 const ZERO = { receita: 0, custos: 0, despesas: 0, vendas: 0 };
@@ -43,7 +43,7 @@ function donut() {
   const todas = permitidas(); const ls = linhasDo(D.mes, todas); const tot = soma(ls).receita;
   const R = 70, Cc = 2 * Math.PI * R; let off = 0, arcos = '';
   ls.forEach((x, i) => { const len = tot > 0 ? (Number(x.receita) / tot) * Cc : 0; arcos += `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${todas[i][3]}" stroke-width="30" stroke-dasharray="${len.toFixed(2)} ${(Cc - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"/>`; off += len; });
-  const svg = `<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="Participação de cada área na receita">${tot > 0 ? arcos : `<circle cx="90" cy="90" r="${R}" fill="none" stroke="#e5ebee" stroke-width="30"/>`}<text x="90" y="86" text-anchor="middle" font-size="12.5" font-weight="800" fill="#102846">${esc(brlCurto(tot))}</text><text x="90" y="103" text-anchor="middle" font-size="9.5" fill="#4a5a68">Receita total</text></svg>`;
+  const svg = `<svg class="donut" viewBox="0 0 180 180" role="img" aria-label="Participação de cada área na receita">${tot > 0 ? arcos : `<circle cx="90" cy="90" r="${R}" fill="none" stroke="#e5ebee" stroke-width="30"/>`}<text x="90" y="86" text-anchor="middle" font-size="12.5" font-weight="800" fill="#102846">${esc(brlCurto(tot))}</text><text x="90" y="103" text-anchor="middle" font-size="13" fill="#4a5a68">Receita total</text></svg>`;
   const leg = todas.map(([k, n, , c], i) => { const x = ls[i]; return `<div class="leg-l"><i style="background:${c}"></i><span><b>${esc(n)}</b><small>${brl(x.receita)} · ${tot > 0 ? pctTxt(Number(x.receita) / tot * 100) : '—'}</small></span></div>`; }).join('');
   return `<section class="card"><div class="card-t">${ico('grafico')} Participação na receita</div><div class="donut-w">${svg}<div class="leg-d">${leg}</div></div></section>`;
 }
@@ -54,13 +54,13 @@ function grafico() {
   const hi = escalaEixo(maxV).topo, lo = Math.min(0, ...pts.map((p) => p.res));
   const Y = (v) => mt + ih - (ih * (v - lo)) / (hi - lo);
   let g = '';
-  for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4; g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#e5ebee"/><text x="${ml - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#4a5a68">${esc(brlCurto(v))}</text>`; }
+  for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4; g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#e5ebee"/><text x="${ml - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="16" fill="#4a5a68">${esc(brlCurto(v))}</text>`; }
   const cw = iw / pts.length, bw = Math.min(26, cw * 0.3), zero = Y(0);
   pts.forEach((p, i) => {
     const cx = ml + cw * (i + 0.5), yR = Y(p.rec), yS = Y(p.sai), sel = p.m === D.mes;
     g += `<rect x="${(cx - bw - 2).toFixed(1)}" y="${yR.toFixed(1)}" width="${bw}" height="${Math.max(0, zero - yR).toFixed(1)}" rx="4" fill="#0a7a64"><title>Receita de ${esc(nomeMes(p.m))}: ${esc(brl(p.rec))}</title></rect>`;
     g += `<rect x="${(cx + 2).toFixed(1)}" y="${yS.toFixed(1)}" width="${bw}" height="${Math.max(0, zero - yS).toFixed(1)}" rx="4" fill="#e9a24b"><title>Custos e despesas de ${esc(nomeMes(p.m))}: ${esc(brl(p.sai))}</title></rect>`;
-    g += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="${sel ? 800 : 600}" fill="${sel ? '#102846' : '#4a5a68'}">${esc(abrevMes(p.m))}/${esc(p.m.slice(0, 4))}</text>`;
+    g += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="${sel ? 800 : 600}" fill="${sel ? '#102846' : '#4a5a68'}">${esc(abrevMes(p.m))}/${esc(p.m.slice(0, 4))}</text>`;
   });
   g += `<polyline points="${pts.map((p, i) => `${(ml + cw * (i + 0.5)).toFixed(1)},${Y(p.res).toFixed(1)}`).join(' ')}" fill="none" stroke="#102846" stroke-width="2.2"/>`;
   pts.forEach((p, i) => { g += `<circle cx="${(ml + cw * (i + 0.5)).toFixed(1)}" cy="${Y(p.res).toFixed(1)}" r="4" fill="#fff" stroke="#102846" stroke-width="2"><title>Resultado de ${esc(nomeMes(p.m))}: ${esc(brl(p.res))}</title></circle>`; });

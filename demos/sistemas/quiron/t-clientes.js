@@ -1,12 +1,50 @@
 // Quíron · Relacionamento (clientes): mensagens de confirmação e vacina para abrir no WhatsApp, fila, modelos, tutores e link do tutor
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=10';
-import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=10';
-import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=10';
-import { linkWhats } from './util.js?v=10';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=11';
+import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=11';
+import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=11';
+import { linkWhats } from './util.js?v=11';
 
 const L = { busca: '', periodo: '7', servico: '', situacao: '', sel: new Set(), foco: null }; let aba = 'mensagens';
 const linkTutor = (t) => new URL('tutor.html', location.href).href.split('?')[0] + '#' + t.token;
 const ROT = { confirmacao: 'Confirmação', lembrete: 'Lembrete', vacina: 'Vacina', retorno: 'Retorno', banho_pronto: 'Pet pronto', outro: 'Outro' };
+// fila de envio: o navegador só abre uma janela por toque, então cada abertura é um clique. ENVIO guarda o que a pessoa confirmou nesta tela.
+const FILA = { keys: [], pos: 0, aguardando: false };
+const ENVIO = {};
+const itemDaChave = (k) => itens().find((i) => i.key === k);
+function abrirDaFila() {
+  while (FILA.pos < FILA.keys.length) {
+    const i = itemDaChave(FILA.keys[FILA.pos]); const t = i && tutor(i.tutor_id);
+    if (i && t?.telefone && t.aceita_whatsapp !== false) break;
+    if (i) { ENVIO[i.key] = 'pulada'; toast(`${t?.nome || 'Este tutor'} não recebe mensagem por WhatsApp: pulado.`, 'erro'); }
+    FILA.pos++;
+  }
+  const i = FILA.keys[FILA.pos] && itemDaChave(FILA.keys[FILA.pos]);
+  if (!i) { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; refazer(); toast('Fila concluída.'); return; }
+  FILA.aguardando = true;
+  abrirWhats(i.tipo === 'vacina' ? 'vacina' : 'confirmacao', i.tutor_id, i.pet_id, i.agenda_id, i.ctx);
+  refazer();
+}
+function comecarFila() {
+  FILA.keys = itens().filter((i) => L.sel.has(i.key)).sort((a, b) => a.dia.localeCompare(b.dia) || a.hora.localeCompare(b.hora)).map((i) => i.key);
+  FILA.pos = 0; abrirDaFila();
+}
+// ao voltar para a aba depois de abrir o WhatsApp, pergunta se a mensagem foi enviada
+function perguntaEnvio(i) {
+  const t = tutor(i.tutor_id), p = pet(i.pet_id); const restam = FILA.keys.length - FILA.pos - 1;
+  const d = janela({ titulo: `Você enviou para ${t?.nome || 'o tutor'}?`, semRodape: true, largura: 480,
+    corpo: `<p>Mensagem sobre ${esc(p?.nome || 'o pet')} (${esc(i.servico)}). ${restam ? `Faltam ${restam} depois desta.` : 'É a última da fila.'}</p><div class="btn-par"><button type="button" class="bt bt-pri" data-r="enviada">Enviei</button><button type="button" class="bt" data-r="pulada">Pular</button><button type="button" class="bt bt-peri" data-r="parar">Parar</button></div><p class="sub" style="margin:8px 0 0">Quem envia é você, pelo WhatsApp. Aqui só fica registrado o que você confirmar.</p>` });
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
+    if (r === 'parar') { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; toast('Fila parada. O que já foi marcado continua marcado.'); }
+    else { ENVIO[i.key] = r; FILA.pos++; if (FILA.pos >= FILA.keys.length) { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; toast('Fila concluída.'); } else { FILA.aguardando = false; toast(`Próxima: ${tutor(itemDaChave(FILA.keys[FILA.pos])?.tutor_id)?.nome || ''}. Toque em Abrir WhatsApp.`); } }
+    d.fechar(); refazer();
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !FILA.aguardando) return;
+  FILA.aguardando = false; const i = itemDaChave(FILA.keys[FILA.pos]); if (i) perguntaEnvio(i);
+});
+const situacaoTxt = (i) => { if (ENVIO[i.key] === 'enviada') return '<span class="rotulo r-verde">Enviada por você</span>'; if (ENVIO[i.key] === 'pulada') return '<span class="rotulo r-cinza">Pulada</span>'; return `<span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span>`; };
 
 function tutores() {
   const q = normal(L.busca); const ts = S.D.tutores.filter((t) => t.ativo && (!q || normal(t.nome).includes(q) || normal(t.telefone).includes(q) || petsDoTutor(t.id).some((p) => normal(p.nome).includes(q))));
@@ -48,7 +86,7 @@ function indicadoresRel() {
 const focoItem = (lista) => lista.find((i) => i.key === L.foco) || lista.find((i) => L.sel.has(i.key)) || lista[0] || null;
 function linhaMsg(i) {
   const t = tutor(i.tutor_id), p = pet(i.pet_id);
-  return `<tr><td><input type="checkbox" data-sel="${esc(i.key)}" ${L.sel.has(i.key) ? 'checked' : ''} aria-label="Selecionar mensagem de ${esc(t?.nome)}"></td><td><button class="lk-n" data-acao="foco" data-id="${esc(i.key)}"><b>${esc(t?.nome)}</b></button><small class="sub" style="display:block">${esc(foneBR(t?.telefone))}</small></td><td><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(p?.raca || ESPECIE[p?.especie] || '')}</small></span></span></td><td><span class="rotulo ${i.tipo === 'vacina' ? 'r-roxo' : 'r-azul'}">${ico(i.tipo === 'vacina' ? 'seringa' : 'tesoura')} ${esc(i.servico)}</span></td><td>${esc(i.data)}${i.hora ? ' ' + esc(i.hora) : ''}</td><td><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}" aria-label="Abrir WhatsApp para ${esc(t?.nome)}">${ico('whats')} Abrir</button></td><td><span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span></td></tr>`;
+  return `<tr><td><input type="checkbox" data-sel="${esc(i.key)}" ${L.sel.has(i.key) ? 'checked' : ''} aria-label="Selecionar mensagem de ${esc(t?.nome)}"></td><td><button class="lk-n" data-acao="foco" data-id="${esc(i.key)}"><b>${esc(t?.nome)}</b></button><small class="sub" style="display:block">${esc(foneBR(t?.telefone))}</small></td><td><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(p?.raca || ESPECIE[p?.especie] || '')}</small></span></span></td><td><span class="rotulo ${i.tipo === 'vacina' ? 'r-roxo' : 'r-azul'}">${ico(i.tipo === 'vacina' ? 'seringa' : 'tesoura')} ${esc(i.servico)}</span></td><td>${esc(i.data)}${i.hora ? ' ' + esc(i.hora) : ''}</td><td><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}" aria-label="Abrir WhatsApp para ${esc(t?.nome)}">${ico('whats')} Abrir</button></td><td>${situacaoTxt(i)}</td></tr>`;
 }
 function previa(i) {
   if (!i) return '<section class="card"><div class="card-t">' + ico('whats') + ' Pré-visualização da mensagem</div><p class="vazio">Nenhuma mensagem no filtro.</p></section>';
@@ -57,7 +95,11 @@ function previa(i) {
 }
 function filaCard() {
   const sel = itens().filter((i) => L.sel.has(i.key));
-  return `<section class="card"><div class="card-t">${ico('fila')} Fila de envio <span class="rotulo">${sel.length}</span></div>${sel.map((i) => { const t = tutor(i.tutor_id), p = pet(i.pet_id); return `<div class="lin" style="align-items:center"><span><b>${esc(t?.nome)}</b><small class="sub"> ${esc(p?.nome)} · ${esc(i.data)}</small></span><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}">${ico('whats')} Abrir</button></div>`; }).join('') || '<p class="vazio">Marque as mensagens na tabela para montar a fila.</p>'}${sel.length ? '<p class="sub" style="margin:8px 0 0">Cada toque abre o WhatsApp de um tutor, com o texto pronto.</p>' : ''}</section>`;
+  if (FILA.keys.length) {
+    const i = itemDaChave(FILA.keys[FILA.pos]); const t = i && tutor(i.tutor_id), p = i && pet(i.pet_id);
+    return `<section class="card"><div class="card-t">${ico('fila')} Fila de envio <span class="rotulo">${Math.min(FILA.pos + 1, FILA.keys.length)} de ${FILA.keys.length}</span></div>${i ? `<p style="margin:0 0 8px"><b>Próxima: ${esc(t?.nome)}</b><small class="sub" style="display:block">${esc(p?.nome)} · ${esc(i.data)}</small></p><button class="bt bt-pri bn-cheio" data-acao="fila-abrir">${ico('whats')} Abrir WhatsApp de ${esc(t?.nome)}</button>` : '<p class="sub">Esta mensagem saiu da lista. Toque em Parar a fila.</p>'}<p class="sub" style="margin:8px 0 0">Você envia pelo WhatsApp. Ao voltar para esta aba, eu pergunto se você enviou.</p><button class="bt bt-peri bn-cheio" style="margin-top:8px" data-acao="fila-parar">Parar a fila</button></section>`;
+  }
+  return `<section class="card"><div class="card-t">${ico('fila')} Fila de envio <span class="rotulo">${sel.length}</span></div>${sel.map((i) => { const t = tutor(i.tutor_id), p = pet(i.pet_id); return `<div class="lin" style="align-items:center"><span><b>${esc(t?.nome)}</b><small class="sub"> ${esc(p?.nome)} · ${esc(i.data)}</small></span><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}">${ico('whats')} Abrir</button></div>`; }).join('') || '<p class="vazio">Marque as mensagens na tabela para montar a fila.</p>'}${sel.length >= 2 ? `<button class="bt bt-pri bn-cheio" style="margin-top:10px" data-acao="fila-comecar">${ico('whats')} Começar a fila (${sel.length})</button>` : ''}${sel.length ? '<p class="sub" style="margin:8px 0 0">Cada toque abre o WhatsApp de um tutor, com o texto pronto. Você envia por lá e volta aqui.</p>' : ''}</section>`;
 }
 function linkCard(t) {
   if (!t) return '';
@@ -122,6 +164,9 @@ export default {
       else if (acao === 'abrir-link') window.open(linkTutor(t), '_blank', 'noopener');
       else if (acao === 'enviar-link') window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! Aqui você acompanha as vacinas e os próximos horários dos seus pets: ${linkTutor(t)} — ${S.cfg.nome || S.espacoNome}`), '_blank', 'noopener');
       else if (acao === 'renovar-link') { if (await confirma('O link antigo deixa de funcionar. Gerar um novo?', 'Gerar link novo')) { const tk = await rpc('quiron_renovar_link', { p_tutor: t.id }); t.token = tk; toast('Link novo gerado.'); refazer(); } }
+      else if (acao === 'fila-comecar') comecarFila();
+      else if (acao === 'fila-abrir') abrirDaFila();
+      else if (acao === 'fila-parar') { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; refazer(); }
       else if (acao === 'msg-livre') { if (t.telefone) window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! `), '_blank', 'noopener'); }
       else if (acao === 'modelos-padrao') { await salvarConfig({ mensagens: {} }); toast('Textos padrão de volta.'); refazer(); }
     } catch (e) { falha(e); }

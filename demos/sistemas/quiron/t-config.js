@@ -1,7 +1,8 @@
 // Quíron · Configurações: migração e exportação, equipe e função de cada pessoa, plano e cobrança, suporte e nota fiscal
-import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=10';
-import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=10';
-import { refazer } from './forms.js?v=10';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=11';
+import { modelosAnamnese, MODELOS_ANAMNESE } from './forms.js?v=11';
+import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=11';
+import { refazer } from './forms.js?v=11';
 
 const SUPORTE_EMAIL = 'blueroseexpressoficial@gmail.com';
 const FUNCAO_PROF = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
@@ -24,7 +25,7 @@ function resumoPlano() {
 }
 function geral() {
   const c = S.cfg; const dono = pode('equipe');
-  return `<form class="card col" data-form="geral"><fieldset ${dono ? '' : 'disabled'} style="border:0;padding:0;margin:0;display:grid;gap:12px">${dono ? '' : '<p class="sub">Só o dono da clínica altera estes dados.</p>'}${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (aparece na cobrança de pacote)', 'chave_pix', c.chave_pix, { max: 140 })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div>${dono ? '<div><button class="bt bt-pri" type="submit">Salvar</button></div>' : ''}</fieldset></form>`;
+  return `<form class="card col" data-form="geral"><fieldset ${dono ? '' : 'disabled'} style="border:0;padding:0;margin:0;display:grid;gap:12px">${dono ? '' : '<p class="sub">Só o dono da clínica altera estes dados.</p>'}${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (CPF, CNPJ, e-mail, celular ou chave aleatória)', 'chave_pix', c.chave_pix, { max: 140, dica: 'Vai no QR e no Pix copia e cola das cobranças e das vendas no Pix.' })}${campo('Cidade (como está no cadastro da chave)', 'cidade', c.cidade, { max: 15, dica: 'Até 15 letras. Sem cidade, o Pix usa BRASIL.' })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div>${dono ? '<div><button class="bt bt-pri" type="submit">Salvar</button></div>' : ''}</fieldset></form>${atalhos()}${modelosEditor()}`;
 }
 
 // ---------------------------------------------------------------- Migração e exportação (cartões da referência)
@@ -98,6 +99,26 @@ function equipe() {
 function demoVer() {
   return `<section class="card cfg-demo"><div class="card-t">${ico('i')} Ver o sistema como cada função</div><p class="sub cfg-sub">Só na demonstração: a página recarrega com os dados de exemplo e abre com a função escolhida.</p><div class="abas">${Object.entries(FUNCOES).map(([f, n]) => `<button type="button" data-acao="ver-como" data-f="${f}" aria-selected="${S.funcao === f}">${esc(n)}</button>`).join('')}</div></section>`;
 }
+// atalhos de teclado (listados aqui para quem usa a tela inteira)
+function atalhos() {
+  return `<section class="card" style="margin-top:16px"><div class="card-t">${ico('i')} Atalhos de teclado</div><p class="sub cfg-sub">Valem em qualquer tela, quando você não está digitando em um campo.</p><ul class="cfg-lista"><li><kbd>/</kbd><span>Buscar pet ou tutor (foca a busca do topo)</span></li><li><kbd>N</kbd><span>Novo agendamento</span></li><li><kbd>V</kbd><span>Ir para o PDV</span></li></ul></section>`;
+}
+// modelos de anamnese: a clínica edita os roteiros de perguntas. Lista vazia = modelos padrão.
+function modelosEditor() {
+  const dono = pode('equipe');
+  return `<form class="card" style="margin-top:16px" data-form="modelos-anamnese"><div class="card-t">${ico('estetoscopio')} Modelos de anamnese</div><p class="sub cfg-sub">Roteiros de perguntas para o botão "Usar modelo" no atendimento. Cada modelo tem <code>nome</code>, <code>queixa</code> (as perguntas) e <code>exame</code> (o que checar). Não coloque diagnóstico nem dose. Lista vazia volta aos padrões.</p><label class="cp"><span>Modelos (lista em formato JSON)</span><textarea name="json" rows="12" ${dono ? '' : 'disabled'} spellcheck="false" style="font-family:monospace;font-size:.85rem">${esc(JSON.stringify(modelosAnamnese(), null, 2))}</textarea></label>${dono ? '<div class="btn-par" style="margin-top:8px"><button class="bt bt-pri" type="submit">Salvar modelos</button><button class="bt" type="button" data-acao="modelos-padrao-anamnese">Voltar aos padrões</button></div>' : '<p class="sub">Só o dono da clínica altera os modelos.</p>'}</form>`;
+}
+async function salvarModelos(f) {
+  try {
+    const lista = JSON.parse(f.json.value.trim() || '[]');
+    if (!Array.isArray(lista)) throw new Error('Os modelos precisam estar numa lista, entre colchetes [ ].');
+    const limpa = lista.map((m) => ({ nome: String(m?.nome || '').trim().slice(0, 80), queixa: String(m?.queixa || '').trim().slice(0, 2000), exame: String(m?.exame || '').trim().slice(0, 1000) })).filter((m) => m.nome);
+    if (!limpa.length) throw new Error('Deixe ao menos um modelo com nome, ou use "Voltar aos padrões".');
+    if (limpa.length > 20) throw new Error('Use no máximo 20 modelos.');
+    const iguais = JSON.stringify(limpa) === JSON.stringify(MODELOS_ANAMNESE);
+    await salvarConfig({ modelos_anamnese: iguais ? [] : limpa }); toast('Modelos de anamnese salvos.'); refazer();
+  } catch (e) { toast(e instanceof SyntaxError ? 'Não entendi o texto. Confira as aspas e as vírgulas.' : (e.message || 'Não foi possível salvar.'), 'erro'); }
+}
 function verComo(f) { const u = new URL(location.href); u.searchParams.set('funcao', f); u.hash = '#/config?aba=equipe'; location.href = u.toString(); }
 function profissionais() {
   const edita = pode('equipe');
@@ -144,10 +165,12 @@ export default {
     if (aba === 'dados' && contProntuarios === null && pode('prontuario') && tem('clinica')) contarProntuarios();
   },
   async envia(f) {
+    if (f.dataset.form === 'modelos-anamnese') { await salvarModelos(f); return; }
     if (f.dataset.form !== 'geral') return;
-    try { await salvarConfig({ nome: f.nome.value.trim() || null, telefone: f.telefone.value.trim() || null, chave_pix: f.chave_pix.value.trim() || null, endereco: f.endereco.value.trim() || null, responsavel: f.responsavel.value.trim() || null, crmv: f.crmv.value.trim() || null }); toast('Configurações salvas.'); refazer(); } catch (e) { falha(e); }
+    try { await salvarConfig({ nome: f.nome.value.trim() || null, telefone: f.telefone.value.trim() || null, chave_pix: f.chave_pix.value.trim() || null, cidade: f.cidade.value.trim() || null, endereco: f.endereco.value.trim() || null, responsavel: f.responsavel.value.trim() || null, crmv: f.crmv.value.trim() || null }); toast('Configurações salvas.'); refazer(); } catch (e) { falha(e); }
   },
   async clique(acao, el) {
+    if (acao === 'modelos-padrao-anamnese') { try { await salvarConfig({ modelos_anamnese: [] }); toast('Voltei aos modelos padrão.'); refazer(); } catch (e) { falha(e); } return; }
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
       else if (acao === 'novo-prof' || acao === 'edita-prof') { if (pode('equipe')) formProf(S.D.profissionais.find((x) => x.id === el.dataset.id)); }

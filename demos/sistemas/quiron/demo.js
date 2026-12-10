@@ -1,6 +1,6 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
-import { FOTOS_DEMO } from './fotos-demo.js?v=10';
+import { FOTOS_DEMO } from './fotos-demo.js?v=11';
 export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
@@ -263,7 +263,7 @@ function semear(db) {
     if (atual > 0 && devia > 0) linhas.forEach((d) => { d.valor = Math.round(Number(d.valor) * (devia / atual) * 100) / 100; });
   });
   T.caixas.push(base({ aberto_em: iso(em(0, 8, 0)), valor_abertura: 200, fechado_em: null, valor_fechamento: null, obs: null }));
-  T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
+  T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', chave_pix: 'exemplo@exemplo.invalid', cidade: 'EXEMPLO', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
   [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));
   // equipe do espaço: o dono tem a função fixa; as outras pessoas guardam a função em permissoes.quiron_funcao
   T.nexo_membros = [{ usuario: 'demo', email: 'demo@exemplo.invalid', papel: 'dono', permissoes: null }, { usuario: 'demo-camila', email: 'camila.mendes@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'veterinario' } },
