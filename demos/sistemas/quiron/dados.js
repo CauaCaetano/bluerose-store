@@ -89,3 +89,28 @@ export const preco = (servicoId, p) => { // preço e duração do serviço de ba
   return { preco: Number(sv.preco || 0), duracao: sv.duracao_min };
 };
 export const creditosDoPet = (petId) => S.D.assinaturas_pet.filter((a) => a.pet_id === petId && a.status === 'ativa' && a.creditos_usados < a.creditos_total);
+
+// ---------------------------------------------------------------- protocolo de vacinas (SUGESTÃO: o veterinário confere antes de usar)
+// A clínica pode editar o protocolo em Configurações. Sem edição, vale esta lista padrão.
+export const PROTOCOLO_PADRAO = [
+  { especie: 'cao', vacina: 'V10 (múltipla)', primeira_dose_dias: 45, doses_iniciais: 3, intervalo_dias: 21, reforco_dias: 365, obs: 'Série de filhote e reforço anual.' },
+  { especie: 'cao', vacina: 'Antirrábica', primeira_dose_dias: 120, doses_iniciais: 1, intervalo_dias: 21, reforco_dias: 365, obs: 'Uma dose a partir dos 4 meses e reforço anual.' },
+  { especie: 'cao', vacina: 'Gripe canina', primeira_dose_dias: 60, doses_iniciais: 2, intervalo_dias: 21, reforco_dias: 365, obs: 'Duas doses e reforço anual.' },
+  { especie: 'cao', vacina: 'Giárdia', primeira_dose_dias: 60, doses_iniciais: 2, intervalo_dias: 21, reforco_dias: 365, obs: 'Opcional, a critério do veterinário.' },
+  { especie: 'cao', vacina: 'Leishmaniose', primeira_dose_dias: 120, doses_iniciais: 3, intervalo_dias: 21, reforco_dias: 365, obs: 'Depende da região e de teste prévio.' },
+  { especie: 'gato', vacina: 'V4 felina', primeira_dose_dias: 60, doses_iniciais: 3, intervalo_dias: 21, reforco_dias: 365, obs: 'Série de filhote e reforço anual.' },
+  { especie: 'gato', vacina: 'Antirrábica', primeira_dose_dias: 120, doses_iniciais: 1, intervalo_dias: 21, reforco_dias: 365, obs: 'Uma dose a partir dos 4 meses e reforço anual.' },
+  { especie: 'gato', vacina: 'Leucemia felina (FeLV)', primeira_dose_dias: 90, doses_iniciais: 2, intervalo_dias: 28, reforco_dias: 365, obs: 'Só depois de teste negativo.' },
+];
+export const protocoloPersonalizado = () => S.D.protocolos.some((x) => x.ativo);
+export const protocolosDe = (especie) => { const meus = S.D.protocolos.filter((x) => x.ativo && x.especie === especie); return meus.length ? meus : protocoloPersonalizado() ? [] : PROTOCOLO_PADRAO.filter((x) => x.especie === especie); };
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export const protocoloDaVacina = (especie, nome) => { const n = semAcento(nome); return protocolosDe(especie).find((x) => semAcento(x.vacina) === n) || protocolosDe(especie).find((x) => n.includes(semAcento(x.vacina).split(' ')[0])); };
+const somaDias = (iso0, d) => { const x = new Date(iso0 + 'T12:00:00'); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+export function sugerirDose(p, nome, aplicadaEm, ignorarId) {
+  const pr = p && protocoloDaVacina(p.especie, nome); if (!pr || !aplicadaEm) return null;
+  const mesma = S.D.vacinas.filter((v) => v.pet_id === p.id && v.id !== ignorarId && semAcento(v.nome) === semAcento(nome)); const antes = mesma.filter((v) => v.aplicada_em < aplicadaEm); const n = antes.length + 1;
+  const primeira = [...antes.map((v) => v.aplicada_em), aplicadaEm].sort()[0]; const idadeDias = p.nascimento ? Math.round((new Date(primeira + 'T12:00:00') - new Date(p.nascimento + 'T12:00:00')) / 864e5) : 999;
+  const serie = n < pr.doses_iniciais && idadeDias < 365;
+  return serie ? { data: somaDias(aplicadaEm, pr.intervalo_dias), texto: `${n}ª dose da série inicial; a próxima fica ${pr.intervalo_dias} dias depois.` } : { data: somaDias(aplicadaEm, pr.reforco_dias), texto: `Reforço a cada ${pr.reforco_dias === 365 ? 'ano' : pr.reforco_dias + ' dias'}.` };
+}
