@@ -1,6 +1,6 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
-import { FOTOS_DEMO } from './fotos-demo.js?v=2';
+import { FOTOS_DEMO } from './fotos-demo.js?v=10';
 export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');

@@ -1,8 +1,8 @@
 // Quíron · DRE por área: cartões, tabela, participação na receita, gráfico de 6 meses e indicadores. Regime de caixa.
 // Tudo sai do mesmo cálculo (quiron_dre): cartões, tabela e gráfico somam igual, e o último mês do gráfico é o mesmo número do cartão.
-import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=2';
-import { S, tem, rpc, falha, buscar } from './dados.js?v=2';
-import { refazer } from './forms.js?v=2';
+import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=10';
+import { S, tem, rpc, falha, buscar } from './dados.js?v=10';
+import { refazer } from './forms.js?v=10';
 
 const AREAS = [['clinica', 'Clínica', 'esteto', '#0a7a64'], ['banho', 'Banho e Tosa', 'tesoura', '#e9a24b'], ['loja', 'Loja', 'loja', '#8f86e0']];
 const ZERO = { receita: 0, custos: 0, despesas: 0, vendas: 0 };

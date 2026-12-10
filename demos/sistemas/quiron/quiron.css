@@ -486,3 +486,13 @@ button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cu
 .cfg-funcoes b { color: var(--navy); }
 table.t select { min-height: 38px; border: 1.5px solid var(--linha); border-radius: 10px; padding: 4px 10px; background: #fff; }
 .cfg-demo { border-color: var(--pri); }
+/* notebooks (1100 a 1500 px): nada cortado nas tabelas */
+.rel-t td small.sub { white-space: nowrap; }
+@media (max-width: 1500px) { .dre-g1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } .dre-t th, .dre-t td { padding-left: 7px; padding-right: 7px; font-size: .86rem; } .rel-grade { grid-template-columns: minmax(0, 1fr) 290px; } .rel-t th, .rel-t td { padding-left: 7px; padding-right: 7px; } }
+.tab-rolagem { position: relative; }
+@media (max-width: 1400px) { .rel-grade { grid-template-columns: 1fr; } .bn-baixo { grid-template-columns: 1fr 1fr; } .bn-baixo > .bn-meio { grid-column: 1 / -1; order: -1; } }
+@media (max-width: 1300px) { .dre-g1 { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .bn-baixo { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .card-t { flex-wrap: wrap; } .bt { max-width: 100%; white-space: normal; } }
+@media (min-width: 1401px) and (max-width: 1500px) { .bn-baixo { gap: 12px; } .bn-meio .t th, .bn-meio .t td { padding-left: 6px; padding-right: 6px; } }
+@media (min-width: 961px) { .ficha-stats { grid-template-columns: repeat(4, auto); } } .ficha-stats b { white-space: nowrap; }

@@ -1,7 +1,7 @@
 // Quíron · Financeiro: resumo do mês, vendas, despesas e cobranças de pacote
-import { esc, brl, ico, iso, dataBR, dataHoraBR, numIn, janela, campo, seleciona, confirma, toast, MESES } from './util.js?v=2';
-import { S, tem, pet, tutor, buscar, inserir, alterar, apagar, falha } from './dados.js?v=2';
-import { refazer } from './forms.js?v=2';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, numIn, janela, campo, seleciona, confirma, toast, MESES } from './util.js?v=10';
+import { S, tem, pet, tutor, buscar, inserir, alterar, apagar, falha } from './dados.js?v=10';
+import { refazer } from './forms.js?v=10';
 
 let aba = 'resumo'; const X = { desp: [], sig: '' }; const FORMA = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro', outro: 'Outro' };
 const AREA = { clinica: 'Clínica', banho: 'Banho e tosa', loja: 'Loja', geral: 'Geral' };

@@ -1,8 +1,8 @@
 // Quíron · Relacionamento (clientes): mensagens de confirmação e vacina para abrir no WhatsApp, fila, modelos, tutores e link do tutor
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=2';
-import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=2';
-import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=2';
-import { linkWhats } from './util.js?v=2';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=10';
+import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=10';
+import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=10';
+import { linkWhats } from './util.js?v=10';
 
 const L = { busca: '', periodo: '7', servico: '', situacao: '', sel: new Set(), foco: null }; let aba = 'mensagens';
 const linkTutor = (t) => new URL('tutor.html', location.href).href.split('?')[0] + '#' + t.token;
