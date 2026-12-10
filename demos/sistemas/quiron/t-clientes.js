@@ -1,8 +1,8 @@
 // Quíron · Clientes (tutores) e relacionamento: lembretes por WhatsApp (link com texto pronto), modelos de mensagem e link do tutor
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area } from './util.js?v=1';
-import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=1';
-import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer } from './forms.js?v=1';
-import { linkWhats } from './util.js?v=1';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area } from './util.js?v=2';
+import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=2';
+import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer } from './forms.js?v=2';
+import { linkWhats } from './util.js?v=2';
 
 const L = { busca: '' }; let aba = 'tutores';
 const linkTutor = (t) => new URL('tutor.html', location.href).href.split('?')[0] + '#' + t.token;

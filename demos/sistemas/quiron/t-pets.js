@@ -1,7 +1,7 @@
 // Quíron · Pets (lista) e ficha do pet: resumo, prontuário, vacinas, receitas e banho e tosa
-import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast } from './util.js?v=1';
-import { S, tem, pet, tutor, servico, nomeProf, buscar, apagar, falha, creditosDoPet } from './dados.js?v=1';
-import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=1';
+import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast } from './util.js?v=2';
+import { S, tem, pet, tutor, servico, nomeProf, buscar, apagar, falha, creditosDoPet } from './dados.js?v=2';
+import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=2';
 
 const L = { busca: '', esp: '' };
 const F = { id: null, sig: '', atend: [], pesos: [], receitas: [] };

@@ -1,10 +1,13 @@
 // Quíron · dados: conexão (real ou demonstração), cache em memória e gravação. Só a chave publicável vai ao navegador;
 // quem protege cada linha é o banco (RLS por espaço, via nexo_membros).
-import { toast } from './util.js?v=1';
+import { toast } from './util.js?v=2';
 
-export const S = { sb: null, demo: false, espaco: null, espacoNome: '', plano: 'completo', usuario: null, cfg: {}, D: {} };
+export const S = { funcao: 'dono', sb: null, demo: false, espaco: null, espacoNome: '', plano: 'completo', usuario: null, cfg: {}, D: {} };
 export const TABELAS = ['tutores', 'pets', 'profissionais', 'servicos', 'tabela_banho', 'pacotes', 'assinaturas_pet', 'cobrancas', 'agenda', 'vacinas', 'produtos', 'vendas', 'comissoes', 'lembretes', 'caixas'];
 export const tem = (area) => (area === 'clinica' ? ['clinica', 'completo'] : area === 'banho' ? ['banho', 'completo'] : [S.plano]).includes(S.plano);
+export const FUNCOES = { dono: 'Dono', veterinario: 'Veterinário', banho: 'Banho e tosa', balcao: 'Balcão' };
+// o servidor confere de verdade (RLS); aqui só se escondem telas que a pessoa não pode abrir
+export const pode = (rec) => (rec === 'prontuario' ? ['dono', 'veterinario'].includes(S.funcao) : rec === 'dre' ? S.funcao === 'dono' : rec === 'equipe' ? S.funcao === 'dono' : true);
 export const NOME_PLANO = { banho: 'Banho e Loja', clinica: 'Clínica', completo: 'Completo' };
 export const PRECO_PLANO = { banho: 119, clinica: 219, completo: 349 };
 
@@ -36,15 +39,17 @@ export async function carregar() {
   const ini = new Date(d0.getFullYear(), d0.getMonth(), 1).toISOString();
   const cfg = await S.sb.from('quiron_config').select('*').eq('espaco', S.espaco).maybeSingle();
   S.cfg = ok(cfg) || {}; S.cfg.mensagens = S.cfg.mensagens || {};
-  const [tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas] = await Promise.all([
+  const [tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas, protocolos, espera, exames, arquivos, internacoes, internacao_itens, termos] = await Promise.all([
     todas('tutores', (q) => q.order('nome')), todas('pets', (q) => q.order('nome')), todas('profissionais', (q) => q.order('nome')), todas('servicos', (q) => q.order('nome')),
     todas('tabela_banho'), todas('pacotes', (q) => q.order('nome')), todas('assinaturas_pet', (q) => q.order('criado', { ascending: false })),
     todas('cobrancas', (q) => q.neq('status', 'cancelada').order('vencimento')), todas('agenda', (q) => q.gte('inicio', d1.toISOString()).order('inicio')),
     todas('vacinas', (q) => q.order('aplicada_em', { ascending: false })), todas('produtos', (q) => q.order('nome')),
     todas('vendas', (q) => q.gte('data', ini).order('data', { ascending: false })), todas('comissoes', (q) => q.gte('data', ini)),
     todas('lembretes', (q) => q.order('criado', { ascending: false }).limit(300)), todas('caixas', (q) => q.order('aberto_em', { ascending: false }).limit(5)),
+    todas('protocolos'), todas('espera', (q) => q.neq('status', 'cancelado').order('criado')), todas('exames', (q) => q.order('pedido_em', { ascending: false })), todas('arquivos', (q) => q.order('criado', { ascending: false })),
+    todas('internacoes', (q) => q.order('entrada_em', { ascending: false })), todas('internacao_itens', (q) => q.order('horario')), todas('termos', (q) => q.order('criado', { ascending: false })),
   ]);
-  S.D = { tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas };
+  S.D = { tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas, protocolos, espera, exames, arquivos, internacoes, internacao_itens, termos };
 }
 
 // gravação: grava no banco e espelha no cache (as telas leem sempre do cache)

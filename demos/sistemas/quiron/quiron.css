@@ -259,3 +259,63 @@ svg.graf { width: 100%; height: auto; display: block; }
 }
 @media (max-width: 520px) { .prods { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } .kpi { flex-direction: row; align-items: center; } .barras { gap: 4px; } .barras .b { font-size: .6rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* v2: fotos, desenhos de cachorro e gato, títulos mais fortes */
+.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto.redonda { border-radius: 50%; background: var(--pri); color: #fff; font-size: .8rem; border-color: transparent; }
+.foto.g2 { width: 72px; height: 72px; border-radius: 16px; font-size: 1.4rem; } .foto.g2.redonda { border-radius: 50%; }
+.foto .ic { width: 62%; height: 62%; }
+.foto.p { width: 36px; height: 36px; border-radius: 10px; } .foto.m { width: 52px; height: 52px; border-radius: 12px; } .foto.pp { width: 28px; height: 28px; border-radius: 8px; }
+.campo-foto .cf-lin { display: flex; gap: 14px; align-items: center; } .campo-foto .cf-bt { display: grid; gap: 6px; justify-items: start; } .campo-foto label.bt { cursor: pointer; }
+
+/* v2: Início compacto (cabe em 1536x1024) */
+.g-ini { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .8fr); grid-template-areas: "graf agenda com" "banho alertas sup" "rapido rapido sup"; gap: 14px; align-items: stretch; }
+.g-ini .a-graf { grid-area: graf; } .g-ini .a-agenda { grid-area: agenda; } .g-ini .a-com { grid-area: com; } .g-ini .a-banho { grid-area: banho; } .g-ini .a-alertas { grid-area: alertas; } .g-ini .a-sup { grid-area: sup; } .g-ini .a-rapido { grid-area: rapido; }
+.g-ini .card { padding: 14px 16px; } .g-ini .card-t { margin-bottom: 8px; font-size: 1.12rem; }
+.g-ini .a-banho .kpi { padding: 8px 4px; } .g-ini .a-banho .kpi .ic { width: 1.4em; height: 1.4em; } .g-ini .a-banho .kpi b { font-size: 1.5rem; }
+.a-rapido .card-t { margin: 0 0 6px; } .rapido { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .rapido .bt { min-height: 46px; font-size: .95rem; padding: 0 8px; }
+.ag-i { align-items: center; gap: 10px; padding: 6px 0; } .hora-i { font-weight: 800; font-size: .95rem; color: var(--navy); min-width: 44px; } .ag-nome { flex: 1; min-width: 0; } .ag-nome b { display: block; font-size: 1rem; } .ag-nome small { color: var(--tx2); font-size: .85rem; } .ag-prof { text-align: right; font-size: .78rem; max-width: 90px; }
+.bola { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #edf0f2; color: #6a7885; flex: none; } .bola .ic { width: 14px; height: 14px; } .bola.ok { background: #1f9d55; color: #fff; } .bola.em { background: #fdecc8; color: var(--amb); }
+.kpi em.neg { background: var(--verm-bg); color: var(--verm); }
+main { padding: 18px 26px 40px; } .cab { margin-bottom: 12px; } .cab h1 { font-size: 2.3rem; font-weight: 800; letter-spacing: -.02em; } .cab p { font-size: 1.1rem; margin-top: 2px; }
+.kpis { gap: 14px; margin-bottom: 14px; } .kpi { padding: 14px 18px; } .kpi b { font-size: 2.2rem; font-weight: 800; } .kpi small { font-size: 1rem; }
+.topo { padding: 9px 26px; } .faixa-demo { padding: 5px 14px; font-size: .8rem; }
+@media (max-width: 1280px) { .g-ini { grid-template-columns: 1fr 1fr; grid-template-areas: "graf agenda" "banho alertas" "com sup" "rapido rapido"; } .rapido { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 960px) { .g-ini { grid-template-columns: 1fr; grid-template-areas: "graf" "agenda" "banho" "alertas" "com" "sup" "rapido"; } .rapido { grid-template-columns: 1fr 1fr; } .kpis.quatro { grid-template-columns: repeat(2, 1fr); } main { padding: 14px 12px 50px; } .cab h1 { font-size: 1.8rem; } }
+.usuario-m { position: relative; } .usuario { border: 0; background: none; cursor: pointer; border-left: 1px solid var(--linha); padding-left: 14px; text-align: left; font-size: 1rem; } .usuario .foto { width: 40px; height: 40px; border-radius: 50%; }
+.umenu { position: absolute; right: 0; top: 52px; min-width: 220px; background: #fff; border: 1px solid var(--linha); border-radius: 12px; box-shadow: 0 12px 30px rgba(16,40,70,.18); padding: 6px; z-index: 50; display: grid; }
+.umenu a, .umenu button { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 0; background: none; border-radius: 8px; color: var(--tx); text-decoration: none; cursor: pointer; font-weight: 600; text-align: left; } .umenu a:hover, .umenu button:hover { background: var(--menta); }
+.empresa .ic:last-child { margin-left: auto; color: var(--tx2); }
+[hidden] { display: none !important; }
+main { padding: 12px 24px 24px; } .cab h1 { font-size: 2.1rem; } .cab { margin-bottom: 8px; }
+.kpi { padding: 10px 16px; } .kpi b { font-size: 2rem; } .kpi .ic { width: 2.2em; height: 2.2em; }
+.g-ini { gap: 12px; } .g-ini .card { padding: 12px 14px; }
+.ag-i { padding: 3px 0; gap: 8px; } .ag-i .foto.m { width: 44px; height: 44px; } .hora-i { min-width: 42px; }
+.rapido .bt { font-size: .86rem; gap: 6px; padding: 0 6px; white-space: normal; text-align: center; line-height: 1.15; } .rapido .bt .ic { width: 1.1em; height: 1.1em; }
+.g-ini .a-graf svg.graf { max-height: 100%; }
+.topo { padding: 7px 24px; } .busca input { height: 40px; } .empresa { padding: 7px 12px; }
+.faixa-demo { height: 29px; line-height: 19px; overflow: hidden; } body:has(.faixa-demo) .app { min-height: calc(100vh - 29px); } body:has(.faixa-demo) .lado { height: calc(100vh - 29px); }
+
+/* v2: agenda */
+.ag-corpo { grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }
+.nav-per { align-items: center; } .nav-per .per { display: inline-flex; gap: 8px; align-items: center; padding: 0 14px; font-weight: 700; min-height: 40px; border-inline: 1px solid var(--linha); } .nav-per button { min-width: 38px; justify-content: center; }
+.seg.grande button { min-height: 44px; padding: 0 20px; font-size: 1rem; }
+.sem-h div, .sem-dia .linha { height: 66px; }
+.sem { max-height: 720px; overflow: auto; }
+.ev { padding: 3px 5px; gap: 5px; border-radius: 8px; align-items: flex-start; border-left: 4px solid rgba(16,40,70,.35); }
+.ev .foto.pp { width: 26px; height: 26px; flex: none; } .ev.n3 .foto, .ev.n4 .foto { display: none; }
+.ev .corpo b { font-size: .78rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev .corpo span { font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev .pt { opacity: .75; font-size: .66rem; }
+.ev .zap { color: #137a3f; top: 2px; right: 3px; width: 13px; height: 13px; background: #fff; border-radius: 50%; padding: 1px; }
+.mais-ev, .mes-mais { position: absolute; right: 3px; background: var(--navy); color: #fff; border: 0; border-radius: 999px; font-size: .72rem; font-weight: 800; padding: 1px 8px; cursor: pointer; z-index: 3; } .mes-mais { position: static; display: inline-block; width: auto; margin-top: 2px; }
+.foto.g3 { width: 78px; height: 78px; border-radius: 14px; flex: none; }
+.painel-ag .det-topo h3 { font-size: 1.4rem; } .painel-ag .det-linhas div { padding: 4px 0; } .painel-ag .btn-par { gap: 8px; margin-top: 8px; } .painel-ag .bt { font-size: .88rem; padding: 0 8px; }
+.conf-nao { background: var(--amb-bg); color: #7a4503; border-radius: 10px; padding: 8px; text-align: center; font-weight: 700; margin: 8px 0; }
+.bt-peri { color: var(--verm); border-color: #f0c2bf; } .bt-peri:hover { border-color: var(--verm); }
+.lin.prox { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--nuvem); align-items: center; cursor: pointer; font: inherit; padding: 8px 0; }
+button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cursor: pointer; padding: 0; }
+.card-t button.lk { margin-left: auto; font-size: .86rem; }
+@media (max-width: 1280px) { .ag-corpo { grid-template-columns: minmax(0, 1fr); } }
+.painel-ag .btn-par { grid-template-columns: repeat(2, minmax(0, 1fr)); } .painel-ag .bt { white-space: normal; line-height: 1.1; min-height: 40px; }
+.painel-ag .det-linhas div { padding: 3px 0; font-size: .92rem; } .painel-ag .det-topo { margin-bottom: 4px; }
+.ev.n3 .foto, .ev.n4 .foto { display: grid; } .ev.n4 .foto { display: none; }
+.sem:has(.sem-cab > div:nth-child(4)) .ev.n2 { flex-direction: column; gap: 1px; padding: 2px 3px; } .sem:has(.sem-cab > div:nth-child(4)) .ev.n2 .corpo span { display: none; } .sem:has(.sem-cab > div:nth-child(4)) .ev.n2 .foto { width: 20px; height: 20px; }

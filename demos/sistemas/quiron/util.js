@@ -55,6 +55,56 @@ const P = {
 };
 export const ico = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.i}</svg>`;
 
+Object.assign(P, {
+  cachorro: '<path d="M7.500 6.500C5.500 5 3.500 6.500 3.500 10c0 2 1 3.500 2.500 3.500"/><path d="M16.500 6.500c2-1.500 4 0 4 3.500 0 2-1 3.500-2.500 3.500"/><path d="M7.500 6.500C9 5.500 15 5.500 16.500 6.500l1.500 7c0 4-3 6.500-6 6.500s-6-2.500-6-6.500z"/><circle cx="9.600" cy="11" r=".7" fill="currentColor"/><circle cx="14.400" cy="11" r=".7" fill="currentColor"/><path d="M10.500 14.800h3l-1.500 1.700z" fill="currentColor"/><path d="M12 16.500v1.200M10.400 18c1 .8 2.200.8 3.200 0"/>',
+  gato: '<path d="M5 4l.5 7c0 5.500 3 9 6.500 9s6.500-3.500 6.500-9L19 4l-4 3.500c-1.500-.5-4.500-.5-6 0z"/><circle cx="9.600" cy="12" r=".7" fill="currentColor"/><circle cx="14.400" cy="12" r=".7" fill="currentColor"/><path d="M11 14.600h2l-1 1.200z" fill="currentColor"/><path d="M2.800 12.500h3.500M3 15.500l3.200-1M17.700 12.500h3.500M17.800 14.500l3.200 1"/>',
+  camera: '<path d="M3 8a2 2 0 012-2h2l1.500-2h7L17 6h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.500"/>',
+  clipe: '<path d="M21 11.500l-8.500 8.500a5 5 0 01-7-7L14 4.500a3.500 3.500 0 015 5L10.500 18a2 2 0 01-3-3L15 7.500"/>',
+  frasco: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 001.800 3h10.400a2 2 0 001.800-3l-5-9V3"/><path d="M7.500 15h9"/>',
+  cama: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.800"/>',
+  termo: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  estetoscopio: '<path d="M6 3v6a4 4 0 008 0V3M10 13v2a5 5 0 0010 0v-1"/><circle cx="20" cy="12" r="2"/>',
+  relogio2: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  fila: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-1 .8-1.500 1.200-1.500 2.500M12 17.500v.1"/>',
+  fichaT: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  gaveta: '<path d="M4 9l2-5h12l2 5M3 9h18v10a1 1 0 01-1 1H4a1 1 0 01-1-1zM9 14h6"/>',
+  cadeadoA: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 017.500-2"/>',
+  cadeadoF: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  suporte: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.500"/><rect x="17" y="13" width="4" height="6" rx="1.500"/><path d="M19 19c0 1.500-2 2.500-5 2.500"/>',
+  nuvemSobe: '<path d="M7 18a4.500 4.500 0 01-.5-9A6 6 0 0118 10a4 4 0 010 8"/><path d="M12 11v8M9 14l3-3 3 3"/>',
+  nuvemDesce: '<path d="M7 17a4.500 4.500 0 01-.5-9A6 6 0 0118 9a4 4 0 010 8"/><path d="M12 11v8M9 16l3 3 3-3"/>',
+});
+// foto pequena (webp) feita no próprio navegador: recorta quadrado, reduz e confere o tipo antes de guardar. Só jpg, png ou webp, até 10 MB de entrada, e no máximo ~22 mil caracteres de saída.
+export async function reduzirImagem(file, lado = 160) {
+  if (!file) throw new Error('Escolha uma imagem.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Use uma foto em JPG, PNG ou WebP.');
+  if (file.size > 10 * 1024 * 1024) throw new Error('A foto passa de 10 MB. Escolha uma menor.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Não consegui abrir essa imagem.')); i.src = url; });
+    const lm = Math.min(img.naturalWidth, img.naturalHeight); const sx = (img.naturalWidth - lm) / 2, sy = (img.naturalHeight - lm) / 2;
+    for (const [l, q] of [[lado, .8], [lado, .6], [Math.round(lado * .75), .6], [Math.round(lado * .6), .5], [96, .45]]) {
+      const c = document.createElement('canvas'); c.width = c.height = l; c.getContext('2d').drawImage(img, sx, sy, lm, lm, 0, 0, l, l);
+      const d = c.toDataURL('image/webp', q);
+      if (!d.startsWith('data:image/webp')) throw new Error('Este navegador não gera foto WebP. Use outro navegador.');
+      if (d.length <= 22000) return d;
+    }
+    throw new Error('Não consegui deixar a foto pequena o bastante. Tente outra.');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export const FUNCAO_PROF = { veterinario: 'Clínica Veterinária', banhista: 'Banho e Tosa', tosador: 'Banho e Tosa', vendedor: 'Vendas (Loja)', atendente: 'Atendimento' };
+// escala "redonda" para o eixo: 4 degraus
+export function escalaEixo(max, n = 4) { if (!(max > 0)) return { topo: n, passo: 1 }; const bruto = max / n; const p = Math.pow(10, Math.floor(Math.log10(bruto))); const f = bruto / p; const passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; return { passo, topo: passo * n }; }
+// gráfico de barras em SVG com eixo e valores. dados: [{ rot, sub, v, dest }]
+export function graficoBarras(dados, { w = 540, h = 200, cor = '#8fd3bf', corDest = '#0a7a64', fmt = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR'), nome = 'Gráfico de barras' } = {}) {
+  const max = Math.max(...dados.map((d) => d.v), 0); const { topo, passo } = escalaEixo(max); const ml = 62, mt = 22, mb = 34, mr = 6; const iw = w - ml - mr, ih = h - mt - mb; const bw = Math.min(40, iw / dados.length * .6);
+  let g = ''; for (let i = 0; i <= 4; i++) { const y = mt + ih - ih * i / 4; g += `<line x1="${ml}" x2="${w - mr}" y1="${y}" y2="${y}" stroke="#e5ebee"/><text x="${ml - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#4a5a68">${esc(fmt(passo * i))}</text>`; }
+  dados.forEach((d, i) => { const cx = ml + iw * (i + .5) / dados.length; const bh = Math.max(d.v > 0 ? 2 : 0, ih * d.v / topo); g += `<rect x="${cx - bw / 2}" y="${mt + ih - bh}" width="${bw}" height="${bh}" rx="4" fill="${d.dest ? corDest : cor}"/>${d.v > 0 ? `<text x="${cx}" y="${mt + ih - bh - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#102846">${esc(fmt(d.v))}</text>` : ''}<text x="${cx}" y="${h - 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#33434f">${esc(d.rot)}</text><text x="${cx}" y="${h - 4}" text-anchor="middle" font-size="10.5" fill="#6a7885">${esc(d.sub || '')}</text>`; });
+  return `<svg class="graf" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(nome)}">${g}</svg>`;
+}
+
 // ---------------------------------------------------------------- avisos e janelas
 export function toast(msg, tipo = '') {
   let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }

@@ -1,7 +1,7 @@
 // Quíron · Configurações: clínica, equipe, migração e exportação, backup, plano e cobrança, suporte e fiscal
-import { esc, brl, ico, iso, dataHoraBR, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, confirma, toast, PORTE, PELAGEM } from './util.js?v=1';
-import { S, tem, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, carregar } from './dados.js?v=1';
-import { refazer } from './forms.js?v=1';
+import { esc, brl, ico, iso, dataHoraBR, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, confirma, toast, PORTE, PELAGEM } from './util.js?v=2';
+import { S, tem, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, carregar } from './dados.js?v=2';
+import { refazer } from './forms.js?v=2';
 
 let aba = 'geral';
 const ABAS = [['geral', 'Geral'], ['equipe', 'Equipe'], ['dados', 'Migração e exportação'], ['plano', 'Plano e cobrança'], ['suporte', 'Suporte'], ['fiscal', 'Nota fiscal']];

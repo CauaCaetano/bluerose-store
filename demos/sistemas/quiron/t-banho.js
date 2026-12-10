@@ -1,7 +1,7 @@
 // Quíron · Banho e Tosa: quadro do dia, serviços e preços por porte e pelagem, pacotes e assinaturas (Pix manual)
-import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=1';
-import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=1';
-import { fotoPet, refazer, formAgendamento } from './forms.js?v=1';
+import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=2';
+import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=2';
+import { fotoPet, refazer, formAgendamento } from './forms.js?v=2';
 
 let aba = 'quadro', svSel = null;
 const ETAPAS = [['agendado', 'Agendados'], ['recebido', 'Recebidos'], ['em_banho', 'Em banho'], ['em_tosa', 'Em tosa'], ['finalizado', 'Prontos'], ['entregue', 'Entregues']];

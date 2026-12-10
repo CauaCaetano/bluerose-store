@@ -1,7 +1,7 @@
 // Quíron · PDV (venda com baixa de estoque), estoque com validade e mínimo, comissões e caixa. O caixa nunca trava a venda.
-import { esc, brl, ico, iso, dataBR, dataHoraBR, numIn, janela, campo, seleciona, confirma, toast, MESES } from './util.js?v=1';
-import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco } from './dados.js?v=1';
-import { refazer, rotuloPet } from './forms.js?v=1';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, numIn, janela, campo, seleciona, confirma, toast, MESES } from './util.js?v=2';
+import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco } from './dados.js?v=2';
+import { refazer, rotuloPet } from './forms.js?v=2';
 
 let aba = 'venda';
 const V = { itens: [], tutor: '', pet: '', forma: 'pix', desconto: '', ag: null, area: '', busca: '', ultima: null };
