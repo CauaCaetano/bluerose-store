@@ -1,7 +1,8 @@
 // Quíron · PDV e estoque: venda com baixa de estoque, orçamento que vira venda, estoque com mínimo e validade, comissões e caixa. O caixa nunca trava a venda.
-import { esc, brl, ico, iso, dataBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, MESES, foneBR, FUNCAO_PROF } from './util.js?v=10';
-import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco, pode } from './dados.js?v=10';
-import { refazer, fotoPet, fotoProf } from './forms.js?v=10';
+import { esc, brl, ico, iso, dataBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, MESES, foneBR, FUNCAO_PROF } from './util.js?v=11';
+import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco, pode } from './dados.js?v=11';
+import { refazer, fotoPet, fotoProf } from './forms.js?v=11';
+import { pixBloco, acaoPix } from './cobranca.js?v=11';
 
 let aba = 'venda';
 const V = { itens: [], tutor: '', pet: '', forma: 'pix', desconto: '', ag: null, cat: '', busca: '' };
@@ -15,6 +16,9 @@ const mesDe = (s) => String(s || '').slice(0, 7); // data pura AAAA-MM-DD
 const diaDe = (ts) => iso(new Date(ts)); // timestamp, dia local
 const catDe = (p) => { const n = normal(p.categoria); if (/racao/.test(n)) return 'racoes'; if (/higiene|shampoo|condicion|areia/.test(n)) return 'higiene'; if (/medic|antibio|vermi|antiparas|antipulg|vacin/.test(n)) return 'medicamentos'; return 'outros'; };
 const temFoto = (f) => /^data:image\/webp;base64,/.test(String(f || '')) && String(f).length <= 30000;
+const saldoEst = (x) => `${Number(x.estoque)} ${Number(x.estoque) === 1 ? 'unidade' : 'unidades'} · mínimo ${Number(x.minimo) || 0}`;
+// reposição sugerida: o dobro do mínimo menos o saldo (nunca menos de 1)
+const qtdReposicao = (x) => Math.max(1, Math.ceil(2 * Number(x.minimo || 0) - Number(x.estoque || 0)));
 const imgOu = (foto, icone) => `<span class="pimg">${temFoto(foto) ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ico(icone || 'caixa')}</span>`;
 
 function carregarAgenda(id) {
@@ -54,7 +58,7 @@ function venda() {
   const meio = `${cliente}<section class="card"><div class="card-t">${ico('carrinho')} Itens da venda (${V.itens.length})${V.itens.length ? '<button type="button" class="lk" data-acao="limpar">Limpar</button>' : ''}</div>${linhas}
     <div class="tot-linha"><label class="cp"><span>Desconto (R$)</span><input class="inp" data-f="vdesc" inputmode="decimal" value="${esc(V.desconto)}"></label><div class="total-v"><span>Total</span><b>${brl(t.tot)}</b></div></div></section>
     <section class="card"><div class="card-t">${ico('cartao')} Forma de pagamento</div><div class="formas" role="radiogroup" aria-label="Forma de pagamento">${FORMAS.map(([v, n, ic]) => `<label><span class="fp-i">${ico(ic)}</span><span class="fp-n"><input type="radio" name="forma" value="${v}" data-f="vforma" ${V.forma === v ? 'checked' : ''}>${esc(n)}</span></label>`).join('')}</div>
-    <div class="btn-par"><button type="button" class="bt" data-acao="orcamento" ${V.itens.length ? '' : 'disabled'}>${ico('arquivo')} Salvar orçamento</button><button type="button" class="bt bt-pri" data-acao="finalizar" ${V.itens.length ? '' : 'disabled'}>${ico('check')} Finalizar venda</button></div>
+    ${V.forma === 'pix' && t.tot > 0 ? pixBloco({ valor: t.tot, acaoRecebi: 'finalizar' }) : ''}<div class="btn-par"><button type="button" class="bt" data-acao="orcamento" ${V.itens.length ? '' : 'disabled'}>${ico('arquivo')} Salvar orçamento</button><button type="button" class="bt bt-pri" data-acao="finalizar" ${V.itens.length ? '' : 'disabled'}>${ico('check')} Finalizar venda</button></div>
     ${orcBloco}</section>`;
   return `<div class="pdv3"><div class="col">${esquerda}</div><div class="col">${meio}</div><div class="col">${lateral()}</div></div>`;
 }
@@ -70,7 +74,7 @@ function lateral() {
   return `<section class="card"><div class="card-t">${ico('pessoas')} Comissões do mês<button type="button" class="lk" data-acao="aba" data-v="comissoes">Ver detalhes ${ico('seta')}</button></div>
     ${top.map(([id, v]) => { const pr = prof(id); return `<div class="lin rc-l">${fotoProf(pr, 'p')}<span class="rc-n"><b>${esc(pr?.nome || '')}</b><small>${esc(FUNCAO_PROF[pr?.funcao] || '')}</small></span><b>${brl(v)}</b></div>`; }).join('') || '<p class="vazio">Sem comissões neste mês.</p>'}</section>
   <section class="card"><div class="card-t">${ico('alerta')} Estoque em atenção<button type="button" class="lk" data-acao="aba" data-v="estoque">Ver estoque ${ico('seta')}</button></div>
-    ${baixo.map((x) => `<div class="lin rc-l">${imgOu(x.foto, ICONE_CAT[catDe(x)])}<span class="rc-n"><b>${esc(x.nome)}</b></span><b class="vermelho">${esc(String(x.estoque))} ${Number(x.estoque) === 1 ? 'unidade' : 'unidades'}</b></div>`).join('') || '<p class="vazio">Nenhum produto abaixo do mínimo.</p>'}</section>
+    ${baixo.map((x) => `<div class="lin rc-l">${imgOu(x.foto, ICONE_CAT[catDe(x)])}<span class="rc-n"><b>${esc(x.nome)}</b></span><b class="vermelho">${esc(saldoEst(x))}</b><button type="button" class="bt bt-peq" data-acao="repor" data-id="${esc(x.id)}">${ico('mais')} Repor</button></div>`).join('') || '<p class="vazio">Nenhum produto abaixo do mínimo.</p>'}</section>
   <section class="card"><div class="card-t">${ico('caixa')} Movimento do caixa (hoje)</div>
     <div class="lin"><span>Vendas realizadas</span><b>${vh.length}</b></div><div class="lin"><span>Faturamento</span><b>${brl(fat)}</b></div><div class="lin"><span>Ticket médio</span><b>${brl(vh.length ? fat / vh.length : 0)}</b></div>
     <p class="caixa-st ${ab ? 'ok' : ''}">${ico(ab ? 'check' : 'i')} ${ab ? `Caixa aberto desde ${esc(horaBR(ab.aberto_em))}` : 'Caixa fechado: a venda segue normalmente'}</p></section>`;
@@ -80,7 +84,7 @@ function estoque() {
   const q = normal(E.busca); const hj = iso(new Date()), em30 = iso(new Date(Date.now() + 30 * 864e5));
   const ps = S.D.produtos.filter((p) => areaOk(p.area) && (!q || normal(p.nome).includes(q)) && (!E.so || (E.so === 'baixo' ? Number(p.estoque) <= Number(p.minimo) : p.validade && p.validade <= em30)));
   return `<div class="card"><div class="ag-barra"><label class="cp" style="flex:1;min-width:200px"><span>Buscar produto</span><input type="search" data-f="ebusca" value="${esc(E.busca)}"></label><label class="cp"><span>Mostrar</span><select data-f="eso"><option value="">Todos</option><option value="baixo" ${E.so === 'baixo' ? 'selected' : ''}>Estoque baixo</option><option value="vence" ${E.so === 'vence' ? 'selected' : ''}>Perto de vencer</option></select></label><button type="button" class="bt bt-pri" data-acao="novo-prod">${ico('mais')} Novo produto</button></div>
-  <div class="tab-rolagem"><table class="t"><thead><tr><th>Produto</th><th>Área</th><th class="n">Estoque</th><th class="n">Mínimo</th><th>Validade</th><th class="n">Custo</th><th class="n">Preço</th><th></th></tr></thead><tbody>${ps.map((p) => { const baixo = Number(p.estoque) <= Number(p.minimo); const vence = p.validade && p.validade <= em30; return `<tr><td><b>${esc(p.nome)}</b><small class="sub">${esc(p.categoria || '')}</small></td><td>${esc({ loja: 'Loja', banho: 'Banho', clinica: 'Clínica' }[p.area])}</td><td class="n"><span class="rotulo ${baixo ? 'r-verm' : 'r-verde'}">${esc(String(p.estoque))}</span></td><td class="n">${esc(String(p.minimo))}</td><td>${p.validade ? `<span class="rotulo ${p.validade < hj ? 'r-verm' : vence ? 'r-amb' : ''}">${esc(dataBR(p.validade))}</span>` : ''}</td><td class="n">${brl(p.custo)}</td><td class="n">${brl(p.preco)}</td><td class="n"><button type="button" class="bt bt-peq" data-acao="entrada" data-id="${esc(p.id)}">${ico('mais')} Entrada</button> <button type="button" class="bt bt-peq" data-acao="edita-prod" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nome)}">${ico('lapis')}</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="vazio">Nenhum produto.</td></tr>'}</tbody></table></div><p class="sub">Se a venda tiver mais itens do que o estoque, o Quíron deixa vender mesmo assim e o estoque fica negativo, para você acertar depois. O caixa nunca trava.</p></div>`;
+  <div class="tab-rolagem"><table class="t"><thead><tr><th>Produto</th><th>Área</th><th class="n">Estoque</th><th class="n">Mínimo</th><th>Validade</th><th class="n">Custo</th><th class="n">Preço</th><th></th></tr></thead><tbody>${ps.map((p) => { const baixo = Number(p.estoque) <= Number(p.minimo); const vence = p.validade && p.validade <= em30; return `<tr><td><b>${esc(p.nome)}</b><small class="sub">${esc(p.categoria || '')}</small></td><td>${esc({ loja: 'Loja', banho: 'Banho', clinica: 'Clínica' }[p.area])}</td><td><span class="rotulo ${baixo ? 'r-verm' : 'r-verde'}">${esc(saldoEst(p))}</span></td><td class="n">${esc(String(p.minimo))}</td><td>${p.validade ? `<span class="rotulo ${p.validade < hj ? 'r-verm' : vence ? 'r-amb' : ''}">${esc(dataBR(p.validade))}</span>` : ''}</td><td class="n">${brl(p.custo)}</td><td class="n">${brl(p.preco)}</td><td class="n"><button type="button" class="bt bt-peq" data-acao="repor" data-id="${esc(p.id)}">${ico('mais')} Repor</button> <button type="button" class="bt bt-peq" data-acao="entrada" data-id="${esc(p.id)}">${ico('mais')} Entrada</button> <button type="button" class="bt bt-peq" data-acao="edita-prod" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nome)}">${ico('lapis')}</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="vazio">Nenhum produto.</td></tr>'}</tbody></table></div><p class="sub">Se a venda tiver mais itens do que o estoque, o Quíron deixa vender mesmo assim e o estoque fica negativo, para você acertar depois. O caixa nunca trava.</p></div>`;
 }
 function comissoes() {
   const mesesOpt = [...Array(12)].map((_, i) => iso(new Date(new Date().getFullYear(), new Date().getMonth() - i, 1)).slice(0, 7));
@@ -127,6 +131,7 @@ export default {
   },
   async clique(acao, el) {
     const id = el.dataset.id, n = +el.dataset.n;
+    if (acaoPix(acao, el)) return;
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
       else if (acao === 'cat') { V.cat = el.dataset.v; refazer(); }
@@ -161,6 +166,7 @@ export default {
       else if (acao === 'virar') { el.disabled = true; await rpc('quiron_orcamento_vender', { p_venda: id, p_forma: V.forma }); await carregar(); toast('Orçamento virou venda.'); refazer(); }
       else if (acao === 'novo-prod' || acao === 'edita-prod') formProduto(S.D.produtos.find((x) => x.id === id));
       else if (acao === 'entrada') formEntrada(S.D.produtos.find((x) => x.id === id));
+      else if (acao === 'repor') { const p = S.D.produtos.find((x) => x.id === id); if (p) formEntrada(p, qtdReposicao(p)); }
       else if (acao === 'pagar-com') { for (const c of S.D.comissoes.filter((x) => x.profissional_id === id && !x.paga && mesDe(x.data) === C.mes)) await alterar('comissoes', c.id, { paga: true }); toast('Comissões marcadas como pagas.'); refazer(); }
       else if (acao === 'cancelar-venda') { const v = S.D.vendas.find((x) => x.id === id); if (!v) return; janela({ titulo: 'Cancelar venda', salvar: 'Cancelar venda', corpo: `<p>Venda de ${brl(v.total)} às ${esc(horaBR(v.data))}. Ela fica no histórico como cancelada, o estoque volta e a comissão sai.</p>${campo('Motivo do cancelamento', 'motivo', '', { req: 1, max: 200 })}`, onSalvar: async (f) => { const m = f.motivo.value.trim(); if (!m) { toast('Escreva o motivo.', 'erro'); return false; } await rpc('quiron_cancelar_venda', { p_venda: v.id, p_motivo: m }); await carregar(); refazer(); toast('Venda cancelada. Estoque e comissão ajustados.'); } }); }
   else if (acao === 'abrir-caixa') janela({ titulo: 'Abrir caixa', salvar: 'Abrir caixa', corpo: campo('Troco inicial (R$)', 'v', '0', { extra: 'inputmode="decimal"' }), onSalvar: async (f) => { await inserir('caixas', { aberto_em: new Date().toISOString(), valor_abertura: numIn(f.v.value) }); refazer(); toast('Caixa aberto.'); } });
@@ -174,7 +180,7 @@ function formProduto(p) {
     corpo: `${campo('Nome', 'nome', p?.nome, { req: 1, max: 120 })}<div class="grade2">${campo('Categoria', 'cat', p?.categoria, { max: 60 })}${seleciona('Área', 'area', areas, p?.area || 'loja')}</div><div class="grade3">${campo('Custo (R$)', 'custo', p ? String(p.custo).replace('.', ',') : '', { extra: 'inputmode="decimal"' })}${campo('Preço (R$)', 'preco', p ? String(p.preco).replace('.', ',') : '', { req: 1, extra: 'inputmode="decimal"' })}${campo('Mínimo', 'min', p?.minimo ?? 0, { tipo: 'number' })}</div><div class="grade2">${p ? '' : campo('Estoque inicial', 'est', 0, { tipo: 'number' })}${campo('Validade', 'val', p?.validade, { tipo: 'date' })}</div>${p ? `<label class="cp chk"><input type="checkbox" name="ativo" ${p.ativo ? 'checked' : ''}> Produto ativo</label>` : ''}`,
     onSalvar: async (f) => { const d = { nome: f.nome.value.trim(), categoria: f.cat.value.trim() || null, area: f.area.value, custo: numIn(f.custo.value), preco: numIn(f.preco.value), minimo: +f.min.value || 0, validade: f.val.value || null }; if (p) { d.ativo = f.ativo.checked; await alterar('produtos', p.id, d); } else { d.estoque = +f.est.value || 0; await inserir('produtos', d); } refazer(); toast('Produto salvo.'); } });
 }
-function formEntrada(p) {
-  janela({ titulo: `Entrada de estoque · ${p.nome}`, salvar: 'Registrar entrada', corpo: `<p>Estoque agora: <b>${esc(String(p.estoque))}</b></p>${campo('Quantidade que chegou', 'q', '', { tipo: 'number', req: 1, extra: 'min="1" step="any"' })}${campo('Motivo ou nota', 'm', 'Compra', { max: 120 })}`,
+function formEntrada(p, sugerida = '') {
+  janela({ titulo: `Entrada de estoque · ${p.nome}`, salvar: 'Registrar entrada', corpo: `<p>Estoque agora: <b>${esc(saldoEst(p))}</b></p>${campo('Quantidade que chegou', 'q', sugerida, { tipo: 'number', req: 1, extra: 'min="1" step="any"', dica: sugerida ? 'Sugestão: o dobro do mínimo menos o saldo. Pode mudar.' : '' })}${campo('Motivo ou nota', 'm', 'Compra', { max: 120 })}`,
     onSalvar: async (f) => { const q = +f.q.value; if (!(q > 0)) { toast('Informe uma quantidade maior que zero.', 'erro'); return false; } await alterar('produtos', p.id, { estoque: Number(p.estoque) + q }); await inserir('estoque_mov', { produto_id: p.id, tipo: 'entrada', qtd: q, motivo: f.m.value.trim() || null }, { cache: false }); refazer(); toast('Entrada registrada.'); } });
 }

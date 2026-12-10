@@ -1,8 +1,9 @@
 // Quíron · Pets (lista) e ficha do pet: resumo, prontuário, vacinas, exames, receitas, arquivos, internação, termos, banho e tosa e histórico.
-import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=10';
-import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=10';
-import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=10';
-import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=10';
+import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=11';
+import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=11';
+import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=11';
+import { saldoAssinatura } from './cobranca.js?v=11';
+import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=11';
 
 const L = { busca: '', esp: '' };
 const F = { id: null, sig: '', atend: [], pesos: [], receitas: [], hist: [] };
@@ -27,6 +28,11 @@ function receitaCtl(p) {
   const i = (r.itens || []).find((x) => x.controlado) || r.itens?.[0] || {};
   return `<section class="receita-ctl"><h4>${ico('receita')} Receita controlada${r.numero_notificacao ? ` (nº ${esc(r.numero_notificacao)})` : ''}</h4><div class="rc-lin"><dl><div><dt>Medicamento:</dt><dd>${esc(i.medicamento)}${i.concentracao ? ' ' + esc(i.concentracao) : ''}</dd></div><div><dt>Quantidade:</dt><dd>${esc(i.quantidade)}</dd></div><div><dt>Posologia:</dt><dd>${esc(i.posologia)}</dd></div></dl><button class="bt bt-ctn" data-acao="imprimir" data-id="${esc(r.id)}">${ico('arquivo')} Gerar receita PDF</button></div><p class="atencao">${ico('alerta')} <span><b>Atenção:</b> medicamento de controle especial. O Quíron não emite a Notificação de Receita; ela sai no sistema do MAPA. Confira os requisitos (Portaria MAPA 837/2025).</span></p></section>`;
 }
+// saldo do pacote ativo na ficha (aba banho e tosa): "2 de 4 banhos · vence 15/12"
+function pacoteResumo(p) {
+  const as = S.D.assinaturas_pet.filter((a) => a.pet_id === p.id && a.status === 'ativa');
+  return as.length ? `<section class="card"><div class="card-t">${ico('caixa')} Pacote de banho</div>${as.map((a) => `<div class="lin"><span>${esc(a.nome)}</span><b>${esc(saldoAssinatura(a))}</b></div>`).join('')}</section>` : '';
+}
 function resumo(p) {
   const t = tutor(p.tutor_id); const proximos = S.D.agenda.filter((a) => a.pet_id === p.id && ['agendado', 'confirmado'].includes(a.status) && new Date(a.inicio) >= new Date(Date.now() - 36e5)).sort((a, b) => a.inicio.localeCompare(b.inicio));
   if (clin()) {
@@ -36,7 +42,7 @@ function resumo(p) {
     <section class="card a-peso"><div class="card-t">${ico('grafico')} Evolução de peso</div>${graficoLinha(pts, { nome: 'Evolução de peso de ' + p.nome })}</section><div class="a-ctl">${receitaCtl(p)}</div></div>`;
   }
   return `<div class="g-2"><div class="col"><section class="card"><div class="card-t">${ico('agenda')} Próximos horários <button class="lk" data-agendar="" data-pet="${esc(p.id)}">Agendar</button></div>${proximos.length ? proximos.slice(0, 5).map((a) => `<div class="lin"><span>${esc(dataBR(a.inicio))} ${esc(horaBR(a.inicio))} · ${esc(servico(a.servico_id)?.nome || '')}</span><span class="sub">${esc(nomeProf(a.profissional_id))}</span></div>`).join('') : '<p class="vazio">Nada marcado.</p>'}</section>${p.obs ? `<section class="card"><div class="card-t">${ico('lapis')} Observações</div><p>${esc(p.obs)}</p></section>` : ''}</div>
-  <div class="col">${tem('banho') ? `<section class="card"><div class="card-t">${ico('tesoura')} Pacotes de banho</div>${S.D.assinaturas_pet.filter((a) => a.pet_id === p.id && a.status !== 'cancelada').map((a) => `<div class="lin"><span>${esc(a.nome)}</span><b>${a.creditos_total - a.creditos_usados}/${a.creditos_total}</b></div>`).join('') || '<p class="vazio">Sem pacote.</p>'}</section>` : ''}
+  <div class="col">${tem('banho') ? `<section class="card"><div class="card-t">${ico('tesoura')} Pacotes de banho</div>${S.D.assinaturas_pet.filter((a) => a.pet_id === p.id && a.status !== 'cancelada').map((a) => `<div class="lin"><span>${esc(a.nome)}</span><b>${a.status === 'ativa' ? esc(saldoAssinatura(a)) : 'aguardando pagamento'}</b></div>`).join('') || '<p class="vazio">Sem pacote.</p>'}</section>` : ''}
   ${t ? `<section class="card"><div class="card-t">${ico('pessoas')} Tutor</div><div class="lin"><b>${esc(t.nome)}</b><span>${esc(foneBR(t.telefone))}</span></div></section>` : ''}</div></div>`;
 }
 function vacinas(p) {
@@ -65,7 +71,7 @@ function ficha(p) {
   else if (aba === 'receitas') corpo = `<section class="card"><div class="card-t">${ico('receita')} Receitas <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="receita">${ico('mais')} Nova receita</button></div>${F.receitas.length ? `<div class="lista-simples">${F.receitas.map((r) => `<article class="${r.controlado ? 'receita-ctl' : 'evo'}">${r.controlado ? `<h4>${ico('alerta')} Medicamento controlado</h4>` : ''}<header style="display:flex;gap:10px;flex-wrap:wrap"><b>${esc(dataBR(r.data))}</b><span class="sub">${esc(r.profissional_nome || '')}</span><span style="margin-left:auto"><button class="bt bt-peq" data-acao="imprimir" data-id="${esc(r.id)}">${ico('imprimir')} Imprimir / PDF</button> <button class="bt bt-peq" data-acao="editar-receita" data-id="${esc(r.id)}" aria-label="Editar">${ico('lapis')}</button></span></header>${(r.itens || []).map((i) => `<p><b>${esc(i.medicamento)}</b> ${esc(i.concentracao || '')} · ${esc(i.quantidade || '')}<br><span class="sub">${esc(i.posologia || '')}</span></p>`).join('')}${r.orientacoes ? `<p class="sub">${esc(r.orientacoes)}</p>` : ''}${r.controlado && r.numero_notificacao ? `<p class="sub">Notificação de Receita nº ${esc(r.numero_notificacao)}${r.validade_ate ? ' · válida até ' + esc(dataBR(r.validade_ate)) : ''}</p>` : ''}</article>`).join('')}</div>` : '<p class="vazio">Nenhuma receita emitida.</p>'}</section>`;
   else if (aba === 'banho') {
     const hist = banhos.sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, 12);
-    corpo = `<section class="card"><div class="card-t">${ico('tesoura')} Histórico de banho e tosa <button class="bt bt-pri bt-peq" style="margin-left:auto" data-agendar="banho" data-pet="${esc(p.id)}">${ico('mais')} Agendar banho</button></div><div class="tab-rolagem"><table class="t"><tbody>${hist.map((a) => `<tr><td>${esc(dataBR(a.inicio))} ${esc(horaBR(a.inicio))}</td><td>${esc(servico(a.servico_id)?.nome || '')}</td><td>${esc(nomeProf(a.profissional_id))}</td><td class="n">${a.assinatura_id ? 'Pacote' : brl(a.valor)}</td></tr>`).join('') || '<tr><td class="vazio">Sem banhos registrados.</td></tr>'}</tbody></table></div></section>`;
+    corpo = pacoteResumo(p) + `<section class="card"><div class="card-t">${ico('tesoura')} Histórico de banho e tosa <button class="bt bt-pri bt-peq" style="margin-left:auto" data-agendar="banho" data-pet="${esc(p.id)}">${ico('mais')} Agendar banho</button></div><div class="tab-rolagem"><table class="t"><tbody>${hist.map((a) => `<tr><td>${esc(dataBR(a.inicio))} ${esc(horaBR(a.inicio))}</td><td>${esc(servico(a.servico_id)?.nome || '')}</td><td>${esc(nomeProf(a.profissional_id))}</td><td class="n">${a.assinatura_id ? 'Pacote' : brl(a.valor)}</td></tr>`).join('') || '<tr><td class="vazio">Sem banhos registrados.</td></tr>'}</tbody></table></div></section>`;
   }
   const stat = clin() ? [['balanca', 'Peso atual', peso(p.peso_atual)], ['agenda', 'Último atendimento', F.atend[0] ? dataBR(F.atend[0].data) : '—'], ['seringa', 'Próxima vacina', pv ? dataBR(pv.proxima_dose) : '—'], ['estetoscopio', 'Atendimentos', String(F.atend.length)]]
     : [['balanca', 'Peso atual', peso(p.peso_atual)], ['tesoura', 'Último banho', ultB ? dataBR(ultB.inicio) : '—'], ['caixa', 'Pacotes ativos', String(creditosDoPet(p.id).length)], ['agenda', 'Banhos e tosas', String(banhos.filter((a) => a.status === 'concluido').length)]];

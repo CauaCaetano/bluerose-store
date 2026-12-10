@@ -1,6 +1,6 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
-import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=10';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=10';
+import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=11';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=11';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
@@ -151,11 +151,30 @@ export function formVacina(p, v, nomeInicial) {
 }
 
 // ---------------------------------------------------------------- prontuário (anamnese, exame, evolução)
+// modelos de anamnese: roteiros de perguntas para o veterinário completar. Nunca trazem diagnóstico nem dose.
+export const MODELOS_ANAMNESE = [
+  { nome: 'Consulta de rotina (cão)', queixa: 'Quando foi a última consulta e a última vacina?\nComo é a alimentação (ração, petiscos, quantidade) e a água?\nVermífugo e antiparasitário: qual e quando foi o último?\nApetite, peso, disposição e sono nos últimos meses?\nFezes e urina estão normais? Tosse, vômito ou bebida em excesso?\nHouve mudança de comportamento?', exame: 'Peso e temperatura. Mucosas, hidratação, linfonodos, coração, pulmão, abdômen, pele, orelhas, dentes e olhos.' },
+  { nome: 'Consulta de rotina (gato)', queixa: 'Quando foi a última consulta e a última vacina?\nCome e bebe quanto? A quantidade mudou?\nA caixa de areia: xixi e cocô mudaram de cor, cheiro ou frequência?\nVive só dentro de casa ou sai para a rua?\nVermífugo e antipulgas em dia?\nHouve mudança de comportamento, esconder-se ou miar mais?', exame: 'Peso e temperatura. Mucosas, hidratação, linfonodos, coração, pulmão, abdômen, pelagem, dentes e gengiva, olhos e orelhas.' },
+  { nome: 'Coceira e pele', queixa: 'Desde quando coça? Onde coça: orelha, patas, barriga, costas, rosto?\nComo está a pele: vermelha, com caspa, feridas, manchas ou cheiro?\nHouve troca de ração, shampoo ou produto de limpeza recente?\nAlguém da casa também tem coceira? Usa antipulgas? Passeia em área com mato ou outros animais?', exame: 'Pele e pelos: áreas afetadas, lesões, descamação, odor, pulgas ou carrapatos, orelhas.' },
+  { nome: 'Vômito e diarreia', queixa: 'Quantas vezes por dia? Como é o vômito (comida, espuma, sangue)? Como são as fezes (cor, sangue, muco)?\nDesde quando começou? Está bebendo água e comendo?\nHouve acesso a lixo, comida nova, plantas, remédio ou produto de limpeza?\nTem febre, fraqueza ou dor na barriga? Vermífugo em dia?', exame: 'Peso e hidratação (mucosas e retorno da pele), temperatura, abdômen (dor ou distensão), estado geral.' },
+  { nome: 'Dor de ouvido', queixa: 'De qual ouvido? Sinais: balança a cabeça, coça, mau cheiro, secreção (cor)?\nDesde quando? Já teve antes? Foi colocado algo no ouvido em casa?\nTomou banho ou nadou recentemente?\nInclina a cabeça ou tem dificuldade de equilíbrio?', exame: 'Otoscopia dos dois ouvidos (canal, secreção, tímpano), dor à palpação, cabeça e equilíbrio.' },
+  { nome: 'Pós-cirúrgico', queixa: 'Qual cirurgia e em que data? Como estão apetite, água, fezes e urina desde a alta?\nA incisão está seca? Há inchaço, vermelhidão, secreção ou cheiro?\nEstá lambendo ou mexendo no ponto? Usa colar elisabetano?\nTomou os remédios do jeito combinado? Houve febre, vômito ou fraqueza?', exame: 'Incisão (bordas, secreção, calor, inchaço), temperatura, dor, mucosas, hidratação e estado geral.' },
+];
+// modelos da clínica (Configurações) ou, se estiver vazio, os padrões
+export const modelosAnamnese = () => { const c = S.cfg.modelos_anamnese; const ok = Array.isArray(c) ? c.filter((x) => x && String(x.nome || '').trim()) : []; return ok.length ? ok : MODELOS_ANAMNESE; };
+function usarModelo(d) {
+  const m = modelosAnamnese()[+d.querySelector('[name=modelo]').value];
+  if (!m) { toast('Escolha um modelo da lista.', 'erro'); return; }
+  const f = d.querySelector('form');
+  const junta = (campo, txt) => { if (txt) campo.value = campo.value.trim() ? campo.value.trimEnd() + '\n\n' + txt : txt; };
+  junta(f.queixa, m.queixa || ''); junta(f.exame, m.exame || '');
+  toast(`Modelo “${m.nome}” nos campos. Complete com o que o tutor e o exame mostrarem.`);
+}
 export function formAtendimento(p, a, agendaId) {
   const vets = S.D.profissionais.filter((x) => x.funcao === 'veterinario' && x.ativo); const ag = agendaId && S.D.agenda.find((x) => x.id === agendaId);
   const data = a ? new Date(a.data) : new Date();
-  janela({ titulo: a ? 'Editar atendimento' : `Novo atendimento · ${p.nome}`, salvar: 'Salvar no prontuário', largura: 700,
-    corpo: `<div class="grade2">${campo('Tipo', 'tipo', a?.tipo || (ag ? servico(ag.servico_id)?.nome : '') || 'Consulta', { max: 80 })}${campo('Data e hora', 'data', localInput(data), { tipo: 'datetime-local', req: 1 })}</div>
+  const d = janela({ titulo: a ? 'Editar atendimento' : `Novo atendimento · ${p.nome}`, salvar: 'Salvar no prontuário', largura: 700,
+    corpo: `${a ? '' : `<div class="modelo-linha">${seleciona('Usar modelo de anamnese', 'modelo', modelosAnamnese().map((m, i) => [String(i), m.nome]), '', { vazio: 'Escolher um modelo…' })}<button type="button" class="bt bt-peq" data-usar-modelo>Usar modelo</button></div>`}<div class="grade2">${campo('Tipo', 'tipo', a?.tipo || (ag ? servico(ag.servico_id)?.nome : '') || 'Consulta', { max: 80 })}${campo('Data e hora', 'data', localInput(data), { tipo: 'datetime-local', req: 1 })}</div>
       <div class="grade2">${seleciona('Veterinário responsável', 'prof', vets.map((x) => [x.id, `${x.nome}${x.crmv ? ' — ' + x.crmv : ''}`]), a?.profissional_id || ag?.profissional_id, { vazio: S.cfg.responsavel ? `${S.cfg.responsavel} (padrão)` : 'Sem definir' })}${campo('CRMV', 'crmv', a?.crmv || '', { max: 40, dica: 'Preenchido pelo veterinário escolhido.' })}</div>
       ${area('Queixa e anamnese', 'queixa', a?.queixa, { max: 6000 })}${area('Exame clínico', 'exame', a?.exame_clinico, { max: 6000, linhas: 2 })}<div class="grade2">${area('Diagnóstico', 'diagnostico', a?.diagnostico, { max: 6000, linhas: 2 })}${area('Conduta', 'conduta', a?.conduta, { max: 6000, linhas: 2 })}</div>
       ${area('Evolução', 'evolucao', a?.evolucao, { max: 6000, linhas: 2 })}${a ? `<div class="aviso amb">${ico('alerta')}<div><b>Corrigir um atendimento não apaga o que estava escrito.</b> A versão anterior fica no histórico, com quem corrigiu e quando. Explique o motivo.</div></div>${campo('Motivo da correção', 'motivo', '', { req: 1, max: 500, ph: 'Ex.: erro de digitação no peso' })}` : ''}<div class="grade3">${campo('Peso (kg)', 'peso', a?.peso ?? '', { extra: 'inputmode="decimal"' })}${campo('Temperatura (°C)', 'temp', a?.temperatura ?? '', { extra: 'inputmode="decimal"' })}${campo('Retorno em', 'retorno', a?.retorno_em, { tipo: 'date' })}</div>`,
@@ -168,7 +187,9 @@ export function formAtendimento(p, a, agendaId) {
       if (d.peso) { if (!a) await S.sb.from('quiron_pesos').insert({ espaco: S.espaco, pet_id: p.id, data: iso(new Date(d.data)), peso: d.peso }); await alterar('pets', p.id, { peso_atual: d.peso }); }
       if (ag && !a) await alterar('agenda', ag.id, { status: 'concluido' });
       refazer(); toast('Atendimento salvo no prontuário.');
-    } }).addEventListener('change', (e) => { if (e.target.name === 'prof') { const x = prof(e.target.value); const c = e.target.closest('form').crmv; if (x?.crmv) c.value = x.crmv; } });
+    } });
+  d.querySelector('[data-usar-modelo]')?.addEventListener('click', () => usarModelo(d));
+  d.addEventListener('change', (e) => { if (e.target.name === 'prof') { const x = prof(e.target.value); const c = e.target.closest('form').crmv; if (x?.crmv) c.value = x.crmv; } });
 }
 
 // ---------------------------------------------------------------- receita (com marcação de medicamento controlado)

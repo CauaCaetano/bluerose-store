@@ -1,7 +1,8 @@
 // Quíron · Banho e Tosa: indicadores, quadro do dia, pacotes, assinaturas, comissões e cobranças Pix (pagamento marcado à mão), e preços por porte e pelagem.
-import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=10';
-import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=10';
-import { fotoPet, refazer, formAgendamento } from './forms.js?v=10';
+import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=11';
+import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=11';
+import { fotoPet, refazer, formAgendamento } from './forms.js?v=11';
+import { pixBloco, acaoPix, saldoPacote } from './cobranca.js?v=11';
 
 let aba = 'quadro', svSel = null;
 const ETAPAS = [['agendado', 'Agendados'], ['recebido', 'Recebidos'], ['em_banho', 'Em banho'], ['em_tosa', 'Em tosa'], ['finalizado', 'Prontos'], ['entregue', 'Entregues']];
@@ -24,7 +25,7 @@ function indicadores(ags) {
 const porteOuPelagem = (p, etapa) => (['recebido', 'em_tosa'].includes(etapa) ? (PELAGEM[p?.pelagem] ? 'Pelagem ' + PELAGEM[p.pelagem].toLowerCase() : '') : (PORTE[p?.porte] ? 'Porte ' + PORTE[p.porte].toLowerCase() : ''));
 function cartaoB(a, e) {
   const p = pet(a.pet_id);
-  return `<article class="cartao-b"><div class="pet-mini">${fotoPet(p)}<span class="cb-nome"><b>${esc(p?.nome)}</b><small>${esc(p?.raca || '')}</small></span></div><div class="ps">${ico('tesoura')} <span class="cb-porte">${esc(porteOuPelagem(p, e))}</span><span class="hora">${esc(horaBR(a.inicio))}</span></div>${p?.alergias ? `<div class="ps" style="color:var(--verm)">${ico('alerta')} Alergia: ${esc(p.alergias)}</div>` : ''}
+  return `<article class="cartao-b"><div class="pet-mini">${fotoPet(p)}<span class="cb-nome"><b>${esc(p?.nome)}</b><small>${esc(p?.raca || '')}</small></span></div><div class="ps">${ico('tesoura')} <span class="cb-porte">${esc(porteOuPelagem(p, e))}</span><span class="hora">${esc(horaBR(a.inicio))}</span></div>${saldoPacote(a.pet_id) ? `<div class="ps cb-saldo">${ico('caixa')} <span>${esc(saldoPacote(a.pet_id))}</span></div>` : ''}${p?.alergias ? `<div class="ps" style="color:var(--verm)">${ico('alerta')} Alergia: ${esc(p.alergias)}</div>` : ''}
     <div class="acoes">${PROX[e] ? `<button class="bt bt-pri" data-acao="avancar" data-id="${esc(a.id)}">${esc(ROT_PROX[e])}</button>` : a.venda_id ? '<span class="rotulo r-verde">Pago</span>' : `<button class="bt bt-pri" data-ir="#/pdv?ag=${esc(a.id)}">Cobrar</button>`}${e === 'finalizado' ? `<button class="bt" data-whats="banho_pronto" data-tutor="${esc(a.tutor_id)}" data-pet="${esc(a.pet_id)}" data-ag="${esc(a.id)}" aria-label="Avisar tutor">${ico('whats')}</button>` : ''}</div></article>`;
 }
 function quadro() {
@@ -54,13 +55,13 @@ function comissoes() {
   const mes = hojeMes(), por = {};
   S.D.comissoes.filter((c) => c.area === 'banho' && String(c.data).startsWith(mes)).forEach((c) => { const n = nomeProf(c.profissional_id) || 'Sem profissional'; por[n] = (por[n] || 0) + Number(c.valor || 0); });
   const linhas = Object.entries(por).sort((a, b) => b[1] - a[1]), total = linhas.reduce((s, [, v]) => s + v, 0);
-  return `<section class="card"><div class="card-t">${ico('pessoas')} Comissões (mês) <b style="margin-left:auto">${brl(total)}</b></div>${linhas.map(([n, v]) => `<div class="lin"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('') || '<p class="vazio">Sem comissão de banho e tosa neste mês.</p>'}</section>`;
+  return `<section class="card"><div class="card-t">${ico('pessoas')} Comissões de banho (mês) <b style="margin-left:auto">${brl(total)}</b></div>${linhas.map(([n, v]) => `<div class="lin"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('') || '<p class="vazio">Sem comissão de banho e tosa neste mês.</p>'}</section>`;
 }
 function cobrancas() {
   const pend = S.D.cobrancas.filter((c) => c.status === 'pendente').sort((a, b) => a.vencimento.localeCompare(b.vencimento)), hj = iso(new Date());
   const total = pend.reduce((s, c) => s + Number(c.valor || 0), 0);
-  return `<section class="card bn-pix"><div class="card-t">${ico('moedas')} Próximas cobranças (Pix)</div>${pend.length ? `<p class="sub" style="margin:0 0 8px"><b>${brl(total)}</b> em ${pend.length} ${pend.length === 1 ? 'cobrança' : 'cobranças'}.</p>` : ''}<p class="aviso" style="margin:0 0 10px">${ico('alerta')}<span>O Pix não é automático. Quando o tutor pagar, toque em <b>Marcar como pago</b>: o pacote é liberado e a venda entra no caixa.</span></p>${pend.map((c) => { const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const p = pet(a?.pet_id); const atras = c.vencimento < hj;
-    return `<div class="lin cob-lin"><span><b>${esc(p?.nome)}</b><small class="sub">${esc(a?.nome)}<br>Vence ${esc(dataBR(c.vencimento))}${atras ? ' (atrasada)' : ''}</small></span><span class="cob-acoes"><b>${brl(c.valor)}</b><button class="bt bt-peq bt-pri" data-acao="pago" data-id="${esc(c.id)}">${ico('check')} Marcar como pago</button>${tutor(a?.tutor_id)?.telefone ? `<button class="bt bt-peq" data-acao="cobrar" data-id="${esc(c.id)}" aria-label="Abrir WhatsApp com a cobrança de ${esc(p?.nome)}">${ico('whats')}</button>` : ''}</span></div>`; }).join('') || '<p class="vazio">Nenhuma cobrança em aberto.</p>'}</section>`;
+  return `<section class="card bn-pix"><div class="card-t">${ico('moedas')} Próximas cobranças (Pix)</div>${pend.length ? `<p class="sub" style="margin:0 0 8px"><b>${brl(total)}</b> em ${pend.length} ${pend.length === 1 ? 'cobrança' : 'cobranças'}.</p>` : ''}<p class="aviso" style="margin:0 0 10px">${ico('alerta')}<span>O Pix não é automático. Toque em <b>Cobrar com Pix</b>, mostre o QR ao tutor e, quando o dinheiro cair na sua conta, toque em <b>Recebi, marcar como pago</b>: o pacote é liberado e a venda entra no caixa.</span></p>${pend.map((c) => { const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const p = pet(a?.pet_id); const atras = c.vencimento < hj;
+    return `<div class="lin cob-lin"><span><b>${esc(p?.nome)}</b><small class="sub">${esc(a?.nome)}<br>Vence ${esc(dataBR(c.vencimento))}${atras ? ' (atrasada)' : ''}</small></span><span class="cob-acoes"><b>${brl(c.valor)}</b><button class="bt bt-peq bt-pri" data-acao="pago" data-id="${esc(c.id)}">${ico('moedas')} Cobrar com Pix</button>${tutor(a?.tutor_id)?.telefone ? `<button class="bt bt-peq" data-acao="cobrar" data-id="${esc(c.id)}" aria-label="Abrir WhatsApp com a cobrança de ${esc(p?.nome)}">${ico('whats')}</button>` : ''}</span></div>`; }).join('') || '<p class="vazio">Nenhuma cobrança em aberto.</p>'}</section>`;
 }
 export default {
   render({ q }) {
@@ -83,6 +84,7 @@ export default {
   },
   async clique(acao, el) {
     const id = el.dataset.id;
+    if (acaoPix(acao, el)) return;
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
       else if (acao === 'avancar') { const a = S.D.agenda.find((x) => x.id === id); const e = PROX[a.etapa]; await alterar('agenda', id, { etapa: e, status: e === 'entregue' ? a.status : 'em_atendimento' }); refazer(); }
@@ -90,11 +92,25 @@ export default {
       else if (acao === 'novo-pk' || acao === 'edita-pk') formPacote(S.D.pacotes.find((x) => x.id === id));
       else if (acao === 'nova-as') formAssinatura();
       else if (acao === 'cancela-as') { if (await confirma('Cancelar esta assinatura? As cobranças em aberto também são canceladas.', 'Cancelar assinatura', true)) { await rpc('quiron_cancelar_assinatura', { p_assinatura: id }); await carregar(); refazer(); } }
-      else if (acao === 'pago') { await rpc('quiron_marcar_pago', { p_cobranca: id }); await carregar(); toast('Pagamento registrado. Pacote liberado.'); refazer(); }
+      else if (acao === 'pago') cobrancaPix(id);
       else if (acao === 'cobrar') { const c = S.D.cobrancas.find((x) => x.id === id); const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const t = tutor(a.tutor_id); const chave = S.cfg.chave_pix ? ` Pix: ${S.cfg.chave_pix}.` : ''; window.open(`https://wa.me/${(t.telefone || '').replace(/\D/g, '').replace(/^(\d{10,11})$/, '55$1')}?text=${encodeURIComponent(`Olá, ${t.nome.split(' ')[0]}! O pacote ${a.nome} de ${pet(a.pet_id)?.nome} (${brl(c.valor)}) vence em ${dataBR(c.vencimento)}.${chave} — ${S.cfg.nome || S.espacoNome}`)}`, '_blank', 'noopener'); }
     } catch (e) { falha(e); }
   },
 };
+// cobrança do pacote: mostra o QR com o valor exato; quem recebeu confirma. Sem chave, a confirmação segue liberada.
+function cobrancaPix(id) {
+  const c = S.D.cobrancas.find((x) => x.id === id); if (!c) return;
+  const a = S.D.assinaturas_pet.find((x) => x.id === c.assinatura_id); const p = pet(a?.pet_id);
+  const d = janela({ titulo: 'Cobrança do pacote por Pix', semRodape: true, largura: 520,
+    corpo: `<p><b>${esc(p?.nome || '')}</b> · ${esc(a?.nome || '')}<br><small class="sub">Vence ${esc(dataBR(c.vencimento))}</small></p>${pixBloco({ valor: c.valor, txid: c.id, acaoRecebi: 'pix-recebi', extra: `data-id="${esc(c.id)}"` })}<div class="btn-par" style="margin-top:8px"><button type="button" class="bt" data-fechar>Fechar</button></div>` });
+  d.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-acao]'); if (!b) return;
+    if (acaoPix(b.dataset.acao, b)) return;
+    if (b.dataset.acao !== 'pix-recebi') return;
+    b.disabled = true;
+    try { await rpc('quiron_marcar_pago', { p_cobranca: id }); await carregar(); toast('Pagamento registrado. Pacote liberado.'); d.fechar(); refazer(); } catch (x) { falha(x); b.disabled = false; }
+  });
+}
 function formServico(s) {
   janela({ titulo: s ? 'Editar serviço' : 'Novo serviço de banho e tosa', salvar: 'Salvar',
     corpo: `${campo('Nome', 'nome', s?.nome, { req: 1, max: 80 })}<label class="cp chk"><input type="checkbox" name="tab" ${s?.usa_tabela ?? true ? 'checked' : ''}> Preço varia com porte e pelagem</label><div class="grade2">${campo('Preço fixo (R$)', 'preco', s ? String(s.preco).replace('.', ',') : '', { extra: 'inputmode="decimal"' })}${campo('Duração (min)', 'dur', s?.duracao_min ?? 60, { tipo: 'number' })}</div>${s ? `<label class="cp chk"><input type="checkbox" name="ativo" ${s.ativo ? 'checked' : ''}> Serviço ativo</label>` : ''}`,

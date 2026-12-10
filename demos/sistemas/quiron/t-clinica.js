@@ -1,7 +1,7 @@
 // Quíron · partes clínicas da ficha do pet: exames, arquivos (bucket privado), internação, termos de consentimento e histórico de alterações.
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=10';
-import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=10';
-import { refazer, fotoPet } from './forms.js?v=10';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=11';
+import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=11';
+import { refazer, fotoPet } from './forms.js?v=11';
 
 export const TIPOS_ARQ = { 'application/pdf': 'PDF', 'image/jpeg': 'Imagem', 'image/png': 'Imagem', 'image/webp': 'Imagem' };
 export const LIMITE_ARQ = 8 * 1024 * 1024;
@@ -91,7 +91,7 @@ const TERMOS = {
 const tiposTermo = () => Object.entries(TERMOS).filter(([k]) => (['banho', 'tosa'].includes(k) ? tem('banho') : tem('clinica') && ['dono', 'veterinario'].includes(S.funcao)));
 export function abaTermos(p) {
   const L = S.D.termos.filter((x) => x.pet_id === p.id);
-  return `<section class="card"><div class="card-t">${ico('termo')} Termos de consentimento <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="termo-novo">${ico('mais')} Novo termo</button></div><p class="sub" style="margin:0 0 8px">Modelos prontos para imprimir e colher a assinatura no papel. Depois, marque como assinado. O texto é um modelo: confira com o veterinário responsável antes de usar.</p>${L.length ? `<div class="tab-rolagem"><table class="t"><thead><tr><th>Termo</th><th>Criado em</th><th>Situação</th><th></th></tr></thead><tbody>${L.map((x) => `<tr><td><b>${esc(TERMOS[x.tipo]?.[0] || x.tipo)}</b></td><td>${esc(dataBR(x.criado))}</td><td>${x.assinado_em ? `<span class="rotulo r-verde">Assinado em ${esc(dataBR(x.assinado_em))}</span>` : '<span class="rotulo r-amb">Falta assinar</span>'}</td><td class="n"><button class="bt bt-peq" data-acao="termo-imprimir" data-id="${esc(x.id)}">${ico('imprimir')} Imprimir</button> ${x.assinado_em ? '' : `<button class="bt bt-peq bt-pri" data-acao="termo-assinou" data-id="${esc(x.id)}">${ico('check')} Marcar como assinado</button> <button class="bt bt-peq bt-ic" data-acao="termo-apagar" data-id="${esc(x.id)}" aria-label="Apagar termo">${ico('lixo')}</button>`}</td></tr>`).join('')}</tbody></table></div>` : vazio('Nenhum termo criado para este pet.')}</section>`;
+  return `<section class="card"><div class="card-t">${ico('termo')} Termos de consentimento <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="termo-novo">${ico('mais')} Novo termo</button></div><p class="sub" style="margin:0 0 8px">Modelos prontos. O tutor assina na tela, com o dedo ou o mouse, ou no papel. A assinatura na tela não usa certificado digital. Depois de assinado, o termo fica travado. O texto é um modelo: confira com o veterinário responsável antes de usar.</p>${L.length ? `<div class="tab-rolagem"><table class="t"><thead><tr><th>Termo</th><th>Criado em</th><th>Situação</th><th></th></tr></thead><tbody>${L.map((x) => `<tr><td><b>${esc(TERMOS[x.tipo]?.[0] || x.tipo)}</b></td><td>${esc(dataBR(x.criado))}</td><td>${x.assinado_em ? `<span class="rotulo r-verde">Assinado em ${esc(dataBR(x.assinado_em))}</span>` : '<span class="rotulo r-amb">Falta assinar</span>'}</td><td class="n"><button class="bt bt-peq" data-acao="termo-imprimir" data-id="${esc(x.id)}">${ico('imprimir')} Imprimir</button> ${x.assinado_em ? '' : `<button class="bt bt-peq bt-pri" data-acao="termo-assinar" data-id="${esc(x.id)}">${ico('lapis')} Colher assinatura</button> <button class="bt bt-peq bt-ic" data-acao="termo-apagar" data-id="${esc(x.id)}" aria-label="Apagar termo">${ico('lixo')}</button>`}</td></tr>`).join('')}</tbody></table></div>` : vazio('Nenhum termo criado para este pet.')}</section>`;
 }
 const preencher = (txt, p, proc) => txt.replace(/\{(\w+)\}/g, (m, k) => ({ pet: p.nome, especie: ESPECIE[p.especie] || 'animal', raca: p.raca ? ', ' + p.raca : '', procedimento: proc || 'o procedimento combinado' })[k] ?? m);
 function formTermo(p) {
@@ -104,8 +104,33 @@ function formTermo(p) {
 }
 function imprimirTermo(x, p) {
   const t = tutor(x.tutor_id || p.tutor_id); const box = document.getElementById('impressao');
-  box.innerHTML = `<div class="imp"><div class="cb"><h1>${esc(S.cfg.nome || S.espacoNome)}</h1></div><h2>Termo de consentimento · ${esc(TERMOS[x.tipo]?.[0] || '')}</h2><p><b>Tutor(a):</b> ${esc(t?.nome)}<br><b>Paciente:</b> ${esc(p.nome)} (${esc(ESPECIE[p.especie] || '')}${p.raca ? ', ' + esc(p.raca) : ''})<br><b>Data:</b> ${esc(dataBR(new Date().toISOString()))}</p><p style="white-space:pre-wrap">${esc(x.texto)}</p><div class="ass" style="margin-top:50px">${esc(t?.nome || '')}<br>Assinatura do tutor</div><div class="ass" style="margin-top:34px">${esc(S.cfg.responsavel || '')}${S.cfg.crmv ? '<br>' + esc(S.cfg.crmv) : '<br>Responsável pela clínica'}</div></div>`;
+  box.innerHTML = `<div class="imp"><div class="cb"><h1>${esc(S.cfg.nome || S.espacoNome)}</h1></div><h2>Termo de consentimento · ${esc(TERMOS[x.tipo]?.[0] || '')}</h2><p><b>Tutor(a):</b> ${esc(t?.nome)}<br><b>Paciente:</b> ${esc(p.nome)} (${esc(ESPECIE[p.especie] || '')}${p.raca ? ', ' + esc(p.raca) : ''})<br><b>Data:</b> ${esc(dataBR(new Date().toISOString()))}</p><p style="white-space:pre-wrap">${esc(x.texto)}</p><div class="ass" style="margin-top:50px">${x.assinatura && ASSINATURA_OK.test(x.assinatura) ? `<img src="${esc(x.assinatura)}" alt="Assinatura do tutor" style="height:60px;display:block;margin:0 0 -6px">` : ''}${esc(t?.nome || '')}<br>Assinatura do tutor${x.assinado_em ? '<br><small>Assinatura na tela, sem certificado digital. Assinado em ' + esc(dataBR(x.assinado_em)) + '</small>' : ''}</div><div class="ass" style="margin-top:34px">${esc(S.cfg.responsavel || '')}${S.cfg.crmv ? '<br>' + esc(S.cfg.crmv) : '<br>Responsável pela clínica'}</div></div>`;
   setTimeout(() => window.print(), 80);
+}
+
+// assinatura do tutor: quadro na tela (dedo ou mouse), gravada como imagem webp em quiron_termos.assinatura
+const ASSINATURA_OK = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
+function formAssinatura(x, p) {
+  const t = tutor(x.tutor_id || p.tutor_id);
+  const d = janela({ titulo: `Assinatura · ${TERMOS[x.tipo]?.[0] || 'termo'}`, salvar: 'Salvar assinatura', largura: 640,
+    corpo: `<p class="sub" style="margin:0 0 8px">Peça para o tutor assinar no quadro, com o dedo ou o mouse. Ao salvar, o termo fica travado e a assinatura sai na impressão. Assinatura na tela, sem certificado digital.</p>${campo('Nome de quem assina', 'quem', t?.nome || '', { req: 1, max: 120 })}<div class="assina-quadro"><canvas class="assina-tela" width="600" height="200" aria-label="Quadro para o tutor assinar"></canvas></div><div class="btn-par" style="margin-top:8px"><button type="button" class="bt bt-peq" data-limpar>Limpar quadro</button></div>`,
+    onSalvar: async (f) => {
+      const cv = d.querySelector('canvas'); if (!cv.dataset.riscado) { toast('O tutor ainda não assinou.', 'erro'); return false; }
+      const url = cv.toDataURL('image/webp', 0.85);
+      if (!url.startsWith('data:image/webp;base64,')) { toast('Este navegador não gera a assinatura. Use outro navegador ou assine no papel.', 'erro'); return false; }
+      if (url.length > 40000 || !ASSINATURA_OK.test(url)) { toast('Assinatura muito grande. Tente assinar com traço mais simples.', 'erro'); return false; }
+      await alterar('termos', x.id, { assinatura: url, assinado_por: f.quem.value.trim() || null, assinado_em: new Date().toISOString() });
+      toast('Termo assinado. Ele fica travado.'); refazer();
+    } });
+  const cv = d.querySelector('canvas'), ctx = cv.getContext('2d'); let riscando = false, ult = null;
+  const limpa = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#111'; ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; delete cv.dataset.riscado; };
+  limpa(); cv.style.touchAction = 'none';
+  const ponto = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener('pointerdown', (e) => { riscando = true; cv.setPointerCapture(e.pointerId); ult = ponto(e); ctx.beginPath(); ctx.arc(ult[0], ult[1], 1.5, 0, Math.PI * 2); ctx.fill(); cv.dataset.riscado = '1'; e.preventDefault(); });
+  cv.addEventListener('pointermove', (e) => { if (!riscando) return; const q = ponto(e); ctx.beginPath(); ctx.moveTo(ult[0], ult[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ult = q; });
+  const solta = () => { riscando = false; };
+  cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+  d.querySelector('[data-limpar]').addEventListener('click', limpa);
 }
 
 // ---------------------------------------------------------------- histórico de alterações do prontuário
@@ -122,7 +147,7 @@ export async function cliqueClinica(acao, el, p) {
   else if (acao === 'int-nova') formInternar(p); else if (acao === 'int-item') formPrescricao(S.D.internacoes.find((x) => x.id === id)); else if (acao === 'int-alta') formAlta(S.D.internacoes.find((x) => x.id === id), p);
   else if (acao === 'checar') { await alterar('internacao_itens', id, el.checked ? { feito_em: new Date().toISOString(), feito_por: S.usuario?.nome || '' } : { feito_em: null, feito_por: null }); refazer(); }
   else if (acao === 'termo-novo') formTermo(p); else if (acao === 'termo-imprimir') imprimirTermo(S.D.termos.find((x) => x.id === id), p);
-  else if (acao === 'termo-assinou') { const x = S.D.termos.find((y) => y.id === id); await alterar('termos', id, { assinado_em: new Date().toISOString(), assinado_por: tutor(x.tutor_id)?.nome || null }); toast('Termo marcado como assinado.'); refazer(); }
+  else if (acao === 'termo-assinar') formAssinatura(S.D.termos.find((y) => y.id === id), p);
   else if (acao === 'termo-apagar') { if (await confirma('Apagar este termo que ainda não foi assinado?', 'Apagar', true)) { await apagar('termos', id); refazer(); } }
   else return false;
   return true;

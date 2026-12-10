@@ -1,6 +1,6 @@
 // Quíron · avisos do sino e da tela inicial
-import { iso } from './util.js?v=10';
-import { S, tem } from './dados.js?v=10';
+import { iso } from './util.js?v=11';
+import { S, tem } from './dados.js?v=11';
 // ---------------------------------------------------------------- alertas (sino e tela inicial)
 export function alertas() {
   const hoje = iso(new Date()), em30 = iso(new Date(Date.now() + 30 * 864e5)), r = [];

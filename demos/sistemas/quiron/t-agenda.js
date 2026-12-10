@@ -1,7 +1,8 @@
 // Quíron · Agenda (dia, semana e mês): alternador Clínica / Banho e Tosa, horários simultâneos lado a lado, painel do próximo atendimento e lista de espera.
-import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=10';
-import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=10';
-import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=10';
+import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=11';
+import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=11';
+import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=11';
+import { saldoPacote } from './cobranca.js?v=11';
 
 const E = { modo: 'semana', ref: dia0(new Date()), prof: '', serv: '', sel: null, area: null, autoSel: true };
 const H0 = 8, H1 = 18, PX = 66;
@@ -11,6 +12,8 @@ const ROT_STATUS = { agendado: 'Agendado', confirmado: 'Confirmado', em_atendime
 const seg = (d) => { const x = dia0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const doArea = (a) => (a.tipo === 'banho' ? 'banho' : 'clinica');
 const lista = () => S.D.agenda.filter((a) => doArea(a) === areaAtual() && (!E.prof || a.profissional_id === E.prof) && (!E.serv || a.servico_id === E.serv) && a.status !== 'cancelado');
+const tipoArea = () => (areaAtual() === 'banho' ? 'banho' : 'consulta');
+const listaEspera = (tipo) => S.D.espera.filter((x) => x.status === 'aguardando' && x.tipo === tipo);
 const porteTxt = (p) => (p?.porte ? `P. ${PORTE[p.porte].toLowerCase()}${p.pelagem ? ' / ' + PELAGEM[p.pelagem].toLowerCase() : ''}` : '');
 
 // distribui eventos que acontecem ao mesmo tempo em colunas lado a lado; o que passa do limite vira "+N"
@@ -29,7 +32,7 @@ function faixas(evs, max) {
 function evento(g, max) {
   const a = g.a; const p = pet(a.pet_id); const ini = new Date(a.inicio); const min = ini.getHours() * 60 + ini.getMinutes() - H0 * 60; const alt = Math.max(34, (g.fim - g.ini) / 60000 / 60 * PX - 2);
   const w = 100 / g.n; const sv = servico(a.servico_id)?.nome || '';
-  return `<button class="ev ${classe(a)} n${g.n}" style="top:${min / 60 * PX}px;height:${alt}px;left:calc(${g.lane * w}% + 2px);width:calc(${w}% - 4px)" data-acao="sel" data-id="${esc(a.id)}" aria-pressed="${E.sel === a.id}" title="${esc(horaBR(a.inicio) + ' ' + (p?.nome || '') + ' · ' + sv + (p ? ' · ' + porteTxt(p) : ''))}" aria-label="${esc(horaBR(a.inicio) + ' ' + (p?.nome || '') + ' ' + sv)}">${fotoPet(p, 'pp')}<span class="corpo"><b>${g.n > 1 ? '' : esc(horaBR(a.inicio)) + ' '}${esc(p?.nome)}</b><span>${esc(sv)}</span>${a.tipo === 'banho' && g.n < 3 ? `<span class="pt">${esc(porteTxt(p))}</span>` : ''}</span>${a.confirmado_whatsapp ? ico('check', 'zap') : ''}</button>`;
+  return `<button class="ev ${classe(a)} n${g.n}" style="top:${min / 60 * PX}px;height:${alt}px;left:calc(${g.lane * w}% + 2px);width:calc(${w}% - 4px)" data-acao="sel" data-id="${esc(a.id)}" aria-pressed="${E.sel === a.id}" title="${esc(horaBR(a.inicio) + ' ' + (p?.nome || '') + ' · ' + sv + (p ? ' · ' + porteTxt(p) : ''))}" aria-label="${esc(horaBR(a.inicio) + ' ' + (p?.nome || '') + ' ' + sv)}">${fotoPet(p, 'pp')}<span class="corpo"><b>${g.n > 1 ? '' : esc(horaBR(a.inicio)) + ' '}${esc(p?.nome)}</b><span>${esc(sv)}</span>${a.tipo === 'banho' && g.n < 3 ? `<span class="pt">${esc(porteTxt(p))}</span>` : ''}${a.tipo === 'banho' && g.n < 3 && saldoPacote(a.pet_id) ? `<span class="pt">${esc(saldoPacote(a.pet_id))}</span>` : ''}</span>${a.confirmado_whatsapp ? ico('check', 'zap') : ''}</button>`;
 }
 function grade(dias) {
   const max = dias.length > 1 ? 2 : 4; const hj = iso(new Date()); const L = lista();
@@ -61,7 +64,7 @@ function painel() {
   const dur = Math.round((new Date(a.fim) - new Date(a.inicio)) / 60000);
   return `<section class="card painel-ag"><div class="card-t">${ico('agenda')} Detalhes do agendamento</div><div class="det-topo">${fotoPet(p, 'g3')}<div><h3>${esc(p?.nome)}</h3><span class="sub">${esc([p?.raca, p?.nascimento ? idade(p.nascimento) : ''].filter(Boolean).join(' · '))}</span><span class="sub">Tutor: ${esc(t?.nome)}</span>${t?.telefone ? `<span class="sub">${ico('fone')} ${esc(foneBR(t.telefone))}</span>` : ''}</div></div>
   <p style="margin:6px 0"><span class="rotulo ${a.tipo === 'banho' ? 'r-amb' : 'r-verde'}">${esc(sv?.nome || '')}</span> <span class="rotulo ${a.status === 'concluido' ? 'r-verde' : ['cancelado', 'faltou'].includes(a.status) ? 'r-verm' : 'r-azul'}">${esc(ROT_STATUS[a.status])}</span></p>
-  <div class="det-linhas"><div>${ico('pata')} <span>Porte: <b>${esc(PORTE[p?.porte] || '—')}</b> · Pelagem: <b>${esc(PELAGEM[p?.pelagem] || '—')}</b></span></div><div>${ico('relogio')} <span>${esc(dataBR(a.inicio))}, ${esc(horaBR(a.inicio))} · duração ${esc(duracaoTxt(dur))} · <b>${a.assinatura_id ? 'pago pelo pacote' : brl(a.valor)}</b></span></div><div>${ico('pessoas')} <span>${esc(nomeProf(a.profissional_id) || 'Sem profissional')}</span></div>${a.obs ? `<div>${ico('lapis')} <span>${esc(a.obs)}</span></div>` : ''}</div>
+  <div class="det-linhas"><div>${ico('pata')} <span>Porte: <b>${esc(PORTE[p?.porte] || '—')}</b> · Pelagem: <b>${esc(PELAGEM[p?.pelagem] || '—')}</b></span></div><div>${ico('relogio')} <span>${esc(dataBR(a.inicio))}, ${esc(horaBR(a.inicio))} · duração ${esc(duracaoTxt(dur))} · <b>${a.assinatura_id ? 'pago pelo pacote' : brl(a.valor)}</b></span></div><div>${ico('pessoas')} <span>${esc(nomeProf(a.profissional_id) || 'Sem profissional')}</span></div>${saldoPacote(a.pet_id) ? `<div>${ico('caixa')} <span>Pacote: <b>${esc(saldoPacote(a.pet_id))}</b></span></div>` : ''}${a.obs ? `<div>${ico('lapis')} <span>${esc(a.obs)}</span></div>` : ''}</div>
   ${a.confirmado_whatsapp ? `<div class="conf-ok">${ico('check')} Confirmado (o tutor respondeu no WhatsApp)</div>` : aberto ? `<div class="conf-nao">${ico('relogio')} Confirmação pendente</div>` : ''}
   ${aberto ? `<div class="btn-par">${!a.confirmado_whatsapp ? `<button class="bt bt-ctn" data-whats="confirmacao" ${at}>${ico('whats')} Abrir WhatsApp</button><button class="bt" data-acao="confirmou" data-id="${esc(a.id)}">${ico('check')} Tutor confirmou</button>` : `<button class="bt" data-whats="lembrete" ${at}>${ico('whats')} Lembrete</button>`}
   <button class="bt" data-acao="iniciar" data-id="${esc(a.id)}">${ico('relogio')} Iniciar</button>${a.tipo === 'consulta' && tem('clinica') && S.funcao !== 'balcao' && S.funcao !== 'banho' ? `<button class="bt bt-pri" data-acao="atender" data-id="${esc(a.id)}">${ico('estetoscopio')} Prontuário</button>` : ''}<button class="bt bt-pri" data-ir="#/pdv?ag=${esc(a.id)}">${ico('carrinho')} Concluir e cobrar</button>
@@ -75,6 +78,23 @@ function proximosHoje() {
 function espera() {
   const ar = areaAtual(); const L = S.D.espera.filter((x) => x.status === 'aguardando' && x.tipo === (ar === 'banho' ? 'banho' : 'consulta'));
   return `<section class="card"><div class="card-t">${ico('fila')} Lista de espera <button class="lk" data-acao="espera-nova">+ Adicionar</button></div>${L.length ? L.map((x) => { const p = pet(x.pet_id), t = tutor(x.tutor_id); return `<div class="lin" style="align-items:center"><span class="pet-mini">${fotoPet(p, 'pp')}<span><b>${esc(p?.nome || t?.nome || '')}</b><small>${esc(servico(x.servico_id)?.nome || '')}${x.preferencia ? ' · ' + esc(x.preferencia) : ''}</small></span></span><span style="display:flex;gap:4px"><button class="bt bt-peq" data-acao="espera-agendar" data-id="${esc(x.id)}">Encaixar</button><button class="bt bt-peq bt-ic" data-acao="espera-tirar" data-id="${esc(x.id)}" aria-label="Tirar da lista">${ico('x')}</button></span></div>`; }).join('') : '<p class="vazio" style="padding:10px">Ninguém esperando vaga. Se um horário cancelar, o aviso aparece aqui.</p>'}</section>`;
+}
+// um item da lista de espera, com os botões Encaixar e tirar (usado na gaveta)
+const itemEspera = (x) => { const p = pet(x.pet_id), t = tutor(x.tutor_id); return `<div class="lin" style="align-items:center"><span class="pet-mini">${fotoPet(p, 'pp')}<span><b>${esc(p?.nome || t?.nome || '')}</b><small>${esc(servico(x.servico_id)?.nome || '')}${x.preferencia ? ' · ' + esc(x.preferencia) : ''}</small></span></span><span style="display:flex;gap:4px"><button class="bt bt-peq" data-acao="espera-agendar" data-id="${esc(x.id)}">Encaixar</button><button class="bt bt-peq bt-ic" data-acao="espera-tirar" data-id="${esc(x.id)}" aria-label="Tirar da lista">${ico('x')}</button></span></div>`; };
+// gaveta da lista de espera: abre pelo botão da barra e, ao cancelar um horário, com o aviso de quem espera pelo mesmo tipo
+function gavetaEspera(tipo, aviso = '') {
+  const L = listaEspera(tipo);
+  const d = janela({ titulo: aviso || 'Lista de espera', semRodape: true, largura: 560,
+    corpo: `${aviso ? `<p>Este horário ficou livre. ${L.length ? `${L.length === 1 ? 'Uma pessoa está esperando' : L.length + ' pessoas estão esperando'} por ${tipo === 'banho' ? 'banho e tosa' : 'consulta'}: escolha quem encaixar.` : 'Ninguém está esperando por este tipo de horário.'}</p>` : ''}${L.map(itemEspera).join('') || '<p class="vazio">Ninguém na lista de espera.</p>'}<div class="btn-par" style="margin-top:10px"><button type="button" class="bt" data-fechar>Fechar</button></div>` });
+  d.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-acao]'); if (!b) return;
+    if (b.dataset.acao === 'espera-agendar') { d.fechar(); encaixar(b.dataset.id); }
+    else if (b.dataset.acao === 'espera-tirar') { try { await alterar('espera', b.dataset.id, { status: 'cancelado' }); S.D.espera = S.D.espera.filter((y) => y.id !== b.dataset.id); d.fechar(); refazer(); gavetaEspera(tipo); } catch (x) { falha(x); } }
+  });
+}
+function encaixar(id) {
+  const x = S.D.espera.find((y) => y.id === id); if (!x) return;
+  formAgendamento({ petId: x.pet_id, area: x.tipo === 'banho' ? 'banho' : 'clinica', depois: async () => { await alterar('espera', id, { status: 'encaixado' }); S.D.espera = S.D.espera.filter((y) => y.id !== id); refazer(); } });
 }
 function formEspera() {
   const ar = areaAtual(); const pets = S.D.pets.filter((p) => p.ativo && !p.obito); const svs = S.D.servicos.filter((s) => s.area === ar && s.ativo);
@@ -90,7 +110,7 @@ export default {
     if (E.modo === 'semana' && !lista().some((a) => new Date(a.inicio).getDay() === 0 && iso(new Date(a.inicio)) >= iso(dias[0]) && iso(new Date(a.inicio)) <= iso(dias[6]))) dias = dias.slice(0, 6);
     if (E.autoSel && (!E.sel || !S.D.agenda.some((x) => x.id === E.sel))) E.sel = proximo();
     const svs = S.D.servicos.filter((s) => s.area === ar && s.ativo); const profs = S.D.profissionais.filter((x) => x.ativo && (ar === 'clinica' ? x.funcao === 'veterinario' : ['banhista', 'tosador'].includes(x.funcao)));
-    return `<div class="cab"><div><h1>Agenda</h1><p>Consultas, banho e tosa em um só lugar.</p></div><div class="dir"><div class="seg nav-per"><button data-acao="ant" aria-label="Período anterior">${ico('chevE')}</button><span class="per">${ico('agenda')} ${esc(titulo)}</span><button data-acao="prox" aria-label="Próximo período">${ico('chevR')}</button></div><button class="bt" data-acao="hoje">Hoje</button><div class="seg" role="group" aria-label="Visualização">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button data-acao="modo" data-v="${v}" aria-pressed="${E.modo === v}">${n}</button>`).join('')}</div></div></div>
+    return `<div class="cab"><div><h1>Agenda</h1><p>Consultas, banho e tosa em um só lugar.</p></div><div class="dir"><div class="seg nav-per"><button data-acao="ant" aria-label="Período anterior">${ico('chevE')}</button><span class="per">${ico('agenda')} ${esc(titulo)}</span><button data-acao="prox" aria-label="Próximo período">${ico('chevR')}</button></div><button class="bt" data-acao="hoje">Hoje</button><button class="bt" data-acao="espera-gaveta">Lista de espera (${listaEspera(tipoArea()).length})</button><div class="seg" role="group" aria-label="Visualização">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button data-acao="modo" data-v="${v}" aria-pressed="${E.modo === v}">${n}</button>`).join('')}</div></div></div>
     <div class="ag-barra">${tem('clinica') && tem('banho') ? `<div class="seg grande" role="group" aria-label="Área da agenda"><button data-acao="area" data-v="clinica" aria-pressed="${ar === 'clinica'}">${ico('estetoscopio')} Clínica</button><button data-acao="area" data-v="banho" aria-pressed="${ar === 'banho'}">${ico('tesoura')} Banho e Tosa</button></div>` : ''}
       <label class="cp"><span>Profissional</span><select data-f="prof"><option value="">Todos</option>${profs.map((x) => `<option value="${esc(x.id)}" ${E.prof === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
       <label class="cp"><span>Serviço</span><select data-f="serv"><option value="">Todos</option>${svs.map((x) => `<option value="${esc(x.id)}" ${E.serv === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
@@ -113,13 +133,14 @@ export default {
       else if (acao === 'iniciar') { await alterar('agenda', id, { status: 'em_atendimento', ...(a.tipo === 'banho' && a.etapa === 'agendado' ? { etapa: 'recebido' } : {}) }); toast('Atendimento iniciado.'); refazer(); }
       else if (acao === 'faltou') { if (await confirma('Marcar que o tutor faltou?', 'Marcar falta')) { await alterar('agenda', id, { status: 'faltou' }); refazer(); } }
       else if (acao === 'cancelar') {
-        if (await confirma('Cancelar este agendamento? O horário fica livre.', 'Cancelar agendamento', true)) { await alterar('agenda', id, { status: 'cancelado' }); const n = S.D.espera.filter((x) => x.status === 'aguardando' && x.tipo === (a.tipo === 'banho' ? 'banho' : 'consulta')).length; E.sel = null; E.autoSel = true; toast(n ? `Cancelado. Há ${n} na lista de espera para encaixar.` : 'Agendamento cancelado.'); refazer(); }
+        if (await confirma('Cancelar este agendamento? O horário fica livre.', 'Cancelar agendamento', true)) { await alterar('agenda', id, { status: 'cancelado' }); const tp = a.tipo === 'banho' ? 'banho' : 'consulta'; E.sel = null; E.autoSel = true; refazer(); if (listaEspera(tp).length) gavetaEspera(tp, 'Horário livre'); else toast('Agendamento cancelado.'); }
       }
       else if (acao === 'editar') formAgendamento({ ag: a });
       else if (acao === 'atender') formAtendimento(pet(a.pet_id), null, a.id);
       else if (acao === 'espera-nova') formEspera();
       else if (acao === 'espera-tirar') { await alterar('espera', id, { status: 'cancelado' }); S.D.espera = S.D.espera.filter((x) => x.id !== id); refazer(); }
-      else if (acao === 'espera-agendar') { const x = S.D.espera.find((y) => y.id === id); formAgendamento({ petId: x.pet_id, area: x.tipo === 'banho' ? 'banho' : 'clinica', depois: async () => { await alterar('espera', id, { status: 'encaixado' }); S.D.espera = S.D.espera.filter((y) => y.id !== id); refazer(); } }); }
+      else if (acao === 'espera-agendar') encaixar(id);
+      else if (acao === 'espera-gaveta') gavetaEspera(tipoArea());
     } catch (e) { falha(e); }
   },
 };
