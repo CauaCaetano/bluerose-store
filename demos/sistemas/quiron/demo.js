@@ -1,0 +1,197 @@
+// Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
+// Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
+const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
+const ESP = 'demo-espaco';
+const DEFAULTS = {
+  tutores: () => ({ aceita_whatsapp: true, ativo: true, token: tokenNovo() }), pets: () => ({ especie: 'cao', obito: false, ativo: true }),
+  profissionais: () => ({ comissao_pct: 0, ativo: true, funcao: 'veterinario' }), servicos: () => ({ duracao_min: 30, preco: 0, usa_tabela: false, ativo: true }),
+  pacotes: () => ({ recorrente: false, creditos: 4, ativo: true }), assinaturas_pet: () => ({ creditos_usados: 0, status: 'aguardando', recorrente: false }),
+  cobrancas: () => ({ status: 'pendente', forma: 'pix' }), agenda: () => ({ status: 'agendado', etapa: 'agendado', valor: 0, confirmado_whatsapp: false }),
+  produtos: () => ({ area: 'loja', unidade: 'un', estoque: 0, minimo: 0, custo: 0, ativo: true }), vendas: () => ({ status: 'paga', forma: 'pix', desconto: 0 }),
+  atendimentos: () => ({ tipo: 'Consulta' }), vacinas: () => ({}), receitas: () => ({ itens: [], controlado: false, uso_continuo: false }), despesas: () => ({ area: 'geral' }),
+  comissoes: () => ({ paga: false }), caixas: () => ({ valor_abertura: 0 }),
+};
+const iso = (d) => d.toISOString();
+const dia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+class Q {
+  constructor(db, t, op, body, opt) { Object.assign(this, { db, t, op, body, opt, f: [], ord: null, lim: null, rng: null, one: null, sel: false }); }
+  select() { this.sel = true; return this; }
+  eq(c, v) { this.f.push((r) => r[c] === v); return this; } neq(c, v) { this.f.push((r) => r[c] !== v); return this; }
+  in(c, v) { this.f.push((r) => v.includes(r[c])); return this; } is(c, v) { this.f.push((r) => (r[c] ?? null) === v); return this; }
+  gte(c, v) { this.f.push((r) => r[c] != null && String(r[c]) >= String(v)); return this; } lte(c, v) { this.f.push((r) => r[c] != null && String(r[c]) <= String(v)); return this; }
+  gt(c, v) { this.f.push((r) => r[c] != null && String(r[c]) > String(v)); return this; } lt(c, v) { this.f.push((r) => r[c] != null && String(r[c]) < String(v)); return this; }
+  order(c, o) { this.ord = [c, !o || o.ascending !== false]; return this; } limit(n) { this.lim = n; return this; } range(a, b) { this.rng = [a, b]; return this; }
+  single() { this.one = 'single'; return this; } maybeSingle() { this.one = 'maybe'; return this; }
+  then(res, rej) { return Promise.resolve().then(() => this.exec()).then(res, rej); }
+  exec() {
+    const T = this.db.T; T[this.t] = T[this.t] || []; const lista = T[this.t]; let out;
+    if (this.op === 'insert') {
+      const linhas = (Array.isArray(this.body) ? this.body : [this.body]).map((b) => ({ id: uuid(), criado: iso(new Date()), ...(DEFAULTS[this.t] ? DEFAULTS[this.t]() : {}), ...b }));
+      lista.push(...linhas); out = linhas;
+    } else if (this.op === 'upsert') {
+      const k = this.opt?.onConflict || 'id'; const i = lista.findIndex((r) => r[k] === this.body[k]);
+      if (i >= 0) { lista[i] = { ...lista[i], ...this.body }; out = [lista[i]]; } else { const n = { ...this.body }; lista.push(n); out = [n]; }
+    } else {
+      let r = lista.filter((x) => this.f.every((fn) => fn(x)));
+      if (this.op === 'update') { r.forEach((x) => Object.assign(x, this.body)); out = r; }
+      else if (this.op === 'delete') { this.db.T[this.t] = lista.filter((x) => !r.includes(x)); out = r; }
+      else {
+        if (this.ord) { const [c, asc] = this.ord; r = [...r].sort((a, b) => (a[c] == null ? 1 : b[c] == null ? -1 : a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1)); }
+        if (this.rng) r = r.slice(this.rng[0], this.rng[1] + 1); if (this.lim) r = r.slice(0, this.lim); out = r;
+      }
+    }
+    out = out.map((x) => ({ ...x }));
+    if (this.one) { if (out.length === 1) return { data: out[0], error: null }; if (this.one === 'maybe' && !out.length) return { data: null, error: null }; return { data: null, error: { message: 'Nenhuma linha encontrada' } }; }
+    return { data: out, error: null };
+  }
+}
+export function criarDemo(plano = 'completo') {
+  const db = { T: {}, plano };
+  db.from = (t) => { const n = t.replace(/^quiron_/, ''); return { select: () => new Q(db, n, 'select').select(), insert: (b) => new Q(db, n, 'insert', b), update: (b) => new Q(db, n, 'update', b), delete: () => new Q(db, n, 'delete'), upsert: (b, o) => new Q(db, n, 'upsert', b, o) }; };
+  db.rpc = async (nome, a) => { try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
+  db.auth = { getSession: async () => ({ data: { session: { user: { id: 'demo', email: 'demo@exemplo.invalid' } } } }), signOut: async () => ({}) };
+  semear(db); return db;
+}
+const mais = (T, t) => (T[t] = T[t] || []);
+function lancarVenda(db, { tutor, pet, forma = 'pix', desconto = 0, itens, quando = new Date(), status = 'paga', agenda }) {
+  const T = db.T; let sub = 0; itens.forEach((i) => { sub += i.qtd * i.preco; });
+  const d = Math.min(Math.max(desconto, 0), sub), tot = sub - d, fator = sub > 0 ? tot / sub : 1; const v = { id: uuid(), espaco: ESP, tutor_id: tutor || null, pet_id: pet || null, data: iso(quando), subtotal: sub, desconto: d, total: tot, forma, status, agenda_id: agenda || null, criado: iso(quando) };
+  mais(T, 'vendas').push(v);
+  itens.forEach((i) => {
+    const p = i.produto_id ? T.produtos.find((x) => x.id === i.produto_id) : null; const area = p ? p.area : i.area || 'loja';
+    mais(T, 'venda_itens').push({ id: uuid(), espaco: ESP, venda_id: v.id, tipo: i.tipo, produto_id: p?.id || null, servico_id: i.servico_id || null, descricao: p ? p.nome : i.descricao, area, qtd: i.qtd, preco_unit: i.preco, custo_unit: p ? Number(p.custo) : 0, profissional_id: i.profissional_id || null });
+    if (status === 'paga') {
+      if (p) { p.estoque = Number(p.estoque) - i.qtd; mais(T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'venda', qtd: -i.qtd, criado: iso(quando) }); }
+      const pr = i.profissional_id && T.profissionais.find((x) => x.id === i.profissional_id);
+      if (pr && Number(pr.comissao_pct) > 0) mais(T, 'comissoes').push({ id: uuid(), espaco: ESP, profissional_id: pr.id, venda_id: v.id, area, base: +(i.qtd * i.preco * fator).toFixed(2), pct: pr.comissao_pct, valor: +(i.qtd * i.preco * fator * pr.comissao_pct / 100).toFixed(2), data: iso(quando), paga: false });
+    }
+  });
+  if (agenda && status === 'paga') { const a = T.agenda.find((x) => x.id === agenda); if (a) { a.status = 'concluido'; a.venda_id = v.id; if (a.tipo === 'banho' && ['agendado', 'recebido', 'em_banho', 'em_tosa'].includes(a.etapa)) a.etapa = 'finalizado'; } }
+  return v.id;
+}
+const RPC = {
+  plano: async (db) => db.plano, iniciar: async () => false,
+  vender: async (db, a) => lancarVenda(db, { tutor: a.p_tutor, pet: a.p_pet, forma: a.p_forma, desconto: a.p_desconto || 0, status: a.p_status || 'paga', agenda: a.p_agenda,
+    itens: a.p_itens.map((i) => { const p = i.tipo === 'produto' ? db.T.produtos.find((x) => x.id === i.produto_id) : null; if (i.tipo === 'produto' && !p) throw new Error('produto não encontrado'); if (!(Number(i.qtd) > 0)) throw new Error('item inválido'); return { ...i, qtd: Number(i.qtd), preco: i.preco != null ? Number(i.preco) : Number(p.preco) }; }) }),
+  criar_assinatura: async (db, a) => {
+    const pk = db.T.pacotes.find((x) => x.id === a.p_pacote), pt = db.T.pets.find((x) => x.id === a.p_pet); if (!pk || !pt) throw new Error('pacote ou pet não encontrado');
+    const s = { id: uuid(), espaco: ESP, pet_id: pt.id, tutor_id: pt.tutor_id, pacote_id: pk.id, nome: pk.nome, creditos_total: pk.creditos, creditos_usados: 0, valor: pk.preco, recorrente: pk.recorrente, proxima_cobranca: a.p_inicio, status: 'aguardando', criado: iso(new Date()) };
+    mais(db.T, 'assinaturas_pet').push(s); mais(db.T, 'cobrancas').push({ id: uuid(), espaco: ESP, assinatura_id: s.id, vencimento: a.p_inicio, valor: pk.preco, status: 'pendente', forma: 'pix', criado: iso(new Date()) }); return s.id;
+  },
+  marcar_pago: async (db, a) => {
+    const c = db.T.cobrancas.find((x) => x.id === a.p_cobranca && x.status === 'pendente'); if (!c) throw new Error('cobrança não encontrada ou já paga');
+    c.status = 'paga'; c.pago_em = iso(new Date()); const s = db.T.assinaturas_pet.find((x) => x.id === c.assinatura_id);
+    lancarVenda(db, { tutor: s.tutor_id, pet: s.pet_id, forma: 'pix', itens: [{ tipo: 'servico', descricao: 'Pacote: ' + s.nome, area: 'banho', qtd: 1, preco: Number(c.valor) }] });
+    s.status = 'ativa';
+    if (s.recorrente) { const v = new Date(c.vencimento + 'T12:00:00'); v.setMonth(v.getMonth() + 1); s.creditos_usados = 0; s.proxima_cobranca = dia(v); db.T.cobrancas.push({ id: uuid(), espaco: ESP, assinatura_id: s.id, vencimento: dia(v), valor: s.valor, status: 'pendente', forma: 'pix', criado: iso(new Date()) }); } else s.proxima_cobranca = null;
+  },
+  usar_credito: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (!s || s.status !== 'ativa' || s.creditos_usados >= s.creditos_total) throw new Error('sem crédito disponível neste pacote'); s.creditos_usados++; const g = db.T.agenda.find((x) => x.id === a.p_agenda); if (g) { g.assinatura_id = s.id; g.valor = 0; } },
+  cancelar_assinatura: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (s) { s.status = 'cancelada'; s.proxima_cobranca = null; } db.T.cobrancas.filter((c) => c.assinatura_id === a.p_assinatura && c.status === 'pendente').forEach((c) => { c.status = 'cancelada'; }); },
+  renovar_link: async (db, a) => { const t = db.T.tutores.find((x) => x.id === a.p_tutor); t.token = tokenNovo(); return t.token; },
+  dre: async (db, a) => {
+    const ini = new Date(a.p_ini + 'T00:00:00'), fim = new Date(a.p_fim + 'T23:59:59.999'); const noPeriodo = (s) => { const d = new Date(s); return d >= ini && d <= fim; };
+    const vs = (db.T.vendas || []).filter((v) => v.status === 'paga' && noPeriodo(v.data)); const R = { clinica: 0, banho: 0, loja: 0 }, C = { ...R }, N = { ...R }, D = { ...R };
+    vs.forEach((v) => { const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const f = v.subtotal > 0 ? v.total / v.subtotal : 1; const as = new Set(); its.forEach((i) => { R[i.area] += i.qtd * i.preco_unit * f; C[i.area] += i.qtd * i.custo_unit; as.add(i.area); }); as.forEach((x) => { N[x]++; }); });
+    (db.T.comissoes || []).filter((c) => noPeriodo(c.data)).forEach((c) => { C[c.area] += Number(c.valor); });
+    let geral = 0; (db.T.despesas || []).filter((d) => d.data >= a.p_ini && d.data <= a.p_fim).forEach((d) => { if (d.area === 'geral') geral += Number(d.valor); else D[d.area] += Number(d.valor); });
+    const tot = R.clinica + R.banho + R.loja; const r2 = (x) => Math.round(x * 100) / 100;
+    return ['banho', 'clinica', 'loja'].map((ar) => ({ area: ar, receita: r2(R[ar]), custos: r2(C[ar]), despesas: r2(D[ar] + geral * (tot > 0 ? R[ar] / tot : 1 / 3)), vendas: N[ar] }));
+  },
+};
+
+// ---------------------------------------------------------------- dados de exemplo
+function semear(db) {
+  const T = db.T; let s = 20261209; const rnd = () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)]; const agora = new Date(); const hoje0 = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  const em = (dias, h, m = 0) => { const d = new Date(hoje0); d.setDate(d.getDate() + dias); d.setHours(h, m, 0, 0); return d; };
+  const base = (o) => ({ id: uuid(), espaco: ESP, criado: iso(new Date(hoje0.getTime() - 200 * 864e5)), ...o });
+  T.profissionais = [['Dra. Camila Mendes', 'veterinario', 'CRMV-SP 12345', 15], ['Dr. Rafael Souza', 'veterinario', 'CRMV-SP 67890', 15], ['João Silva', 'banhista', null, 12], ['Ana Paula', 'tosador', null, 12], ['Paula Ribeiro', 'vendedor', null, 5]]
+    .map(([nome, funcao, crmv, p]) => base({ nome, funcao, crmv, comissao_pct: p, ativo: true }));
+  const [camila, rafael, joao, anap, paula] = T.profissionais;
+  T.servicos = [];
+  const sv = (area, nome, dur, preco, tab) => { const x = base({ area, nome, duracao_min: dur, preco, usa_tabela: !!tab, ativo: true }); T.servicos.push(x); return x; };
+  const consulta = sv('clinica', 'Consulta', 30, 160), retorno = sv('clinica', 'Retorno', 20, 0), vacinacao = sv('clinica', 'Vacinação', 20, 90);
+  const banho = sv('banho', 'Banho', 60, 0, true), bt = sv('banho', 'Banho e tosa', 60, 0, true), tosaH = sv('banho', 'Tosa higiênica', 60, 0, true);
+  T.tabela_banho = [];
+  [[banho, 1], [bt, 1.6], [tosaH, 0.6]].forEach(([x, f]) => ['pequeno', 'medio', 'grande', 'gigante'].forEach((po, ip) => ['curta', 'media', 'longa', 'encaracolada'].forEach((pe, ie) => {
+    T.tabela_banho.push(base({ servico_id: x.id, porte: po, pelagem: pe, preco: Math.round(([60, 80, 110, 150][ip] + [0, 10, 25, 30][ie]) * f / 5) * 5, duracao_min: Math.round(([40, 50, 70, 90][ip] + [0, 10, 20, 25][ie]) * f) }));
+  })));
+  const nasc = (anos) => { const d = new Date(hoje0); d.setFullYear(d.getFullYear() - anos); d.setMonth(d.getMonth() - 2); return dia(d); };
+  const tutDefs = [['Carlos Almeida', '16998765432'], ['Fernanda Oliveira', '16991234567'], ['Patrícia Santos', '16997112233'], ['Marcelo Costa', '16992347788'], ['Ana Ribeiro', '16991556677'], ['Luciana Prado', '16993210987'], ['Roberto Lima', '16994561230'], ['Juliana Matos', '16996781234'], ['Sérgio Dias', '16995432109'], ['Beatriz Nunes', '16998871122']];
+  T.tutores = tutDefs.map(([nome, telefone], i) => base({ nome, telefone, email: null, cpf: null, endereco: i % 2 ? 'Rua das Palmeiras, ' + (100 + i * 17) : null, obs: null, aceita_whatsapp: true, ativo: true, token: tokenNovo() }));
+  const [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10] = T.tutores;
+  const P = (t, nome, especie, raca, sexo, anos, porte, pelagem, peso, extra = {}) => base({ tutor_id: t.id, nome, especie, raca, sexo, nascimento: nasc(anos), porte, pelagem, peso_atual: peso, alergias: null, castrado: true, condicao: null, obito: false, ativo: true, ...extra });
+  T.pets = [P(t1, 'Thor', 'cao', 'Golden Retriever', 'macho', 4, 'grande', 'longa', 28.4, { condicao: 'Em tratamento (otite)' }), P(t2, 'Luna', 'cao', 'Golden Retriever', 'femea', 3, 'grande', 'longa', 26.1), P(t3, 'Mel', 'cao', 'Shih-tzu', 'femea', 5, 'pequeno', 'longa', 6.2),
+    P(t4, 'Bob', 'cao', 'Poodle', 'macho', 6, 'medio', 'encaracolada', 12.8), P(t3, 'Nina', 'cao', 'Yorkshire', 'femea', 2, 'pequeno', 'media', 3.1), P(t5, 'Billy', 'cao', 'Lhasa Apso', 'macho', 7, 'pequeno', 'longa', 7.4, { alergias: 'Dipirona' }),
+    P(t6, 'Tina', 'cao', 'Poodle', 'femea', 4, 'medio', 'longa', 10.9), P(t7, 'Zeus', 'cao', 'Husky Siberiano', 'macho', 3, 'grande', 'longa', 24.5), P(t8, 'Cacau', 'cao', 'SRD', 'femea', 8, 'medio', 'curta', 14.0),
+    P(t9, 'Bolt', 'cao', 'Bulldog Francês', 'macho', 5, 'medio', 'curta', 12.1), P(t10, 'Mia', 'gato', 'SRD', 'femea', 2, 'pequeno', 'curta', 4.0), P(t2, 'Simba', 'cao', 'SRD', 'macho', 6, 'medio', 'curta', 15.3), P(t6, 'Bento', 'cao', 'Beagle', 'macho', 4, 'medio', 'curta', 13.7), P(t8, 'Loki', 'cao', 'Pinscher', 'macho', 3, 'pequeno', 'curta', 4.8)];
+  const pn = (n) => T.pets.find((p) => p.nome === n); const tut = (p) => T.tutores.find((t) => t.id === p.tutor_id);
+  // produtos
+  T.produtos = [['Ração Premium Adultos 10 kg', 'Rações', 189.9, 140, 3, 5, 'loja'], ['Shampoo PetCare 500 mL', 'Higiene', 49.9, 26, 5, 6, 'banho'], ['Coleira Antipulgas', 'Antiparasitários', 59.9, 34, 12, 4, 'loja'], ['Vermífugo Canino (2 comp.)', 'Medicamentos', 29.9, 15, 20, 8, 'clinica'],
+    ['Ração Gatos Castrados 3 kg', 'Rações', 94.9, 68, 9, 4, 'loja'], ['Condicionador 500 mL', 'Higiene', 44.9, 23, 8, 4, 'banho'], ['Petisco Dental (pacote)', 'Petiscos', 24.9, 12, 30, 10, 'loja'], ['Antibiótico Otológico 10 mL', 'Medicamentos', 68.0, 38, 6, 3, 'clinica'], ['Areia Higiênica 4 kg', 'Higiene', 22.9, 12, 14, 6, 'loja'], ['Brinquedo Mordedor', 'Acessórios', 19.9, 8, 25, 6, 'loja']]
+    .map(([nome, categoria, preco, custo, estoque, minimo, area], i) => base({ nome, categoria, sku: 'P' + (100 + i), area, unidade: 'un', preco, custo, estoque, minimo, validade: i === 3 ? dia(em(25, 0)) : i === 7 ? dia(em(120, 0)) : null, ativo: true }));
+  const prod = (n) => T.produtos.find((p) => p.nome.startsWith(n));
+  // agenda: semana atual (segunda a sábado) + próximas semanas
+  T.agenda = []; const seg = new Date(hoje0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
+  const ag = (offsetDia, h, m, petNome, tipo, subtipo, profissional, servicoX, extra = {}) => {
+    const p = pn(petNome), d = new Date(seg); d.setDate(d.getDate() + offsetDia); d.setHours(h, m, 0, 0);
+    const pr = tipo === 'banho' ? preco2(servicoX, p) : { preco: Number(servicoX.preco), duracao: servicoX.duracao_min };
+    T.agenda.push(base({ tipo, subtipo, pet_id: p.id, tutor_id: p.tutor_id, profissional_id: profissional.id, servico_id: servicoX.id, inicio: iso(d), fim: iso(new Date(d.getTime() + pr.duracao * 60000)), status: 'agendado', etapa: 'agendado', valor: pr.preco, obs: null, confirmado_whatsapp: false, assinatura_id: null, venda_id: null, ...extra }));
+  };
+  const preco2 = (x, p) => { const l = T.tabela_banho.find((y) => y.servico_id === x.id && y.porte === p.porte && y.pelagem === p.pelagem); return l ? { preco: l.preco, duracao: l.duracao_min } : { preco: x.preco, duracao: x.duracao_min }; };
+  const hj = (agora.getDay() + 6) % 7; // posição de hoje na semana (0 = segunda)
+  const C = { confirmado_whatsapp: true, status: 'confirmado' };
+  [[0, 9, 0, 'Thor', 'banho', 'banho_tosa', joao, bt, C], [0, 11, 0, 'Simba', 'consulta', 'retorno', camila, retorno, C], [0, 14, 0, 'Nina', 'consulta', 'consulta', camila, consulta, C], [1, 9, 30, 'Mel', 'consulta', 'vacina', rafael, vacinacao, C], [1, 13, 0, 'Bob', 'banho', 'tosa', anap, tosaH, C], [1, 16, 0, 'Loki', 'consulta', 'consulta', rafael, consulta, C],
+    [3, 9, 0, 'Bolt', 'consulta', 'retorno', rafael, retorno, C], [3, 10, 0, 'Billy', 'banho', 'banho', joao, banho, C], [3, 14, 0, 'Mia', 'consulta', 'consulta', camila, consulta, C], [3, 17, 0, 'Cacau', 'consulta', 'vacina', camila, vacinacao, {}], [4, 9, 0, 'Zeus', 'banho', 'banho', joao, banho, C], [4, 13, 0, 'Tina', 'banho', 'banho_tosa', anap, bt, C], [4, 16, 30, 'Bento', 'consulta', 'consulta', rafael, consulta, C],
+    [5, 9, 30, 'Luna', 'banho', 'banho', joao, banho, C], [5, 11, 0, 'Simba', 'banho', 'banho', joao, banho, {}], [5, 15, 0, 'Cacau', 'banho', 'tosa', anap, tosaH, C]].forEach((a) => ag(...a.slice(0, 8), a[8]));
+  // hoje: os 4 horários da tela inicial e o quadro de banho
+  T.agenda = T.agenda.filter((a) => dia(new Date(a.inicio)) !== dia(hoje0));
+  ag(hj, 9, 0, 'Luna', 'consulta', 'consulta', camila, consulta, { status: 'concluido' }); ag(hj, 9, 30, 'Thor', 'consulta', 'vacina', camila, vacinacao, { status: 'concluido' }); ag(hj, 10, 0, 'Mel', 'banho', 'banho', joao, banho, { status: 'em_atendimento', etapa: 'em_banho', confirmado_whatsapp: true });
+  ag(hj, 10, 30, 'Bento', 'consulta', 'retorno', rafael, retorno, { status: 'em_atendimento', confirmado_whatsapp: true });
+  [['Luna', 9, 0, 'banho', 'agendado', banho], ['Nina', 11, 0, 'banho_tosa', 'agendado', bt], ['Bob', 14, 0, 'tosa', 'agendado', tosaH], ['Mel', 9, 30, 'banho', 'recebido', banho], ['Thor', 10, 30, 'banho', 'em_banho', banho], ['Simba', 11, 30, 'banho', 'em_banho', banho], ['Billy', 13, 0, 'tosa', 'em_tosa', tosaH], ['Tina', 15, 0, 'banho_tosa', 'finalizado', bt], ['Zeus', 15, 30, 'banho', 'finalizado', banho], ['Cacau', 8, 30, 'banho', 'entregue', banho], ['Bolt', 10, 0, 'banho', 'entregue', banho], ['Mia', 12, 0, 'banho', 'entregue', banho]]
+    .forEach(([n, h, m, st, etapa, srv], i) => ag(hj, h, m, n, 'banho', st, i % 2 ? anap : joao, srv, { etapa, status: etapa === 'entregue' ? 'concluido' : etapa === 'agendado' ? 'agendado' : 'em_atendimento', confirmado_whatsapp: i % 3 !== 0 }));
+  ag(hj, 15, 0, 'Loki', 'consulta', 'consulta', rafael, consulta, {}); ag(hj, 16, 0, 'Zeus', 'consulta', 'consulta', rafael, consulta, {});
+  ag(7, 9, 0, 'Thor', 'banho', 'banho', joao, banho, { confirmado_whatsapp: false }); ag(8, 10, 0, 'Luna', 'consulta', 'consulta', camila, consulta, {});
+  ag(hj + 1 > 5 ? 7 : hj + 1, 10, 0, 'Mel', 'banho', 'banho', joao, banho, {}); ag(hj + 1 > 5 ? 7 : hj + 1, 14, 30, 'Bob', 'consulta', 'consulta', camila, consulta, {});
+  // prontuário, peso, vacinas e receitas
+  T.atendimentos = []; T.pesos = []; T.vacinas = []; T.receitas = [];
+  const at = (n, dias, h, tipo, pr, o) => { const p = pn(n), d = new Date(hoje0); d.setDate(d.getDate() - dias); d.setHours(h, 30, 0, 0); T.atendimentos.push(base({ pet_id: p.id, agenda_id: null, profissional_id: pr.id, profissional_nome: pr.nome, crmv: pr.crmv, data: iso(d), tipo, queixa: null, exame_clinico: null, diagnostico: null, conduta: null, evolucao: null, peso: null, temperatura: null, retorno_em: null, ...o })); };
+  at('Thor', 260, 9, 'Consulta de rotina', rafael, { exame_clinico: 'Exame clínico sem alterações.', peso: 26.8 }); at('Thor', 20, 14, 'Consulta', camila, { queixa: 'Coceira e dor em orelha.', diagnostico: 'Otite externa.', conduta: 'Limpeza auricular e tratamento medicamentoso.', peso: 28.4, retorno_em: dia(em(10, 0)) });
+  at('Thor', 9, 14, 'Retorno', camila, { evolucao: 'Boa evolução clínica, sem sinais de inflamação.', peso: 27.9 }); at('Luna', 0, 9, 'Consulta', camila, { queixa: 'Check-up anual.', exame_clinico: 'Sem alterações.', peso: 26.1 }); at('Bob', 40, 11, 'Consulta', rafael, { queixa: 'Tosse seca.', diagnostico: 'Traqueobronquite leve.', conduta: 'Repouso e antitussígeno.', peso: 12.8 });
+  [['Thor', 26.8, 260], ['Thor', 27.9, 90], ['Thor', 28.4, 20], ['Luna', 25.0, 120], ['Luna', 26.1, 0], ['Mel', 6.2, 30]].forEach(([n, kg, dias]) => { const d = new Date(hoje0); d.setDate(d.getDate() - dias); T.pesos.push(base({ pet_id: pn(n).id, data: dia(d), peso: kg })); });
+  const vac = (n, nome, ap, prox, lote) => T.vacinas.push(base({ pet_id: pn(n).id, nome, aplicada_em: dia(em(ap, 0)), proxima_dose: prox == null ? null : dia(em(prox, 0)), lote, profissional_id: camila.id, profissional_nome: camila.nome, obs: null }));
+  vac('Thor', 'V10 (múltipla)', -350, 15, 'V10-8841'); vac('Thor', 'Antirrábica', -350, 15, 'AR-2290'); vac('Luna', 'V10 (múltipla)', -330, 35, 'V10-8841'); vac('Mel', 'Antirrábica', -360, 5, 'AR-2290'); vac('Bob', 'V10 (múltipla)', -340, 25, 'V10-8841'); vac('Billy', 'Gripe canina', -355, 10, 'GC-1177'); vac('Cacau', 'V10 (múltipla)', -362, 3, 'V10-8841'); vac('Mia', 'V4 felina', -300, 65, 'V4-3310');
+  vac('Tina', 'Antirrábica', -350, 20, 'AR-2290'); vac('Zeus', 'V10 (múltipla)', -200, 165, 'V10-8841'); vac('Loki', 'Antirrábica', -359, 6, 'AR-2290'); vac('Nina', 'V10 (múltipla)', -90, 275, 'V10-8841');
+  T.receitas.push(base({ pet_id: pn('Thor').id, atendimento_id: null, data: dia(em(-20, 0)), profissional_id: camila.id, profissional_nome: camila.nome, crmv: camila.crmv, itens: [{ medicamento: 'Cetamina', concentracao: '50 mg/mL', quantidade: '1 frasco', posologia: 'Conforme protocolo clínico.', controlado: true }], controlado: true, uso_continuo: false, numero_notificacao: null, validade_ate: dia(em(10, 0)), orientacoes: null }));
+  T.receitas.push(base({ pet_id: pn('Thor').id, atendimento_id: null, data: dia(em(-20, 0)), profissional_id: camila.id, profissional_nome: camila.nome, crmv: camila.crmv, itens: [{ medicamento: 'Otomax (gotas otológicas)', concentracao: '', quantidade: '1 frasco', posologia: '5 gotas em cada ouvido, 2 vezes ao dia, por 10 dias.', controlado: false }], controlado: false, uso_continuo: false, numero_notificacao: null, validade_ate: null, orientacoes: 'Limpar o ouvido antes de aplicar.' }));
+  // pacotes e assinaturas
+  T.pacotes = [['Pacote 4 banhos (cães até 15 kg)', 4, 159.9, false], ['Pacote 4 banhos (cães de 15 a 30 kg)', 4, 199.9, false], ['Pacote mensal (1 banho por mês)', 1, 59.9, true]].map(([nome, creditos, preco, recorrente]) => base({ nome, creditos, preco, recorrente, descricao: null, ativo: true }));
+  T.assinaturas_pet = []; T.cobrancas = [];
+  const as = (n, pk, usados, prox, status = 'ativa') => { const p = pn(n), k = T.pacotes[pk]; const a = base({ pet_id: p.id, tutor_id: p.tutor_id, pacote_id: k.id, nome: k.nome, creditos_total: k.creditos, creditos_usados: usados, valor: k.preco, recorrente: k.recorrente, proxima_cobranca: prox, status }); T.assinaturas_pet.push(a); if (prox) T.cobrancas.push(base({ assinatura_id: a.id, vencimento: prox, valor: k.preco, status: 'pendente', pago_em: null, forma: 'pix' })); };
+  as('Luna', 2, 0, dia(em(4, 0))); as('Thor', 1, 2, dia(em(7, 0))); as('Nina', 0, 2, dia(em(12, 0)));
+  // histórico de vendas (6 meses): receita por área, comissão e estoque coerentes
+  T.vendas = []; T.venda_itens = []; T.comissoes = []; T.estoque_mov = []; T.despesas = []; T.caixas = []; T.lembretes = [];
+  const servicoItem = (x, p, prf) => { const q = preco2(x, p); return { tipo: 'servico', servico_id: x.id, descricao: `${x.nome} (${p.porte}/${p.pelagem})`, area: x.area, qtd: 1, preco: q.preco, profissional_id: prf.id }; };
+  for (let dd = 185; dd >= 0; dd--) {
+    const d = new Date(hoje0); d.setDate(d.getDate() - dd); if (d.getDay() === 0) continue; const n = dd === 0 ? 5 : 7 + Math.floor(rnd() * 8);
+    for (let k = 0; k < n; k++) {
+      const p = pick(T.pets), tipo = rnd(); const itens = [];
+      if (tipo < 0.34) itens.push({ tipo: 'servico', servico_id: consulta.id, descricao: 'Consulta', area: 'clinica', qtd: 1, preco: 160, profissional_id: pick([camila, rafael]).id }, ...(rnd() < 0.4 ? [{ tipo: 'produto', produto_id: prod('Vermífugo').id, qtd: 1 }] : []));
+      else if (tipo < 0.68) itens.push(servicoItem(pick([banho, bt, tosaH]), p, pick([joao, anap])), ...(rnd() < 0.3 ? [{ tipo: 'produto', produto_id: prod('Shampoo').id, qtd: 1 }] : []));
+      else itens.push({ tipo: 'produto', produto_id: pick([prod('Ração Premium'), prod('Ração Gatos'), prod('Coleira'), prod('Petisco'), prod('Brinquedo'), prod('Areia')]).id, qtd: 1 + Math.floor(rnd() * 2), profissional_id: paula.id });
+      const quando = new Date(d); quando.setHours(Math.min(agora.getHours(), 8 + Math.floor(rnd() * 9)), Math.floor(rnd() * 60), 0, 0); if (dd === 0 && quando > agora) quando.setTime(agora.getTime() - 60000 * (k + 1));
+      lancarVenda(db, { tutor: p.tutor_id, pet: p.id, forma: pick(['pix', 'pix', 'credito', 'debito', 'dinheiro']), itens: itens.map((i) => ({ ...i, preco: i.preco ?? Number(prod2(i.produto_id).preco) })), quando });
+    }
+  }
+  function prod2(id) { return T.produtos.find((x) => x.id === id); }
+  T.produtos.forEach((p) => { p.estoque = ({ 'Ração Premium Adultos 10 kg': 3, 'Shampoo PetCare 500 mL': 5, 'Coleira Antipulgas': 12, 'Vermífugo Canino (2 comp.)': 20 })[p.nome] ?? 9 + Math.floor(rnd() * 20); });
+  for (let m = 0; m <= 6; m++) { const d = new Date(agora.getFullYear(), agora.getMonth() - m, 5); [['geral', 'Aluguel', 4200], ['geral', 'Energia e água', 890], ['geral', 'Contador e sistemas', 650], ['clinica', 'Material de consumo', 1900 + Math.floor(rnd() * 400)], ['clinica', 'Salários da clínica', 7600], ['banho', 'Salários do banho e tosa', 5600], ['banho', 'Produtos de banho', 820 + Math.floor(rnd() * 200)], ['loja', 'Salário do balcão', 2100]].forEach(([ar, ds, v]) => T.despesas.push(base({ area: ar, descricao: ds, categoria: null, valor: v, data: dia(d) }))); }
+  T.caixas.push(base({ aberto_em: iso(em(0, 8, 0)), valor_abertura: 200, fechado_em: null, valor_fechamento: null, obs: null }));
+  T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
+  [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));
+  Object.values(T).forEach((arr) => arr.forEach((r) => { if (!r.espaco) r.espaco = ESP; }));
+  mais(T, 'estoque_mov');
+}
+export const DEMO_TUTOR_LINK = (db) => db.T.tutores[0].token;
