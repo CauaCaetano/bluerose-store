@@ -1,7 +1,7 @@
 // Quíron · Configurações: migração e exportação, equipe e função de cada pessoa, plano e cobrança, suporte e nota fiscal
-import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=2';
-import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=2';
-import { refazer } from './forms.js?v=2';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=10';
+import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=10';
+import { refazer } from './forms.js?v=10';
 
 const SUPORTE_EMAIL = 'blueroseexpressoficial@gmail.com';
 const FUNCAO_PROF = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
@@ -108,7 +108,7 @@ function profissionais() {
 function plano() {
   const cards = [['banho', 'Banho e Loja', 'Agenda de banho e tosa, preço por porte e pelagem, pacotes e assinaturas, PDV, estoque, comissões e DRE.'], ['clinica', 'Clínica', 'Agenda de consultas, prontuário, vacinas com próxima dose, receitas, PDV, estoque, comissões e DRE.'], ['completo', 'Completo', 'Tudo dos dois planos, numa conta só.']];
   return `<div class="g-2"><section class="plano-caixa"><small>Seu plano</small><b>${esc(NOME_PLANO[S.plano])}</b><p>${esc(resumoPlano())}</p><p><a class="bt bt-pri" href="../../../${S.demo ? 'quiron.html#planos' : 'conta.html'}">${S.demo ? 'Ver planos' : 'Gerenciar assinatura'}</a></p></section>
-  <section class="card"><div class="card-t">${ico('caixa')} Nunca bloqueamos seu caixa</div><p>Se a assinatura atrasar, o PDV continua vendendo e você continua exportando seus dados. Preço fechado por mês, sem taxa por venda e sem surpresa.</p></section></div>
+  <section class="card"><div class="card-t">${ico('caixa')} Nunca bloqueamos seu caixa</div><p>Se a assinatura atrasar, o PDV continua vendendo e você continua exportando seus dados; cadastro, agenda e prontuário ficam só para leitura. Preço fechado por mês, sem taxa por venda e sem surpresa.</p></section></div>
   <div class="tres" style="margin-top:16px">${cards.map(([k, n, d]) => `<section class="card" ${S.plano === k ? 'style="border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)"' : ''}><h3>${n}</h3><p><b style="font-size:1.6rem">${brl(PRECO_PLANO[k])}</b> /mês</p><p>${esc(d)}</p>${S.plano === k ? '<span class="rotulo r-verde">Seu plano</span>' : ''}</section>`).join('')}</div>`;
 }
 const suporte = () => `<div class="card"><div class="card-t">${ico('suporte')} Suporte humano</div><p>Atendimento por WhatsApp e e-mail. Resposta em até 1 dia útil.</p><p class="sub">E-mail: <a href="${esc(mailSuporte)}">${esc(SUPORTE_EMAIL)}</a></p><p><a class="bt bt-ctn" target="_blank" rel="noopener" href="${esc(wa('Olá! Preciso de ajuda com o Quíron.'))}">${ico('whats')} Falar com o suporte</a></p></div>`;
