@@ -371,3 +371,62 @@ button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cu
 .bolha { background: #e3f6ec; border: 1px solid #bfe6d1; border-radius: 14px 14px 14px 4px; padding: 12px 14px; line-height: 1.5; white-space: pre-wrap; }
 @media (max-width: 1100px) { .rel-grade { grid-template-columns: 1fr; } .rel-inds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .rel-inds { grid-template-columns: 1fr; } }
+
+/* v3: PDV e estoque (layout da referência em 1536x1024) */
+.pdv3 { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr) minmax(0, .85fr); gap: 14px; align-items: start; }
+.pdv3 > .col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.pdv3 .card { padding: 14px 16px; }
+.pdv3 .card-t { margin-bottom: 10px; font-size: 1.05rem; flex-wrap: wrap; }
+.pdv3 .card-t .lk { margin-left: auto; }
+.pdv3 .chips { margin: 8px 0 10px; }
+.pdv3 > .col > .card > input.inp { margin-bottom: 0; }
+.pcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pc { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; border: 1px solid var(--linha); border-radius: 12px; background: #fff; padding: 10px 42px 10px 10px; cursor: pointer; min-height: 88px; }
+.pc:hover { border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri); }
+.pc-t { display: grid; gap: 2px; min-width: 0; }
+.pc-t b { font-size: .9rem; line-height: 1.2; }
+.pc .pr { color: var(--pri-esc); font-weight: 800; font-size: 1rem; }
+.pc small { color: var(--tx2); font-size: .74rem; }
+.pc .mais { position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 8px; background: var(--pri); color: #fff; display: grid; place-items: center; }
+.pc .mais .ic { width: 16px; height: 16px; }
+.pimg { width: 58px; height: 58px; border-radius: 10px; background: var(--nuvem); display: grid; place-items: center; overflow: hidden; color: var(--teal); }
+.pimg img { width: 100%; height: 100%; object-fit: cover; }
+.pimg .ic { width: 30px; height: 30px; }
+.item-v .pimg { width: 44px; height: 44px; flex: none; } .item-v .pimg .ic { width: 22px; height: 22px; }
+.rc-l .pimg { width: 40px; height: 40px; flex: none; } .rc-l .pimg .ic { width: 20px; height: 20px; }
+.cli-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pet-res { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px; background: var(--nuvem); border-radius: 12px; }
+.pet-res > span { display: grid; gap: 2px; min-width: 0; } .pet-res b { font-size: 1.05rem; } .pet-res small { color: var(--tx2); }
+.item-v { padding: 8px 0; gap: 10px; }
+.item-v .it-t { flex: 1; min-width: 0; display: grid; gap: 4px; } .item-v .it-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item-v .it-t small { color: var(--tx2); }
+.it-prof { min-height: 32px; padding: 2px 8px; font-size: .8rem; }
+.item-v .lt { min-width: 84px; text-align: right; }
+.pdv3 .total-v { margin: 12px 0 0; }
+.pdv3 .formas { margin: 0 0 12px; }
+.pdv3 .btn-par .bt { min-height: 48px; }
+.orc { margin-top: 12px; border-top: 1px solid var(--linha); padding-top: 10px; display: grid; gap: 2px; } .orc > b { color: var(--navy); }
+.rc-l { align-items: center; gap: 10px; } .rc-n { flex: 1; min-width: 0; display: grid; } .rc-n small { color: var(--tx2); }
+.vermelho { color: var(--verm); }
+.caixa-st { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--nuvem); color: var(--tx2); display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.caixa-st.ok { background: #d9f5e4; color: #1b6b3a; }
+@media (max-width: 1280px) { .pdv3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pdv3 > .col:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 960px) { .pdv3 { grid-template-columns: 1fr; } .pdv3 > .col:last-child { grid-template-columns: 1fr; } .cli-g { grid-template-columns: 1fr; } }
+
+@media (max-width: 520px) { .pcs { grid-template-columns: 1fr; } }
+/* v3 ajustes: cards de produto compactos, forma de pagamento em uma linha, DRE cabe em 1024 */
+.pc { grid-template-columns: 50px minmax(0, 1fr); padding: 9px; gap: 9px; min-height: 84px; }
+.pc-pr { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pc .pr { font-size: .95rem; white-space: nowrap; }
+.pc .mais { position: static; width: 26px; height: 26px; flex: none; border-radius: 8px; }
+.pc .mais .ic { width: 15px; height: 15px; }
+.pimg { width: 50px; height: 50px; }
+.pimg .ic { width: 26px; height: 26px; }
+.pdv3 .formas label { justify-items: center; }
+.formas .fp-i { display: grid; place-items: center; }
+.formas .fp-n { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.formas .fp-n input { margin: 0; }
+.tot-linha { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 10px; }
+.tot-linha .total-v { margin: 0; gap: 12px; }
+.pdv3 .card { padding: 12px 14px; } .pdv3 > .col { gap: 12px; }
+.rc-n b { white-space: normal; }
+.rc-l .vermelho { flex: none; white-space: nowrap; }
