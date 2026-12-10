@@ -13,7 +13,7 @@ const reais = (v) => `R$ ${Number(v).toLocaleString('pt-BR')}`;
 const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const dataBR = (d) => (d ? d.split('-').reverse().join('/') : '');
 const anual = (m) => Math.round(m * 12 * 0.8);
-const GOOGLE = ['atria', 'peplo', 'annona', 'popina', 'tecton', 'hersa', 'agendaessencial', 'obrasessencial', 'financeiroessencial'].includes(ID); // entrar/criar conta com o Google (pedido do dono para o Atria, 12/11)
+const GOOGLE = ['atria', 'peplo', 'annona', 'popina', 'tecton', 'hersa', 'quiron', 'agendaessencial', 'obrasessencial', 'financeiroessencial'].includes(ID); // entrar/criar conta com o Google (pedido do dono para o Atria, 12/11)
 
 function tela(html) {
   $('#porta').innerHTML = `<header class="p-topo"><img src="${RAIZ}${V.logo}" alt="" width="56" height="56"><div><b>${esc(V.nome)}</b><small>Blue Rose Express</small></div></header>${html}`;
@@ -76,6 +76,7 @@ function telaConta(modo = 'entrar', aviso = '') {
 // upgrade (Básico → Pro) mostra só o Pro. A assinatura nova cancela a antiga do mesmo sistema (nexo-pagamentos).
 const PEDIU_PRO = new URLSearchParams(location.search).get('plano') === 'pro';
 function opcoesDePlano(upgrade) {
+  if (V.opcoes) return V.opcoes; // Quíron: três planos mensais, sem anual
   if (!V.planos) return [['', 'Assinatura mensal', V.mensal, 'equipe sem limite, histórico e até 10 empresas'], ...(V.semAnual ? [] : [['-anual', 'Assinatura anual', anual(V.mensal), '12 meses com 20% a menos']])];
   const P = V.planos.pro, pro = [['-pro', 'Pro mensal', P.mensal, P.det], ['-pro-anual', 'Pro anual', P.anual, `${P.det}; 12 meses com 20% a menos`]];
   return upgrade ? pro : [['', 'Básico mensal', V.mensal, V.planos.basico], ['-anual', 'Básico anual', V.anual || anual(V.mensal), `${V.planos.basico}; 12 meses com 20% a menos`], ...pro];
@@ -198,6 +199,8 @@ async function entrar() {
   }
   sessionStorage.removeItem('veltria-recarregou');
   try { localStorage.setItem(`nexo-espaco-${V.id}`, esp.id); } catch { /* ok */ }
+  // Quíron guarda os dados em tabelas próprias (quiron_*), com RLS por espaço: não usa nexo_registros
+  if (V.proprioBanco) { sessionStorage.setItem('veltria-conta', JSON.stringify({ app: V.id, espaco: esp.id, empresa: esp.nome, plano: esp.plano, ate: esp.teste_ate, nivel: esp.nivel, dono: esp.dono === session.user.id, chave: V.chave })); location.replace(`${RAIZ}demos/sistemas/${V.pasta}/${V.entrada}?conta=${V.id}`); return; }
   carregando('Trazendo os dados da empresa…');
   const { data: reg, error: erroReg } = await sb.from('nexo_registros').select('dados,atualizado').eq('espaco', esp.id).eq('colecao', '_estado').eq('id', 'estado').maybeSingle();
   // 22/11/2026: se a leitura falhou, não dá para saber se a empresa é nova; abrir como nova apagaria a cópia deste aparelho
