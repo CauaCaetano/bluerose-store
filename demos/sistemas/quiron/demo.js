@@ -234,6 +234,20 @@ function semear(db) {
   function prod2(id) { return T.produtos.find((x) => x.id === id); }
   T.produtos.forEach((p) => { p.estoque = ({ 'Ração Premium Adultos 10 kg': 3, 'Shampoo PetCare 500 mL': 5, 'Coleira Antipulgas': 12, 'Vermífugo Canino (2 comp.)': 20 })[p.nome] ?? 9 + Math.floor(rnd() * 20); });
   for (let m = 0; m <= 6; m++) { const d = new Date(agora.getFullYear(), agora.getMonth() - m, 5); [['geral', 'Aluguel', 4200], ['geral', 'Energia e água', 890], ['geral', 'Contador e sistemas', 650], ['clinica', 'Material de consumo', 1900 + Math.floor(rnd() * 400)], ['clinica', 'Salários da clínica', 7600], ['banho', 'Salários do banho e tosa', 5600], ['banho', 'Produtos de banho', 820 + Math.floor(rnd() * 200)], ['loja', 'Salário do balcão', 2100]].forEach(([ar, ds, v]) => T.despesas.push(base({ area: ar, descricao: ds, categoria: null, valor: v, data: dia(d) }))); }
+  // margem de exemplo: em cada mês o resultado final fica entre 15% e 30% da receita. As despesas do mês são acertadas sobre a receita e o custo daquele mês (o mês atual conta só até hoje).
+  const mesDe = (s) => { const x = new Date(s); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const MARGEM_EXEMPLO = [0.22, 0.27, 0.18, 0.24, 0.29, 0.2, 0.25]; // índice 0 = mês atual, 6 = seis meses atrás
+  const vendaPaga = {}; T.vendas.forEach((v) => { vendaPaga[v.id] = v.status === 'paga'; });
+  const porMes = {}; const mesAcum = (k) => (porMes[k] ||= { r: 0, c: 0 });
+  T.vendas.filter((v) => v.status === 'paga').forEach((v) => { mesAcum(mesDe(v.data)).r += Number(v.total); });
+  T.venda_itens.filter((i) => vendaPaga[i.venda_id]).forEach((i) => { const v = T.vendas.find((x) => x.id === i.venda_id); mesAcum(mesDe(v.data)).c += i.qtd * i.custo_unit; });
+  T.comissoes.forEach((c) => { mesAcum(mesDe(c.data)).c += Number(c.valor); });
+  MARGEM_EXEMPLO.forEach((alvoPct, m) => {
+    const k = mesDe(new Date(agora.getFullYear(), agora.getMonth() - m, 5)); const a = porMes[k] || { r: 0, c: 0 };
+    const linhas = T.despesas.filter((d) => d.data.slice(0, 7) === k); const atual = linhas.reduce((s, d) => s + Number(d.valor), 0);
+    const devia = a.r - a.c - alvoPct * a.r;
+    if (atual > 0 && devia > 0) linhas.forEach((d) => { d.valor = Math.round(Number(d.valor) * (devia / atual) * 100) / 100; });
+  });
   T.caixas.push(base({ aberto_em: iso(em(0, 8, 0)), valor_abertura: 200, fechado_em: null, valor_fechamento: null, obs: null }));
   T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
   [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));

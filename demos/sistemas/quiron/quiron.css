@@ -412,6 +412,39 @@ button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cu
 @media (max-width: 1280px) { .pdv3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pdv3 > .col:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .pdv3 { grid-template-columns: 1fr; } .pdv3 > .col:last-child { grid-template-columns: 1fr; } .cli-g { grid-template-columns: 1fr; } }
 
+/* v3: DRE por área */
+.dre-k { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dre-k .kpi { min-width: 0; } .dre-k .kpi b { font-size: 1.7rem; white-space: nowrap; }
+.dre-k .kpi em { margin-left: 8px; } .dre-k .kpi em.neg { margin-left: 8px; }
+.kpi .cmp { display: block; color: var(--tx2); font-size: .78rem; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+.dre-f { margin: 2px 0 12px; }
+.dre-f button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.dre-f .ic { color: var(--teal); }
+.dre-f [aria-pressed=true] .ic { color: #fff; }
+.dre-g1 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px; }
+.dre-g2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, .8fr); gap: 14px; align-items: start; }
+.dre-g1 .card, .dre-g2 .card { padding: 14px 16px; }
+.dre-g1 .card-t, .dre-g2 .card-t { margin-bottom: 8px; font-size: 1.05rem; }
+.dre-t th, .dre-t td { white-space: nowrap; }
+.dre-t tr.tot td { background: var(--menta); font-weight: 800; }
+.dre-t .verm-t { color: var(--verm); } .dre-t .verde-t { color: #1b6b3a; }
+.ar { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; } .ar i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .ar .ic { color: var(--teal); }
+.donut-w { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.donut { width: 100%; height: auto; display: block; }
+.leg-d { display: grid; gap: 12px; }
+.leg-l { display: flex; gap: 10px; align-items: flex-start; } .leg-l i { width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; flex: none; }
+.leg-l b { display: block; } .leg-l small { color: var(--tx2); }
+.graf-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; font-weight: 600; color: var(--tx2); margin-bottom: 4px; }
+.graf-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.graf-leg i.ln { width: 18px; height: 2.5px; border-radius: 2px; background: #102846; vertical-align: 3px; }
+.dre-graf { width: 100%; height: auto; display: block; }
+.acoes-dre { display: grid; gap: 10px; }
+.acoes-dre .bt { justify-content: flex-start; min-height: 46px; width: 100%; }
+.dre-g2 .lin b { white-space: nowrap; }
+@media (max-width: 1280px) { .dre-g2 { grid-template-columns: 1fr 1fr; } .dre-g2 > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .dre-g1 { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .dre-k { grid-template-columns: 1fr 1fr; } .dre-g2 { grid-template-columns: 1fr; } .donut-w { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .dre-k { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .pcs { grid-template-columns: 1fr; } }
 /* v3 ajustes: cards de produto compactos, forma de pagamento em uma linha, DRE cabe em 1024 */
 .pc { grid-template-columns: 50px minmax(0, 1fr); padding: 9px; gap: 9px; min-height: 84px; }
@@ -425,6 +458,11 @@ button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cu
 .formas .fp-i { display: grid; place-items: center; }
 .formas .fp-n { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .formas .fp-n input { margin: 0; }
+.dre-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.dre-linha .dre-f { margin: 0; }
+.aviso-pq { display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; border-radius: 10px; background: var(--amb-bg); color: #7a4503; font-size: .86rem; font-weight: 600; }
+.dre-t + .sub, .card-t small.sub { margin-left: auto; font-size: .78rem; font-weight: 600; }
+.dre-g1 .card-t small.sub { font-weight: 600; }
 .tot-linha { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 10px; }
 .tot-linha .total-v { margin: 0; gap: 12px; }
 .pdv3 .card { padding: 12px 14px; } .pdv3 > .col { gap: 12px; }
