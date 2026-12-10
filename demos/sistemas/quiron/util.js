@@ -86,8 +86,8 @@ export async function reduzirImagem(file, lado = 160) {
     const lm = Math.min(img.naturalWidth, img.naturalHeight); const sx = (img.naturalWidth - lm) / 2, sy = (img.naturalHeight - lm) / 2;
     for (const [l, q] of [[lado, .8], [lado, .6], [Math.round(lado * .75), .6], [Math.round(lado * .6), .5], [96, .45]]) {
       const c = document.createElement('canvas'); c.width = c.height = l; c.getContext('2d').drawImage(img, sx, sy, lm, lm, 0, 0, l, l);
-      const d = c.toDataURL('image/webp', q);
-      if (!d.startsWith('data:image/webp')) throw new Error('Este navegador não gera foto WebP. Use outro navegador.');
+      let d = c.toDataURL('image/webp', q);
+      if (!d.startsWith('data:image/webp')) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, l, l); d = c.toDataURL('image/jpeg', q); } // iPhone e iPad não geram webp
       if (d.length <= 22000) return d;
     }
     throw new Error('Não consegui deixar a foto pequena o bastante. Tente outra.');

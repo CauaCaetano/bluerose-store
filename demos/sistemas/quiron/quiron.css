@@ -520,3 +520,5 @@ table.t select { min-height: 38px; border: 1.5px solid var(--linha); border-radi
 kbd { font: 700 .85rem/1 ui-monospace, Consolas, monospace; border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 6px; padding: 3px 8px; background: #fff; color: var(--navy); }
 .pdv3 .rc-l { flex-wrap: wrap; }
 .pdv3 .rc-l > .bt { margin-left: auto; }
+.rel-grade > .col .bt { white-space: normal; min-width: 0; } .rel-grade > .col .card .bt { max-width: 100%; }
+.bt-pri .ic, .bt-pri:hover .ic { color: inherit; }

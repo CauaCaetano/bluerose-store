@@ -1,8 +1,8 @@
 // Quíron · tela Início (visão geral do dia). Cabe numa tela de 1536x1024 sem rolar.
-import { esc, brl, ico, iso, dia0, addDias, horaBR, DIAS, graficoBarras, FUNCAO_PROF } from './util.js?v=11';
-import { S, tem, pode, pet, nomeProf, servico } from './dados.js?v=11';
-import { alertas } from './alertas.js?v=11';
-import { fotoPet, fotoProf } from './forms.js?v=11';
+import { esc, brl, ico, iso, dia0, addDias, horaBR, DIAS, graficoBarras, FUNCAO_PROF } from './util.js?v=12';
+import { S, tem, pode, pet, nomeProf, servico } from './dados.js?v=12';
+import { alertas } from './alertas.js?v=12';
+import { fotoPet, fotoProf } from './forms.js?v=12';
 
 const totalDia = (d) => S.D.vendas.filter((v) => v.status === 'paga' && iso(new Date(v.data)) === d).reduce((s, v) => s + Number(v.total), 0);
 

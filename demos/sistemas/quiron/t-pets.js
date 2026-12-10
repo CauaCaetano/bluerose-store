@@ -1,9 +1,9 @@
 // Quíron · Pets (lista) e ficha do pet: resumo, prontuário, vacinas, exames, receitas, arquivos, internação, termos, banho e tosa e histórico.
-import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=11';
-import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=11';
-import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=11';
-import { saldoAssinatura } from './cobranca.js?v=11';
-import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=11';
+import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=12';
+import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=12';
+import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=12';
+import { saldoAssinatura } from './cobranca.js?v=12';
+import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=12';
 
 const L = { busca: '', esp: '' };
 const F = { id: null, sig: '', atend: [], pesos: [], receitas: [], hist: [] };
