@@ -1,6 +1,6 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
-import { FOTOS_DEMO } from './fotos-demo.js?v=11';
+import { FOTOS_DEMO } from './fotos-demo.js?v=12';
 export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
@@ -82,7 +82,7 @@ function barreira(db, t, op, body) {
     if (t === 'termos' && op === 'insert' && !(['banho', 'tosa'].includes(body?.tipo) ? ban : clin && pront)) return 'new row violates row-level security policy for table "quiron_termos"';
     if (t === 'agenda' && op === 'insert' && !(body?.tipo === 'banho' ? ban : clin)) return 'new row violates row-level security policy for table "quiron_agenda"';
     if (t === 'arquivos' && op === 'insert') { const x = body || {}; if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(x.tipo) || !(x.tamanho > 0 && x.tamanho <= 8388608)) return 'new row for relation "quiron_arquivos" violates check constraint'; }
-    if (['pets', 'profissionais', 'produtos'].includes(t) && body && 'foto' in body && body.foto && !(/^data:image\/webp;base64,[A-Za-z0-9+\/]+={0,2}$/.test(String(body.foto)) && String(body.foto).length <= 30000)) return 'new row for relation "quiron_' + t + '" violates check constraint "foto_check"';
+    if (['pets', 'profissionais', 'produtos'].includes(t) && body && 'foto' in body && body.foto && !(/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/]+={0,2}$/.test(String(body.foto)) && String(body.foto).length <= 30000)) return 'new row for relation "quiron_' + t + '" violates check constraint "foto_check"';
   }
   return null;
 }

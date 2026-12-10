@@ -1,8 +1,8 @@
 // Quíron · PDV e estoque: venda com baixa de estoque, orçamento que vira venda, estoque com mínimo e validade, comissões e caixa. O caixa nunca trava a venda.
-import { esc, brl, ico, iso, dataBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, MESES, foneBR, FUNCAO_PROF } from './util.js?v=11';
-import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco, pode } from './dados.js?v=11';
-import { refazer, fotoPet, fotoProf } from './forms.js?v=11';
-import { pixBloco, acaoPix } from './cobranca.js?v=11';
+import { esc, brl, ico, iso, dataBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, MESES, foneBR, FUNCAO_PROF } from './util.js?v=12';
+import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, falha, carregar, preco, pode } from './dados.js?v=12';
+import { refazer, fotoPet, fotoProf } from './forms.js?v=12';
+import { pixBloco, acaoPix } from './cobranca.js?v=12';
 
 let aba = 'venda';
 const V = { itens: [], tutor: '', pet: '', forma: 'pix', desconto: '', ag: null, cat: '', busca: '' };
@@ -15,7 +15,7 @@ const areaOk = (a) => tem(a);
 const mesDe = (s) => String(s || '').slice(0, 7); // data pura AAAA-MM-DD
 const diaDe = (ts) => iso(new Date(ts)); // timestamp, dia local
 const catDe = (p) => { const n = normal(p.categoria); if (/racao/.test(n)) return 'racoes'; if (/higiene|shampoo|condicion|areia/.test(n)) return 'higiene'; if (/medic|antibio|vermi|antiparas|antipulg|vacin/.test(n)) return 'medicamentos'; return 'outros'; };
-const temFoto = (f) => /^data:image\/webp;base64,/.test(String(f || '')) && String(f).length <= 30000;
+const temFoto = (f) => /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(String(f || '')) && String(f).length <= 30000;
 const saldoEst = (x) => `${Number(x.estoque)} ${Number(x.estoque) === 1 ? 'unidade' : 'unidades'} · mínimo ${Number(x.minimo) || 0}`;
 // reposição sugerida: o dobro do mínimo menos o saldo (nunca menos de 1)
 const qtdReposicao = (x) => Math.max(1, Math.ceil(2 * Number(x.minimo || 0) - Number(x.estoque || 0)));

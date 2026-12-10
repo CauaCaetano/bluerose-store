@@ -1,7 +1,7 @@
 // Quíron · partes clínicas da ficha do pet: exames, arquivos (bucket privado), internação, termos de consentimento e histórico de alterações.
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=11';
-import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=11';
-import { refazer, fotoPet } from './forms.js?v=11';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=12';
+import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=12';
+import { refazer, fotoPet } from './forms.js?v=12';
 
 export const TIPOS_ARQ = { 'application/pdf': 'PDF', 'image/jpeg': 'Imagem', 'image/png': 'Imagem', 'image/webp': 'Imagem' };
 export const LIMITE_ARQ = 8 * 1024 * 1024;
@@ -98,7 +98,7 @@ function formTermo(p) {
   const tipos = tiposTermo(); if (!tipos.length) { toast('Seu plano ou sua função não cria termos.', 'erro'); return; }
   const d = janela({ titulo: `Novo termo · ${p.nome}`, salvar: 'Criar termo', largura: 640,
     corpo: `${seleciona('Tipo', 'tipo', tipos.map(([k, v]) => [k, v[0]]), tipos[0][0])}${campo('Procedimento', 'proc', '', { max: 160, ph: 'Ex.: castração, limpeza de tártaro' })}${area('Texto do termo (você pode editar)', 'texto', preencher(tipos[0][1][1], p, ''), { linhas: 8, max: 6000 })}`,
-    onSalvar: async (f) => { await inserir('termos', { pet_id: p.id, tutor_id: p.tutor_id, tipo: f.tipo.value, texto: f.texto.value.trim() }); toast('Termo criado. Imprima para assinar.'); refazer(); } });
+    onSalvar: async (f) => { await inserir('termos', { pet_id: p.id, tutor_id: p.tutor_id, tipo: f.tipo.value, texto: f.texto.value.trim() }); toast('Termo criado. Colha a assinatura na tela ou imprima.'); refazer(); } });
   const f = d.querySelector('form'); const recompor = () => { f.texto.value = preencher(TERMOS[f.tipo.value][1], p, f.proc.value.trim()); };
   f.tipo.addEventListener('change', recompor); f.proc.addEventListener('input', recompor);
 }
@@ -109,7 +109,7 @@ function imprimirTermo(x, p) {
 }
 
 // assinatura do tutor: quadro na tela (dedo ou mouse), gravada como imagem webp em quiron_termos.assinatura
-const ASSINATURA_OK = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
+const ASSINATURA_OK = /^data:image\/(webp|png);base64,[A-Za-z0-9+/]+={0,2}$/;
 function formAssinatura(x, p) {
   const t = tutor(x.tutor_id || p.tutor_id);
   const d = janela({ titulo: `Assinatura · ${TERMOS[x.tipo]?.[0] || 'termo'}`, salvar: 'Salvar assinatura', largura: 640,
@@ -117,7 +117,6 @@ function formAssinatura(x, p) {
     onSalvar: async (f) => {
       const cv = d.querySelector('canvas'); if (!cv.dataset.riscado) { toast('O tutor ainda não assinou.', 'erro'); return false; }
       const url = cv.toDataURL('image/webp', 0.85);
-      if (!url.startsWith('data:image/webp;base64,')) { toast('Este navegador não gera a assinatura. Use outro navegador ou assine no papel.', 'erro'); return false; }
       if (url.length > 40000 || !ASSINATURA_OK.test(url)) { toast('Assinatura muito grande. Tente assinar com traço mais simples.', 'erro'); return false; }
       await alterar('termos', x.id, { assinatura: url, assinado_por: f.quem.value.trim() || null, assinado_em: new Date().toISOString() });
       toast('Termo assinado. Ele fica travado.'); refazer();

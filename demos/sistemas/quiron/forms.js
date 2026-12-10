@@ -1,12 +1,12 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
-import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=11';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=11';
+import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=12';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=12';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
-const FOTO_OK = /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/; // só foto WebP em base64 é desenhada; qualquer outra coisa cai no desenho da espécie
+const FOTO_OK = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/; // só foto em base64 (webp, ou jpeg no iPhone) é desenhada; qualquer outra coisa cai no desenho da espécie
 export const fotoPet = (p, cls = '') => `<span class="foto ${p?.especie === 'gato' ? 'gato' : p?.especie === 'outro' ? 'outro' : ''} ${cls}" aria-hidden="true">${FOTO_OK.test(p?.foto || '') ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ico(p?.especie === 'gato' ? 'gato' : 'cachorro')}</span>`;
-export const fotoProf = (x, cls = '') => `<span class="foto redonda ${cls}" aria-hidden="true">${x?.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : esc(iniciais(x?.nome))}</span>`;
+export const fotoProf = (x, cls = '') => `<span class="foto redonda ${cls}" aria-hidden="true">${FOTO_OK.test(x?.foto || '') ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : esc(iniciais(x?.nome))}</span>`;
 // campo de foto (celular ou computador): reduz no navegador para webp pequeno e guarda o texto da imagem num campo escondido
 export const campoFoto = (rotulo, atual, quem) => `<div class="cp campo-foto"><span>${esc(rotulo)}</span><div class="cf-lin">${quem === 'prof' ? fotoProf({ foto: atual, nome: '?' }, 'g2') : fotoPet({ foto: atual, especie: quem }, 'g2')}<div class="cf-bt"><label class="bt bt-peq">${ico('camera')} Enviar foto<input type="file" name="fotoarq" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="bt bt-peq" data-tirar-foto ${atual ? '' : 'hidden'}>Tirar a foto</button><small>JPG, PNG ou WebP. A foto é reduzida aqui no aparelho.</small></div></div><input type="hidden" name="foto" value="${esc(atual || '')}"></div>`;
 export function ligarFoto(d) {
