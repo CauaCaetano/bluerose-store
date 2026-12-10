@@ -1,33 +1,117 @@
-// Quíron · Configurações: clínica, equipe, migração e exportação, backup, plano e cobrança, suporte e fiscal
-import { esc, brl, ico, iso, dataHoraBR, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, confirma, toast, PORTE, PELAGEM } from './util.js?v=2';
-import { S, tem, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, carregar } from './dados.js?v=2';
+// Quíron · Configurações: migração e exportação, equipe e função de cada pessoa, plano e cobrança, suporte e nota fiscal
+import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=2';
+import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=2';
 import { refazer } from './forms.js?v=2';
 
-let aba = 'geral';
-const ABAS = [['geral', 'Geral'], ['equipe', 'Equipe'], ['dados', 'Migração e exportação'], ['plano', 'Plano e cobrança'], ['suporte', 'Suporte'], ['fiscal', 'Nota fiscal']];
-const FUNCAO = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
+const SUPORTE_EMAIL = 'blueroseexpressoficial@gmail.com';
+const FUNCAO_PROF = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
+// o que cada função vê (uma linha por função). O servidor confere de verdade; aqui só se escondem telas e botões.
+const VE = { dono: 'vê tudo, inclusive DRE e a equipe.', veterinario: 'vê agenda, prontuário, vacinas e receitas. Não vê DRE nem equipe.', banho: 'vê agenda de banho e tosa, clientes e PDV. Não vê prontuário nem DRE.', balcao: 'vê agenda, clientes e PDV. Não vê prontuário nem DRE.' };
+const ABAS = [['geral', 'Geral', 'engrenagem'], ['dados', 'Migração e exportação', 'troca'], ['equipe', 'Equipe', 'pessoas'], ['plano', 'Plano e cobrança', 'cartao'], ['suporte', 'Suporte', 'suporte'], ['fiscal', 'Nota fiscal', 'arquivo']];
 const wa = (t) => (window.BR_WA ? `https://wa.me/${encodeURIComponent(window.BR_WA)}?text=${encodeURIComponent(t)}` : '../../../contato.html');
+const mailSuporte = `mailto:${SUPORTE_EMAIL}?subject=${encodeURIComponent('Quíron: preciso de ajuda')}`;
+const nf = (n) => Number(n || 0).toLocaleString('pt-BR');
+const tutorDe = (p) => S.D.tutores.find((t) => t.id === p.tutor_id)?.nome || 'sem tutor';
+const linha = (icone, rot, valor) => `<li>${ico(icone)}<span>${esc(rot)}</span><b>${esc(String(valor))}</b></li>`;
+const marca = (txt) => `<li>${ico('check')}<span>${esc(txt)}</span></li>`;
 
-function geral() {
-  const c = S.cfg;
-  return `<form class="card col" data-form="geral">${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (aparece na cobrança de pacote)', 'chave_pix', c.chave_pix, { max: 140 })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div><div><button class="bt bt-pri" type="submit">Salvar</button></div></form>`;
-}
-function equipe() {
-  return `<div class="card"><div class="card-t">${ico('pessoas')} Profissionais <button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="novo-prof">${ico('mais')} Novo</button></div><div class="tab-rolagem"><table class="t"><thead><tr><th>Nome</th><th>Função</th><th>CRMV</th><th class="n">Comissão</th><th></th></tr></thead><tbody>${S.D.profissionais.map((p) => `<tr><td><b>${esc(p.nome)}</b>${p.ativo ? '' : ' <span class="rotulo r-cinza">inativo</span>'}</td><td>${esc(FUNCAO[p.funcao])}</td><td>${esc(p.crmv || '')}</td><td class="n">${esc(String(p.comissao_pct))}%</td><td class="n"><button class="bt bt-peq" data-acao="edita-prof" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nome)}">${ico('lapis')}</button></td></tr>`).join('')}</tbody></table></div></div>`;
-}
-function dados() {
-  return `<div class="tres"><section class="card card-verde"><div class="card-t">${ico('baixar')} Exportar tudo</div><p>Baixe todos os seus dados, a qualquer hora, em planilhas legíveis (abrem direto no Excel). Sem pedir nada ao suporte.</p><p><button class="bt bt-pri" data-acao="zip">${ico('baixar')} Baixar tudo (.zip)</button></p><p class="sub">${S.cfg.ultima_exportacao ? 'Última exportação: ' + esc(dataHoraBR(S.cfg.ultima_exportacao)) : 'Você ainda não exportou.'}</p><div style="display:flex;gap:6px;flex-wrap:wrap">${[['tutores', 'Tutores'], ['pets', 'Pets'], ['produtos', 'Produtos'], ['vendas', 'Vendas']].map(([t, n]) => `<button class="bt bt-peq" data-acao="csv" data-t="${t}">${n} (.csv)</button>`).join('')}</div></section>
-  <section class="card"><div class="card-t">${ico('subir')} Trazer dados de planilha ou sistema antigo</div><p>Migração grátis: mande a planilha ou o arquivo do sistema antigo para o suporte, ou importe você mesmo aqui um arquivo .csv.</p><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt bt-pri" data-acao="importar">${ico('subir')} Importar arquivo</button><a class="bt" target="_blank" rel="noopener" href="${esc(wa('Olá! Quero a migração grátis da minha planilha ou sistema antigo para o Quíron.'))}">${ico('whats')} Pedir migração ao suporte</a></p></section>
-  <section class="card"><div class="card-t">${ico('cloud')} Backup</div><p>Seus dados ficam na nuvem e são salvos a cada alteração. Mesmo assim, baixe o .zip de vez em quando e guarde no seu computador.</p></section></div>`;
-}
-function plano() {
+let aba = 'dados';
+let membros = null, membrosErro = '', contProntuarios = null;
+
+function resumoPlano() {
   const ate = S.info?.ate; const dias = ate && S.info?.plano === 'teste' ? Math.max(0, Math.ceil((new Date(ate + 'T23:59:59') - new Date()) / 864e5)) : null;
+  return S.demo ? 'Você está na demonstração.' : dias != null ? `Teste grátis: ${dias} ${dias === 1 ? 'dia' : 'dias'} restantes.` : `${brl(PRECO_PLANO[S.plano])} por mês, sem fidelidade.`;
+}
+function geral() {
+  const c = S.cfg; const dono = pode('equipe');
+  return `<form class="card col" data-form="geral"><fieldset ${dono ? '' : 'disabled'} style="border:0;padding:0;margin:0;display:grid;gap:12px">${dono ? '' : '<p class="sub">Só o dono da clínica altera estes dados.</p>'}${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (aparece na cobrança de pacote)', 'chave_pix', c.chave_pix, { max: 140 })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div>${dono ? '<div><button class="bt bt-pri" type="submit">Salvar</button></div>' : ''}</fieldset></form>`;
+}
+
+// ---------------------------------------------------------------- Migração e exportação (cartões da referência)
+function dados() {
+  const pront = pode('prontuario') && tem('clinica');
+  const cont = contProntuarios == null ? '…' : contProntuarios < 0 ? '—' : nf(contProntuarios);
+  const pets = S.D.pets;
+  return `<div class="tres">
+  <section class="card cfg-c"><div class="card-t">${ico('nuvemSobe')} Migração sem custo</div>
+    <p class="sub cfg-sub">Traga seus dados do sistema anterior.</p>
+    <ul class="cfg-lista">${linha('pessoas', 'Tutores', nf(S.D.tutores.length))}${linha('pata', 'Pets', nf(pets.length))}${pront ? linha('estetoscopio', 'Prontuários', cont) : ''}${linha('caixa', 'Produtos', nf(S.D.produtos.length))}</ul>
+    <div class="cfg-acao"><button class="bt bt-pri cfg-largo" data-acao="importar">${ico('subir')} Iniciar migração</button></div>
+    <p class="sub">Planilha em CSV, com os nomes das colunas na primeira linha. Prefere que a gente faça? <a target="_blank" rel="noopener" href="${esc(wa('Olá! Quero a migração grátis da minha planilha ou sistema antigo para o Quíron.'))}">Peça pelo WhatsApp</a>.</p>
+  </section>
+  <section class="card cfg-c"><div class="card-t">${ico('nuvemDesce')} Seus dados sempre disponíveis</div>
+    <p class="sub cfg-sub">Exporte tudo em formatos legíveis, sem pedir nada ao suporte.</p>
+    <ul class="marcas">${marca('Tutores e pets (CSV)')}${pront ? marca('Prontuários e evoluções (CSV, e PDF por pet)') : ''}${marca('Estoque (CSV)')}${pode('dre') ? marca('Financeiro (CSV)') : ''}${marca('Agendamentos (CSV)')}${marca('Histórico de cobranças (CSV)')}</ul>
+    <p class="cfg-ultima">${ico('relogio')} ${S.cfg.ultima_exportacao ? 'Última exportação: ' + esc(dataHoraBR(S.cfg.ultima_exportacao)) : 'Você ainda não exportou.'}</p>
+    <div class="cfg-acao"><button class="bt bt-pri cfg-largo" data-acao="zip">${ico('baixar')} Exportar agora</button></div>
+    ${pront ? `<div class="cfg-pront"><select aria-label="Pet do prontuário" data-pet-pront>${pets.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)} (${esc(tutorDe(p))})</option>`).join('')}</select><button type="button" class="bt bt-peq" data-acao="prontuario" ${pets.length ? '' : 'disabled'}>${ico('imprimir')} Prontuário para imprimir ou salvar em PDF</button></div>` : ''}
+    <div class="cfg-csv">${[['tutores', 'Tutores'], ['pets', 'Pets'], ['produtos', 'Produtos'], ['vendas', 'Vendas']].map(([t, n]) => `<button type="button" class="bt bt-peq" data-acao="csv" data-t="${t}">${n} (.csv)</button>`).join('')}</div>
+  </section>
+  <section class="card cfg-c"><div class="card-t">${ico('suporte')} Suporte de verdade</div>
+    <p class="sub cfg-sub">Atendimento humano, por WhatsApp e e-mail.</p>
+    <ul class="cfg-lista"><li>${ico('whats')}<span>WhatsApp</span></li><li>${ico('enviar')}<span>E-mail</span><b class="cfg-mail">${esc(SUPORTE_EMAIL)}</b></li><li>${ico('relogio')}<span>Prazo de resposta</span><b>em até 1 dia útil</b></li></ul>
+    <div class="cfg-acao"><a class="bt bt-pri cfg-largo" target="_blank" rel="noopener" href="${esc(wa('Olá! Preciso de ajuda com o Quíron.'))}">${ico('whats')} Falar com o suporte</a></div>
+  </section></div>
+  <div class="g-31" style="margin-top:16px">
+    <section class="card cfg-c"><div class="card-t">${ico('cartao')} Plano e cobrança</div>
+      <div class="plano-caixa"><small>Seu plano</small><b>${esc(NOME_PLANO[S.plano])}</b><p class="sub">${esc(resumoPlano())}</p></div>
+      <ul class="marcas">${marca('Sem fidelidade')}${marca('Sem bloqueio por pagamento em dia')}${marca('Cancelamento simples, direto no sistema')}</ul>
+      <div class="cfg-acao"><button type="button" class="bt" data-acao="aba" data-v="plano">${ico('lapis')} Alterar plano</button></div>
+    </section>
+    <section class="card cfg-c"><div class="card-t">${ico('arquivo')} Nota fiscal <span class="rotulo r-amb" style="margin-left:auto">Em breve</span></div>
+      <p class="sub cfg-sub">NFC-e (produto) e NFS-e (serviço).</p>
+      <p>O Quíron ainda não emite nota fiscal. Enquanto isso, exporte as vendas em planilha e leve para o seu contador.</p>
+      <div class="cfg-acao"><button type="button" class="bt bt-sec cfg-largo" data-acao="csv" data-t="vendas">${ico('baixar')} Exportar vendas (.csv)</button></div>
+    </section></div>`;
+}
+async function imprimirProntuario(petId) {
+  const p = S.D.pets.find((x) => x.id === petId); if (!p) { toast('Escolha um pet.', 'erro'); return; }
+  const t = S.D.tutores.find((x) => x.id === p.tutor_id);
+  const [ats, vac, rec, pes] = await Promise.all([buscar('atendimentos', (q) => q.eq('pet_id', p.id).order('data')), buscar('vacinas', (q) => q.eq('pet_id', p.id).order('aplicada_em')), buscar('receitas', (q) => q.eq('pet_id', p.id).order('data')), buscar('pesos', (q) => q.eq('pet_id', p.id).order('data'))]);
+  const tabela = (cols, l, f) => `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${l.length ? l.map(f).join('') : `<tr><td colspan="${cols.length}">Sem registros.</td></tr>`}</tbody></table>`;
+  const box = document.getElementById('impressao');
+  box.innerHTML = `<div class="imp"><div class="cb"><h1>${esc(S.cfg.nome || S.espacoNome)}</h1>${esc([S.cfg.endereco, S.cfg.telefone && foneBR(S.cfg.telefone)].filter(Boolean).join(' · '))}</div>
+    <h2>Prontuário</h2>
+    <p><b>Paciente:</b> ${esc(p.nome)} (${esc(ESPECIE[p.especie] || '')}${p.raca ? ', ' + esc(p.raca) : ''}${p.sexo ? ', ' + (p.sexo === 'macho' ? 'macho' : 'fêmea') : ''})${p.nascimento ? ' · ' + esc(idade(p.nascimento)) : ''}<br><b>Tutor(a):</b> ${esc(t?.nome || '')}${t?.telefone ? ' · ' + esc(foneBR(t.telefone)) : ''}<br><b>Impresso em:</b> ${esc(dataBR(new Date().toISOString()))}</p>
+    <h3>Atendimentos e evoluções</h3>${tabela(['Data', 'Tipo', 'Profissional', 'Queixa', 'Diagnóstico', 'Conduta e evolução'], ats, (a) => `<tr><td>${esc(dataHoraBR(a.data))}</td><td>${esc(a.tipo || '')}</td><td>${esc(a.profissional_nome || '')}${a.crmv ? '<br>' + esc(a.crmv) : ''}</td><td>${esc(a.queixa || '')}</td><td>${esc(a.diagnostico || '')}</td><td>${esc([a.conduta, a.evolucao].filter(Boolean).join(' · '))}</td></tr>`)}
+    <h3>Peso</h3>${tabela(['Data', 'Peso'], pes, (x) => `<tr><td>${esc(dataBR(x.data))}</td><td>${esc(String(x.peso).replace('.', ','))} kg</td></tr>`)}
+    <h3>Vacinas</h3>${tabela(['Vacina', 'Aplicada em', 'Próxima dose', 'Lote'], vac, (v) => `<tr><td>${esc(v.nome)}</td><td>${esc(dataBR(v.aplicada_em))}</td><td>${esc(dataBR(v.proxima_dose))}</td><td>${esc(v.lote || '')}</td></tr>`)}
+    <h3>Receitas</h3>${rec.length ? rec.map((r) => `<p><b>${esc(dataBR(r.data))}</b> · ${esc(r.profissional_nome || '')}${r.crmv ? ' (' + esc(r.crmv) + ')' : ''}<br>${(r.itens || []).map((i) => `${esc(i.medicamento)}${i.concentracao ? ' ' + esc(i.concentracao) : ''}, ${esc(i.quantidade)}: ${esc(i.posologia)}`).join('<br>')}</p>`).join('') : '<p>Sem receitas.</p>'}
+    <div class="ass" style="margin-top:40px">${esc(S.cfg.responsavel || '')}<br>${esc(S.cfg.crmv || 'Responsável técnico')}</div></div>`;
+  setTimeout(() => window.print(), 80);
+}
+
+// ---------------------------------------------------------------- Equipe: função de cada pessoa (só o dono)
+const funcaoDe = (m) => (m.papel === 'dono' ? 'dono' : m.permissoes?.quiron_funcao || 'balcao');
+const linhaMembro = (m) => {
+  const f = funcaoDe(m); const dono = m.papel === 'dono';
+  return `<tr><td><b>${esc(m.email || '(sem e-mail)')}</b><small class="sub">${dono ? 'Dono da conta' : m.papel === 'admin' ? 'Administrador' : 'Membro'}</small></td><td>${dono ? esc(FUNCOES.dono) : `<select aria-label="Função de ${esc(m.email || '')}" data-func>${['veterinario', 'banho', 'balcao'].map((k) => `<option value="${k}" ${k === f ? 'selected' : ''}>${esc(FUNCOES[k])}</option>`).join('')}</select>`}</td><td class="n">${dono ? '' : `<button type="button" class="bt bt-peq bt-pri" data-acao="salvar-funcao" data-u="${esc(m.usuario)}">Salvar</button>`}</td></tr>`;
+};
+function equipe() {
+  const corpo = membros == null ? '<p class="vazio">Carregando a equipe…</p>' : membros.length ? `<div class="tab-rolagem"><table class="t"><thead><tr><th>Pessoa</th><th>Função no Quíron</th><th></th></tr></thead><tbody>${membros.map(linhaMembro).join('')}</tbody></table></div>` : '<p class="vazio">Só você por enquanto.</p>';
+  return `${S.demo ? demoVer() : ''}<section class="card"><div class="card-t">${ico('pessoas')} Função de cada pessoa</div>
+    <p class="sub cfg-sub">A função decide o que cada pessoa vê. Só o dono troca a função.</p>
+    ${membrosErro ? `<p class="rotulo r-verm">${esc(membrosErro)}</p>` : ''}${corpo}
+    <ul class="cfg-funcoes">${Object.entries(VE).map(([f, t]) => `<li><b>${esc(FUNCOES[f])}</b> ${esc(t)}</li>`).join('')}</ul></section>
+    ${profissionais()}`;
+}
+function demoVer() {
+  return `<section class="card cfg-demo"><div class="card-t">${ico('i')} Ver o sistema como cada função</div><p class="sub cfg-sub">Só na demonstração: a página recarrega com os dados de exemplo e abre com a função escolhida.</p><div class="abas">${Object.entries(FUNCOES).map(([f, n]) => `<button type="button" data-acao="ver-como" data-f="${f}" aria-selected="${S.funcao === f}">${esc(n)}</button>`).join('')}</div></section>`;
+}
+function verComo(f) { const u = new URL(location.href); u.searchParams.set('funcao', f); u.hash = '#/config?aba=equipe'; location.href = u.toString(); }
+function profissionais() {
+  const edita = pode('equipe');
+  return `<div class="card" style="margin-top:16px"><div class="card-t">${ico('pessoas')} Profissionais (agenda e comissão) ${edita ? `<button class="bt bt-pri bt-peq" style="margin-left:auto" data-acao="novo-prof">${ico('mais')} Novo</button>` : ''}</div><div class="tab-rolagem"><table class="t"><thead><tr><th>Nome</th><th>Função</th><th>CRMV</th><th class="n">Comissão</th><th></th></tr></thead><tbody>${S.D.profissionais.map((p) => `<tr><td><b>${esc(p.nome)}</b>${p.ativo ? '' : ' <span class="rotulo r-cinza">inativo</span>'}</td><td>${esc(FUNCAO_PROF[p.funcao])}</td><td>${esc(p.crmv || '')}</td><td class="n">${esc(String(p.comissao_pct))}%</td><td class="n">${edita ? `<button class="bt bt-peq" data-acao="edita-prof" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.nome)}">${ico('lapis')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+// ---------------------------------------------------------------- plano, suporte e nota fiscal (abas de detalhe)
+function plano() {
   const cards = [['banho', 'Banho e Loja', 'Agenda de banho e tosa, preço por porte e pelagem, pacotes e assinaturas, PDV, estoque, comissões e DRE.'], ['clinica', 'Clínica', 'Agenda de consultas, prontuário, vacinas com próxima dose, receitas, PDV, estoque, comissões e DRE.'], ['completo', 'Completo', 'Tudo dos dois planos, numa conta só.']];
-  return `<div class="g-2"><section class="plano-caixa"><small>Seu plano</small><b>${esc(NOME_PLANO[S.plano])}</b>${S.demo ? '<p>Você está na demonstração.</p>' : dias != null ? `<p>Teste grátis: ${dias} ${dias === 1 ? 'dia' : 'dias'} restantes.</p>` : `<p>${brl(PRECO_PLANO[S.plano])} por mês, sem fidelidade.</p>`}<p><a class="bt bt-pri" href="../../../${S.demo ? 'quiron.html#planos' : 'conta.html'}">${S.demo ? 'Ver planos' : 'Gerenciar assinatura'}</a></p></section>
+  return `<div class="g-2"><section class="plano-caixa"><small>Seu plano</small><b>${esc(NOME_PLANO[S.plano])}</b><p>${esc(resumoPlano())}</p><p><a class="bt bt-pri" href="../../../${S.demo ? 'quiron.html#planos' : 'conta.html'}">${S.demo ? 'Ver planos' : 'Gerenciar assinatura'}</a></p></section>
   <section class="card"><div class="card-t">${ico('caixa')} Nunca bloqueamos seu caixa</div><p>Se a assinatura atrasar, o PDV continua vendendo e você continua exportando seus dados. Preço fechado por mês, sem taxa por venda e sem surpresa.</p></section></div>
   <div class="tres" style="margin-top:16px">${cards.map(([k, n, d]) => `<section class="card" ${S.plano === k ? 'style="border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)"' : ''}><h3>${n}</h3><p><b style="font-size:1.6rem">${brl(PRECO_PLANO[k])}</b> /mês</p><p>${esc(d)}</p>${S.plano === k ? '<span class="rotulo r-verde">Seu plano</span>' : ''}</section>`).join('')}</div>`;
 }
-const suporte = () => `<div class="card"><div class="card-t">${ico('fone')} Suporte humano</div><p>Atendimento por chat, WhatsApp e telefone. Resposta em até 1 hora útil.</p><p><a class="bt bt-ctn" target="_blank" rel="noopener" href="${esc(wa('Olá! Preciso de ajuda com o Quíron.'))}">${ico('whats')} Falar com o suporte</a></p></div>`;
+const suporte = () => `<div class="card"><div class="card-t">${ico('suporte')} Suporte humano</div><p>Atendimento por WhatsApp e e-mail. Resposta em até 1 dia útil.</p><p class="sub">E-mail: <a href="${esc(mailSuporte)}">${esc(SUPORTE_EMAIL)}</a></p><p><a class="bt bt-ctn" target="_blank" rel="noopener" href="${esc(wa('Olá! Preciso de ajuda com o Quíron.'))}">${ico('whats')} Falar com o suporte</a></p></div>`;
 const fiscal = () => `<div class="card"><div class="card-t">${ico('arquivo')} Nota fiscal</div><p><span class="rotulo r-amb">Em breve</span></p><p>O Quíron ainda não emite nota fiscal. Enquanto isso, você exporta as vendas em planilha para o seu contador e segue usando o seu emissor atual.</p></div>`;
 
 async function tudo() {
@@ -37,10 +121,27 @@ async function tudo() {
 }
 const csvDe = (linhas) => { const cols = [...new Set(linhas.flatMap((l) => Object.keys(l)))].filter((c) => !['espaco', 'token'].includes(c)); return paraCsv(cols, linhas.map((l) => cols.map((c) => l[c]))); };
 const IMP = { tutores: ['nome', 'telefone', 'email', 'endereco'], pets: ['nome', 'tutor', 'especie', 'raca', 'porte', 'pelagem', 'nascimento'], produtos: ['nome', 'preco', 'custo', 'estoque', 'minimo'] };
+
+async function carregarEquipe() {
+  try { membros = await membrosEspaco(); membrosErro = ''; } catch (e) { membros = []; membrosErro = erroAmigavel(e); }
+  refazer();
+}
+async function contarProntuarios() {
+  try { contProntuarios = (await buscar('atendimentos')).length; } catch { contProntuarios = -1; }
+  refazer();
+}
+
 export default {
   render({ q }) {
     if (q.get('aba') && ABAS.some((a) => a[0] === q.get('aba'))) aba = q.get('aba');
-    return `<div class="cab"><div><h1>Configurações</h1><p>Clínica, equipe, dados e plano.</p></div></div><div class="abas" role="tablist">${ABAS.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${{ geral, equipe, dados, plano, suporte, fiscal }[aba]()}`;
+    const abas = ABAS.filter(([v]) => v !== 'equipe' || pode('equipe'));
+    if (!abas.some(([v]) => v === aba)) aba = 'dados';
+    const corpo = { geral, dados, equipe, plano, suporte, fiscal }[aba]();
+    return `<div class="cab"><div><h1>Configurações</h1><p>Clínica, equipe, migração e exportação, plano e suporte.</p></div></div><div class="abas" role="tablist">${abas.map(([v, n, i]) => `<button type="button" role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${ico(i)}${esc(n)}</button>`).join('')}</div>${corpo}`;
+  },
+  depois() {
+    if (aba === 'equipe' && membros === null && pode('equipe')) carregarEquipe();
+    if (aba === 'dados' && contProntuarios === null && pode('prontuario') && tem('clinica')) contarProntuarios();
   },
   async envia(f) {
     if (f.dataset.form !== 'geral') return;
@@ -49,16 +150,19 @@ export default {
   async clique(acao, el) {
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
-      else if (acao === 'novo-prof' || acao === 'edita-prof') formProf(S.D.profissionais.find((x) => x.id === el.dataset.id));
+      else if (acao === 'novo-prof' || acao === 'edita-prof') { if (pode('equipe')) formProf(S.D.profissionais.find((x) => x.id === el.dataset.id)); }
       else if (acao === 'zip') { el.disabled = true; const t = await tudo(); const hoje = iso(new Date()); baixar(`quiron-dados-${hoje}.zip`, zipar(Object.entries(t).map(([n, l]) => [`${n}.csv`, csvDe(l)]))); if (!S.demo) await salvarConfig({ ultima_exportacao: new Date().toISOString() }); else S.cfg.ultima_exportacao = new Date().toISOString(); toast('Arquivo gerado. Confira a pasta de downloads.'); el.disabled = false; refazer(); }
       else if (acao === 'csv') { const t = el.dataset.t; const l = t === 'vendas' ? await buscar('vendas', (q) => q.order('data')) : S.D[t]; baixar(`quiron-${t}.csv`, csvDe(l)); }
+      else if (acao === 'prontuario') { await imprimirProntuario(el.parentElement.querySelector('[data-pet-pront]').value); }
+      else if (acao === 'salvar-funcao') { const f = el.closest('tr').querySelector('[data-func]').value; el.disabled = true; await rpc('quiron_definir_funcao', { p_espaco: S.espaco, p_usuario: el.dataset.u, p_funcao: f }); membros = null; toast('Função atualizada.'); refazer(); }
+      else if (acao === 'ver-como') verComo(el.dataset.f);
       else if (acao === 'importar') importar();
     } catch (e) { falha(e); el.disabled = false; }
   },
 };
 function formProf(p) {
   janela({ titulo: p ? 'Editar profissional' : 'Novo profissional', salvar: 'Salvar',
-    corpo: `${campo('Nome', 'nome', p?.nome, { req: 1, max: 120 })}<div class="grade2">${seleciona('Função', 'funcao', Object.entries(FUNCAO), p?.funcao || 'veterinario')}${campo('CRMV', 'crmv', p?.crmv, { max: 40 })}</div>${campo('Comissão (%)', 'pct', p?.comissao_pct ?? S.cfg.comissao_padrao ?? 0, { tipo: 'number', extra: 'min="0" max="100" step="0.5"' })}${p ? `<label class="cp chk"><input type="checkbox" name="ativo" ${p.ativo ? 'checked' : ''}> Ativo</label>` : ''}`,
+    corpo: `${campo('Nome', 'nome', p?.nome, { req: 1, max: 120 })}<div class="grade2">${seleciona('Função', 'funcao', Object.entries(FUNCAO_PROF), p?.funcao || 'veterinario')}${campo('CRMV', 'crmv', p?.crmv, { max: 40 })}</div>${campo('Comissão (%)', 'pct', p?.comissao_pct ?? S.cfg.comissao_padrao ?? 0, { tipo: 'number', extra: 'min="0" max="100" step="0.5"' })}${p ? `<label class="cp chk"><input type="checkbox" name="ativo" ${p.ativo ? 'checked' : ''}> Ativo</label>` : ''}`,
     onSalvar: async (f) => { const d = { nome: f.nome.value.trim(), funcao: f.funcao.value, crmv: f.crmv.value.trim() || null, comissao_pct: Math.min(100, Math.max(0, +f.pct.value || 0)) }; if (p) { d.ativo = f.ativo.checked; await alterar('profissionais', p.id, d); } else await inserir('profissionais', d); refazer(); toast('Salvo.'); } });
 }
 function importar() {

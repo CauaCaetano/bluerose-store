@@ -13,7 +13,7 @@ export const PRECO_PLANO = { banho: 119, clinica: 219, completo: 349 };
 
 export function erroAmigavel(e) {
   const m = String(e?.message || e || '');
-  if (/row-level security|permission denied/i.test(m)) return 'O seu plano não inclui esta função (ou você não tem acesso a esta empresa).';
+  if (/row-level security|permission denied/i.test(m)) return 'Não foi possível gravar. Confira se a mensalidade está em dia, se o plano inclui esta função e se o seu perfil permite. O PDV e a exportação continuam funcionando.';
   if (/foreign key/i.test(m)) return 'Há cadastros ligados a este item. Arquive em vez de apagar.';
   if (/duplicate key/i.test(m)) return 'Esse registro já existe.';
   if (/violates check constraint/i.test(m)) return 'Algum campo está fora do limite permitido. Confira os valores.';
@@ -22,7 +22,10 @@ export function erroAmigavel(e) {
 }
 const ok = (r) => { if (r.error) throw new Error(erroAmigavel(r.error)); return r.data; };
 
+// tabelas que a função não pode ler nem chegam à tela: a lista vem vazia, sem erro (o servidor confere de novo com RLS)
+const SO_PRONTUARIO = ['atendimentos', 'receitas', 'pesos', 'vacinas', 'protocolos', 'exames', 'arquivos', 'internacoes', 'internacao_itens'];
 async function todas(t, ajustar) {
+  if ((SO_PRONTUARIO.includes(t) && !pode('prontuario')) || (t === 'despesas' && !pode('dre'))) return [];
   const out = []; // o banco devolve até 1000 linhas por pedido: busca em páginas
   for (let a = 0; ; a += 1000) {
     let q = S.sb.from('quiron_' + t).select('*').eq('espaco', S.espaco);
@@ -33,6 +36,8 @@ async function todas(t, ajustar) {
   return out;
 }
 export const buscar = todas;
+// equipe do espaço (nexo_membros): quem tem acesso e a função de cada um no Quíron. Só o dono lê a lista.
+export async function membrosEspaco() { if (S.funcao !== 'dono') return []; return ok(await S.sb.from('nexo_membros').select('usuario,email,papel,permissoes').eq('espaco', S.espaco).order('email')); }
 
 export async function carregar() {
   const d0 = new Date(); d0.setDate(d0.getDate() - 70); const d1 = new Date(); d1.setDate(d1.getDate() - 400);
@@ -67,6 +72,8 @@ export async function apagar(t, id) {
 }
 export async function rpc(nome, args) { return ok(await S.sb.rpc(nome, args)); }
 export async function salvarConfig(patch) {
+  // a configuração da clínica é do dono; exportar (que só marca a data) vale para todas as funções
+  if (!pode('equipe') && Object.keys(patch).some((k) => k !== 'ultima_exportacao')) throw new Error('permission denied: quiron_config');
   const r = ok(await S.sb.from('quiron_config').upsert({ espaco: S.espaco, ...patch }, { onConflict: 'espaco' }).select().single());
   S.cfg = { ...r, mensagens: r.mensagens || {} }; return S.cfg;
 }
