@@ -15,7 +15,7 @@ const evento = (a) => {
   return `<button class="ev ${classe(a)}" style="top:${min / 60 * PX}px;height:${Math.max(30, dur / 60 * PX - 2)}px" data-acao="sel" data-id="${esc(a.id)}" aria-pressed="${E.sel === a.id}" aria-label="${esc(horaBR(a.inicio) + ' ' + (p?.nome || ''))}">${fotoPet(p)}<span class="corpo"><b>${esc(horaBR(a.inicio))} ${esc(p?.nome)}</b><span>${esc(servico(a.servico_id)?.nome || '')}</span><span>${esc(nomeProf(a.profissional_id))}</span></span>${a.confirmado_whatsapp ? ico('whats', 'zap') : ''}</button>`;
 };
 function grade(dias) {
-  const cols = `54px repeat(${dias.length}, minmax(${dias.length > 1 ? 118 : 300}px, 1fr))`; const hj = iso(new Date()); const L = lista();
+  const cols = `54px repeat(${dias.length}, minmax(${dias.length > 1 ? 96 : 300}px, 1fr))`; const hj = iso(new Date()); const L = lista();
   const horas = [...Array(H1 - H0)].map((_, i) => `<div>${String(H0 + i).padStart(2, '0')}:00</div>`).join('');
   return `<div class="sem"><div class="sem-cab" style="grid-template-columns:${cols}"><div style="border:0"></div>${dias.map((d) => `<div class="${iso(d) === hj ? 'hj' : ''}">${DIAS[d.getDay()].slice(0, 3)}<small>${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</small></div>`).join('')}</div>
   <div class="sem-grade" style="grid-template-columns:${cols}"><div class="sem-h">${horas}</div>${dias.map((d) => `<div class="sem-dia ${iso(d) === hj ? 'hj' : ''}">${[...Array(H1 - H0)].map(() => '<div class="linha"></div>').join('')}${L.filter((a) => iso(new Date(a.inicio)) === iso(d)).map(evento).join('')}</div>`).join('')}</div></div>`;
