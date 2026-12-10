@@ -40,7 +40,7 @@ class Q {
       if (i >= 0) { lista[i] = { ...lista[i], ...this.body }; out = [lista[i]]; } else { const n = { ...this.body }; lista.push(n); out = [n]; }
     } else {
       let r = lista.filter((x) => this.f.every((fn) => fn(x)));
-      if (this.op === 'update') { if (this.t === 'atendimentos') r.forEach((x) => { const mudou = ['queixa', 'exame_clinico', 'diagnostico', 'conduta', 'evolucao', 'peso', 'temperatura', 'tipo', 'retorno_em'].some((k) => k in this.body && this.body[k] !== x[k]); if (mudou) { if (!String(this.body.motivo_correcao || '').trim() || this.body.corrigido_em === x.corrigido_em) throw new Error('Informe o motivo da correção. A evolução não é apagada: fica o registro de quem corrigiu e quando.'); this.body.corrigido_em = iso(new Date()); this.body.corrigido_por = 'Mariana Costa'; } }); r.forEach((x) => { x.__antes = JSON.parse(JSON.stringify(x)); Object.assign(x, this.body); }); out = r; }
+      if (this.op === 'update') { if (this.t === 'caixas' && (this.db.funcao || 'dono') !== 'dono' && r.some((x) => x.fechado_em)) throw new Error('permission denied: caixa fechado só o dono altera'); if (this.t === 'atendimentos') r.forEach((x) => { const mudou = ['queixa', 'exame_clinico', 'diagnostico', 'conduta', 'evolucao', 'peso', 'temperatura', 'tipo', 'retorno_em'].some((k) => k in this.body && this.body[k] !== x[k]); if (mudou) { if (!String(this.body.motivo_correcao || '').trim() || this.body.corrigido_em === x.corrigido_em) throw new Error('Informe o motivo da correção. A evolução não é apagada: fica o registro de quem corrigiu e quando.'); this.body.corrigido_em = iso(new Date()); this.body.corrigido_por = 'Mariana Costa'; } }); r.forEach((x) => { x.__antes = JSON.parse(JSON.stringify(x)); Object.assign(x, this.body); }); out = r; }
       else if (this.op === 'delete') { if (this.t === 'atendimentos') throw new Error('permission denied: a evolução não é apagada'); this.db.T[this.t] = lista.filter((x) => !r.includes(x)); out = r; }
       else {
         if (this.ord) { const [c, asc] = this.ord; r = [...r].sort((a, b) => (a[c] == null ? 1 : b[c] == null ? -1 : a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1)); }
@@ -54,7 +54,8 @@ class Q {
   }
 }
 export function criarDemo(plano = 'completo', funcao = 'dono') {
-  const db = { T: {}, plano, funcao };
+  // ?atraso=1 simula assinatura atrasada: cadastro, agenda, prontuário e pacotes são recusados; venda, caixa e estoque seguem
+  const db = { T: {}, plano, funcao, atrasado: new URLSearchParams(location.search).get('atraso') === '1' };
   db.from = (t) => { const n = t.replace(/^quiron_/, ''); return { select: () => new Q(db, n, 'select').select(), insert: (b) => new Q(db, n, 'insert', b), update: (b) => new Q(db, n, 'update', b), delete: () => new Q(db, n, 'delete'), upsert: (b, o) => new Q(db, n, 'upsert', b, o) }; };
   db.rpc = async (nome, a) => { try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
   db.storage = criarStorage(db);
@@ -66,7 +67,12 @@ export function criarDemo(plano = 'completo', funcao = 'dono') {
 const PRONTUARIO = ['atendimentos', 'receitas', 'pesos', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'historico'];
 const SO_CLINICA = ['atendimentos', 'receitas', 'vacinas', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'protocolos'];
 function barreira(db, t, op, body) {
-  const f = db.funcao || 'dono'; const pront = ['dono', 'veterinario'].includes(f);
+  const f = db.funcao || 'dono'; const pront = ['dono', 'veterinario'].includes(f); const dono = f === 'dono';
+  if (op !== 'select') {
+    if (t === 'config' && !dono && !Object.keys(body || {}).every((k) => ['espaco', 'ultima_exportacao'].includes(k))) return 'permission denied: quiron_config';
+    if (['profissionais', 'comissoes'].includes(t) && !dono) return 'permission denied: ' + t;
+    if (db.atrasado && ['tutores', 'pets', 'agenda', 'atendimentos', 'receitas', 'vacinas', 'pesos', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'pacotes', 'assinaturas_pet', 'profissionais', 'servicos', 'tabela_banho', 'termos', 'protocolos'].includes(t)) return 'new row violates row-level security policy for table "quiron_' + t + '"';
+  }
   if (PRONTUARIO.includes(t) && !pront) return op === 'select' ? 'vazio' : 'new row violates row-level security policy for table "quiron_' + t + '"';
   if (t === 'despesas' && f !== 'dono') return op === 'select' ? 'vazio' : 'new row violates row-level security policy for table "quiron_despesas"';
   const clin = ['clinica', 'completo'].includes(db.plano), ban = ['banho', 'completo'].includes(db.plano);
@@ -76,7 +82,7 @@ function barreira(db, t, op, body) {
     if (t === 'termos' && op === 'insert' && !(['banho', 'tosa'].includes(body?.tipo) ? ban : clin && pront)) return 'new row violates row-level security policy for table "quiron_termos"';
     if (t === 'agenda' && op === 'insert' && !(body?.tipo === 'banho' ? ban : clin)) return 'new row violates row-level security policy for table "quiron_agenda"';
     if (t === 'arquivos' && op === 'insert') { const x = body || {}; if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(x.tipo) || !(x.tamanho > 0 && x.tamanho <= 8388608)) return 'new row for relation "quiron_arquivos" violates check constraint'; }
-    if (['pets', 'profissionais', 'produtos'].includes(t) && body && 'foto' in body && body.foto && !(String(body.foto).startsWith('data:image/webp;base64,') && String(body.foto).length <= 30000)) return 'new row for relation "quiron_' + t + '" violates check constraint "foto_check"';
+    if (['pets', 'profissionais', 'produtos'].includes(t) && body && 'foto' in body && body.foto && !(/^data:image\/webp;base64,[A-Za-z0-9+\/]+={0,2}$/.test(String(body.foto)) && String(body.foto).length <= 30000)) return 'new row for relation "quiron_' + t + '" violates check constraint "foto_check"';
   }
   return null;
 }
@@ -133,6 +139,14 @@ const RPC = {
   definir_funcao: async (db, a) => { const m = db.T.nexo_membros.find((x) => x.usuario === a.p_usuario); if (!m) throw new Error('pessoa não encontrada na equipe'); if (m.papel === 'dono') throw new Error('a função do dono não muda'); m.permissoes = { ...(m.permissoes || {}), quiron_funcao: a.p_funcao }; },
   orcamento_vender: async (db, a) => { const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'orcamento'); if (!v) throw new Error('orçamento não encontrado ou já usado'); const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const novo = lancarVenda(db, { tutor: v.tutor_id, pet: v.pet_id, forma: a.p_forma, desconto: Number(v.desconto), itens: its.map((i) => ({ tipo: i.tipo, produto_id: i.produto_id, servico_id: i.servico_id, descricao: i.descricao, area: i.area, qtd: Number(i.qtd), preco: Number(i.preco_unit), profissional_id: i.profissional_id })) }); v.status = 'cancelada'; v.obs = 'Virou a venda ' + novo; return novo; },
   renovar_link: async (db, a) => { const t = db.T.tutores.find((x) => x.id === a.p_tutor); t.token = tokenNovo(); return t.token; },
+  cancelar_venda: async (db, a) => {
+    if ((db.funcao || 'dono') !== 'dono') throw new Error('permission denied: só o dono cancela venda');
+    const motivo = String(a.p_motivo || '').trim(); if (!motivo) throw new Error('Informe o motivo do cancelamento.');
+    const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'paga'); if (!v) throw new Error('venda não encontrada ou já cancelada');
+    db.T.venda_itens.filter((i) => i.venda_id === v.id && i.produto_id).forEach((i) => { const p = db.T.produtos.find((x) => x.id === i.produto_id); if (p) { p.estoque = Number(p.estoque) + Number(i.qtd); mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'estorno', qtd: Number(i.qtd), criado: iso(new Date()) }); } });
+    db.T.comissoes = (db.T.comissoes || []).filter((c) => c.venda_id !== v.id);
+    v.status = 'cancelada'; v.motivo_cancelamento = motivo;
+  },
   dre: async (db, a) => {
     if ((db.funcao || 'dono') !== 'dono') return [];
     const ini = new Date(a.p_ini + 'T00:00:00'), fim = new Date(a.p_fim + 'T23:59:59.999'); const noPeriodo = (s) => { const d = new Date(s); return d >= ini && d <= fim; };
@@ -251,6 +265,9 @@ function semear(db) {
   T.caixas.push(base({ aberto_em: iso(em(0, 8, 0)), valor_abertura: 200, fechado_em: null, valor_fechamento: null, obs: null }));
   T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
   [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));
+  // equipe do espaço: o dono tem a função fixa; as outras pessoas guardam a função em permissoes.quiron_funcao
+  T.nexo_membros = [{ usuario: 'demo', email: 'demo@exemplo.invalid', papel: 'dono', permissoes: null }, { usuario: 'demo-camila', email: 'camila.mendes@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'veterinario' } },
+    { usuario: 'demo-joao', email: 'joao.silva@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'banho' } }, { usuario: 'demo-paula', email: 'paula.ribeiro@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'balcao' } }];
   Object.values(T).forEach((arr) => arr.forEach((r) => { if (!r.espaco) r.espaco = ESP; }));
   mais(T, 'estoque_mov');
 }
