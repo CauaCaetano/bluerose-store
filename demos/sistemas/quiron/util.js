@@ -105,6 +105,17 @@ export function graficoBarras(dados, { w = 540, h = 200, cor = '#8fd3bf', corDes
   return `<svg class="graf" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(nome)}">${g}</svg>`;
 }
 
+// linha com área, eixo e valores. pontos: [{ x: 'AAAA-MM-DD' | rótulo, y: número, rot }]
+export function graficoLinha(pontos, { w = 360, h = 190, unidade = ' kg', nome = 'Gráfico de linha', cor = '#0a7a64' } = {}) {
+  if (pontos.length < 2) return '<p class="vazio">Registre ao menos 2 pesos para ver a curva.</p>';
+  const ys = pontos.map((p) => p.y); let min = Math.floor(Math.min(...ys) - 1), max = Math.ceil(Math.max(...ys) + 1); if (max - min < 4) max = min + 4; const ml = 44, mt = 14, mb = 40, mr = 14, iw = w - ml - mr, ih = h - mt - mb;
+  const X = (i) => ml + (pontos.length === 1 ? iw / 2 : iw * i / (pontos.length - 1)), Y = (v) => mt + ih - ih * (v - min) / (max - min); let g = '';
+  for (let i = 0; i <= 4; i++) { const v = min + (max - min) * i / 4; g += `<line x1="${ml}" x2="${w - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5ebee"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#4a5a68">${Math.round(v)}${unidade}</text>`; }
+  const pts = pontos.map((p, i) => `${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`);
+  g += `<polygon points="${X(0)},${mt + ih} ${pts.join(' ')} ${X(pontos.length - 1)},${mt + ih}" fill="${cor}" opacity=".14"/><polyline points="${pts.join(' ')}" fill="none" stroke="${cor}" stroke-width="2.5"/>`;
+  pontos.forEach((p, i) => { g += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="4.5" fill="${cor}"/><text x="${X(i)}" y="${h - 22}" text-anchor="${i === 0 ? 'start' : i === pontos.length - 1 ? 'end' : 'middle'}" font-size="11" fill="#33434f">${esc(p.rot)}</text><text x="${X(i)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : i === pontos.length - 1 ? 'end' : 'middle'}" font-size="11" font-weight="700" fill="#102846">${esc(String(p.y).replace('.', ','))}${unidade}</text>`; });
+  return `<svg class="graf" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(nome)}">${g}</svg>`;
+}
 // ---------------------------------------------------------------- avisos e janelas
 export function toast(msg, tipo = '') {
   let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }

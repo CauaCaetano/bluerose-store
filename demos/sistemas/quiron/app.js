@@ -27,7 +27,7 @@ async function entrar() {
   if (p.get('conta')) return entrarConta();
   const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=2');
   const plano = ['banho', 'clinica', 'completo'].includes(p.get('plano')) ? p.get('plano') : 'completo';
-  S.sb = criarDemo(plano); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid', foto: FOTOS_DEMO.prof.Mariana };
+  const fu0 = p.get('funcao'); S.sb = criarDemo(plano, ['veterinario', 'banho', 'balcao'].includes(fu0) ? fu0 : 'dono'); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid', foto: FOTOS_DEMO.prof.Mariana };
   const fu = p.get('funcao'); S.funcao = Object.keys(FUNCOES).includes(fu) ? fu : 'dono';
   await carregar();
 }

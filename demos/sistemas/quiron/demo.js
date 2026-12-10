@@ -13,6 +13,8 @@ const DEFAULTS = {
   produtos: () => ({ area: 'loja', unidade: 'un', estoque: 0, minimo: 0, custo: 0, ativo: true }), vendas: () => ({ status: 'paga', forma: 'pix', desconto: 0 }),
   atendimentos: () => ({ tipo: 'Consulta' }), vacinas: () => ({}), receitas: () => ({ itens: [], controlado: false, uso_continuo: false }), despesas: () => ({ area: 'geral' }),
   comissoes: () => ({ paga: false }), caixas: () => ({ valor_abertura: 0 }),
+  exames: () => ({ status: 'pedido', pedido_em: dia(new Date()) }), internacoes: () => ({ status: 'internado', entrada_em: iso(new Date()) }), espera: () => ({ status: 'aguardando' }),
+  lembretes: () => ({ status: 'aberto' }), arquivos: () => ({ categoria: 'outro' }), protocolos: () => ({ ativo: true }),
 };
 const iso = (d) => d.toISOString();
 const dia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -26,9 +28,10 @@ class Q {
   gt(c, v) { this.f.push((r) => r[c] != null && String(r[c]) > String(v)); return this; } lt(c, v) { this.f.push((r) => r[c] != null && String(r[c]) < String(v)); return this; }
   order(c, o) { this.ord = [c, !o || o.ascending !== false]; return this; } limit(n) { this.lim = n; return this; } range(a, b) { this.rng = [a, b]; return this; }
   single() { this.one = 'single'; return this; } maybeSingle() { this.one = 'maybe'; return this; }
-  then(res, rej) { return Promise.resolve().then(() => this.exec()).then(res, rej); }
+  then(res, rej) { return Promise.resolve().then(() => { try { return this.exec(); } catch (e) { return { data: null, error: { message: e.message } }; } }).then(res, rej); }
   exec() {
     const T = this.db.T; T[this.t] = T[this.t] || []; const lista = T[this.t]; let out;
+    const barra = barreira(this.db, this.t, this.op, this.body); if (barra === 'vazio') return { data: this.one ? null : [], error: null }; if (barra) return { data: null, error: { message: barra } };
     if (this.op === 'insert') {
       const linhas = (Array.isArray(this.body) ? this.body : [this.body]).map((b) => ({ id: uuid(), criado: iso(new Date()), ...(DEFAULTS[this.t] ? DEFAULTS[this.t]() : {}), ...b }));
       lista.push(...linhas); out = linhas;
@@ -37,24 +40,59 @@ class Q {
       if (i >= 0) { lista[i] = { ...lista[i], ...this.body }; out = [lista[i]]; } else { const n = { ...this.body }; lista.push(n); out = [n]; }
     } else {
       let r = lista.filter((x) => this.f.every((fn) => fn(x)));
-      if (this.op === 'update') { r.forEach((x) => Object.assign(x, this.body)); out = r; }
-      else if (this.op === 'delete') { this.db.T[this.t] = lista.filter((x) => !r.includes(x)); out = r; }
+      if (this.op === 'update') { if (this.t === 'atendimentos') r.forEach((x) => { const mudou = ['queixa', 'exame_clinico', 'diagnostico', 'conduta', 'evolucao', 'peso', 'temperatura', 'tipo', 'retorno_em'].some((k) => k in this.body && this.body[k] !== x[k]); if (mudou) { if (!String(this.body.motivo_correcao || '').trim() || this.body.corrigido_em === x.corrigido_em) throw new Error('Informe o motivo da correção. A evolução não é apagada: fica o registro de quem corrigiu e quando.'); this.body.corrigido_em = iso(new Date()); this.body.corrigido_por = 'Mariana Costa'; } }); r.forEach((x) => { x.__antes = JSON.parse(JSON.stringify(x)); Object.assign(x, this.body); }); out = r; }
+      else if (this.op === 'delete') { if (this.t === 'atendimentos') throw new Error('permission denied: a evolução não é apagada'); this.db.T[this.t] = lista.filter((x) => !r.includes(x)); out = r; }
       else {
         if (this.ord) { const [c, asc] = this.ord; r = [...r].sort((a, b) => (a[c] == null ? 1 : b[c] == null ? -1 : a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1)); }
         if (this.rng) r = r.slice(this.rng[0], this.rng[1] + 1); if (this.lim) r = r.slice(0, this.lim); out = r;
       }
     }
+    if (['insert', 'update', 'delete'].includes(this.op)) registrar(this.db, this.t, this.op, out, this.body);
     out = out.map((x) => ({ ...x }));
     if (this.one) { if (out.length === 1) return { data: out[0], error: null }; if (this.one === 'maybe' && !out.length) return { data: null, error: null }; return { data: null, error: { message: 'Nenhuma linha encontrada' } }; }
     return { data: out, error: null };
   }
 }
-export function criarDemo(plano = 'completo') {
-  const db = { T: {}, plano };
+export function criarDemo(plano = 'completo', funcao = 'dono') {
+  const db = { T: {}, plano, funcao };
   db.from = (t) => { const n = t.replace(/^quiron_/, ''); return { select: () => new Q(db, n, 'select').select(), insert: (b) => new Q(db, n, 'insert', b), update: (b) => new Q(db, n, 'update', b), delete: () => new Q(db, n, 'delete'), upsert: (b, o) => new Q(db, n, 'upsert', b, o) }; };
   db.rpc = async (nome, a) => { try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
+  db.storage = criarStorage(db);
   db.auth = { getSession: async () => ({ data: { session: { user: { id: 'demo', email: 'demo@exemplo.invalid' } } } }), signOut: async () => ({}) };
   semear(db); return db;
+}
+
+// ---- regras do servidor, repetidas na demonstração (no banco de verdade quem manda é o RLS)
+const PRONTUARIO = ['atendimentos', 'receitas', 'pesos', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'historico'];
+const SO_CLINICA = ['atendimentos', 'receitas', 'vacinas', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'protocolos'];
+function barreira(db, t, op, body) {
+  const f = db.funcao || 'dono'; const pront = ['dono', 'veterinario'].includes(f);
+  if (PRONTUARIO.includes(t) && !pront) return op === 'select' ? 'vazio' : 'new row violates row-level security policy for table "quiron_' + t + '"';
+  if (t === 'despesas' && f !== 'dono') return op === 'select' ? 'vazio' : 'new row violates row-level security policy for table "quiron_despesas"';
+  const clin = ['clinica', 'completo'].includes(db.plano), ban = ['banho', 'completo'].includes(db.plano);
+  if (op !== 'select') {
+    if (SO_CLINICA.includes(t) && !clin) return 'new row violates row-level security policy for table "quiron_' + t + '"';
+    if (['pacotes', 'assinaturas_pet'].includes(t) && !ban) return 'new row violates row-level security policy for table "quiron_' + t + '"';
+    if (t === 'termos' && op === 'insert' && !(['banho', 'tosa'].includes(body?.tipo) ? ban : clin && pront)) return 'new row violates row-level security policy for table "quiron_termos"';
+    if (t === 'agenda' && op === 'insert' && !(body?.tipo === 'banho' ? ban : clin)) return 'new row violates row-level security policy for table "quiron_agenda"';
+    if (t === 'arquivos' && op === 'insert') { const x = body || {}; if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(x.tipo) || !(x.tamanho > 0 && x.tamanho <= 8388608)) return 'new row for relation "quiron_arquivos" violates check constraint'; }
+    if (['pets', 'profissionais', 'produtos'].includes(t) && body && 'foto' in body && body.foto && !(String(body.foto).startsWith('data:image/webp;base64,') && String(body.foto).length <= 30000)) return 'new row for relation "quiron_' + t + '" violates check constraint "foto_check"';
+  }
+  return null;
+}
+const AUDITADAS = ['atendimentos', 'receitas', 'exames', 'internacoes', 'vacinas'];
+function registrar(db, t, op, linhas, body) {
+  db.T.historico = db.T.historico || [];
+  if (AUDITADAS.includes(t)) linhas.forEach((x) => db.T.historico.push({ id: uuid(), espaco: ESP, pet_id: x.pet_id || null, tabela: t, registro_id: x.id, acao: op === 'insert' ? 'criou' : op === 'update' ? 'corrigiu' : 'removeu', motivo: op === 'update' ? body?.motivo_correcao || null : null, usuario: 'demo', usuario_nome: 'Mariana Costa', antes: x.__antes || null, depois: op === 'delete' ? null : { ...x, __antes: undefined }, criado: iso(new Date()) }));
+  linhas.forEach((x) => { delete x.__antes; });
+}
+function criarStorage(db) {
+  const arquivos = new Map();
+  return { from: () => ({
+    upload: async (caminho, file) => { if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return { data: null, error: { message: 'mime type não permitido' } }; if (file.size > 8388608) return { data: null, error: { message: 'O arquivo é maior que o limite permitido' } }; if (!String(caminho).startsWith(ESP + '/')) return { data: null, error: { message: 'new row violates row-level security policy' } }; arquivos.set(caminho, file); return { data: { path: caminho }, error: null }; },
+    createSignedUrl: async (caminho) => { const f = arquivos.get(caminho); if (!f) return { data: null, error: { message: 'Object not found' } }; return { data: { signedUrl: URL.createObjectURL(f) }, error: null }; },
+    remove: async (lista) => { lista.forEach((c) => arquivos.delete(c)); return { data: lista, error: null }; },
+  }) };
 }
 const mais = (T, t) => (T[t] = T[t] || []);
 function lancarVenda(db, { tutor, pet, forma = 'pix', desconto = 0, itens, quando = new Date(), status = 'paga', agenda }) {
@@ -91,8 +129,12 @@ const RPC = {
   },
   usar_credito: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (!s || s.status !== 'ativa' || s.creditos_usados >= s.creditos_total) throw new Error('sem crédito disponível neste pacote'); s.creditos_usados++; const g = db.T.agenda.find((x) => x.id === a.p_agenda); if (g) { g.assinatura_id = s.id; g.valor = 0; } },
   cancelar_assinatura: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (s) { s.status = 'cancelada'; s.proxima_cobranca = null; } db.T.cobrancas.filter((c) => c.assinatura_id === a.p_assinatura && c.status === 'pendente').forEach((c) => { c.status = 'cancelada'; }); },
+  minha_funcao: async (db) => db.funcao,
+  definir_funcao: async (db, a) => { const m = db.T.nexo_membros.find((x) => x.usuario === a.p_usuario); if (!m) throw new Error('pessoa não encontrada na equipe'); if (m.papel === 'dono') throw new Error('a função do dono não muda'); m.permissoes = { ...(m.permissoes || {}), quiron_funcao: a.p_funcao }; },
+  orcamento_vender: async (db, a) => { const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'orcamento'); if (!v) throw new Error('orçamento não encontrado ou já usado'); const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const novo = lancarVenda(db, { tutor: v.tutor_id, pet: v.pet_id, forma: a.p_forma, desconto: Number(v.desconto), itens: its.map((i) => ({ tipo: i.tipo, produto_id: i.produto_id, servico_id: i.servico_id, descricao: i.descricao, area: i.area, qtd: Number(i.qtd), preco: Number(i.preco_unit), profissional_id: i.profissional_id })) }); v.status = 'cancelada'; v.obs = 'Virou a venda ' + novo; return novo; },
   renovar_link: async (db, a) => { const t = db.T.tutores.find((x) => x.id === a.p_tutor); t.token = tokenNovo(); return t.token; },
   dre: async (db, a) => {
+    if ((db.funcao || 'dono') !== 'dono') return [];
     const ini = new Date(a.p_ini + 'T00:00:00'), fim = new Date(a.p_fim + 'T23:59:59.999'); const noPeriodo = (s) => { const d = new Date(s); return d >= ini && d <= fim; };
     const vs = (db.T.vendas || []).filter((v) => v.status === 'paga' && noPeriodo(v.data)); const R = { clinica: 0, banho: 0, loja: 0 }, C = { ...R }, N = { ...R }, D = { ...R };
     vs.forEach((v) => { const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const f = v.subtotal > 0 ? v.total / v.subtotal : 1; const as = new Set(); its.forEach((i) => { R[i.area] += i.qtd * i.preco_unit * f; C[i.area] += i.qtd * i.custo_unit; as.add(i.area); }); as.forEach((x) => { N[x]++; }); });

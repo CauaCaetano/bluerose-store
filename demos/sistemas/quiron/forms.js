@@ -1,6 +1,6 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
 import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=2';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico } from './dados.js?v=2';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=2';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
@@ -127,17 +127,26 @@ export function formAgendamento({ ag, petId, area: area0, inicio, depois } = {})
 
 // ---------------------------------------------------------------- vacina
 export const VACINAS = ['V8', 'V10 (múltipla)', 'Antirrábica', 'Gripe canina', 'Giárdia', 'Leishmaniose', 'V3 felina', 'V4 felina', 'V5 felina', 'Leucemia felina (FeLV)'];
-export function formVacina(p, v) {
+export function formVacina(p, v, nomeInicial) {
   const vets = S.D.profissionais.filter((x) => x.funcao === 'veterinario' && x.ativo);
-  janela({ titulo: v ? 'Editar vacina' : `Vacina de ${p.nome}`, salvar: 'Salvar vacina',
-    corpo: `<label class="cp"><span>Vacina</span><input name="nome" list="dl-vac" required maxlength="120" value="${esc(v?.nome)}"><datalist id="dl-vac">${VACINAS.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist></label>
+  const nomes = [...new Set([...protocolosDe(p.especie).map((x) => x.vacina), ...VACINAS])];
+  const d = janela({ titulo: v ? 'Editar vacina' : `Vacina de ${p.nome}`, salvar: 'Salvar vacina',
+    corpo: `<label class="cp"><span>Vacina</span><input name="nome" list="dl-vac" required maxlength="120" value="${esc(v?.nome || nomeInicial || '')}"><datalist id="dl-vac">${nomes.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist></label>
       <div class="grade2">${campo('Data da aplicação', 'aplicada_em', v?.aplicada_em || iso(new Date()), { tipo: 'date', req: 1 })}${campo('Próxima dose', 'proxima_dose', v?.proxima_dose, { tipo: 'date' })}</div>
+      <p class="aviso amb" data-sug hidden></p>
       <div class="grade2">${campo('Lote', 'lote', v?.lote, { max: 60 })}${seleciona('Veterinário', 'prof', vets.map((x) => [x.id, x.nome]), v?.profissional_id, { vazio: 'Sem definir' })}</div>${campo('Observações', 'obs', v?.obs, { max: 1000 })}`,
     extra: v ? '<button type="button" class="bt bt-per" data-apagar>Apagar</button>' : '',
     onSalvar: async (f) => {
-      const pr = prof(f.prof.value); const d = { pet_id: p.id, nome: f.nome.value.trim(), aplicada_em: f.aplicada_em.value, proxima_dose: f.proxima_dose.value || null, lote: f.lote.value.trim() || null, profissional_id: pr?.id || null, profissional_nome: pr?.nome || null, obs: f.obs.value.trim() || null };
-      if (v) await alterar('vacinas', v.id, d); else await inserir('vacinas', d); refazer(); toast('Vacina salva.');
-    } }).addEventListener('click', async (e) => { if (e.target.closest('[data-apagar]') && await confirma('Apagar esta vacina do histórico?', 'Apagar', true)) { try { await apagar('vacinas', v.id); document.querySelector('.jan-fundo')?.fechar?.(); refazer(); } catch (x) { falha(x); } } });
+      const pr = prof(f.prof.value); const dd = { pet_id: p.id, nome: f.nome.value.trim(), aplicada_em: f.aplicada_em.value, proxima_dose: f.proxima_dose.value || null, lote: f.lote.value.trim() || null, profissional_id: pr?.id || null, profissional_nome: pr?.nome || null, obs: f.obs.value.trim() || null };
+      if (v) await alterar('vacinas', v.id, dd); else await inserir('vacinas', dd); refazer(); toast('Vacina salva.');
+    } });
+  const f = d.querySelector('form'); let manual = !!v?.proxima_dose;
+  const sug = () => { const x = sugerirDose(p, f.nome.value.trim(), f.aplicada_em.value, v?.id); const el = d.querySelector('[data-sug]'); if (!x) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `${ico('alerta')}<span><b>Sugestão do protocolo: ${esc(dataBR(x.data))}.</b> ${esc(x.texto)} É só uma sugestão: confira com o veterinário. ${manual ? `<button type="button" class="lk" data-usar="${esc(x.data)}">Usar esta data</button>` : ''}</span>`; if (!manual) f.proxima_dose.value = x.data; };
+  f.addEventListener('input', (e) => { if (e.target.name === 'proxima_dose') manual = true; sug(); }); f.addEventListener('change', sug);
+  d.addEventListener('click', async (e) => {
+    const u = e.target.closest('[data-usar]'); if (u) { f.proxima_dose.value = u.dataset.usar; manual = false; sug(); return; }
+    if (e.target.closest('[data-apagar]') && await confirma('Apagar esta vacina do histórico? O registro de quem apagou fica guardado.', 'Apagar', true)) { try { await apagar('vacinas', v.id); d.fechar(); refazer(); } catch (x) { falha(x); } } });
+  sug();
 }
 
 // ---------------------------------------------------------------- prontuário (anamnese, exame, evolução)
@@ -148,10 +157,11 @@ export function formAtendimento(p, a, agendaId) {
     corpo: `<div class="grade2">${campo('Tipo', 'tipo', a?.tipo || (ag ? servico(ag.servico_id)?.nome : '') || 'Consulta', { max: 80 })}${campo('Data e hora', 'data', localInput(data), { tipo: 'datetime-local', req: 1 })}</div>
       <div class="grade2">${seleciona('Veterinário responsável', 'prof', vets.map((x) => [x.id, `${x.nome}${x.crmv ? ' — ' + x.crmv : ''}`]), a?.profissional_id || ag?.profissional_id, { vazio: S.cfg.responsavel ? `${S.cfg.responsavel} (padrão)` : 'Sem definir' })}${campo('CRMV', 'crmv', a?.crmv || '', { max: 40, dica: 'Preenchido pelo veterinário escolhido.' })}</div>
       ${area('Queixa e anamnese', 'queixa', a?.queixa, { max: 6000 })}${area('Exame clínico', 'exame', a?.exame_clinico, { max: 6000, linhas: 2 })}<div class="grade2">${area('Diagnóstico', 'diagnostico', a?.diagnostico, { max: 6000, linhas: 2 })}${area('Conduta', 'conduta', a?.conduta, { max: 6000, linhas: 2 })}</div>
-      ${area('Evolução', 'evolucao', a?.evolucao, { max: 6000, linhas: 2 })}<div class="grade3">${campo('Peso (kg)', 'peso', a?.peso ?? '', { extra: 'inputmode="decimal"' })}${campo('Temperatura (°C)', 'temp', a?.temperatura ?? '', { extra: 'inputmode="decimal"' })}${campo('Retorno em', 'retorno', a?.retorno_em, { tipo: 'date' })}</div>`,
+      ${area('Evolução', 'evolucao', a?.evolucao, { max: 6000, linhas: 2 })}${a ? `<div class="aviso amb">${ico('alerta')}<div><b>Corrigir um atendimento não apaga o que estava escrito.</b> A versão anterior fica no histórico, com quem corrigiu e quando. Explique o motivo.</div></div>${campo('Motivo da correção', 'motivo', '', { req: 1, max: 500, ph: 'Ex.: erro de digitação no peso' })}` : ''}<div class="grade3">${campo('Peso (kg)', 'peso', a?.peso ?? '', { extra: 'inputmode="decimal"' })}${campo('Temperatura (°C)', 'temp', a?.temperatura ?? '', { extra: 'inputmode="decimal"' })}${campo('Retorno em', 'retorno', a?.retorno_em, { tipo: 'date' })}</div>`,
     onSalvar: async (f) => {
       const pr = prof(f.prof.value); const crmv = f.crmv.value.trim() || pr?.crmv || S.cfg.crmv || null;
       const d = { pet_id: p.id, agenda_id: a?.agenda_id || agendaId || null, profissional_id: pr?.id || null, profissional_nome: pr?.nome || S.cfg.responsavel || null, crmv, data: new Date(f.data.value).toISOString(), tipo: f.tipo.value.trim() || 'Consulta', queixa: f.queixa.value.trim() || null, exame_clinico: f.exame.value.trim() || null, diagnostico: f.diagnostico.value.trim() || null, conduta: f.conduta.value.trim() || null, evolucao: f.evolucao.value.trim() || null, peso: f.peso.value ? numIn(f.peso.value) : null, temperatura: f.temp.value ? numIn(f.temp.value) : null, retorno_em: f.retorno.value || null };
+      if (a) { d.motivo_correcao = f.motivo.value.trim(); d.corrigido_em = new Date().toISOString(); }
       if (a) await S.sb.from('quiron_atendimentos').update(d).eq('id', a.id).eq('espaco', S.espaco).then((r) => { if (r.error) throw new Error(r.error.message); });
       else await S.sb.from('quiron_atendimentos').insert({ ...d, espaco: S.espaco }).then((r) => { if (r.error) throw new Error(r.error.message); });
       if (d.peso) { if (!a) await S.sb.from('quiron_pesos').insert({ espaco: S.espaco, pet_id: p.id, data: iso(new Date(d.data)), peso: d.peso }); await alterar('pets', p.id, { peso_atual: d.peso }); }
