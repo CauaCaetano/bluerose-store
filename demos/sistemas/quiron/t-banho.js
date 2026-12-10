@@ -18,7 +18,7 @@ function banhosHoje() {
 function indicadores(ags) {
   const emAt = ags.filter((a) => ETAPA_ATIVA.includes(a.etapa)).length, prontos = ags.filter((a) => a.etapa === 'finalizado').length;
   const card = (ic, nome, n) => `<div class="bn-ind">${ico(ic)}<span><small>${esc(nome)}</small><b>${n}</b></span></div>`;
-  return `<div class="bn-inds">${card('agenda', 'Agendados hoje', ags.length)}${card('tesoura', 'Em atendimento', emAt)}${card('check', 'Prontos', prontos)}</div>`;
+  return `<div class="bn-inds bn-inds-cab">${card('agenda', 'Agendados hoje', ags.length)}${card('tesoura', 'Em atendimento', emAt)}${card('check', 'Prontos', prontos)}</div>`;
 }
 // Porte ou pelagem: na tosa mostra a pelagem; no banho, o porte.
 const porteOuPelagem = (p, etapa) => (['recebido', 'em_tosa'].includes(etapa) ? (PELAGEM[p?.pelagem] ? 'Pelagem ' + PELAGEM[p.pelagem].toLowerCase() : '') : (PORTE[p?.porte] ? 'Porte ' + PORTE[p.porte].toLowerCase() : ''));
@@ -66,8 +66,7 @@ export default {
   render({ q }) {
     if (q.get('aba') && ['quadro', 'precos'].includes(q.get('aba'))) aba = q.get('aba');
     const abas = [['quadro', 'Atendimento'], ['precos', 'Serviços e preços']];
-    return `<div class="cab"><div><h1>Banho e Tosa</h1><p>Serviços, pacotes e assinaturas.</p></div><div class="dir"><button class="bt bt-pri" data-agendar="banho">${ico('mais')} Registrar banho</button></div></div>
-    ${aba === 'quadro' ? indicadores(banhosHoje()) : ''}
+    return `<div class="cab"><div><h1>Banho e Tosa</h1><p>Serviços, pacotes e assinaturas.</p></div>${aba === 'quadro' ? indicadores(banhosHoje()) : ''}<div class="dir"><button class="bt bt-pri" data-agendar="banho">${ico('mais')} Registrar banho</button></div></div>
     <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${aba === 'precos' ? precos() : quadro()}`;
   },
   muda(el) { if (el.dataset.f === 'sv') { svSel = el.value; refazer(); } },
