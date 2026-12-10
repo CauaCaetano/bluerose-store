@@ -18,12 +18,13 @@
     annona: ['Annona', 'mercadinho mercado mercearia estoque vendas caixa balança código de barras nota fiscal'],
     atria: ['Atria', 'construção obra reforma pedreiro marceneiro eletricista orçamento serviços celular'],
     popina: ['Popina', 'restaurante lanchonete pizzaria delivery mesas comandas cozinha cardápio qr code ifood'],
+    quiron: ['Quíron', 'clínica veterinária pet shop banho e tosa veterinário vacina prontuário agenda pacote estoque'],
     anshur: ['Anshur', 'revenda máquinas agrícolas trator usado troca avaliação estoque oficina peças floor plan']
   };
   function normal(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   // saíram da vitrine em 22/10/2026: quem já usa continua vendo, mas não aparecem como sugestão
   var FORA_DE_VENDA = []; // 24/11/2026: o CAT acima já só tem o que está à venda
-  var PAGINA = { agendaessencial: 'jano', financeiroessencial: 'arca', peplo: 'peplo', annona: 'annona', hersa: 'hersa', atria: 'atria', popina: 'popina', anshur: 'anshur' };
+  var PAGINA = { agendaessencial: 'jano', financeiroessencial: 'arca', peplo: 'peplo', annona: 'annona', hersa: 'hersa', atria: 'atria', popina: 'popina', quiron: 'quiron', anshur: 'anshur' };
   // 24/11/2026: a lista mostra os sistemas à venda hoje; de um sistema que saiu do site só aparece o que o cliente paga (teste ou assinatura com valor).
   // Cortesias e registros encerrados de sistemas antigos ficam no banco, mas não aparecem. De um sistema que está valendo, os registros encerrados somem.
   var VIVOS = ['teste', 'ativa', 'paga', 'pendente'];

@@ -168,7 +168,7 @@ svg.graf { width: 100%; height: auto; display: block; }
 .btn-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 
 /* quadro de banho e tosa */
-.quadro { display: grid; grid-template-columns: repeat(6, minmax(190px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px; }
+.quadro { display: grid; grid-template-columns: repeat(6, minmax(168px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px; }
 .col-b { border-radius: 14px; padding: 12px; min-height: 240px; }
 .col-b h3 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .col-b h3 em { font-style: normal; border-radius: 50%; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: .75rem; color: #fff; background: var(--navy); }

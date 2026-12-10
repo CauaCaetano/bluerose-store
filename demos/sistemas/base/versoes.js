@@ -55,5 +55,10 @@
   // Mensal R$ 179 ou anual R$ 1.718 (20% a menos), teste grátis de 7 dias no mensal. Catálogo: a-sis-hersa e a-sis-hersa-anual.
   out.hersa = { id: 'hersa', categoria: 'hersa', versao: '', nome: 'Hersa', nomeCategoria: 'Hersa', nomeVersao: '', pasta: 'hersa', entrada: 'app.html',
     chave: 'hersa-v1', mensal: 179, anual: 1718, exemplo: 1, pagina: 'hersa.html', logo: 'demos/sistemas/hersa/icone-192.png' };
+  // Quíron (09/12/2026): clínica veterinária pequena e pet shop com banho e tosa (marca própria). Três planos mensais, sem fidelidade e sem anual: Banho e Loja R$ 119, Clínica R$ 219, Completo R$ 349.
+  // Dados em tabelas próprias (quiron_*) com RLS por espaço. Catálogo: a-sis-quiron-banho, a-sis-quiron-clinica e a-sis-quiron-completo.
+  out.quiron = { id: 'quiron', categoria: 'quiron', versao: '', nome: 'Quíron', nomeCategoria: 'Quíron', nomeVersao: '', pasta: 'quiron', entrada: 'app.html',
+    chave: 'quiron-v1', mensal: 119, semAnual: true, proprioBanco: true, exemplo: 1, pagina: 'quiron.html', logo: 'img/logos/quiron-simbolo.png',
+    opcoes: [['-banho', 'Banho e Loja', 119, 'banho e tosa com pacotes, PDV, estoque, comissões e DRE'], ['-clinica', 'Clínica', 219, 'agenda, prontuário, vacinas, receitas, PDV, estoque e DRE'], ['-completo', 'Completo', 349, 'clínica e banho e tosa na mesma conta']] };
   window.VELTRIA_VERSOES = out;
 })();

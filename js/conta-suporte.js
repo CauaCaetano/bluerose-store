@@ -11,7 +11,7 @@
   var ST = { aberto: ['Aguardando o suporte', 'al'], respondido: ['Respondido', 'ok'], resolvido: ['Resolvido', ''] };
   var SIS = { '': 'Site ou conta', gestao: 'Veltria Gestão', crm: 'Veltria CRM', agenda: 'Jano', juridico: 'Veltria Jurídico', financeiro: 'Arca', clinica: 'Veltria Clínica', academia: 'Veltria Academia', restaurante: 'Veltria Restaurante', imobiliaria: 'Veltria Imobiliária', oficina: 'Veltria Oficina', farmacia: 'Veltria Farmácia', obras: 'Veltria Obras', cerimonial: 'Blue Rose Eternize', pragas: 'Blue Rose Guard', ofixl: 'Blue Rose Ofixl', anshur: 'Anshur', peplo: 'Peplo', hersa: 'Hersa', popina: 'Popina', annona: 'Annona', atria: 'Atria', agendaessencial: 'Jano' };
   // No formulário, só os sistemas que existem hoje; os nomes antigos acima servem para mostrar chamados antigos.
-  var SIS_ATUAIS = { '': 'Site ou conta', anshur: 'Anshur', peplo: 'Peplo', hersa: 'Hersa', popina: 'Popina', annona: 'Annona', atria: 'Atria', agenda: 'Jano' };
+  var SIS_ATUAIS = { '': 'Site ou conta', anshur: 'Anshur', peplo: 'Peplo', hersa: 'Hersa', popina: 'Popina', quiron: 'Quíron', annona: 'Annona', atria: 'Atria', agenda: 'Jano' };
   var cli = null, suporte = false, aberto = null;
   function data(s) { var d = new Date(s); return d.toLocaleDateString('pt-BR') + ' ' + d.toTimeString().slice(0, 5); }
   function etiqueta(s) { var m = ST[s] || ST.aberto; return '<span class="conta-et ' + m[1] + '">' + m[0] + '</span>'; }
