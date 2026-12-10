@@ -1,10 +1,10 @@
-// Quíron · Clientes (tutores) e relacionamento: lembretes por WhatsApp (link com texto pronto), modelos de mensagem e link do tutor
+// Quíron · Relacionamento (clientes): mensagens de confirmação e vacina para abrir no WhatsApp, fila, modelos, tutores e link do tutor
 import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area } from './util.js?v=2';
 import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=2';
-import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer } from './forms.js?v=2';
+import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=2';
 import { linkWhats } from './util.js?v=2';
 
-const L = { busca: '' }; let aba = 'tutores';
+const L = { busca: '', periodo: '7', servico: '', situacao: '', sel: new Set(), foco: null }; let aba = 'mensagens';
 const linkTutor = (t) => new URL('tutor.html', location.href).href.split('?')[0] + '#' + t.token;
 const ROT = { confirmacao: 'Confirmação', lembrete: 'Lembrete', vacina: 'Vacina', retorno: 'Retorno', banho_pronto: 'Pet pronto', outro: 'Outro' };
 
@@ -12,17 +12,68 @@ function tutores() {
   const q = normal(L.busca); const ts = S.D.tutores.filter((t) => t.ativo && (!q || normal(t.nome).includes(q) || normal(t.telefone).includes(q) || petsDoTutor(t.id).some((p) => normal(p.nome).includes(q))));
   return `<div class="card"><div class="ag-barra"><label class="cp" style="flex:1;min-width:220px"><span>Buscar tutor</span><input type="search" data-f="busca" value="${esc(L.busca)}" placeholder="Nome, telefone ou nome do pet"></label></div><div class="tab-rolagem"><table class="t"><thead><tr><th>Tutor</th><th>Telefone</th><th>Pets</th><th></th></tr></thead><tbody>${ts.map((t) => `<tr><td><a href="#/clientes/${esc(t.id)}" data-ir="#/clientes/${esc(t.id)}"><b>${esc(t.nome)}</b></a></td><td>${esc(foneBR(t.telefone))}</td><td>${petsDoTutor(t.id).filter((p) => p.ativo).map((p) => esc(p.nome)).join(', ')}</td><td class="n">${t.telefone && t.aceita_whatsapp !== false ? `<button class="bt bt-peq" data-acao="msg-livre" data-id="${esc(t.id)}">${ico('whats')} Mensagem</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Nenhum tutor encontrado.</td></tr>'}</tbody></table></div></div>`;
 }
-function lembretes() {
-  const hj = iso(new Date()), em30 = iso(new Date(Date.now() + 30 * 864e5)), amanha = iso(new Date(Date.now() + 864e5));
-  const vac = S.D.vacinas.filter((v) => v.proxima_dose && v.proxima_dose <= em30 && !S.D.vacinas.some((o) => o !== v && o.pet_id === v.pet_id && o.nome === v.nome && o.aplicada_em > v.aplicada_em)).sort((a, b) => a.proxima_dose.localeCompare(b.proxima_dose));
-  const conf = S.D.agenda.filter((a) => a.status === 'agendado' && !a.confirmado_whatsapp && iso(new Date(a.inicio)) >= hj && iso(new Date(a.inicio)) <= amanha);
-  const prontos = S.D.agenda.filter((a) => a.tipo === 'banho' && a.etapa === 'finalizado' && iso(new Date(a.inicio)) === hj);
-  const bloco = (titulo, ic, itens, linha) => `<section class="card"><div class="card-t">${ico(ic)} ${esc(titulo)} <span class="rotulo">${itens.length}</span></div>${itens.length ? itens.map(linha).join('') : '<p class="vazio">Nada por aqui.</p>'}</section>`;
-  return `<div class="g-2"><div class="col">
-  ${tem('clinica') ? bloco('Vacinas chegando', 'seringa', vac, (v) => { const p = pet(v.pet_id); return `<div class="lin" style="align-items:center"><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(v.nome)} · ${esc(dataBR(v.proxima_dose))}${v.proxima_dose < hj ? ' (vencida)' : ''}</small></span></span><button class="bt bt-peq" data-whats="vacina" data-tutor="${esc(p?.tutor_id)}" data-pet="${esc(p?.id)}" data-vacina="${esc(v.nome)}" data-data="${esc(dataBR(v.proxima_dose))}">${ico('whats')} Avisar</button></div>`; }) : ''}</div>
-  <div class="col">${bloco('Confirmações pendentes (hoje e amanhã)', 'agenda', conf, (a) => { const p = pet(a.pet_id); return `<div class="lin" style="align-items:center"><span class="pet-mini">${fotoPet(p)}<span><b>${esc(p?.nome)}</b><small>${esc(dataBR(a.inicio))} ${esc(horaBR(a.inicio))} · ${esc(servico(a.servico_id)?.nome || '')}</small></span></span><button class="bt bt-peq" data-whats="confirmacao" data-tutor="${esc(a.tutor_id)}" data-pet="${esc(a.pet_id)}" data-ag="${esc(a.id)}" data-data="${esc(dataBR(a.inicio))}" data-hora="${esc(horaBR(a.inicio))}" data-servico="${esc(servico(a.servico_id)?.nome || '')}">${ico('whats')} Pedir confirmação</button></div>`; })}
-  ${tem('banho') ? bloco('Pets prontos para buscar', 'tesoura', prontos, (a) => { const p = pet(a.pet_id); return `<div class="lin" style="align-items:center"><span class="pet-mini">${fotoPet(p)}<b>${esc(p?.nome)}</b></span><button class="bt bt-peq" data-whats="banho_pronto" data-tutor="${esc(a.tutor_id)}" data-pet="${esc(a.pet_id)}" data-ag="${esc(a.id)}">${ico('whats')} Avisar</button></div>`; }) : ''}</div></div>
-  <p class="sub">O Quíron não manda nada sozinho: o botão abre o seu WhatsApp com o texto pronto, e você só toca em enviar.</p>`;
+// Mensagens: confirmações (agenda) e lembretes de vacina. "WhatsApp aberto" = o botão abriu o wa.me (registrado em lembretes).
+const SIT = { pendente: ['Pendente', 'r-amb'], aberto: ['WhatsApp aberto', 'r-azul'], confirmado: ['Confirmado', 'r-verde'] };
+const DIAS = (n) => iso(new Date(Date.now() + n * 864e5));
+const ha30 = () => Date.now() - 30 * 864e5;
+function itens() {
+  const abertos = new Set(S.D.lembretes.filter((l) => l.agenda_id).map((l) => l.agenda_id));
+  const out = S.D.agenda.filter((a) => ['agendado', 'confirmado'].includes(a.status) && tutor(a.tutor_id)).map((a) => {
+    const nome = servico(a.servico_id)?.nome || 'Atendimento', conf = !!a.confirmado_whatsapp || a.status === 'confirmado';
+    return { key: 'a:' + a.id, tipo: 'confirmacao', tutor_id: a.tutor_id, pet_id: a.pet_id, agenda_id: a.id, servico: nome, dia: iso(new Date(a.inicio)), hora: horaBR(a.inicio), data: dataBR(a.inicio), sit: conf ? 'confirmado' : abertos.has(a.id) ? 'aberto' : 'pendente', ctx: { data: dataBR(a.inicio), hora: horaBR(a.inicio), servico: nome } };
+  });
+  const lim = DIAS(30);
+  S.D.vacinas.filter((v) => v.proxima_dose && !S.D.vacinas.some((o) => o !== v && o.pet_id === v.pet_id && o.nome === v.nome && o.aplicada_em > v.aplicada_em)).forEach((v) => {
+    const p = pet(v.pet_id); if (!p || !p.ativo || !tutor(p.tutor_id) || v.proxima_dose > lim) return;
+    const jaAberto = S.D.lembretes.some((l) => l.tipo === 'vacina' && l.pet_id === p.id && new Date(l.criado).getTime() >= ha30() && String(l.texto || '').includes(v.nome));
+    out.push({ key: 'v:' + v.id, tipo: 'vacina', tutor_id: p.tutor_id, pet_id: p.id, agenda_id: null, servico: 'Vacina', dia: v.proxima_dose, hora: '', data: dataBR(v.proxima_dose), sit: jaAberto ? 'aberto' : 'pendente', ctx: { vacina: v.nome, data: dataBR(v.proxima_dose) } });
+  });
+  return out;
+}
+function filtrados() {
+  const hj = iso(new Date()), fim = L.periodo === '30' ? DIAS(30) : DIAS(7), q = normal(L.busca);
+  return itens().filter((i) => {
+    const naData = (i.tipo === 'vacina' && i.dia < hj) || (L.periodo === 'hoje' ? i.dia === hj : i.dia >= hj && i.dia <= fim);
+    const doServico = !L.servico || (L.servico === 'Vacina' ? i.tipo === 'vacina' : i.servico === L.servico);
+    const busca = !q || normal(tutor(i.tutor_id)?.nome).includes(q) || normal(pet(i.pet_id)?.nome).includes(q);
+    return naData && doServico && (!L.situacao || i.sit === L.situacao) && busca;
+  }).sort((a, b) => a.dia.localeCompare(b.dia) || a.hora.localeCompare(b.hora));
+}
+function indicadoresRel() {
+  const hj = iso(new Date()), tudo = itens(), ag7 = tudo.filter((i) => i.tipo === 'confirmacao' && i.dia >= hj && i.dia <= DIAS(7));
+  const conf = ag7.filter((i) => i.sit === 'confirmado').length, abertos = S.D.lembretes.filter((l) => new Date(l.criado).getTime() >= ha30()).length;
+  const card = (ic, nome, v) => `<div class="bn-ind">${ico(ic)}<span><small>${esc(nome)}</small><b>${esc(v)}</b></span></div>`;
+  return `<div class="bn-inds rel-inds">${card('whats', 'WhatsApp abertos (30 dias)', abertos)}${card('check', 'Confirmados (7 dias)', ag7.length ? Math.round((conf * 100) / ag7.length) + '%' : '—')}${card('alerta', 'Pendentes (7 dias)', ag7.length - conf)}${card('seringa', 'Vacinas a vencer (30 dias)', tudo.filter((i) => i.tipo === 'vacina').length)}</div>`;
+}
+const focoItem = (lista) => lista.find((i) => i.key === L.foco) || lista.find((i) => L.sel.has(i.key)) || lista[0] || null;
+function linhaMsg(i) {
+  const t = tutor(i.tutor_id), p = pet(i.pet_id);
+  return `<tr><td><input type="checkbox" data-sel="${esc(i.key)}" ${L.sel.has(i.key) ? 'checked' : ''} aria-label="Selecionar mensagem de ${esc(t?.nome)}"></td><td><button class="lk-n" data-acao="foco" data-id="${esc(i.key)}"><b>${esc(t?.nome)}</b></button><small class="sub" style="display:block">${esc(foneBR(t?.telefone))}</small></td><td>${esc(p?.nome)}</td><td>${esc(i.servico)}</td><td>${esc(i.data)}${i.hora ? ' ' + esc(i.hora) : ''}</td><td><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}" aria-label="Abrir WhatsApp para ${esc(t?.nome)}">${ico('whats')} Abrir</button></td><td><span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span></td></tr>`;
+}
+function previa(i) {
+  if (!i) return '<section class="card"><div class="card-t">' + ico('whats') + ' Pré-visualização da mensagem</div><p class="vazio">Nenhuma mensagem no filtro.</p></section>';
+  const t = tutor(i.tutor_id), p = pet(i.pet_id), texto = montarMensagem(i.tipo === 'vacina' ? 'vacina' : 'confirmacao', { tutor: t?.nome, pet: p?.nome, ...i.ctx });
+  return `<section class="card"><div class="card-t">${ico('whats')} Pré-visualização da mensagem</div><div class="bolha">${esc(texto)}</div><p class="sub" style="margin:8px 0">Para ${esc(t?.nome)} · ${esc(p?.nome)}. Situação: <span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span></p><button class="bt bt-pri bn-cheio" data-acao="wa" data-id="${esc(i.key)}">${ico('whats')} Abrir WhatsApp com este texto</button><p class="sub" style="margin:8px 0 0">O WhatsApp abre com o texto pronto. Você confere e envia por lá.</p></section>`;
+}
+function filaCard() {
+  const sel = itens().filter((i) => L.sel.has(i.key));
+  return `<section class="card"><div class="card-t">${ico('fila')} Fila de envio <span class="rotulo">${sel.length}</span></div>${sel.map((i) => { const t = tutor(i.tutor_id), p = pet(i.pet_id); return `<div class="lin" style="align-items:center"><span><b>${esc(t?.nome)}</b><small class="sub"> ${esc(p?.nome)} · ${esc(i.data)}</small></span><button class="bt bt-peq" data-acao="wa" data-id="${esc(i.key)}">${ico('whats')} Abrir</button></div>`; }).join('') || '<p class="vazio">Marque as mensagens na tabela para montar a fila.</p>'}${sel.length ? '<p class="sub" style="margin:8px 0 0">Cada toque abre o WhatsApp de um tutor, com o texto pronto.</p>' : ''}</section>`;
+}
+function linkCard(t) {
+  if (!t) return '';
+  return `<section class="card"><div class="card-t">${ico('link')} Link do tutor (sem app)</div><p class="sub">${esc(t.nome)} vê as vacinas e os próximos horários, sem senha. Mande só para ele.</p><div class="link-tutor"><code>${esc(linkTutor(t))}</code><button class="bt bt-peq" data-acao="copiar-link" data-id="${esc(t.id)}" aria-label="Copiar link do tutor">${ico('copiar')} Copiar</button></div><button class="bt bn-cheio" data-acao="abrir-link" data-id="${esc(t.id)}" style="margin-top:10px">${ico('link')} Abrir link do tutor</button></section>`;
+}
+function mensagens() {
+  const lista = filtrados(), foco = focoItem(lista), todos = lista.length > 0 && lista.every((i) => L.sel.has(i.key));
+  const opt = (v, n, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(n)}</option>`;
+  const nomes = [...new Set(S.D.servicos.filter((s) => s.ativo).map((s) => s.nome))].sort();
+  return `<div class="rel-grade"><section class="card"><div class="rel-filtros">
+    <label class="cp"><span>Período</span><select data-f="periodo">${opt('hoje', 'Hoje', L.periodo)}${opt('7', 'Próximos 7 dias', L.periodo)}${opt('30', 'Próximos 30 dias', L.periodo)}</select></label>
+    <label class="cp"><span>Serviço</span><select data-f="servico">${opt('', 'Todos', L.servico)}${nomes.map((n) => opt(n, n, L.servico)).join('')}${opt('Vacina', 'Vacina', L.servico)}</select></label>
+    <label class="cp"><span>Situação</span><select data-f="situacao">${opt('', 'Todas', L.situacao)}${opt('pendente', 'Pendente', L.situacao)}${opt('aberto', 'WhatsApp aberto', L.situacao)}${opt('confirmado', 'Confirmado', L.situacao)}</select></label>
+    <label class="cp" style="flex:1;min-width:200px"><span>Buscar</span><input type="search" data-f="busca" value="${esc(L.busca)}" placeholder="Tutor ou pet"></label></div>
+    <div class="tab-rolagem"><table class="t rel-t"><thead><tr><th><input type="checkbox" data-sel-todos aria-label="Selecionar todas as mensagens visíveis" ${todos ? 'checked' : ''}></th><th>Tutor</th><th>Pet</th><th>Serviço</th><th>Data e hora</th><th>WhatsApp</th><th>Situação</th></tr></thead><tbody>${lista.map(linhaMsg).join('') || '<tr><td colspan="7" class="vazio">Nenhuma mensagem para este filtro.</td></tr>'}</tbody></table></div></section>
+    <div class="col">${previa(foco)}${filaCard()}${foco ? linkCard(tutor(foco.tutor_id)) : ''}</div></div>`;
 }
 function modelos() {
   return `<div class="card"><p>Edite os textos que o WhatsApp abre. Use as palavras entre chaves: <code>{tutor}</code> <code>{pet}</code> <code>{servico}</code> <code>{data}</code> <code>{hora}</code> <code>{vacina}</code> <code>{clinica}</code>.</p>
@@ -42,12 +93,18 @@ function detalhe(t) {
 export default {
   render({ arg, q }) {
     if (arg) { const t = tutor(arg); return t ? detalhe(t) : '<div class="card"><p>Tutor não encontrado.</p></div>'; }
-    if (q.get('aba') === 'vacinas') aba = 'lembretes';
-    const abas = [['tutores', 'Tutores'], ['lembretes', 'Lembretes'], ['modelos', 'Modelos de mensagem'], ['historico', 'Histórico']];
-    return `<div class="cab"><div><h1>Clientes</h1><p>Tutores, lembretes e mensagens por WhatsApp.</p></div><div class="dir"><button class="bt bt-pri" data-novo-tutor>${ico('mais')} Novo tutor</button></div></div>
-    <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${{ tutores, lembretes, modelos, historico }[aba]()}`;
+    if (q.get('aba') === 'vacinas') aba = 'mensagens';
+    const abas = [['mensagens', 'Mensagens'], ['tutores', 'Tutores'], ['modelos', 'Modelos de mensagem'], ['historico', 'Histórico']];
+    return `<div class="cab"><div><h1>Relacionamento</h1><p>Confirmações e lembretes para enviar pelo WhatsApp.</p></div><div class="dir"><button class="bt bt-pri" data-novo-tutor>${ico('mais')} Novo tutor</button></div></div>
+    ${aba === 'mensagens' ? indicadoresRel() : ''}
+    <div class="abas" role="tablist">${abas.map(([v, n]) => `<button role="tab" aria-selected="${aba === v}" data-acao="aba" data-v="${v}">${esc(n)}</button>`).join('')}</div>${{ mensagens, tutores, modelos, historico }[aba]()}`;
   },
   digita(el) { if (el.dataset.f === 'busca') { L.busca = el.value; const p = el.selectionStart; refazer(); const n = document.querySelector('[data-f=busca]'); n?.focus(); n?.setSelectionRange(p, p); } },
+  muda(el) {
+    if (['periodo', 'servico', 'situacao'].includes(el.dataset.f)) { L[el.dataset.f] = el.value; refazer(); }
+    else if (el.dataset.sel !== undefined) { if (el.checked) L.sel.add(el.dataset.sel); else L.sel.delete(el.dataset.sel); refazer(); }
+    else if (el.dataset.selTodos !== undefined) { filtrados().forEach((i) => (el.checked ? L.sel.add(i.key) : L.sel.delete(i.key))); refazer(); }
+  },
   async envia(form) {
     if (form.dataset.form !== 'modelos') return;
     const m = {}; Object.keys(MODELOS).forEach((k) => { const v = form[k].value.trim(); if (v && v !== MODELOS[k][1]) m[k] = v; });
@@ -57,8 +114,11 @@ export default {
     const t = tutor(el.dataset.id);
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }
+      else if (acao === 'foco') { L.foco = el.dataset.id; refazer(); }
+      else if (acao === 'wa') { const i = itens().find((x) => x.key === el.dataset.id); if (i) { await abrirWhats(i.tipo === 'vacina' ? 'vacina' : 'confirmacao', i.tutor_id, i.pet_id, i.agenda_id, i.ctx); refazer(); } }
       else if (acao === 'editar') formTutor(t);
       else if (acao === 'copiar-link') { await copiar(linkTutor(t)); toast('Link copiado.'); }
+      else if (acao === 'abrir-link') window.open(linkTutor(t), '_blank', 'noopener');
       else if (acao === 'enviar-link') window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! Aqui você acompanha as vacinas e os próximos horários dos seus pets: ${linkTutor(t)} — ${S.cfg.nome || S.espacoNome}`), '_blank', 'noopener');
       else if (acao === 'renovar-link') { if (await confirma('O link antigo deixa de funcionar. Gerar um novo?', 'Gerar link novo')) { const tk = await rpc('quiron_renovar_link', { p_tutor: t.id }); t.token = tk; toast('Link novo gerado.'); refazer(); } }
       else if (acao === 'msg-livre') { if (t.telefone) window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! `), '_blank', 'noopener'); }
