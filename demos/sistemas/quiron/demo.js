@@ -1,5 +1,7 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
+import { FOTOS_DEMO } from './fotos-demo.js?v=2';
+export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
 const ESP = 'demo-espaco';
@@ -127,11 +129,13 @@ function semear(db) {
     P(t4, 'Bob', 'cao', 'Poodle', 'macho', 6, 'medio', 'encaracolada', 12.8), P(t3, 'Nina', 'cao', 'Yorkshire', 'femea', 2, 'pequeno', 'media', 3.1), P(t5, 'Billy', 'cao', 'Lhasa Apso', 'macho', 7, 'pequeno', 'longa', 7.4, { alergias: 'Dipirona' }),
     P(t6, 'Tina', 'cao', 'Poodle', 'femea', 4, 'medio', 'longa', 10.9), P(t7, 'Zeus', 'cao', 'Husky Siberiano', 'macho', 3, 'grande', 'longa', 24.5), P(t8, 'Cacau', 'cao', 'SRD', 'femea', 8, 'medio', 'curta', 14.0),
     P(t9, 'Bolt', 'cao', 'Bulldog Francês', 'macho', 5, 'medio', 'curta', 12.1), P(t10, 'Mia', 'gato', 'SRD', 'femea', 2, 'pequeno', 'curta', 4.0), P(t2, 'Simba', 'cao', 'SRD', 'macho', 6, 'medio', 'curta', 15.3), P(t6, 'Bento', 'cao', 'Beagle', 'macho', 4, 'medio', 'curta', 13.7), P(t8, 'Loki', 'cao', 'Pinscher', 'macho', 3, 'pequeno', 'curta', 4.8)];
+  T.pets.forEach((p) => { p.foto = FOTOS_DEMO.pets[p.nome] || null; }); T.profissionais.forEach((x) => { x.foto = FOTOS_DEMO.prof[x.nome] || null; });
   const pn = (n) => T.pets.find((p) => p.nome === n); const tut = (p) => T.tutores.find((t) => t.id === p.tutor_id);
   // produtos
   T.produtos = [['Ração Premium Adultos 10 kg', 'Rações', 189.9, 140, 3, 5, 'loja'], ['Shampoo PetCare 500 mL', 'Higiene', 49.9, 26, 5, 6, 'banho'], ['Coleira Antipulgas', 'Antiparasitários', 59.9, 34, 12, 4, 'loja'], ['Vermífugo Canino (2 comp.)', 'Medicamentos', 29.9, 15, 20, 8, 'clinica'],
     ['Ração Gatos Castrados 3 kg', 'Rações', 94.9, 68, 9, 4, 'loja'], ['Condicionador 500 mL', 'Higiene', 44.9, 23, 8, 4, 'banho'], ['Petisco Dental (pacote)', 'Petiscos', 24.9, 12, 30, 10, 'loja'], ['Antibiótico Otológico 10 mL', 'Medicamentos', 68.0, 38, 6, 3, 'clinica'], ['Areia Higiênica 4 kg', 'Higiene', 22.9, 12, 14, 6, 'loja'], ['Brinquedo Mordedor', 'Acessórios', 19.9, 8, 25, 6, 'loja']]
     .map(([nome, categoria, preco, custo, estoque, minimo, area], i) => base({ nome, categoria, sku: 'P' + (100 + i), area, unidade: 'un', preco, custo, estoque, minimo, validade: i === 3 ? dia(em(25, 0)) : i === 7 ? dia(em(120, 0)) : null, ativo: true }));
+  T.produtos.forEach((p) => { p.foto = FOTOS_DEMO.prod[p.nome] || null; });
   const prod = (n) => T.produtos.find((p) => p.nome.startsWith(n));
   // agenda: semana atual (segunda a sábado) + próximas semanas
   T.agenda = []; const seg = new Date(hoje0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));

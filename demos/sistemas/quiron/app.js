@@ -1,17 +1,18 @@
 // Quíron · começo do app: entra na conta (ou abre a demonstração), monta a barra lateral e leva cada tela pelo endereço (#/inicio, #/agenda...).
-import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=1';
-import { S, tem, NOME_PLANO, carregar, rpc, falha, erroAmigavel } from './dados.js?v=1';
-import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=1';
-import { alertas } from './alertas.js?v=1';
-import inicio from './t-inicio.js?v=1';
-import agenda from './t-agenda.js?v=1';
-import pets from './t-pets.js?v=1';
-import clientes from './t-clientes.js?v=1';
-import banho from './t-banho.js?v=1';
-import pdv from './t-pdv.js?v=1';
-import financeiro from './t-financeiro.js?v=1';
-import dre from './t-dre.js?v=1';
-import config from './t-config.js?v=1';
+import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=2';
+import { S, tem, pode, FUNCOES, NOME_PLANO, carregar, rpc, falha, erroAmigavel } from './dados.js?v=2';
+import { fotoProf } from './forms.js?v=2';
+import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=2';
+import { alertas } from './alertas.js?v=2';
+import inicio from './t-inicio.js?v=2';
+import agenda from './t-agenda.js?v=2';
+import pets from './t-pets.js?v=2';
+import clientes from './t-clientes.js?v=2';
+import banho from './t-banho.js?v=2';
+import pdv from './t-pdv.js?v=2';
+import financeiro from './t-financeiro.js?v=2';
+import dre from './t-dre.js?v=2';
+import config from './t-config.js?v=2';
 
 const ROTAS = {
   inicio: ['Início', 'casa', inicio], agenda: ['Agenda', 'agenda', agenda], pets: ['Pets', 'pata', pets], clientes: ['Clientes', 'pessoas', clientes],
@@ -24,9 +25,10 @@ const raiz = () => $('#raiz');
 async function entrar() {
   const p = new URLSearchParams(location.search);
   if (p.get('conta')) return entrarConta();
-  const { criarDemo } = await import('./demo.js?v=1');
+  const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=2');
   const plano = ['banho', 'clinica', 'completo'].includes(p.get('plano')) ? p.get('plano') : 'completo';
-  S.sb = criarDemo(plano); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid' };
+  S.sb = criarDemo(plano); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid', foto: FOTOS_DEMO.prof.Mariana };
+  const fu = p.get('funcao'); S.funcao = Object.keys(FUNCOES).includes(fu) ? fu : 'dono';
   await carregar();
 }
 async function entrarConta() {
@@ -40,6 +42,7 @@ async function entrarConta() {
   const nome = data.session.user.user_metadata?.full_name || data.session.user.user_metadata?.name || (data.session.user.email || '').split('@')[0];
   S.usuario = { nome, email: data.session.user.email };
   S.plano = (await rpc('quiron_plano', { p_espaco: S.espaco })) || 'completo';
+  S.funcao = (await rpc('quiron_minha_funcao', { p_espaco: S.espaco })) || 'balcao';
   await rpc('quiron_iniciar', { p_espaco: S.espaco }); await carregar();
   if (S.plano === 'clinica' || S.plano === 'banho' || S.plano === 'completo') document.title = `Quíron · ${S.espacoNome}`;
 }
@@ -47,16 +50,16 @@ async function entrarConta() {
 // ---------------------------------------------------------------- estrutura
 const MENU = [['inicio', 'Início'], ['agenda', 'Agenda'], ['pets', 'Pets'], ['clientes', 'Clientes'], ['banho', 'Banho e Tosa'], ['pdv', 'PDV'], ['financeiro', 'Financeiro'], ['dre', 'DRE'], ['config', 'Configurações']];
 function montar() {
-  const ini = (S.usuario?.nome || '?').trim().slice(0, 1).toUpperCase();
+  const ini = fotoProf({ nome: S.usuario?.nome, foto: S.usuario?.foto }, 'p');
   const dias = S.info?.ate && S.info.plano === 'teste' ? Math.max(0, Math.ceil((new Date(S.info.ate + 'T23:59:59') - new Date()) / 864e5)) : null;
   raiz().innerHTML = `${S.demo ? `<div class="faixa-demo"><span>Demonstração: os dados são de exemplo e ficam só neste navegador.</span><a href="../../../quiron.html">Ver planos e testar grátis</a>${['banho', 'clinica', 'completo'].map((p) => `<a href="?plano=${p}">${S.plano === p ? '• ' : ''}Plano ${esc(NOME_PLANO[p])}</a>`).join('')}</div>` : ''}
   <div class="app"><aside class="lado" id="lado" aria-label="Menu principal"><div class="lado-logo"><img src="logo-branco.png" alt="Quíron" width="128" height="128"></div>
-    <nav>${MENU.map(([id, nome]) => { const r = ROTAS[id]; const trava = r[3] && !tem(r[3]); return `<a href="#/${id}" data-rota="${id}">${ico(r[1])}<span>${esc(nome)}</span>${trava ? ico('cadeado', 'cad') : ''}</a>`; }).join('')}</nav>
+    <nav>${MENU.filter(([id]) => id !== 'dre' || pode('dre')).map(([id, nome]) => { const r = ROTAS[id]; const trava = r[3] && !tem(r[3]); return `<a href="#/${id}" data-rota="${id}">${ico(r[1])}<span>${esc(nome)}</span>${trava ? ico('cadeado', 'cad') : ''}</a>`; }).join('')}</nav>
     <div class="lado-rodape">Plano ${esc(NOME_PLANO[S.plano] || '')}${dias != null ? ` · teste: ${dias} ${dias === 1 ? 'dia' : 'dias'}` : ''}<br><a href="#/config?aba=plano">Plano e cobrança</a></div></aside>
   <div class="princ"><header class="topo"><button class="menu-bt" data-menu aria-label="Abrir menu">${ico('menu')}</button>
-    <div class="empresa" title="${esc(S.cfg.nome || S.espacoNome)}">${ico('loja')}<span>${esc(S.cfg.nome || S.espacoNome)}</span></div>
+    <div class="empresa" title="${esc(S.cfg.nome || S.espacoNome)}">${ico('loja')}<span>${esc(S.cfg.nome || S.espacoNome)}</span>${ico('chevD')}</div>
     <div class="busca"><label class="so-leitor" for="busca-g">Buscar pet ou tutor</label>${ico('busca')}<input id="busca-g" type="search" placeholder="Buscar pet ou tutor…" autocomplete="off"><div class="busca-res" id="busca-res" hidden></div></div>
-    <div class="topo-dir"><button class="sino" data-sino aria-label="Avisos">${ico('sino')}<i id="sino-n" hidden></i></button><div class="usuario"><span class="avatar">${esc(ini)}</span><span>${esc(S.usuario?.nome || '')}<small>${esc(S.usuario?.email || '')}</small></span><button class="bt bt-peq" data-sair>${ico('sair')} Sair</button></div></div></header>
+    <div class="topo-dir"><button class="sino" data-sino aria-label="Avisos">${ico('sino')}<i id="sino-n" hidden></i></button><div class="usuario-m"><button class="usuario" data-umenu aria-haspopup="true" aria-expanded="false">${ini}<span>${esc(S.usuario?.nome || '')}<small>${esc(FUNCOES[S.funcao] || '')}${S.demo ? ' · demonstração' : ''}</small></span>${ico('chevD')}</button><div class="umenu" id="umenu" hidden><a href="#/config?aba=geral" data-ir="#/config?aba=geral">${ico('engrenagem')} Configurações</a>${pode('equipe') ? `<a href="#/config?aba=equipe" data-ir="#/config?aba=equipe">${ico('pessoas')} Equipe e funções</a>` : ''}<a href="#/config?aba=suporte" data-ir="#/config?aba=suporte">${ico('suporte')} Suporte</a><button data-sair>${ico('sair')} Sair</button></div></div></div></header>
   <main id="tela" tabindex="-1"></main></div></div><div id="toasts" aria-live="polite"></div>`;
 }
 
@@ -64,15 +67,17 @@ function montar() {
 function lerHash() { const h = location.hash.replace(/^#\/?/, ''); const [caminho, qs] = h.split('?'); const [id, arg] = caminho.split('/'); return { id: ROTAS[id] ? id : 'inicio', arg: arg || null, q: new URLSearchParams(qs || '') }; }
 function desenhar(manter = false) {
   const { id, arg, q } = lerHash(); const r = ROTAS[id]; const tela = r[2]; atual = tela; argAtual = { arg, q };
-  document.body.classList.remove('menu-aberto'); const main = $('#tela');
+  document.body.classList.remove('menu-aberto'); const main = $('#tela'); const um = $('#umenu'); if (um) um.hidden = true;
   document.querySelectorAll('[data-rota]').forEach((a) => (a.dataset.rota === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const semAcesso = id === 'dre' && !pode('dre');
   const trava = r[3] && !tem(r[3]);
   const y = manter ? window.scrollY : 0;
-  main.innerHTML = trava ? semPlano(r[0], r[3]) : tela.render(argAtual);
-  if (!trava) tela.depois?.(main, argAtual);
+  main.innerHTML = semAcesso ? semFuncao(r[0]) : trava ? semPlano(r[0], r[3]) : tela.render(argAtual);
+  if (!trava && !semAcesso) tela.depois?.(main, argAtual);
   document.title = `${r[0]} · Quíron`; if (!manter) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); } else window.scrollTo(0, y);
   const n = alertas().length; const b = $('#sino-n'); if (b) { b.hidden = !n; b.textContent = n; }
 }
+const semFuncao = (nome) => `<div class="cab"><div><h1>${esc(nome)}</h1><p>Esta parte é só do dono da clínica.</p></div></div><div class="card"><p>Sua função (${esc(FUNCOES[S.funcao])}) não abre esta tela. Se precisar, peça ao dono para mudar a sua função em Configurações.</p></div>`;
 const semPlano = (nome, area) => `<div class="cab"><div><h1>${esc(nome)}</h1><p>Esta parte não está no seu plano atual (${esc(NOME_PLANO[S.plano])}).</p></div></div><div class="card"><p>${area === 'banho' ? 'Banho e tosa, pacotes e assinaturas fazem parte dos planos <b>Banho e Loja</b> e <b>Completo</b>.' : 'O prontuário e as receitas fazem parte dos planos <b>Clínica</b> e <b>Completo</b>.'} Tudo o que você já cadastrou continua guardado e você pode exportar a qualquer momento.</p><p><a class="bt bt-pri" href="#/config?aba=plano">Ver planos</a></p></div>`;
 export const irPara = (h) => { if (location.hash === h) desenhar(true); else location.hash = h; };
 
@@ -99,6 +104,7 @@ function ligar() {
     if (e.target.closest('[data-menu]')) document.body.classList.toggle('menu-aberto');
     else if (document.body.classList.contains('menu-aberto') && !e.target.closest('#lado')) document.body.classList.remove('menu-aberto');
     if (e.target.closest('[data-sino]')) { const a = alertas(); toast(a.length ? a.map((x) => `${x.n} ${x.txt}`).join(' · ') : 'Nenhum aviso agora.'); }
+    const um = $('#umenu'); if (e.target.closest('[data-umenu]')) { um.hidden = !um.hidden; e.target.closest('[data-umenu]').setAttribute('aria-expanded', String(!um.hidden)); } else if (um && !e.target.closest('#umenu')) um.hidden = true;
     if (e.target.closest('[data-sair]')) sair();
     if (!e.target.closest('.busca')) $('#busca-res').hidden = true;
   });

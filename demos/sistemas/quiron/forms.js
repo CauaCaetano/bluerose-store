@@ -1,10 +1,18 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
-import { esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=1';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico } from './dados.js?v=1';
+import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=2';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico } from './dados.js?v=2';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
-export const fotoPet = (p, cls = '') => `<span class="foto ${p?.especie === 'gato' ? 'gato' : p?.especie === 'outro' ? 'outro' : ''} ${cls}" aria-hidden="true">${ico('pata')}</span>`;
+export const fotoPet = (p, cls = '') => `<span class="foto ${p?.especie === 'gato' ? 'gato' : p?.especie === 'outro' ? 'outro' : ''} ${cls}" aria-hidden="true">${p?.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ico(p?.especie === 'gato' ? 'gato' : 'cachorro')}</span>`;
+export const fotoProf = (x, cls = '') => `<span class="foto redonda ${cls}" aria-hidden="true">${x?.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : esc(iniciais(x?.nome))}</span>`;
+// campo de foto (celular ou computador): reduz no navegador para webp pequeno e guarda o texto da imagem num campo escondido
+export const campoFoto = (rotulo, atual, quem) => `<div class="cp campo-foto"><span>${esc(rotulo)}</span><div class="cf-lin">${quem === 'prof' ? fotoProf({ foto: atual, nome: '?' }, 'g2') : fotoPet({ foto: atual, especie: quem }, 'g2')}<div class="cf-bt"><label class="bt bt-peq">${ico('camera')} Enviar foto<input type="file" name="fotoarq" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="bt bt-peq" data-tirar-foto ${atual ? '' : 'hidden'}>Tirar a foto</button><small>JPG, PNG ou WebP. A foto é reduzida aqui no aparelho.</small></div></div><input type="hidden" name="foto" value="${esc(atual || '')}"></div>`;
+export function ligarFoto(d) {
+  const f = d.querySelector('form'); const arq = f.querySelector('[name=fotoarq]'); if (!arq) return; const prev = f.querySelector('.campo-foto .foto'); const ocul = f.querySelector('[name=foto]'); const rm = f.querySelector('[data-tirar-foto]'); const orig = prev.innerHTML;
+  arq.addEventListener('change', async () => { try { const dado = await reduzirImagem(arq.files[0]); ocul.value = dado; prev.innerHTML = `<img src="${dado}" alt="">`; rm.hidden = false; } catch (e) { toast(e.message, 'erro'); arq.value = ''; } });
+  rm.addEventListener('click', () => { ocul.value = ''; prev.innerHTML = prev.classList.contains('redonda') ? '?' : ico(prev.classList.contains('gato') ? 'gato' : 'cachorro'); arq.value = ''; rm.hidden = true; });
+}
 export const rotuloPet = (p) => (p ? `${p.nome} — ${tutor(p.tutor_id)?.nome || ''}` : '');
 
 // ---------------------------------------------------------------- mensagens de WhatsApp (link wa.me com texto pronto; nada é enviado sozinho)
@@ -51,6 +59,7 @@ export function formPet(p, { tutorId, depois } = {}) {
   const d = janela({ titulo: p ? `Editar ${p.nome}` : 'Novo pet', salvar: 'Salvar pet', largura: 640,
     corpo: `${p || tutorId ? seleciona('Tutor', 'tutor_id', tutores.map((t) => [t.id, t.nome]), p?.tutor_id || tutorId, { req: 1 }) : `<label class="cp"><span>Tutor</span><select name="tutor_id" required><option value="">Escolha…</option><option value="__novo">+ Cadastrar tutor novo</option>${tutores.map((t) => `<option value="${esc(t.id)}">${esc(t.nome)}</option>`).join('')}</select></label>
       <div data-novo hidden class="grade2">${campo('Nome do tutor', 'novo_nome', '', { max: 120 })}${campo('Telefone (WhatsApp)', 'novo_fone', '', { tipo: 'tel', max: 30 })}</div>`}
+    ${campoFoto('Foto do pet', p?.foto, p?.especie || 'cao')}
     <div class="grade2">${campo('Nome do pet', 'nome', p?.nome, { req: 1, max: 80 })}${seleciona('Espécie', 'especie', Object.entries(ESPECIE), p?.especie || 'cao')}</div>
     <div class="grade2">${campo('Raça', 'raca', p?.raca, { max: 80 })}${seleciona('Sexo', 'sexo', [['macho', 'Macho'], ['femea', 'Fêmea']], p?.sexo, { vazio: 'Não informado' })}</div>
     <div class="grade3">${seleciona('Porte', 'porte', Object.entries(PORTE), p?.porte, { vazio: 'Escolha' })}${seleciona('Pelagem', 'pelagem', Object.entries(PELAGEM), p?.pelagem, { vazio: 'Escolha' })}${campo('Nascimento', 'nascimento', p?.nascimento, { tipo: 'date' })}</div>
@@ -60,9 +69,10 @@ export function formPet(p, { tutorId, depois } = {}) {
     onSalvar: async (f) => {
       let tid = f.tutor_id.value;
       if (tid === '__novo') { const nm = f.novo_nome.value.trim(); if (!nm) { toast('Escreva o nome do tutor.', 'erro'); return false; } tid = (await inserir('tutores', { nome: nm, telefone: f.novo_fone.value.trim() || null })).id; }
-      const dados = { tutor_id: tid, nome: f.nome.value.trim(), especie: f.especie.value, raca: f.raca.value.trim() || null, sexo: f.sexo.value || null, porte: f.porte.value || null, pelagem: f.pelagem.value || null, nascimento: f.nascimento.value || null, peso_atual: f.peso.value ? numIn(f.peso.value) : null, castrado: f.castrado.checked, alergias: f.alergias.value.trim() || null, condicao: f.condicao.value.trim() || null, obs: f.obs.value.trim() || null };
+      const dados = { tutor_id: tid, nome: f.nome.value.trim(), especie: f.especie.value, raca: f.raca.value.trim() || null, sexo: f.sexo.value || null, porte: f.porte.value || null, pelagem: f.pelagem.value || null, nascimento: f.nascimento.value || null, peso_atual: f.peso.value ? numIn(f.peso.value) : null, castrado: f.castrado.checked, alergias: f.alergias.value.trim() || null, condicao: f.condicao.value.trim() || null, obs: f.obs.value.trim() || null, foto: f.foto.value || null };
       const r = p ? await alterar('pets', p.id, dados) : await inserir('pets', dados); refazer(); toast('Pet salvo.'); depois?.(r);
     } });
+  ligarFoto(d);
   d.querySelector('[name=tutor_id]')?.addEventListener('change', (e) => { d.querySelector('[data-novo]').hidden = e.target.value !== '__novo'; });
   d.addEventListener('click', async (e) => { if (!e.target.closest('[data-arquivar]')) return; try { await alterar('pets', p.id, { ativo: !p.ativo }); d.fechar(); refazer(); toast(p.ativo ? 'Pet arquivado.' : 'Pet reativado.'); } catch (x) { falha(x); } });
 }

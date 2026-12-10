@@ -1,7 +1,7 @@
 // Quíron · DRE por área (Clínica, Banho e Tosa, Loja) e por mês, regime de caixa
-import { esc, brl, ico, iso, MESES, paraCsv, baixar } from './util.js?v=1';
-import { S, tem, rpc, falha } from './dados.js?v=1';
-import { refazer } from './forms.js?v=1';
+import { esc, brl, ico, iso, MESES, paraCsv, baixar } from './util.js?v=2';
+import { S, tem, rpc, falha } from './dados.js?v=2';
+import { refazer } from './forms.js?v=2';
 
 const AREAS = [['clinica', 'Clínica'], ['banho', 'Banho e Tosa'], ['loja', 'Loja']];
 const D = { mes: iso(new Date()).slice(0, 7), dados: null, serie: null, chave: '' };
