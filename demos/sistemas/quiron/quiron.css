@@ -334,3 +334,25 @@ button.lk { background: none; border: 0; color: var(--pri); font-weight: 600; cu
 .internados { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; } .int-card { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--linha); border-radius: 12px; text-decoration: none; color: var(--tx); } .int-card small { display: block; color: var(--tx2); } .int-card .rotulo { margin-left: auto; }
 @media (max-width: 1280px) { .ficha-topo { grid-template-columns: auto 1fr; } .ficha-stats { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--linha); padding-top: 10px; } .res-grade { grid-template-columns: 1fr 1fr; grid-template-areas: "hist hist" "resumo peso" "ctl ctl"; } }
 @media (max-width: 960px) { .ficha-topo { grid-template-columns: 1fr; } .ficha-stats { grid-template-columns: 1fr 1fr; } .res-grade { grid-template-columns: 1fr; grid-template-areas: "hist" "resumo" "peso" "ctl"; } .evo-h { grid-template-columns: 1fr; } }
+
+/* Banho e tosa: indicadores, painel de baixo do quadro e cobranças */
+.bn-inds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.bn-ind { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; gap: 14px; }
+.bn-ind .ic { width: 30px; height: 30px; color: var(--teal); flex: none; }
+.bn-ind small { display: block; color: var(--tx2); font-size: .9rem; }
+.bn-ind b { font-size: 1.6rem; color: var(--navy); line-height: 1.1; }
+.bn-baixo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.bn-col { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.pk-lin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.pk-lin small { display: block; color: var(--tx2); }
+.pk-ic .ic { width: 22px; height: 22px; color: var(--teal); }
+.pk-preco { color: var(--pri); white-space: nowrap; }
+.bn-cheio { width: 100%; justify-content: center; margin-top: 10px; }
+.cob-lin { align-items: center; flex-wrap: wrap; }
+.cob-acoes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 1100px) { .bn-baixo { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .bn-inds { grid-template-columns: 1fr; } .bn-ind b { font-size: 1.3rem; } .pk-lin { grid-template-columns: auto minmax(0, 1fr) auto; } .pk-lin > button { grid-column: 2 / -1; justify-self: start; } }
+.cartao-b .pet-mini { min-width: 0; } .cartao-b .pet-mini .foto { width: 46px; height: 46px; flex: none; } .cartao-b .cb-nome { min-width: 0; display: grid; } .cartao-b .cb-nome b, .cartao-b .cb-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-meio .t { font-size: .86rem; } .bn-meio .t th, .bn-meio .t td { padding-left: 8px; padding-right: 8px; }
+.cartao-b .ps { justify-content: flex-start; } .cartao-b .ps .cb-porte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cartao-b .ps .hora { margin-left: auto; }
+.cartao-b .pet-mini .foto { width: 42px; height: 42px; }
