@@ -11,7 +11,7 @@ import clientes from './t-clientes.js?v=2';
 import banho from './t-banho.js?v=2';
 import pdv from './t-pdv.js?v=3';
 import financeiro from './t-financeiro.js?v=2';
-import dre from './t-dre.js?v=2';
+import dre from './t-dre.js?v=3';
 import config from './t-config.js?v=2';
 
 const ROTAS = {
