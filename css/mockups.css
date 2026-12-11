@@ -63,3 +63,14 @@
 .tela-motion::-webkit-media-controls, .tela-motion::-webkit-media-controls-enclosure, .tela-motion::-webkit-media-controls-panel { display: none !important; }
 .tela-motion::-webkit-media-controls-start-playback-button, .tela-motion::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
 @media (prefers-reduced-motion: reduce) { .tela-motion { animation: none; } }
+
+/* Topo da página inicial no celular: tudo centralizado e botões na largura da tela */
+@media (max-width: 700px) {
+  .hn-topo .wrap { align-items: stretch; text-align: center; }
+  .hn-topo .eyebrow { justify-content: center; text-align: center; }
+  .hn-topo #titulo { text-align: center; margin-left: auto; margin-right: auto; }
+  .hn-topo .hn-preco-topo { align-items: center; justify-content: center; text-align: center; }
+  .hn-topo .hn-portas-cta { flex-direction: column; align-items: stretch; gap: 12px; }
+  .hn-topo .hn-portas-cta .btn, .hn-topo .hn-note-btn { width: 100%; margin-left: 0; margin-right: 0; justify-content: center; }
+  .hn-topo .hn-note { margin-left: auto; margin-right: auto; }
+}
