@@ -1,9 +1,9 @@
 // Quíron · Pets (lista) e ficha do pet: resumo, prontuário, vacinas, exames, receitas, arquivos, internação, termos, banho e tosa e histórico.
-import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=12';
-import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=12';
-import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer } from './forms.js?v=12';
-import { saldoAssinatura } from './cobranca.js?v=12';
-import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=12';
+import { esc, brl, ico, iso, idade, dataBR, dataHoraBR, horaBR, PORTE, PELAGEM, ESPECIE, normal, foneBR, confirma, toast, graficoLinha } from './util.js?v=13';
+import { S, tem, pode, pet, tutor, servico, nomeProf, buscar, falha, creditosDoPet, protocolosDe, protocoloPersonalizado, sugerirDose } from './dados.js?v=13';
+import { formPet, formAgendamento, formVacina, formAtendimento, formReceita, imprimirReceita, fotoPet, refazer, faixaCritica } from './forms.js?v=13';
+import { saldoAssinatura } from './cobranca.js?v=13';
+import { abaExames, abaArquivos, abaInternacao, abaTermos, abaHistorico, cliqueClinica, internadoAgora } from './t-clinica.js?v=13';
 
 const L = { busca: '', esp: '' };
 const F = { id: null, sig: '', atend: [], pesos: [], receitas: [], hist: [] };
@@ -75,7 +75,7 @@ function ficha(p) {
   }
   const stat = clin() ? [['balanca', 'Peso atual', peso(p.peso_atual)], ['agenda', 'Último atendimento', F.atend[0] ? dataBR(F.atend[0].data) : '—'], ['seringa', 'Próxima vacina', pv ? dataBR(pv.proxima_dose) : '—'], ['estetoscopio', 'Atendimentos', String(F.atend.length)]]
     : [['balanca', 'Peso atual', peso(p.peso_atual)], ['tesoura', 'Último banho', ultB ? dataBR(ultB.inicio) : '—'], ['caixa', 'Pacotes ativos', String(creditosDoPet(p.id).length)], ['agenda', 'Banhos e tosas', String(banhos.filter((a) => a.status === 'concluido').length)]];
-  return `<div class="cab"><button class="voltar" data-ir="#/pets" aria-label="Voltar para a lista de pets">${ico('setaE')}</button><div><h1>Ficha do paciente</h1><p>Informações, histórico clínico e documentos.</p></div><div class="dir"><button class="bt" data-acao="editar-pet">${ico('lapis')} Editar pet</button>${clin() ? `<button class="bt bt-pri" data-acao="atendimento">${ico('mais')} Novo atendimento</button><button class="bt" data-acao="vacina">${ico('seringa')} Adicionar vacina</button>` : `<button class="bt bt-pri" data-agendar="" data-pet="${esc(p.id)}">${ico('mais')} Agendar</button>`}</div></div>
+  return `${faixaCritica(p)}<div class="cab"><button class="voltar" data-ir="#/pets" aria-label="Voltar para a lista de pets">${ico('setaE')}</button><div><h1>Ficha do paciente</h1><p>Informações, histórico clínico e documentos.</p></div><div class="dir"><button class="bt" data-acao="editar-pet">${ico('lapis')} Editar pet</button>${clin() ? `<button class="bt bt-pri" data-acao="atendimento">${ico('mais')} Novo atendimento</button><button class="bt" data-acao="vacina">${ico('seringa')} Adicionar vacina</button>` : `<button class="bt bt-pri" data-agendar="" data-pet="${esc(p.id)}">${ico('mais')} Agendar</button>`}</div></div>
   <section class="card ficha"><div class="ficha-topo">${fotoPet(p, 'g')}<div class="ficha-info"><h2>${esc(p.nome)}</h2><span class="rotulo ${p.ativo ? 'r-verde' : 'r-cinza'}">${p.ativo ? 'Paciente ativo' : 'Arquivado'}</span>${inter ? ' <span class="rotulo r-amb">Internado</span>' : ''}${p.condicao ? ` <span class="rotulo r-amb">${esc(p.condicao)}</span>` : ''}<p>${esc([p.raca, p.sexo === 'macho' ? 'Macho' : p.sexo === 'femea' ? 'Fêmea' : '', idade(p.nascimento)].filter(Boolean).join(' • '))}</p><p>${ico('pessoas')} Tutor: <b>${esc(t?.nome)}</b></p>${t?.telefone ? `<p>${ico('fone')} ${esc(foneBR(t.telefone))}</p>` : ''}
   ${p.alergias ? `<p style="color:var(--verm);font-weight:700">${ico('alerta')} Alergias: ${esc(p.alergias)}</p>` : ''}${atrasada && clin() ? `<p style="color:var(--verm);font-weight:700">${ico('seringa')} ${esc(atrasada.nome)} vencida em ${esc(dataBR(atrasada.proxima_dose))}</p>` : ''}</div>
   <div class="ficha-stats">${stat.map(([ic, n, v]) => `<div>${ico(ic)}<small>${esc(n)}</small><b>${esc(v)}</b></div>`).join('')}</div></div></section>

@@ -1,8 +1,8 @@
 // Quíron · Agenda (dia, semana e mês): alternador Clínica / Banho e Tosa, horários simultâneos lado a lado, painel do próximo atendimento e lista de espera.
-import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=12';
-import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=12';
-import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=12';
-import { saldoPacote } from './cobranca.js?v=12';
+import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, FUNCAO_PROF, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=13';
+import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=13';
+import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=13';
+import { saldoPacote } from './cobranca.js?v=13';
 
 const E = { modo: 'semana', ref: dia0(new Date()), prof: '', serv: '', sel: null, area: null, autoSel: true };
 const H0 = 8, H1 = 18, PX = 66;
@@ -44,6 +44,19 @@ function grade(dias) {
     // um "+N" por bloco de horário: aparece na posição do primeiro item escondido
     const chips = []; ocultos.forEach((x) => { const t = Math.floor(x.ini / 36e5); if (!chips.find((c) => c.t === t)) chips.push({ t, n: 0, x }); chips.find((c) => c.t === t).n++; });
     return `<div class="sem-dia ${iso(d) === hj ? 'hj' : ''}">${[...Array(H1 - H0)].map(() => '<div class="linha"></div>').join('')}${g.filter((x) => !x.oculto).map((x) => evento(x, max)).join('')}${chips.map((c) => { const ini = new Date(c.x.a.inicio); const min = ini.getHours() * 60 + ini.getMinutes() - H0 * 60; return `<button class="mais-ev" style="top:${min / 60 * PX}px" data-acao="dia" data-d="${iso(d)}" aria-label="Mais ${c.n} horários neste dia">+${c.n}</button>`; }).join('')}</div>`; }).join('')}</div></div>`;
+}
+// modo Dia: uma coluna por profissional da área, com o horário de cada um; "Sem profissional" quando houver
+function gradeDia(d) {
+  const ar = areaAtual(), dia = iso(d), hj = iso(new Date());
+  const profs = S.D.profissionais.filter((x) => x.ativo && (ar === 'clinica' ? x.funcao === 'veterinario' : ['banhista', 'tosador'].includes(x.funcao)) && (!E.prof || x.id === E.prof));
+  const L = lista().filter((a) => iso(new Date(a.inicio)) === dia);
+  const semProf = L.filter((a) => !a.profissional_id || !profs.some((x) => x.id === a.profissional_id));
+  const colunas = [...profs.map((x) => ({ nome: x.nome, funcao: FUNCAO_PROF[x.funcao] || '', evs: L.filter((a) => a.profissional_id === x.id) })), ...(semProf.length ? [{ nome: 'Sem profissional', funcao: '', evs: semProf }] : [])];
+  if (!colunas.length) return '<section class="card"><p class="vazio">Nenhum profissional cadastrado nesta área.</p></section>';
+  const cw = `46px repeat(${colunas.length}, minmax(170px, 1fr))`;
+  const horas = [...Array(H1 - H0)].map((_, i) => `<div>${String(H0 + i).padStart(2, '0')}:00</div>`).join('');
+  return `<div class="sem"><div class="sem-cab" style="grid-template-columns:${cw}"><div style="border:0">Hora</div>${colunas.map((c) => `<div class="${hj === dia ? 'hj' : ''}">${esc(c.nome)}${c.funcao ? `<small>${esc(c.funcao)}</small>` : ''}</div>`).join('')}</div>
+  <div class="sem-grade" style="grid-template-columns:${cw}"><div class="sem-h">${horas}</div>${colunas.map((c) => `<div class="sem-dia ${hj === dia ? 'hj' : ''}">${[...Array(H1 - H0)].map(() => '<div class="linha"></div>').join('')}${faixas(c.evs, 99).map((x) => evento(x, 99)).join('')}</div>`).join('')}</div></div>`;
 }
 function mes() {
   const p1 = new Date(E.ref.getFullYear(), E.ref.getMonth(), 1), ini = seg(p1), L = lista(), hj = iso(new Date());
@@ -116,7 +129,7 @@ export default {
       <label class="cp"><span>Serviço</span><select data-f="serv"><option value="">Todos</option>${svs.map((x) => `<option value="${esc(x.id)}" ${E.serv === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
       <button class="bt bt-pri" style="margin-left:auto" data-agendar="${ar}">${ico('mais')} Novo agendamento</button></div>
     <div class="legenda">${ar === 'clinica' ? '<span><i style="background:#bfe9df"></i>Consulta</span><span><i style="background:#d6efc8"></i>Vacinação</span><span><i style="background:#cfe2f7"></i>Retorno</span>' : '<span><i style="background:#fde2b0"></i>Banho e tosa</span>'}<span class="sub" style="margin-left:auto">Horários ao mesmo tempo aparecem lado a lado. “+N” abre o dia.</span></div>
-    <div class="ag-corpo"><div style="min-width:0">${E.modo === 'mes' ? mes() : grade(dias)}</div><div class="col">${painel()}${proximosHoje()}${espera()}</div></div>`;
+    <div class="ag-corpo"><div style="min-width:0">${E.modo === 'mes' ? mes() : E.modo === 'dia' ? gradeDia(dias[0]) : grade(dias)}</div><div class="col">${painel()}${proximosHoje()}${espera()}</div></div>`;
   },
   depois(main, arg) { if (arg.q.get('ag')) { E.sel = arg.q.get('ag'); E.autoSel = false; } },
   muda(el) { if (el.dataset.f) { E[el.dataset.f] = el.value; E.sel = null; E.autoSel = true; refazer(); } },

@@ -1,8 +1,8 @@
 // Quíron · DRE por área: cartões, tabela, participação na receita, gráfico de 6 meses e indicadores. Regime de caixa.
 // Tudo sai do mesmo cálculo (quiron_dre): cartões, tabela e gráfico somam igual, e o último mês do gráfico é o mesmo número do cartão.
-import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=12';
-import { S, tem, rpc, falha, buscar } from './dados.js?v=12';
-import { refazer } from './forms.js?v=12';
+import { esc, brl, brlCurto, ico, iso, MESES, paraCsv, baixar, escalaEixo } from './util.js?v=13';
+import { S, tem, rpc, falha, buscar } from './dados.js?v=13';
+import { refazer } from './forms.js?v=13';
 
 const AREAS = [['clinica', 'Clínica', 'esteto', '#0a7a64'], ['banho', 'Banho e Tosa', 'tesoura', '#e9a24b'], ['loja', 'Loja', 'loja', '#8f86e0']];
 const ZERO = { receita: 0, custos: 0, despesas: 0, vendas: 0 };
@@ -37,7 +37,15 @@ function tabela(t) {
   return `<section class="card"><div class="card-t">${ico('grafico')} DRE (${esc(nomeMes(D.mes))}/${esc(D.mes.slice(0, 4))})<small class="sub" title="As despesas gerais (aluguel, energia...) são divididas entre as áreas na proporção da receita de cada uma.">Regime de caixa · despesas gerais rateadas pela receita</small></div>
     <div class="tab-rolagem"><table class="t dre-t"><thead><tr><th>Área</th><th class="n">Receita</th><th class="n">Custos</th><th class="n">Despesas</th><th class="n">Resultado</th><th class="n">Margem</th></tr></thead><tbody>
     ${ls.map(linha).join('')}
-    <tr class="tot"><td>${D.area ? 'Total da área' : 'Total'}</td><td class="n">${brl(t.receita)}</td><td class="n">${brl(t.custos)}</td><td class="n">${brl(t.despesas)}</td><td class="n"><b>${brl(resultado(t))}</b></td><td class="n"><span class="rotulo">${pctTxt(margem(t))}</span></td></tr></tbody></table></div></section>`;
+    <tr class="tot"><td>${D.area ? 'Total da área' : 'Total'}</td><td class="n">${brl(t.receita)}</td><td class="n">${brl(t.custos)}</td><td class="n">${brl(t.despesas)}</td><td class="n"><b>${brl(resultado(t))}</b></td><td class="n"><span class="rotulo">${pctTxt(margem(t))}</span></td></tr></tbody></table></div>${contaCompleta()}</section>`;
+}
+// conta completa: cada linha por área, com o total na última coluna (abre e fecha, sem mudar a tabela de cima)
+function contaCompleta() {
+  const al = alvo(), ls = linhasDo(D.mes, al);
+  const v = (x, k) => (k === 'resultado' ? resultado(x) : Number(x[k] || 0));
+  const L = [['Receita bruta', 'bruta', 'Vendas a preço cheio, antes do desconto'], ['Descontos dados', 'descontos', 'Descontos das vendas do mês'], ['Receita líquida', 'receita', 'Bruta menos descontos'], ['Custo dos produtos', 'produtos', 'Custo de cada item vendido'], ['Comissões', 'comissoes', 'Comissão dos profissionais'], ['Taxas de cartão', 'taxas', 'Crédito, débito e Pix, pela taxa de Configurações'], ['Perdas e uso interno', 'perdas', 'Produto perdido ou usado na clínica, ao custo'], ['Custos', 'custos', 'Produtos, comissões, taxas e perdas'], ['Despesas', 'despesas', 'Só as pagas no mês; a geral é dividida pela receita'], ['Resultado', 'resultado', 'Receita líquida menos custos e despesas']];
+  const destaque = ['receita', 'custos', 'resultado'];
+  return `<details class="dre-conta"><summary>Ver a conta completa (cada linha por área)</summary><div class="tab-rolagem"><table class="t dre-t conta"><thead><tr><th>Linha</th>${al.map(([, n]) => `<th class="n">${esc(n)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${L.map(([nome, k, dica]) => { const tot = ls.reduce((s, x) => s + v(x, k), 0); return `<tr class="${destaque.includes(k) ? 'tot' : ''}"><td>${esc(nome)}<small class="sub" style="display:block">${esc(dica)}</small></td>${ls.map((x) => `<td class="n">${brl(v(x, k))}</td>`).join('')}<td class="n"><b>${brl(tot)}</b></td></tr>`; }).join('')}</tbody></table></div></details>`;
 }
 function donut() {
   const todas = permitidas(); const ls = linhasDo(D.mes, todas); const tot = soma(ls).receita;
@@ -113,7 +121,7 @@ export default {
     try {
       const ms = meses6(D.mes);
       const res = await Promise.all(ms.map((m) => rpc('quiron_dre', { p_espaco: S.espaco, p_ini: m + '-01', p_fim: fim(m) })));
-      const mapa = {}; ms.forEach((m, i) => { mapa[m] = (res[i] || []).filter((x) => tem(x.area)).map((x) => ({ area: x.area, receita: Number(x.receita), custos: Number(x.custos), despesas: Number(x.despesas), vendas: Number(x.vendas) })); });
+      const mapa = {}; ms.forEach((m, i) => { mapa[m] = (res[i] || []).filter((x) => tem(x.area)).map((x) => ({ area: x.area, receita: Number(x.receita), custos: Number(x.custos), despesas: Number(x.despesas), vendas: Number(x.vendas), bruta: Number(x.bruta || 0), descontos: Number(x.descontos || 0), taxas: Number(x.taxas || 0), produtos: Number(x.produtos || 0), comissoes: Number(x.comissoes || 0), perdas: Number(x.perdas || 0) })); });
       const [ya, na] = D.mes.split('-').map(Number);
       const vs = await buscar('vendas', (q) => q.eq('status', 'paga').gte('data', iso(new Date(ya, na - 1, 0))).lt('data', iso(new Date(ya, na, 2))));
       D.nVendas = vs.filter((v) => iso(new Date(v.data)).slice(0, 7) === D.mes).length;

@@ -1,6 +1,6 @@
 // Quíron · dados: conexão (real ou demonstração), cache em memória e gravação. Só a chave publicável vai ao navegador;
 // quem protege cada linha é o banco (RLS por espaço, via nexo_membros).
-import { toast } from './util.js?v=12';
+import { toast } from './util.js?v=13';
 
 export const S = { funcao: 'dono', sb: null, demo: false, espaco: null, espacoNome: '', plano: 'completo', usuario: null, cfg: {}, D: {} };
 export const TABELAS = ['tutores', 'pets', 'profissionais', 'servicos', 'tabela_banho', 'pacotes', 'assinaturas_pet', 'cobrancas', 'agenda', 'vacinas', 'produtos', 'vendas', 'comissoes', 'lembretes', 'caixas'];
@@ -54,7 +54,8 @@ export async function carregar() {
     todas('protocolos'), todas('espera', (q) => q.neq('status', 'cancelado').order('criado')), todas('exames', (q) => q.order('pedido_em', { ascending: false })), todas('arquivos', (q) => q.order('criado', { ascending: false })),
     todas('internacoes', (q) => q.order('entrada_em', { ascending: false })), todas('internacao_itens', (q) => q.order('horario')), todas('termos', (q) => q.order('criado', { ascending: false })),
   ]);
-  S.D = { tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas, protocolos, espera, exames, arquivos, internacoes, internacao_itens, termos };
+  const lotes = await todas('lotes', (q) => q.order('validade')); // lotes de validade: o banco mantém o saldo; o app só lê
+  S.D = { tutores, pets, profissionais, servicos, tabela_banho, pacotes, assinaturas_pet, cobrancas, agenda, vacinas, produtos, vendas, comissoes, lembretes, caixas, protocolos, espera, exames, arquivos, internacoes, internacao_itens, termos, lotes };
 }
 
 // gravação: grava no banco e espelha no cache (as telas leem sempre do cache)
@@ -71,6 +72,9 @@ export async function apagar(t, id) {
   if (S.D[t]) S.D[t] = S.D[t].filter((x) => x.id !== id);
 }
 export async function rpc(nome, args) { return ok(await S.sb.rpc(nome, args)); }
+// chamada que devolve o erro original (para separar falta de rede de recusa do banco)
+export async function rpcBruto(nome, args) { try { return await S.sb.rpc(nome, args); } catch (e) { return { data: null, error: { message: String(e?.message || e) } }; } }
+export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 export async function salvarConfig(patch) {
   // a configuração da clínica é do dono; exportar (que só marca a data) vale para todas as funções
   if (!pode('equipe') && Object.keys(patch).some((k) => k !== 'ultima_exportacao')) throw new Error('permission denied: quiron_config');
@@ -121,3 +125,42 @@ export function sugerirDose(p, nome, aplicadaEm, ignorarId) {
   const serie = n < pr.doses_iniciais && idadeDias < 365;
   return serie ? { data: somaDias(aplicadaEm, pr.intervalo_dias), texto: `${n}ª dose da série inicial; a próxima fica ${pr.intervalo_dias} dias depois.` } : { data: somaDias(aplicadaEm, pr.reforco_dias), texto: `Reforço a cada ${pr.reforco_dias === 365 ? 'ano' : pr.reforco_dias + ' dias'}.` };
 }
+
+// ---------------------------------------------------------------- venda sem internet
+// Guarda só ids, quantidades, preços, forma, ref (uuid) e hora. Nada de nome, telefone ou prontuário.
+// Só erro de rede entra na fila; recusa do banco nunca entra (aparece na hora, como sempre).
+export const ehErroDeRede = (e) => !e?.code && /failed to fetch|networkerror|load failed|network|fetch failed/i.test(String(e?.message || ''));
+const chaveFila = () => `quiron-vendas-pendentes:${S.espaco}`;
+export const filaVendas = () => { try { const f = JSON.parse(localStorage.getItem(chaveFila()) || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
+const gravaFila = (f) => localStorage.setItem(chaveFila(), JSON.stringify(f));
+export function guardarVenda(v) { gravaFila([...filaVendas(), { ...v, estado: 'espera', motivo: null }]); }
+export function mudaVenda(ref, patch) { gravaFila(filaVendas().map((x) => (x.ref === ref ? { ...x, ...patch } : x))); }
+export function descartarVenda(ref) { gravaFila(filaVendas().filter((x) => x.ref !== ref)); }
+// os nomes dos itens vêm do cadastro carregado, na hora do envio (não ficam guardados)
+export function montarVenda(v) {
+  return { p_espaco: S.espaco, p_tutor: v.tutor || null, p_pet: v.pet || null, p_forma: v.forma, p_desconto: v.desconto || 0, p_agenda: v.agenda || null, p_status: 'paga', p_ref: v.ref, p_quando: v.quando,
+    p_itens: v.itens.map((i) => { const x = i.produto_id ? S.D.produtos.find((y) => y.id === i.produto_id) : S.D.servicos.find((y) => y.id === i.servico_id); return { tipo: i.tipo, produto_id: i.produto_id || null, servico_id: i.servico_id || null, descricao: x?.nome || 'Item', area: x?.area || 'loja', qtd: i.qtd, preco: i.preco, profissional_id: i.profissional_id || null }; }) };
+}
+let enviandoFila = false;
+// envia uma por vez, na ordem em que foram feitas. Sai da fila só depois da confirmação do banco.
+// Rede caiu de novo: para e espera. Banco recusou: a venda fica na fila com o motivo.
+export async function enviarFila() {
+  const r = { enviadas: 0, recusadas: 0 };
+  if (enviandoFila || !S.sb || navigator.onLine === false) return r;
+  enviandoFila = true;
+  try {
+    for (const v of filaVendas().filter((x) => x.estado === 'espera')) {
+      const res = await S.sb.rpc('quiron_vender', montarVenda(v));
+      if (!res.error) { descartarVenda(v.ref); r.enviadas++; continue; }
+      if (ehErroDeRede(res.error)) break;
+      mudaVenda(v.ref, { estado: 'recusada', motivo: erroAmigavel(res.error) }); r.recusadas++;
+    }
+  } catch (e) { /* sem rede no meio do envio: a fila fica como está */ }
+  finally { enviandoFila = false; }
+  return r;
+}
+
+// ---------------------------------------------------------------- repetir todo mês (despesas)
+// O banco não tem coluna para a série: a lista de ids fica em quiron_config.mensagens.despesas_repetir.
+export const seriesDespesas = () => (Array.isArray(S.cfg.mensagens?.despesas_repetir) ? S.cfg.mensagens.despesas_repetir : []);
+export const salvarSeries = (lista) => salvarConfig({ mensagens: { ...(S.cfg.mensagens || {}), despesas_repetir: lista } });

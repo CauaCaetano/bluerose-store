@@ -1,8 +1,8 @@
 // Quíron · Configurações: migração e exportação, equipe e função de cada pessoa, plano e cobrança, suporte e nota fiscal
-import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=12';
-import { modelosAnamnese, MODELOS_ANAMNESE } from './forms.js?v=12';
-import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=12';
-import { refazer } from './forms.js?v=12';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=13';
+import { modelosAnamnese, MODELOS_ANAMNESE } from './forms.js?v=13';
+import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=13';
+import { refazer } from './forms.js?v=13';
 
 const SUPORTE_EMAIL = 'blueroseexpressoficial@gmail.com';
 const FUNCAO_PROF = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
@@ -23,9 +23,12 @@ function resumoPlano() {
   const ate = S.info?.ate; const dias = ate && S.info?.plano === 'teste' ? Math.max(0, Math.ceil((new Date(ate + 'T23:59:59') - new Date()) / 864e5)) : null;
   return S.demo ? 'Você está na demonstração.' : dias != null ? `Teste grátis: ${dias} ${dias === 1 ? 'dia' : 'dias'} restantes.` : `${brl(PRECO_PLANO[S.plano])} por mês, sem fidelidade.`;
 }
+// taxas em texto com ponto: até 2 dígitos antes e 3 depois (ex.: 3.5). Quem grava é o banco; aqui só se confere o formato.
+const TAXA_OK = /^\d{1,2}(\.\d{1,3})?$/;
+const taxaCampo = (v, rot) => { const t = String(v ?? '').trim().replace(',', '.') || '0'; if (!TAXA_OK.test(t)) throw new Error(`${rot}: use até 2 números antes do ponto e até 3 depois (ex.: 3.5).`); return t; };
 function geral() {
-  const c = S.cfg; const dono = pode('equipe');
-  return `<form class="card col" data-form="geral"><fieldset ${dono ? '' : 'disabled'} style="border:0;padding:0;margin:0;display:grid;gap:12px">${dono ? '' : '<p class="sub">Só o dono da clínica altera estes dados.</p>'}${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (CPF, CNPJ, e-mail, celular ou chave aleatória)', 'chave_pix', c.chave_pix, { max: 140, dica: 'Vai no QR e no Pix copia e cola das cobranças e das vendas no Pix.' })}${campo('Cidade (como está no cadastro da chave)', 'cidade', c.cidade, { max: 15, dica: 'Até 15 letras. Sem cidade, o Pix usa BRASIL.' })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div>${dono ? '<div><button class="bt bt-pri" type="submit">Salvar</button></div>' : ''}</fieldset></form>${atalhos()}${modelosEditor()}`;
+  const c = S.cfg; const dono = pode('equipe'); const tx = c.taxas || {};
+  return `<form class="card col" data-form="geral"><fieldset ${dono ? '' : 'disabled'} style="border:0;padding:0;margin:0;display:grid;gap:12px">${dono ? '' : '<p class="sub">Só o dono da clínica altera estes dados.</p>'}${campo('Nome da clínica ou pet shop', 'nome', c.nome || S.espacoNome, { max: 120 })}<div class="grade2">${campo('Telefone', 'telefone', c.telefone, { max: 30 })}${campo('Chave Pix (CPF, CNPJ, e-mail, celular ou chave aleatória)', 'chave_pix', c.chave_pix, { max: 140, dica: 'Vai no QR e no Pix copia e cola das cobranças e das vendas no Pix.' })}${campo('Cidade (como está no cadastro da chave)', 'cidade', c.cidade, { max: 15, dica: 'Até 15 letras. Sem cidade, o Pix usa BRASIL.' })}</div>${campo('Endereço', 'endereco', c.endereco, { max: 300 })}<div class="grade2">${campo('Veterinário responsável', 'responsavel', c.responsavel, { max: 120 })}${campo('CRMV', 'crmv', c.crmv, { max: 40 })}</div><div class="grade3">${campo('Taxa do crédito (%)', 'taxa_credito', tx.credito ?? '', { max: 6, dica: 'Ex.: 3.5. Entra como custo no DRE.' })}${campo('Taxa do débito (%)', 'taxa_debito', tx.debito ?? '', { max: 6 })}${campo('Taxa do Pix (%)', 'taxa_pix', tx.pix ?? '', { max: 6, dica: 'Zero se o seu Pix não tem taxa.' })}</div>${dono ? '<div><button class="bt bt-pri" type="submit">Salvar</button></div>' : ''}</fieldset></form>${atalhos()}${modelosEditor()}`;
 }
 
 // ---------------------------------------------------------------- Migração e exportação (cartões da referência)
@@ -167,7 +170,7 @@ export default {
   async envia(f) {
     if (f.dataset.form === 'modelos-anamnese') { await salvarModelos(f); return; }
     if (f.dataset.form !== 'geral') return;
-    try { await salvarConfig({ nome: f.nome.value.trim() || null, telefone: f.telefone.value.trim() || null, chave_pix: f.chave_pix.value.trim() || null, cidade: f.cidade.value.trim() || null, endereco: f.endereco.value.trim() || null, responsavel: f.responsavel.value.trim() || null, crmv: f.crmv.value.trim() || null }); toast('Configurações salvas.'); refazer(); } catch (e) { falha(e); }
+    try { await salvarConfig({ nome: f.nome.value.trim() || null, telefone: f.telefone.value.trim() || null, chave_pix: f.chave_pix.value.trim() || null, cidade: f.cidade.value.trim() || null, endereco: f.endereco.value.trim() || null, responsavel: f.responsavel.value.trim() || null, crmv: f.crmv.value.trim() || null, taxas: { credito: taxaCampo(f.taxa_credito.value, 'Taxa do crédito'), debito: taxaCampo(f.taxa_debito.value, 'Taxa do débito'), pix: taxaCampo(f.taxa_pix.value, 'Taxa do Pix') } }); toast('Configurações salvas.'); refazer(); } catch (e) { falha(e); }
   },
   async clique(acao, el) {
     if (acao === 'modelos-padrao-anamnese') { try { await salvarConfig({ modelos_anamnese: [] }); toast('Voltei aos modelos padrão.'); refazer(); } catch (e) { falha(e); } return; }

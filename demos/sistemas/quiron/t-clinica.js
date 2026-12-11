@@ -1,7 +1,7 @@
 // Quíron · partes clínicas da ficha do pet: exames, arquivos (bucket privado), internação, termos de consentimento e histórico de alterações.
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=12';
-import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=12';
-import { refazer, fotoPet } from './forms.js?v=12';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt, ESPECIE } from './util.js?v=13';
+import { S, tem, tutor, prof, inserir, alterar, apagar, falha } from './dados.js?v=13';
+import { refazer, fotoPet } from './forms.js?v=13';
 
 export const TIPOS_ARQ = { 'application/pdf': 'PDF', 'image/jpeg': 'Imagem', 'image/png': 'Imagem', 'image/webp': 'Imagem' };
 export const LIMITE_ARQ = 8 * 1024 * 1024;

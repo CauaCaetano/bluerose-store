@@ -1,18 +1,18 @@
 // Quíron · começo do app: entra na conta (ou abre a demonstração), monta a barra lateral e leva cada tela pelo endereço (#/inicio, #/agenda...).
-import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=12';
-import { S, tem, pode, FUNCOES, NOME_PLANO, carregar, rpc, falha, erroAmigavel } from './dados.js?v=12';
-import { fotoProf } from './forms.js?v=12';
-import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=12';
-import { alertas } from './alertas.js?v=12';
-import inicio from './t-inicio.js?v=12';
-import agenda from './t-agenda.js?v=12';
-import pets from './t-pets.js?v=12';
-import clientes from './t-clientes.js?v=12';
-import banho from './t-banho.js?v=12';
-import pdv from './t-pdv.js?v=12';
-import financeiro from './t-financeiro.js?v=12';
-import dre from './t-dre.js?v=12';
-import config from './t-config.js?v=12';
+import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=13';
+import { S, tem, pode, FUNCOES, NOME_PLANO, carregar, rpc, falha, erroAmigavel, filaVendas, enviarFila } from './dados.js?v=13';
+import { fotoProf } from './forms.js?v=13';
+import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=13';
+import { alertas } from './alertas.js?v=13';
+import inicio from './t-inicio.js?v=13';
+import agenda from './t-agenda.js?v=13';
+import pets from './t-pets.js?v=13';
+import clientes from './t-clientes.js?v=13';
+import banho from './t-banho.js?v=13';
+import pdv, { resumoEnvio } from './t-pdv.js?v=13';
+import financeiro from './t-financeiro.js?v=13';
+import dre from './t-dre.js?v=13';
+import config from './t-config.js?v=13';
 
 const ROTAS = {
   inicio: ['Início', 'casa', inicio], agenda: ['Agenda', 'agenda', agenda], pets: ['Pets', 'pata', pets], clientes: ['Clientes', 'pessoas', clientes],
@@ -25,7 +25,7 @@ const raiz = () => $('#raiz');
 async function entrar() {
   const p = new URLSearchParams(location.search);
   if (p.get('conta')) return entrarConta();
-  const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=12');
+  const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=13');
   const plano = ['banho', 'clinica', 'completo'].includes(p.get('plano')) ? p.get('plano') : 'completo';
   const fu0 = p.get('funcao'); S.sb = criarDemo(plano, ['veterinario', 'banho', 'balcao'].includes(fu0) ? fu0 : 'dono'); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid', foto: FOTOS_DEMO.prof.Mariana };
   const fu = p.get('funcao'); S.funcao = Object.keys(FUNCOES).includes(fu) ? fu : 'dono';
@@ -73,6 +73,7 @@ function desenhar(manter = false) {
   const trava = r[3] && !tem(r[3]);
   const y = manter ? window.scrollY : 0;
   main.innerHTML = semAcesso ? semFuncao(r[0]) : trava ? semPlano(r[0], r[3]) : tela.render(argAtual);
+  main.insertAdjacentHTML('afterbegin', faixaFila());
   if (!trava && !semAcesso) tela.depois?.(main, argAtual);
   document.title = `${r[0]} · Quíron`; if (!manter) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); } else window.scrollTo(0, y);
   const n = alertas().length; const b = $('#sino-n'); if (b) { b.hidden = !n; b.textContent = n; }
@@ -136,10 +137,25 @@ async function sair() {
   sessionStorage.removeItem('veltria-conta'); location.replace(S.demo ? '../../../quiron.html' : '../../../app/quiron/');
 }
 
+// vendas guardadas neste aparelho (sem internet): faixa em todas as telas até o banco receber
+function faixaFila() {
+  const n = filaVendas().length; if (!n) return '';
+  const sem = navigator.onLine === false;
+  return `<div class="faixa-offline ${sem ? 'sem' : ''}" role="status">${ico('alerta')}<span>${sem ? `Sem internet: ${n} ${n === 1 ? 'venda guardada' : 'vendas guardadas'} neste aparelho` : `${n} ${n === 1 ? 'venda aguarda' : 'vendas aguardam'} envio ao banco`}</span><a href="#/pdv?aba=venda">Ver no PDV</a></div>`;
+}
+// envia a fila (uma por vez) e mostra o resultado; sem rede, não faz nada
+async function enviarEFalar() {
+  const r = await enviarFila(); if (r.enviadas || r.recusadas) { await carregar(); toast(resumoEnvio(r), r.recusadas ? 'erro' : ''); }
+  refazer();
+}
+window.addEventListener('online', () => enviarEFalar());
+window.addEventListener('offline', () => { refazer(); toast('Sem internet. As vendas ficam guardadas neste aparelho.', 'erro'); });
+
 (async function iniciar() {
   try {
     await entrar(); montar(); ligar();
     if (!location.hash) history.replaceState(null, '', '#/inicio'); desenhar();
+    if (filaVendas().length) enviarEFalar();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {
     raiz().innerHTML = `<div style="max-width:520px;margin:60px auto;padding:0 20px"><h1>Não foi possível abrir</h1><p>${esc(erroAmigavel(e))}</p><p><a class="bt bt-pri" href="">Tentar de novo</a></p></div>`;

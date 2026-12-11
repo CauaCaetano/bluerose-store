@@ -1,8 +1,8 @@
 // Quíron · Relacionamento (clientes): mensagens de confirmação e vacina para abrir no WhatsApp, fila, modelos, tutores e link do tutor
-import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=12';
-import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=12';
-import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=12';
-import { linkWhats } from './util.js?v=12';
+import { esc, ico, iso, dataBR, dataHoraBR, horaBR, foneBR, normal, copiar, toast, confirma, janela, area, ESPECIE } from './util.js?v=13';
+import { S, tem, pet, tutor, servico, rpc, alterar, salvarConfig, falha, petsDoTutor } from './dados.js?v=13';
+import { formTutor, formPet, MODELOS, montarMensagem, fotoPet, refazer, abrirWhats } from './forms.js?v=13';
+import { linkWhats } from './util.js?v=13';
 
 const L = { busca: '', periodo: '7', servico: '', situacao: '', sel: new Set(), foco: null }; let aba = 'mensagens';
 const linkTutor = (t) => new URL('tutor.html', location.href).href.split('?')[0] + '#' + t.token;
@@ -44,7 +44,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !FILA.aguardando) return;
   FILA.aguardando = false; const i = itemDaChave(FILA.keys[FILA.pos]); if (i) perguntaEnvio(i);
 });
-const situacaoTxt = (i) => { if (ENVIO[i.key] === 'enviada') return '<span class="rotulo r-verde">Enviada por você</span>'; if (ENVIO[i.key] === 'pulada') return '<span class="rotulo r-cinza">Pulada</span>'; return `<span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span>`; };
+const situacaoTxt = (i) => { if (ENVIO[i.key] === 'enviada') return '<span class="rotulo r-verde">Enviada por você</span>'; if (ENVIO[i.key] === 'pulada') return '<span class="rotulo r-cinza">Pulada</span>'; return `<span class="rotulo ${SIT[i.sit][1]}">${SIT[i.sit][0]}</span>${i.sit === 'aberto' && i.abertoEm ? `<small class="sub" style="display:block">Aberto às ${esc(horaBR(i.abertoEm))}</small>` : ''}`; };
 
 function tutores() {
   const q = normal(L.busca); const ts = S.D.tutores.filter((t) => t.ativo && (!q || normal(t.nome).includes(q) || normal(t.telefone).includes(q) || petsDoTutor(t.id).some((p) => normal(p.nome).includes(q))));
@@ -55,27 +55,27 @@ const SIT = { pendente: ['Pendente', 'r-amb'], aberto: ['WhatsApp aberto', 'r-az
 const DIAS = (n) => iso(new Date(Date.now() + n * 864e5));
 const ha30 = () => Date.now() - 30 * 864e5;
 function itens() {
-  const abertos = new Set(S.D.lembretes.filter((l) => l.agenda_id).map((l) => l.agenda_id));
+  const abertos = new Map(); S.D.lembretes.filter((l) => l.agenda_id).sort((a, b) => String(a.criado).localeCompare(String(b.criado))).forEach((l) => abertos.set(l.agenda_id, l.criado)); // quando o WhatsApp foi aberto
   const out = S.D.agenda.filter((a) => ['agendado', 'confirmado'].includes(a.status) && tutor(a.tutor_id)).map((a) => {
     const nome = servico(a.servico_id)?.nome || 'Atendimento', conf = !!a.confirmado_whatsapp || a.status === 'confirmado';
-    return { key: 'a:' + a.id, tipo: 'confirmacao', tutor_id: a.tutor_id, pet_id: a.pet_id, agenda_id: a.id, servico: nome, dia: iso(new Date(a.inicio)), hora: horaBR(a.inicio), data: dataBR(a.inicio), sit: conf ? 'confirmado' : abertos.has(a.id) ? 'aberto' : 'pendente', ctx: { data: dataBR(a.inicio), hora: horaBR(a.inicio), servico: nome } };
+    return { key: 'a:' + a.id, tipo: 'confirmacao', tutor_id: a.tutor_id, pet_id: a.pet_id, agenda_id: a.id, servico: nome, dia: iso(new Date(a.inicio)), hora: horaBR(a.inicio), data: dataBR(a.inicio), sit: conf ? 'confirmado' : abertos.has(a.id) ? 'aberto' : 'pendente', abertoEm: abertos.get(a.id) || null, ts: +new Date(a.inicio), ctx: { data: dataBR(a.inicio), hora: horaBR(a.inicio), servico: nome } };
   });
   const lim = DIAS(30);
   S.D.vacinas.filter((v) => v.proxima_dose && !S.D.vacinas.some((o) => o !== v && o.pet_id === v.pet_id && o.nome === v.nome && o.aplicada_em > v.aplicada_em)).forEach((v) => {
     const p = pet(v.pet_id); if (!p || !p.ativo || !tutor(p.tutor_id) || v.proxima_dose > lim) return;
-    const jaAberto = S.D.lembretes.some((l) => l.tipo === 'vacina' && l.pet_id === p.id && new Date(l.criado).getTime() >= ha30() && String(l.texto || '').includes(v.nome));
-    out.push({ key: 'v:' + v.id, tipo: 'vacina', tutor_id: p.tutor_id, pet_id: p.id, agenda_id: null, servico: 'Vacina', dia: v.proxima_dose, hora: '', data: dataBR(v.proxima_dose), sit: jaAberto ? 'aberto' : 'pendente', ctx: { vacina: v.nome, data: dataBR(v.proxima_dose) } });
+    const ult = S.D.lembretes.filter((l) => l.tipo === 'vacina' && l.pet_id === p.id && new Date(l.criado).getTime() >= ha30() && String(l.texto || '').includes(v.nome)).map((l) => l.criado).sort().pop(); const jaAberto = !!ult;
+    out.push({ key: 'v:' + v.id, tipo: 'vacina', tutor_id: p.tutor_id, pet_id: p.id, agenda_id: null, servico: 'Vacina', dia: v.proxima_dose, hora: '', data: dataBR(v.proxima_dose), sit: jaAberto ? 'aberto' : 'pendente', abertoEm: ult || null, ts: +new Date(v.proxima_dose + 'T09:00:00'), ctx: { vacina: v.nome, data: dataBR(v.proxima_dose) } });
   });
   return out;
 }
 function filtrados() {
-  const hj = iso(new Date()), fim = L.periodo === '30' ? DIAS(30) : DIAS(7), q = normal(L.busca);
+  const agora = Date.now(); const hj = iso(new Date()), fim = L.periodo === '30' ? DIAS(30) : DIAS(7), q = normal(L.busca);
   return itens().filter((i) => {
-    const naData = (i.tipo === 'vacina' && i.dia < hj) || (L.periodo === 'hoje' ? i.dia === hj : i.dia >= hj && i.dia <= fim);
+    const naData = L.periodo === 'atrasadas' ? i.dia < hj : L.periodo === 'hoje' ? i.dia === hj : L.periodo === 'amanha' ? i.dia === DIAS(1) : (i.tipo === 'vacina' && i.dia < hj) || (i.dia >= hj && i.dia <= fim);
     const doServico = !L.servico || (L.servico === 'Vacina' ? i.tipo === 'vacina' : i.servico === L.servico);
     const busca = !q || normal(tutor(i.tutor_id)?.nome).includes(q) || normal(pet(i.pet_id)?.nome).includes(q);
     return naData && doServico && (!L.situacao || i.sit === L.situacao) && busca;
-  }).sort((a, b) => a.dia.localeCompare(b.dia) || a.hora.localeCompare(b.hora));
+  }).sort((a, b) => Math.abs(a.ts - agora) - Math.abs(b.ts - agora)); // o horário mais próximo de agora vem primeiro
 }
 function indicadoresRel() {
   const hj = iso(new Date()), tudo = itens(), ag7 = tudo.filter((i) => i.tipo === 'confirmacao' && i.dia >= hj && i.dia <= DIAS(7));
@@ -110,7 +110,7 @@ function mensagens() {
   const opt = (v, n, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(n)}</option>`;
   const nomes = [...new Set(S.D.servicos.filter((s) => s.ativo).map((s) => s.nome))].sort();
   return `<div class="rel-grade"><section class="card"><div class="rel-filtros">
-    <label class="cp"><span>Período</span><select data-f="periodo">${opt('hoje', 'Hoje', L.periodo)}${opt('7', 'Próximos 7 dias', L.periodo)}${opt('30', 'Próximos 30 dias', L.periodo)}</select></label>
+    <label class="cp"><span>Período</span><select data-f="periodo">${opt('atrasadas', 'Atrasadas', L.periodo)}${opt('hoje', 'Hoje', L.periodo)}${opt('amanha', 'Amanhã', L.periodo)}${opt('7', 'Próximos 7 dias', L.periodo)}${opt('30', 'Próximos 30 dias', L.periodo)}</select></label>
     <label class="cp"><span>Serviço</span><select data-f="servico">${opt('', 'Todos', L.servico)}${nomes.map((n) => opt(n, n, L.servico)).join('')}${opt('Vacina', 'Vacina', L.servico)}</select></label>
     <label class="cp"><span>Situação</span><select data-f="situacao">${opt('', 'Todas', L.situacao)}${opt('pendente', 'Pendente', L.situacao)}${opt('aberto', 'WhatsApp aberto', L.situacao)}${opt('confirmado', 'Confirmado', L.situacao)}</select></label>
     <label class="cp" style="flex:1;min-width:200px"><span>Buscar</span><input type="search" data-f="busca" value="${esc(L.busca)}" placeholder="Tutor ou pet"></label></div>
@@ -149,7 +149,7 @@ export default {
   },
   async envia(form) {
     if (form.dataset.form !== 'modelos') return;
-    const m = {}; Object.keys(MODELOS).forEach((k) => { const v = form[k].value.trim(); if (v && v !== MODELOS[k][1]) m[k] = v; });
+    const m = { despesas_repetir: S.cfg.mensagens?.despesas_repetir || [] }; Object.keys(MODELOS).forEach((k) => { const v = form[k].value.trim(); if (v && v !== MODELOS[k][1]) m[k] = v; });
     try { await salvarConfig({ mensagens: m }); toast('Modelos salvos.'); refazer(); } catch (e) { falha(e); }
   },
   async clique(acao, el) {
@@ -168,7 +168,7 @@ export default {
       else if (acao === 'fila-abrir') abrirDaFila();
       else if (acao === 'fila-parar') { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; refazer(); }
       else if (acao === 'msg-livre') { if (t.telefone) window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! `), '_blank', 'noopener'); }
-      else if (acao === 'modelos-padrao') { await salvarConfig({ mensagens: {} }); toast('Textos padrão de volta.'); refazer(); }
+      else if (acao === 'modelos-padrao') { await salvarConfig({ mensagens: { despesas_repetir: S.cfg.mensagens?.despesas_repetir || [] } }); toast('Textos padrão de volta.'); refazer(); }
     } catch (e) { falha(e); }
   },
 };
