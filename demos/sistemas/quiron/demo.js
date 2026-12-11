@@ -319,7 +319,7 @@ function semear(db) {
   // contas a pagar: vencidas, para hoje, nos próximos 7 dias, depois, e uma que se repete todo mês
   [['Conta de energia (atrasada)', 'geral', 486.9, -4], ['Fornecedor de ração', 'loja', 2140, -1], ['Manutenção do ar-condicionado', 'clinica', 380, 0], ['Internet e telefone', 'geral', 189.9, 3], ['Aluguel do próximo mês', 'geral', 4200, 20]]
     .forEach(([descricao, area, valor, dd]) => T.despesas.push(base({ descricao, area, valor, data: dia(em(dd, 0)), vencimento: dia(em(dd, 0)), paga: false })));
-  const assinatura = base({ descricao: 'Assinatura do sistema de gestão', area: 'geral', valor: 149.9, data: dia(em(6, 0)), vencimento: dia(em(6, 0)), paga: false }); T.despesas.push(assinatura); T.config[0].mensagens.despesas_repetir = [assinatura.id];
+  const assinatura = base({ descricao: 'Assinatura do sistema de gestão', area: 'geral', valor: 149.9, data: dia(em(6, 0)), vencimento: dia(em(6, 0)), paga: false, repetir: true }); T.despesas.push(assinatura);
   [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));
   // equipe do espaço: o dono tem a função fixa; as outras pessoas guardam a função em permissoes.quiron_funcao
   T.nexo_membros = [{ usuario: 'demo', email: 'demo@exemplo.invalid', papel: 'dono', permissoes: null }, { usuario: 'demo-camila', email: 'camila.mendes@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'veterinario' } },
