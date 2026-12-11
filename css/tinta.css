@@ -276,6 +276,7 @@ img, video, canvas, iframe { max-width: 100%; }
 .rodape-site a, .ck-rodape, .ck-link { display: inline-flex; align-items: center; justify-content: center; min-height: var(--alvo-min); min-width: var(--alvo-min); padding-block: 0; }
 .nav .brand { min-height: var(--alvo-min); }
 .rodape-site nav { row-gap: 0; }
+.rodape-site a, .rodape-site .ck-rodape { justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
 summary { min-height: var(--alvo-min); }
 main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) { min-height: var(--alvo-min); }
 
