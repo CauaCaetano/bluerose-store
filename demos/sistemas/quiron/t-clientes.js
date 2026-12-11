@@ -149,7 +149,7 @@ export default {
   },
   async envia(form) {
     if (form.dataset.form !== 'modelos') return;
-    const m = { despesas_repetir: S.cfg.mensagens?.despesas_repetir || [] }; Object.keys(MODELOS).forEach((k) => { const v = form[k].value.trim(); if (v && v !== MODELOS[k][1]) m[k] = v; });
+    const m = {}; Object.keys(MODELOS).forEach((k) => { const v = form[k].value.trim(); if (v && v !== MODELOS[k][1]) m[k] = v; });
     try { await salvarConfig({ mensagens: m }); toast('Modelos salvos.'); refazer(); } catch (e) { falha(e); }
   },
   async clique(acao, el) {
@@ -168,7 +168,7 @@ export default {
       else if (acao === 'fila-abrir') abrirDaFila();
       else if (acao === 'fila-parar') { FILA.keys = []; FILA.pos = 0; FILA.aguardando = false; refazer(); }
       else if (acao === 'msg-livre') { if (t.telefone) window.open(linkWhats(t.telefone, `Olá, ${t.nome.split(' ')[0]}! `), '_blank', 'noopener'); }
-      else if (acao === 'modelos-padrao') { await salvarConfig({ mensagens: { despesas_repetir: S.cfg.mensagens?.despesas_repetir || [] } }); toast('Textos padrão de volta.'); refazer(); }
+      else if (acao === 'modelos-padrao') { await salvarConfig({ mensagens: {} }); toast('Textos padrão de volta.'); refazer(); }
     } catch (e) { falha(e); }
   },
 };

@@ -159,8 +159,3 @@ export async function enviarFila() {
   finally { enviandoFila = false; }
   return r;
 }
-
-// ---------------------------------------------------------------- repetir todo mês (despesas)
-// O banco não tem coluna para a série: a lista de ids fica em quiron_config.mensagens.despesas_repetir.
-export const seriesDespesas = () => (Array.isArray(S.cfg.mensagens?.despesas_repetir) ? S.cfg.mensagens.despesas_repetir : []);
-export const salvarSeries = (lista) => salvarConfig({ mensagens: { ...(S.cfg.mensagens || {}), despesas_repetir: lista } });

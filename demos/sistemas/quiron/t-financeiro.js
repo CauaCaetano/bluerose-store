@@ -1,6 +1,6 @@
 // Quíron · Financeiro: resumo do mês, vendas, despesas e cobranças de pacote
 import { esc, brl, ico, iso, dataBR, dataHoraBR, numIn, janela, campo, seleciona, confirma, toast, MESES } from './util.js?v=13';
-import { S, tem, pet, tutor, buscar, inserir, alterar, apagar, falha, seriesDespesas, salvarSeries, pode } from './dados.js?v=13';
+import { S, tem, pet, tutor, buscar, inserir, alterar, apagar, falha, pode } from './dados.js?v=13';
 import { cobrancaPix } from './t-banho.js?v=13';
 import { refazer } from './forms.js?v=13';
 
@@ -30,10 +30,10 @@ async function pagar(d) {
   if (!d) return;
   try {
     await alterar('despesas', d.id, { paga: true, data: hoje() });
-    const serie = seriesDespesas(); let prox = '';
-    if (serie.includes(d.id)) {
-      const nova = await inserir('despesas', { descricao: d.descricao, valor: d.valor, area: d.area, data: addMes(vencDe(d)), vencimento: addMes(vencDe(d)), paga: false }, { cache: false });
-      await salvarSeries(serie.map((x) => (x === d.id ? nova.id : x))); prox = ` A próxima, de ${dataBR(nova.vencimento)}, já está em A pagar.`;
+    let prox = '';
+    if (d.repetir) {
+      const nova = await inserir('despesas', { descricao: d.descricao, valor: d.valor, area: d.area, data: addMes(vencDe(d)), vencimento: addMes(vencDe(d)), paga: false, repetir: true }, { cache: false });
+      await alterar('despesas', d.id, { repetir: false }); prox = ` A próxima, de ${dataBR(nova.vencimento)}, já está em A pagar.`;
     }
     await recarregarDesp(); toast('Conta paga.' + prox);
   } catch (e) { falha(e); }
@@ -42,8 +42,7 @@ function pagarTab() {
   const h = hoje(), em7 = iso(new Date(Date.now() + 7 * 864e5));
   const aberto = X.desp.filter((d) => d.paga === false).sort((a, b) => String(vencDe(a)).localeCompare(String(vencDe(b))));
   const grupos = [['Vencidas', (v) => v < h, 'r-verm'], ['Vencem hoje', (v) => v === h, 'r-amb'], ['Próximos 7 dias', (v) => v > h && v <= em7, ''], ['Depois', (v) => v > em7, '']];
-  const serie = seriesDespesas();
-  const linha = (d) => `<div class="lin pagar-l"><span><b>${esc(d.descricao)}</b><small class="sub"> · ${esc(AREA[d.area] || '')} · vence ${esc(dataBR(vencDe(d)))}${serie.includes(d.id) ? ' · repete todo mês' : ''}</small></span><span class="cob-acoes"><b>${brl(d.valor)}</b><button type="button" class="bt bt-peq bt-pri" data-acao="paguei" data-id="${esc(d.id)}">${ico('check')} Paguei</button></span></div>`;
+  const linha = (d) => `<div class="lin pagar-l"><span><b>${esc(d.descricao)}</b><small class="sub"> · ${esc(AREA[d.area] || '')} · vence ${esc(dataBR(vencDe(d)))}${d.repetir ? ' · repete todo mês' : ''}</small></span><span class="cob-acoes"><b>${brl(d.valor)}</b><button type="button" class="bt bt-peq bt-pri" data-acao="paguei" data-id="${esc(d.id)}">${ico('check')} Paguei</button></span></div>`;
   const blocos = grupos.map(([nome, cond, rot]) => { const ls = aberto.filter((d) => cond(vencDe(d))); const tot = ls.reduce((s, d) => s + Number(d.valor), 0);
     return `<section class="card"><div class="card-t">${esc(nome)} <span class="rotulo ${rot}">${ls.length} · ${brl(tot)}</span></div>${ls.map(linha).join('') || '<p class="vazio">Nada aqui.</p>'}</section>`; }).join('');
   return `<div class="btn-par" style="justify-content:flex-end;margin-bottom:12px"><button class="bt bt-pri" data-acao="nova-desp">${ico('mais')} Nova conta a pagar</button></div><div class="pagar-g">${blocos}</div>`;
@@ -72,7 +71,7 @@ export default {
   },
 };
 function form(d) {
-  const serie = seriesDespesas(); const rep = d ? serie.includes(d.id) : false;
+  const rep = !!d?.repetir;
   const dj = janela({ titulo: d ? 'Editar despesa' : 'Nova conta', salvar: 'Salvar',
     corpo: `${campo('Descrição', 'desc', d?.descricao, { req: 1, max: 200 })}<div class="grade3">${campo('Valor (R$)', 'v', d ? String(d.valor).replace('.', ',') : '', { req: 1, extra: 'inputmode="decimal"' })}${campo('Vencimento', 'venc', vencDe(d || {}) || hoje(), { tipo: 'date', req: 1 })}${seleciona('Área', 'area', Object.entries(AREA).filter(([k]) => k === 'geral' || tem(k)), d?.area || 'geral')}</div>
       <label class="cp chk"><input type="checkbox" name="aberta" ${!d || d.paga === false ? 'checked' : ''}> Ainda não paguei (fica em A pagar)</label>
@@ -80,10 +79,8 @@ function form(d) {
     extra: d ? '<button type="button" class="bt bt-per" data-apagar>Apagar</button>' : '',
     onSalvar: async (f) => {
       const aberta = f.aberta.checked, venc = f.venc.value || hoje();
-      const x = { descricao: f.desc.value.trim(), valor: numIn(f.v.value), vencimento: venc, area: f.area.value, paga: !aberta, data: aberta ? venc : (d && d.paga !== false ? d.data : hoje()) };
-      let id = d?.id; if (d) await alterar('despesas', d.id, x); else { const nova = await inserir('despesas', x, { cache: false }); id = nova.id; }
-      const antes = seriesDespesas(); const depois = f.rep.checked ? [...antes.filter((s) => s !== id), id] : antes.filter((s) => s !== id);
-      if (JSON.stringify(depois) !== JSON.stringify(antes)) await salvarSeries(depois);
+      const x = { descricao: f.desc.value.trim(), valor: numIn(f.v.value), vencimento: venc, area: f.area.value, paga: !aberta, repetir: f.rep.checked, data: aberta ? venc : (d && d.paga !== false ? d.data : hoje()) };
+      if (d) await alterar('despesas', d.id, x); else await inserir('despesas', x, { cache: false });
       await recarregarDesp(); toast('Despesa salva.'); } });
-  dj.addEventListener('click', async (e) => { if (d && e.target.closest('[data-apagar]') && await confirma('Apagar esta despesa?', 'Apagar', true)) { try { await S.sb.from('quiron_despesas').delete().eq('id', d.id).eq('espaco', S.espaco); await salvarSeries(seriesDespesas().filter((s) => s !== d.id)); X.sig = ''; dj.fechar(); await recarregarDesp(); } catch (x) { falha(x); } } });
+  dj.addEventListener('click', async (e) => { if (d && e.target.closest('[data-apagar]') && await confirma('Apagar esta despesa?', 'Apagar', true)) { try { await S.sb.from('quiron_despesas').delete().eq('id', d.id).eq('espaco', S.espaco); X.sig = ''; dj.fechar(); await recarregarDesp(); } catch (x) { falha(x); } } });
 }
