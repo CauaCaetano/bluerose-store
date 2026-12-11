@@ -1,8 +1,10 @@
 // Quíron · Configurações: migração e exportação, equipe e função de cada pessoa, plano e cobrança, suporte e nota fiscal
-import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=13';
-import { modelosAnamnese, MODELOS_ANAMNESE } from './forms.js?v=13';
-import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=13';
-import { refazer } from './forms.js?v=13';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, idade, foneBR, ESPECIE, numIn, normal, paraCsv, baixar, zipar, lerCsv, janela, campo, seleciona, toast, PORTE, PELAGEM } from './util.js?v=14';
+import { modelosAnamnese, MODELOS_ANAMNESE } from './forms.js?v=14';
+import { S, tem, pode, FUNCOES, NOME_PLANO, PRECO_PLANO, buscar, inserir, alterar, salvarConfig, falha, erroAmigavel, membrosEspaco, rpc } from './dados.js?v=14';
+import { refazer } from './forms.js?v=14';
+import { fiscalAba, fiscalEnvia, fiscalClique, fiscalMuda, fiscalDepois } from './t-fiscal.js?v=14';
+import { resumoFiscal, rotuloFiscal } from './nota.js?v=14';
 
 const SUPORTE_EMAIL = 'blueroseexpressoficial@gmail.com';
 const FUNCAO_PROF = { veterinario: 'Veterinário(a)', banhista: 'Banhista', tosador: 'Tosador(a)', atendente: 'Atendente', vendedor: 'Vendedor(a)' };
@@ -62,9 +64,9 @@ function dados() {
       <ul class="marcas">${marca('Sem fidelidade')}${marca('Sem bloqueio por pagamento em dia')}${marca('Cancelamento simples, direto no sistema')}</ul>
       <div class="cfg-acao"><button type="button" class="bt" data-acao="aba" data-v="plano">${ico('lapis')} Alterar plano</button></div>
     </section>
-    <section class="card cfg-c"><div class="card-t">${ico('arquivo')} Nota fiscal <span class="rotulo r-amb" style="margin-left:auto">Em breve</span></div>
-      <p class="sub cfg-sub">NFC-e (produto) e NFS-e (serviço).</p>
-      <p>O Quíron ainda não emite nota fiscal. Enquanto isso, exporte as vendas em planilha e leve para o seu contador.</p>
+    <section class="card cfg-c"><div class="card-t">${ico('arquivo')} Nota fiscal ${rotuloFiscal()}</div>
+      <p class="sub cfg-sub">Cupom (produto) e nota de serviço, direto da venda.</p>
+      <p>${esc(resumoFiscal())}</p>
       <div class="cfg-acao"><button type="button" class="bt bt-sec cfg-largo" data-acao="csv" data-t="vendas">${ico('baixar')} Exportar vendas (.csv)</button></div>
     </section></div>`;
 }
@@ -136,14 +138,15 @@ function plano() {
   <div class="tres" style="margin-top:16px">${cards.map(([k, n, d]) => `<section class="card" ${S.plano === k ? 'style="border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)"' : ''}><h3>${n}</h3><p><b style="font-size:1.6rem">${brl(PRECO_PLANO[k])}</b> /mês</p><p>${esc(d)}</p>${S.plano === k ? '<span class="rotulo r-verde">Seu plano</span>' : ''}</section>`).join('')}</div>`;
 }
 const suporte = () => `<div class="card"><div class="card-t">${ico('suporte')} Suporte humano</div><p>Atendimento por WhatsApp e e-mail. Resposta em até 1 dia útil.</p><p class="sub">E-mail: <a href="${esc(mailSuporte)}">${esc(SUPORTE_EMAIL)}</a></p><p><a class="bt bt-ctn" target="_blank" rel="noopener" href="${esc(wa('Olá! Preciso de ajuda com o Quíron.'))}">${ico('whats')} Falar com o suporte</a></p></div>`;
-const fiscal = () => `<div class="card"><div class="card-t">${ico('arquivo')} Nota fiscal</div><p><span class="rotulo r-amb">Em breve</span></p><p>O Quíron ainda não emite nota fiscal. Enquanto isso, você exporta as vendas em planilha para o seu contador e segue usando o seu emissor atual.</p></div>`;
+const fiscal = () => fiscalAba();
 
 async function tudo() {
   const mem = { tutores: S.D.tutores, pets: S.D.pets, profissionais: S.D.profissionais, servicos: S.D.servicos, tabela_banho: S.D.tabela_banho, pacotes: S.D.pacotes, assinaturas_pet: S.D.assinaturas_pet, cobrancas: S.D.cobrancas, agenda: S.D.agenda, vacinas: S.D.vacinas, produtos: S.D.produtos, comissoes: S.D.comissoes };
   const t = { ...mem, vendas: await buscar('vendas', (q) => q.order('data')), venda_itens: await buscar('venda_itens'), atendimentos: tem('clinica') ? await buscar('atendimentos') : [], pesos: tem('clinica') ? await buscar('pesos') : [], receitas: tem('clinica') ? await buscar('receitas') : [], despesas: await buscar('despesas'), estoque_mov: await buscar('estoque_mov') };
   return t;
 }
-const csvDe = (linhas) => { const cols = [...new Set(linhas.flatMap((l) => Object.keys(l)))].filter((c) => !['espaco', 'token'].includes(c)); return paraCsv(cols, linhas.map((l) => cols.map((c) => l[c]))); };
+// dados fiscais (jsonb) saem como colunas fiscal_ncm, fiscal_cfop etc., não como texto JSON
+const csvDe = (linhas0) => { const linhas = linhas0.map((l) => { if (!l.fiscal || typeof l.fiscal !== 'object') return l; const { fiscal, ...resto } = l; return { ...resto, ...Object.fromEntries(Object.entries(fiscal).map(([k, v]) => ['fiscal_' + k, v])) }; }); const cols = [...new Set(linhas.flatMap((l) => Object.keys(l)))].filter((c) => !['espaco', 'token'].includes(c)); return paraCsv(cols, linhas.map((l) => cols.map((c) => l[c]))); };
 const IMP = { tutores: ['nome', 'telefone', 'email', 'endereco'], pets: ['nome', 'tutor', 'especie', 'raca', 'porte', 'pelagem', 'nascimento'], produtos: ['nome', 'preco', 'custo', 'estoque', 'minimo'] };
 
 async function carregarEquipe() {
@@ -166,13 +169,18 @@ export default {
   depois() {
     if (aba === 'equipe' && membros === null && pode('equipe')) carregarEquipe();
     if (aba === 'dados' && contProntuarios === null && pode('prontuario') && tem('clinica')) contarProntuarios();
+    if (aba === 'fiscal' || aba === 'dados') fiscalDepois();
   },
+  muda(el) { fiscalMuda(el); },
+  digita(el) { fiscalMuda(el); },
   async envia(f) {
     if (f.dataset.form === 'modelos-anamnese') { await salvarModelos(f); return; }
+    if (f.dataset.form?.startsWith('fiscal-')) { await fiscalEnvia(f); return; }
     if (f.dataset.form !== 'geral') return;
     try { await salvarConfig({ nome: f.nome.value.trim() || null, telefone: f.telefone.value.trim() || null, chave_pix: f.chave_pix.value.trim() || null, cidade: f.cidade.value.trim() || null, endereco: f.endereco.value.trim() || null, responsavel: f.responsavel.value.trim() || null, crmv: f.crmv.value.trim() || null, taxas: { credito: taxaCampo(f.taxa_credito.value, 'Taxa do crédito'), debito: taxaCampo(f.taxa_debito.value, 'Taxa do débito'), pix: taxaCampo(f.taxa_pix.value, 'Taxa do Pix') } }); toast('Configurações salvas.'); refazer(); } catch (e) { falha(e); }
   },
   async clique(acao, el) {
+    if (acao.startsWith('nf-')) { await fiscalClique(acao, el); return; }
     if (acao === 'modelos-padrao-anamnese') { try { await salvarConfig({ modelos_anamnese: [] }); toast('Voltei aos modelos padrão.'); refazer(); } catch (e) { falha(e); } return; }
     try {
       if (acao === 'aba') { aba = el.dataset.v; refazer(); }

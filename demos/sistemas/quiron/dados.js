@@ -1,6 +1,6 @@
 // Quíron · dados: conexão (real ou demonstração), cache em memória e gravação. Só a chave publicável vai ao navegador;
 // quem protege cada linha é o banco (RLS por espaço, via nexo_membros).
-import { toast } from './util.js?v=13';
+import { toast } from './util.js?v=14';
 
 export const S = { funcao: 'dono', sb: null, demo: false, espaco: null, espacoNome: '', plano: 'completo', usuario: null, cfg: {}, D: {} };
 export const TABELAS = ['tutores', 'pets', 'profissionais', 'servicos', 'tabela_banho', 'pacotes', 'assinaturas_pet', 'cobrancas', 'agenda', 'vacinas', 'produtos', 'vendas', 'comissoes', 'lembretes', 'caixas'];

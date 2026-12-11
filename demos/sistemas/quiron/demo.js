@@ -1,6 +1,6 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
-import { FOTOS_DEMO } from './fotos-demo.js?v=13';
+import { FOTOS_DEMO } from './fotos-demo.js?v=14';
 export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
@@ -56,10 +56,13 @@ class Q {
 export function criarDemo(plano = 'completo', funcao = 'dono') {
   // ?atraso=1 simula assinatura atrasada: cadastro, agenda, prontuário e pacotes são recusados; venda, caixa e estoque seguem
   const db = { T: {}, plano, funcao, atrasado: new URLSearchParams(location.search).get('atraso') === '1' };
+  // nota fiscal simulada: ?nota=demora faz a primeira emissão ficar 'conferir' (como um emissor que não respondeu)
+  db.nota = { conectado: true, provedor: 'focus', ambiente: 'homologacao', tem_teste: true, tem_producao: false, seq: 150, demora: new URLSearchParams(location.search).get('nota') === 'demora', demoraUsada: false };
   db.from = (t) => { const n = t.replace(/^quiron_/, ''); return { select: () => new Q(db, n, 'select').select(), insert: (b) => new Q(db, n, 'insert', b), update: (b) => new Q(db, n, 'update', b), delete: () => new Q(db, n, 'delete'), upsert: (b, o) => new Q(db, n, 'upsert', b, o) }; };
   // sem rede (navegador offline) a chamada falha como falha de rede de verdade; a leitura segue do cache
   db.rpc = async (nome, a) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return { data: null, error: { message: 'Failed to fetch' } }; try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
   db.storage = criarStorage(db);
+  db.functions = { invoke: async (nome, { body } = {}) => { try { return { data: await notaDemo(db, body || {}), error: null }; } catch (e) { return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ erro: e.message }) } } }; } } };
   db.auth = { getSession: async () => ({ data: { session: { user: { id: 'demo', email: 'demo@exemplo.invalid' } } } }), signOut: async () => ({}) };
   semear(db); return db;
 }
@@ -72,6 +75,7 @@ function barreira(db, t, op, body) {
   if (op !== 'select') {
     if (t === 'config' && !dono && !Object.keys(body || {}).every((k) => ['espaco', 'ultima_exportacao'].includes(k))) return 'permission denied: quiron_config';
     if (['profissionais', 'comissoes'].includes(t) && !dono) return 'permission denied: ' + t;
+    if (['produtos', 'servicos'].includes(t) && op === 'update' && body && 'fiscal' in body && !dono) return 'permission denied: campos fiscais só o dono muda';
     if (db.atrasado && ['tutores', 'pets', 'agenda', 'atendimentos', 'receitas', 'vacinas', 'pesos', 'exames', 'arquivos', 'internacoes', 'internacao_itens', 'pacotes', 'assinaturas_pet', 'profissionais', 'servicos', 'tabela_banho', 'termos', 'protocolos'].includes(t)) return 'new row violates row-level security policy for table "quiron_' + t + '"';
   }
   if (PRONTUARIO.includes(t) && !pront) return op === 'select' ? 'vazio' : 'new row violates row-level security policy for table "quiron_' + t + '"';
@@ -159,6 +163,8 @@ const RPC = {
   },
   usar_credito: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (!s || s.status !== 'ativa' || s.creditos_usados >= s.creditos_total) throw new Error('sem crédito disponível neste pacote'); s.creditos_usados++; const g = db.T.agenda.find((x) => x.id === a.p_agenda); if (g) { g.assinatura_id = s.id; g.valor = 0; } },
   cancelar_assinatura: async (db, a) => { const s = db.T.assinaturas_pet.find((x) => x.id === a.p_assinatura); if (s) { s.status = 'cancelada'; s.proxima_cobranca = null; } db.T.cobrancas.filter((c) => c.assinatura_id === a.p_assinatura && c.status === 'pendente').forEach((c) => { c.status = 'cancelada'; }); },
+  notas: async (db, a) => (db.T.notas_fiscais || []).filter((n) => String(n.criado).slice(0, 10) >= String(a.p_desde || '0000-00-00')).sort((x, y) => String(y.criado).localeCompare(String(x.criado))).map((n) => ({ tipo: n.tipo, venda: n.venda, id: n.id, numero: n.numero ?? null, status: n.status, ambiente: n.ambiente, url: n.url ?? null, mensagem: n.mensagem ?? null, criado: n.criado })),
+  anotar_nota: async (db, a) => { if ((db.funcao || 'dono') === 'veterinario') throw new Error('permission denied: quiron_vendas'); const v = db.T.vendas.find((x) => x.id === a.p_venda); if (!v) throw new Error('venda não encontrada'); const n = String(a.p_numero ?? '').trim().slice(0, 20); v.nf_externa = n || null; return null; },
   minha_funcao: async (db) => db.funcao,
   definir_funcao: async (db, a) => { const m = db.T.nexo_membros.find((x) => x.usuario === a.p_usuario); if (!m) throw new Error('pessoa não encontrada na equipe'); if (m.papel === 'dono') throw new Error('a função do dono não muda'); m.permissoes = { ...(m.permissoes || {}), quiron_funcao: a.p_funcao }; },
   orcamento_vender: async (db, a) => { const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'orcamento'); if (!v) throw new Error('orçamento não encontrado ou já usado'); const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const novo = lancarVenda(db, { tutor: v.tutor_id, pet: v.pet_id, forma: a.p_forma, desconto: Number(v.desconto), itens: its.map((i) => ({ tipo: i.tipo, produto_id: i.produto_id, servico_id: i.servico_id, descricao: i.descricao, area: i.area, qtd: Number(i.qtd), preco: Number(i.preco_unit), profissional_id: i.profissional_id })) }); v.status = 'cancelada'; v.obs = 'Virou a venda ' + novo; return novo; },
@@ -167,6 +173,7 @@ const RPC = {
     if ((db.funcao || 'dono') !== 'dono') throw new Error('permission denied: só o dono cancela venda');
     const motivo = String(a.p_motivo || '').trim(); if (!motivo) throw new Error('Informe o motivo do cancelamento.');
     const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'paga'); if (!v) throw new Error('venda não encontrada ou já cancelada');
+    if (notaValendo(db, v.id)) throw new Error('Esta venda tem nota fiscal valendo. Cancele a nota antes.');
     // o estoque volta para os mesmos lotes de onde saiu
     db.T.venda_itens.filter((i) => i.venda_id === v.id && i.produto_id).forEach((i) => { const p = db.T.produtos.find((x) => x.id === i.produto_id); if (p) { p.estoque = Number(p.estoque) + Number(i.qtd); (i.lotes || []).forEach((u) => { const l = u.lote_id && (db.T.lotes || []).find((x) => x.id === u.lote_id); if (l) l.saldo = Number(l.saldo) + u.qtd; }); mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'estorno', qtd: Number(i.qtd), custo_unit: Number(p.custo), area: p.area, saldo_depois: Number(p.estoque), criado: iso(new Date()) }); } });
     db.T.comissoes = (db.T.comissoes || []).filter((c) => c.venda_id !== v.id);
@@ -209,6 +216,85 @@ const RPC = {
 };
 
 // ---------------------------------------------------------------- dados de exemplo
+// ---- nota fiscal (simulada): o emissor de verdade fica no servidor (função quiron-nota). Aqui só se imita a resposta.
+const normalD = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const letrasD = (s) => (String(s).match(/\p{L}/gu) || []).length;
+function notaValendo(db, vid) { return (db.T.notas_fiscais || []).some((n) => n.venda === vid && n.status === 'autorizada' && n.ambiente === 'producao'); }
+const LISTA = (db) => (db.T.notas_fiscais = db.T.notas_fiscais || []);
+async function notaDemo(db, a) {
+  const f = db.funcao || 'dono'; const dono = f === 'dono'; const emite = ['dono', 'balcao', 'banho'].includes(f); const N = db.nota;
+  const negar = (m) => { throw new Error(m); };
+  switch (a.acao) {
+    case 'status': return { conectado: N.conectado, provedor: N.conectado ? N.provedor : null, ambiente: N.ambiente, tem_teste: N.tem_teste, tem_producao: N.tem_producao };
+    case 'conectar': {
+      if (!dono) negar('permission denied: só o dono conecta o emissor');
+      if (!['focus', 'brasilnfe'].includes(a.provedor) || !['homologacao', 'producao'].includes(a.ambiente)) negar('dados do emissor inválidos');
+      const chave = a.ambiente === 'producao' ? 'tem_producao' : 'tem_teste'; const tok = String(a.token || '').trim();
+      if (!tok) { if (!N[chave]) return { ok: false, mensagem: 'Cole o token do ambiente ' + (a.ambiente === 'producao' ? 'Valendo' : 'Teste') + '.' }; N.ambiente = a.ambiente; return { ok: true, ambiente: a.ambiente }; }
+      if (tok.length < 8) return { ok: false, mensagem: 'O emissor recusou este token. Confira se copiou o token do ambiente certo.' };
+      N[chave] = true; N.conectado = true; N.provedor = a.provedor; N.ambiente = a.ambiente; return { ok: true, ambiente: a.ambiente };
+    }
+    case 'desconectar': if (!dono) negar('permission denied: só o dono desconecta o emissor'); N.conectado = false; return { ok: true };
+    case 'emitir': {
+      if (!emite) negar('permission denied: sua função não emite nota');
+      if (!N.conectado) return { ok: false, mensagem: 'Conecte o emissor em Configurações › Nota fiscal.' };
+      const v = db.T.vendas.find((x) => x.id === a.venda); if (!v) negar('venda não encontrada');
+      if (v.status !== 'paga') return { ok: false, mensagem: 'Só venda paga recebe nota.' };
+      const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const cfgS = db.T.config[0].fiscal?.servicos || {};
+      const faltas = [];
+      its.filter((i) => i.tipo === 'produto').forEach((i) => { const fi = db.T.produtos.find((x) => x.id === i.produto_id)?.fiscal || {}; if (!/^\d{8}$/.test(fi.ncm || '')) faltas.push('NCM de ' + i.descricao); else if (!fi.cfop || !fi.cst) faltas.push('CFOP e CST de ' + i.descricao); });
+      its.filter((i) => i.tipo === 'servico').forEach((i) => { const sv = cfgS[i.area] || {}; if (!sv.ctn || !sv.lc116) faltas.push('código de serviço da área ' + i.area); });
+      if (faltas.length) return { ok: false, mensagem: 'Falta preencher: ' + faltas.slice(0, 3).join(', ') + '. Preencha em Configurações › Nota fiscal.' };
+      const pend = LISTA(db).filter((n) => n.venda === v.id && ['processando', 'conferir'].includes(n.status));
+      if (pend.length && !a.forcar) return { ok: true, ambiente: N.ambiente, notas: pend.map((n) => ({ tipo: n.tipo, status: n.status, ok: false, numero: n.numero, url: n.url, mensagem: n.mensagem, repetida: true })) };
+      if (pend.length) pend.forEach((n) => LISTA(db).splice(LISTA(db).indexOf(n), 1));
+      const feitas = LISTA(db).filter((n) => n.venda === v.id && n.status === 'autorizada');
+      const tipos = [...new Set(its.map((i) => (i.tipo === 'produto' ? 'nfce' : 'nfse')))];
+      const out = [];
+      for (const tipo of tipos) {
+        const igual = feitas.find((n) => n.tipo === tipo);
+        if (igual && !a.forcar) { out.push({ tipo, status: 'autorizada', ok: true, numero: igual.numero, url: igual.url, mensagem: null, repetida: true }); continue; }
+        let n;
+        if (N.demora && !N.demoraUsada) { N.demoraUsada = true; n = { status: 'conferir', numero: null, url: null, mensagem: 'O emissor não respondeu a tempo. Confira no painel antes de emitir de novo.' }; }
+        else { N.seq++; n = { status: 'autorizada', numero: String(N.seq), url: `https://exemplo.invalid/${tipo === 'nfce' ? 'cupom' : 'servico'}/${N.seq}`, mensagem: null }; }
+        LISTA(db).push({ id: uuid(), espaco: ESP, venda: v.id, tipo, ambiente: N.ambiente, criado: iso(new Date()), chave: uuid().replace(/-/g, ''), ...n });
+        out.push({ tipo, ok: n.status === 'autorizada', repetida: false, ...n });
+      }
+      return { ok: true, ambiente: N.ambiente, notas: out };
+    }
+    case 'cancelar': {
+      if (!dono) negar('permission denied: só o dono cancela nota');
+      const n = LISTA(db).find((x) => x.id === a.id && x.venda === a.venda);
+      if (!n || n.status !== 'autorizada') return { ok: false, mensagem: 'Esta nota não está autorizada, então não dá para cancelar.' };
+      const motivo = String(a.motivo || '').trim(); if (letrasD(motivo) < 15) return { ok: false, mensagem: 'O motivo precisa ter pelo menos 15 letras.' };
+      if (n.tipo === 'nfce' && Date.now() - new Date(n.criado) > 30 * 60e3) return { ok: false, mensagem: 'Cupom só cancela até 30 minutos depois da emissão. Use o painel do emissor.' };
+      n.status = 'cancelada'; n.motivo = motivo; return { ok: true, status: 'cancelada' };
+    }
+    case 'xmls': {
+      if (!dono) negar('permission denied: só o dono baixa XML');
+      const mes = String(a.mes || '');
+      const lista = LISTA(db).filter((n) => String(n.criado).startsWith(mes) && ['autorizada', 'cancelada'].includes(n.status));
+      return { notas: lista.map((n) => ({ chave: n.chave, xml: `<!-- Nota de exemplo, sem valor fiscal -->\n<NFe>${n.chave}</NFe>`, xml_cancelamento: n.status === 'cancelada' ? `<!-- cancelamento -->\n<cancelamento>${n.chave}</cancelamento>` : null })), mais: false };
+    }
+    default: negar('ação desconhecida');
+  }
+}
+// dados fiscais de exemplo: as rações já vêm preenchidas (a demonstração emite); petisco e shampoo não, de propósito (mostram o erro de dado faltando e a sugestão)
+function seedNotas(db) {
+  const T = db.T;
+  T.produtos.forEach((p) => { if (/racao/.test(normalD(p.nome + ' ' + p.categoria))) p.fiscal = { ncm: '23091000', cest: '2200100', cfop: '5405', cst: '500', orig: '0', cclass: null }; });
+  T.config[0].fiscal = { modo: 'api', cnpj: '12345678000195', im: '123456', ibge: '3549904', simples: true, mei: false, piscofins: null, auto: false, servicos: { clinica: { ctn: '050101', lc116: '5.01', aliquota: '' }, banho: { ctn: '050801', lc116: '5.08', aliquota: '' }, loja: { ctn: '', lc116: '', aliquota: '' } } };
+  const itensDe = (vid) => T.venda_itens.filter((i) => i.venda_id === vid);
+  const pagas = T.vendas.filter((v) => v.status === 'paga').sort((x, y) => String(y.data).localeCompare(String(x.data)));
+  const cupom = pagas.find((v) => itensDe(v.id).length === 1 && itensDe(v.id)[0].tipo === 'produto' && /racao/.test(normalD(itensDe(v.id)[0].descricao)));
+  const servico = pagas.find((v) => itensDe(v.id).some((i) => i.tipo === 'servico'));
+  const erro = pagas.find((v) => itensDe(v.id).some((i) => i.tipo === 'produto' && /shampoo/.test(normalD(i.descricao))));
+  const nota = (v, tipo, o) => ({ id: uuid(), espaco: ESP, venda: v.id, tipo, ambiente: 'homologacao', criado: v.data, chave: uuid().replace(/-/g, ''), status: 'autorizada', numero: null, url: null, mensagem: null, ...o });
+  T.notas_fiscais = [];
+  if (cupom) T.notas_fiscais.push(nota(cupom, 'nfce', { numero: '101', url: 'https://exemplo.invalid/cupom/101' }));
+  if (servico) T.notas_fiscais.push(nota(servico, 'nfse', { numero: '45', url: 'https://exemplo.invalid/servico/45' }));
+  if (erro) T.notas_fiscais.push(nota(erro, 'nfce', { status: 'erro', mensagem: 'Falta o NCM de Shampoo PetCare 500 mL. Preencha em Configurações › Nota fiscal.' }));
+}
 function semear(db) {
   const T = db.T; let s = 20261209; const rnd = () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = (a) => a[Math.floor(rnd() * a.length)]; const agora = new Date(); const hoje0 = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
@@ -324,6 +410,7 @@ function semear(db) {
   // equipe do espaço: o dono tem a função fixa; as outras pessoas guardam a função em permissoes.quiron_funcao
   T.nexo_membros = [{ usuario: 'demo', email: 'demo@exemplo.invalid', papel: 'dono', permissoes: null }, { usuario: 'demo-camila', email: 'camila.mendes@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'veterinario' } },
     { usuario: 'demo-joao', email: 'joao.silva@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'banho' } }, { usuario: 'demo-paula', email: 'paula.ribeiro@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'balcao' } }];
+  seedNotas(db);
   Object.values(T).forEach((arr) => arr.forEach((r) => { if (!r.espaco) r.espaco = ESP; }));
   mais(T, 'estoque_mov');
 }

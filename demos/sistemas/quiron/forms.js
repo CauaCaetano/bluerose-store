@@ -1,6 +1,6 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
-import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=13';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=13';
+import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=14';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=14';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();

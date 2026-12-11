@@ -1,8 +1,9 @@
 // Quíron · PDV e estoque: venda com baixa de estoque, orçamento que vira venda, estoque com mínimo e validade, comissões e caixa. O caixa nunca trava a venda.
-import { esc, brl, ico, iso, dataBR, dataHoraBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, confirma, MESES, foneBR, FUNCAO_PROF } from './util.js?v=13';
-import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, rpcBruto, buscar, falha, carregar, preco, pode, erroAmigavel, novoId, ehErroDeRede, guardarVenda, filaVendas, enviarFila, mudaVenda, descartarVenda } from './dados.js?v=13';
-import { refazer, fotoPet, fotoProf } from './forms.js?v=13';
-import { pixBloco, acaoPix } from './cobranca.js?v=13';
+import { esc, brl, ico, iso, dataBR, dataHoraBR, horaBR, idade, normal, numIn, janela, campo, seleciona, toast, confirma, MESES, foneBR, FUNCAO_PROF } from './util.js?v=14';
+import { S, tem, pet, tutor, servico, prof, inserir, alterar, rpc, rpcBruto, buscar, falha, carregar, preco, pode, erroAmigavel, novoId, ehErroDeRede, guardarVenda, filaVendas, enviarFila, mudaVenda, descartarVenda } from './dados.js?v=14';
+import { refazer, fotoPet, fotoProf } from './forms.js?v=14';
+import { depoisDaVenda, notasDaVenda } from './nota.js?v=14';
+import { pixBloco, acaoPix } from './cobranca.js?v=14';
 
 let aba = 'venda';
 const V = { itens: [], tutor: '', pet: '', forma: 'pix', desconto: '', ag: null, cat: '', busca: '' };
@@ -214,7 +215,7 @@ export default {
           toast('Sem internet: a venda ficou guardada neste aparelho e vai para o banco quando a rede voltar.', 'erro');
           refazer();
         } else if (r.error) throw new Error(erroAmigavel(r.error));
-        else { await carregar(); toast(status === 'paga' ? `Venda de ${brl(t.tot)} lançada.` : 'Orçamento salvo.'); }
+        else { await carregar(); toast(status === 'paga' ? `Venda de ${brl(t.tot)} lançada.` : 'Orçamento salvo.'); if (status === 'paga') depoisDaVenda(typeof r.data === 'string' ? r.data : r.data?.id, t.tot); }
         Object.assign(V, { itens: [], tutor: '', pet: '', desconto: '', ag: null }); if (location.hash.includes('ag=')) history.replaceState(null, '', '#/pdv'); refazer();
       }
       else if (acao === 'virar') { el.disabled = true; await rpc('quiron_orcamento_vender', { p_venda: id, p_forma: V.forma }); await carregar(); toast('Orçamento virou venda.'); refazer(); }
@@ -225,7 +226,7 @@ export default {
       else if (acao === 'fila-tentar') { mudaVenda(id, { estado: 'espera', motivo: null }); const r = await enviarFila(); await carregar(); toast(resumoEnvio(r)); refazer(); }
       else if (acao === 'fila-descartar') { if (await confirma('Descartar esta venda? Ela não vai para o banco: o estoque e o caixa não mudam.', 'Descartar venda', true)) { descartarVenda(id); toast('Venda descartada.'); refazer(); } }
       else if (acao === 'pagar-com') { for (const c of S.D.comissoes.filter((x) => x.profissional_id === id && !x.paga && mesDe(x.data) === C.mes)) await alterar('comissoes', c.id, { paga: true }); toast('Comissões marcadas como pagas.'); refazer(); }
-      else if (acao === 'cancelar-venda') { const v = S.D.vendas.find((x) => x.id === id); if (!v) return; janela({ titulo: 'Cancelar venda', salvar: 'Cancelar venda', corpo: `<p>Venda de ${brl(v.total)} às ${esc(horaBR(v.data))}. Ela fica no histórico como cancelada, o estoque volta e a comissão sai.</p>${campo('Motivo do cancelamento', 'motivo', '', { req: 1, max: 200 })}`, onSalvar: async (f) => { const m = f.motivo.value.trim(); if (!m) { toast('Escreva o motivo.', 'erro'); return false; } await rpc('quiron_cancelar_venda', { p_venda: v.id, p_motivo: m }); await carregar(); refazer(); toast('Venda cancelada. Estoque e comissão ajustados.'); } }); }
+      else if (acao === 'cancelar-venda') { const v = S.D.vendas.find((x) => x.id === id); if (!v) return; janela({ titulo: 'Cancelar venda', salvar: 'Cancelar venda', corpo: `<p>Venda de ${brl(v.total)} às ${esc(horaBR(v.data))}. Ela fica no histórico como cancelada, o estoque volta e a comissão sai.</p>${notasDaVenda(v.id).some((n) => n.status === 'autorizada' && n.ambiente === 'producao') ? '<p class="aviso verm">Esta venda tem nota fiscal valendo. Cancele a nota antes, em Financeiro › Vendas.</p>' : ''}${campo('Motivo do cancelamento', 'motivo', '', { req: 1, max: 200 })}`, onSalvar: async (f) => { const m = f.motivo.value.trim(); if (!m) { toast('Escreva o motivo.', 'erro'); return false; } await rpc('quiron_cancelar_venda', { p_venda: v.id, p_motivo: m }); await carregar(); refazer(); toast('Venda cancelada. Estoque e comissão ajustados.'); } }); }
   else if (acao === 'abrir-caixa') janela({ titulo: 'Abrir caixa', salvar: 'Abrir caixa', corpo: campo('Troco inicial (R$)', 'v', '0', { extra: 'inputmode="decimal"' }), onSalvar: async (f) => { await inserir('caixas', { aberto_em: new Date().toISOString(), valor_abertura: numIn(f.v.value) }); refazer(); toast('Caixa aberto.'); } });
       else if (acao === 'fechar-caixa') { const c = S.D.caixas.find((x) => !x.fechado_em); if (!c) return; janela({ titulo: 'Fechar caixa', salvar: 'Fechar caixa', corpo: resumoFechamento() + campo('Dinheiro contado na gaveta (R$)', 'v', '', { req: 1, extra: 'inputmode="decimal"' }), onSalvar: async (f) => { await alterar('caixas', c.id, { fechado_em: new Date().toISOString(), valor_fechamento: numIn(f.v.value) }); refazer(); toast('Caixa fechado.'); } }); }
     } catch (e) { falha(e); refazer(); }
