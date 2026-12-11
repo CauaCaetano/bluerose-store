@@ -579,3 +579,4 @@ kbd { font: 700 .85rem/1 ui-monospace, Consolas, monospace; border: 1px solid va
 .nf-anota .cp { max-width: 320px; }
 .nf-venda { margin: 0 0 10px; }
 .nf-lista { margin: 8px 0; }
+.nf .grade2, .nf .grade3 { align-items: start; }
