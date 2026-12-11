@@ -1,7 +1,7 @@
 // Quíron · cobrança: Pix com QR e "copia e cola" (com a chave da própria clínica) e saldo de banhos do pacote.
 // A confirmação do pagamento é feita por quem recebeu. O sistema só gera o código; não envia nem recebe dinheiro.
-import { esc, ico, brl, copiar, toast } from './util.js?v=13';
-import { S, creditosDoPet } from './dados.js?v=13';
+import { esc, ico, brl, copiar, toast } from './util.js?v=14';
+import { S, creditosDoPet } from './dados.js?v=14';
 import { pixCopiaECola, chavePix } from '../base/pix.js';
 import { qrSVG } from '../base/qr.js';
 

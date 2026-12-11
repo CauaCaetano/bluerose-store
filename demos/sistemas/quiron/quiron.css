@@ -547,3 +547,35 @@ kbd { font: 700 .85rem/1 ui-monospace, Consolas, monospace; border: 1px solid va
 .pagar-l { flex-wrap: wrap; gap: 8px; }
 .pagar-l > span:first-child { flex: 1 1 190px; min-width: 0; }
 .pagar-l .cob-acoes { flex-wrap: wrap; justify-content: flex-end; }
+
+/* nota fiscal (Configurações › Nota fiscal, selo e janela da venda) */
+.nf { display: grid; gap: 16px; }
+.nf-fs { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.nf-op { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 12px; cursor: pointer; }
+.nf-op input { margin-top: 4px; accent-color: var(--pri); flex: none; }
+.nf-op b { display: block; }
+.nf-op small { display: block; font-size: .86rem; }
+.nf-op-p { padding: 8px 12px; align-items: center; }
+.nf-regime { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.nf-regime legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+.nf-passos { display: grid; gap: 16px; }
+.nf-passo .card-t { display: flex; align-items: center; gap: 10px; }
+.nf-n { width: 28px; height: 28px; border-radius: 50%; background: var(--pri); color: #fff; display: inline-grid; place-items: center; font-weight: 700; flex: none; }
+.nf-marca { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--amb-bg); color: var(--amb); flex: none; }
+.nf-marca.ok { background: #d9f0e0; color: #14602f; }
+.nf-marca .ic { width: 16px; height: 16px; }
+.nf-onde { font-size: .9rem; }
+.nf-area { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--linha); }
+.nf-area:first-of-type { border-top: 0; padding-top: 0; }
+.nf-tab input, .nf-tab select { width: 100%; min-width: 96px; }
+.nf-tab td { vertical-align: middle; }
+.nf-mes { align-items: flex-end; }
+.nf-nota { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.nf-nota:last-child { border-bottom: 0; }
+.nf-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.nf-erro { display: block; color: var(--verm); font-size: .86rem; margin-top: 4px; }
+.nf-emitir { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.nf-anota { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha); }
+.nf-anota .cp { max-width: 320px; }
+.nf-venda { margin: 0 0 10px; }
+.nf-lista { margin: 8px 0; }

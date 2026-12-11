@@ -1,8 +1,8 @@
 // Quíron · Agenda (dia, semana e mês): alternador Clínica / Banho e Tosa, horários simultâneos lado a lado, painel do próximo atendimento e lista de espera.
-import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, FUNCAO_PROF, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=13';
-import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=13';
-import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=13';
-import { saldoPacote } from './cobranca.js?v=13';
+import { esc, brl, ico, iso, dia0, addDias, horaBR, dataBR, DIAS, MESES, foneBR, toast, confirma, duracaoTxt, PORTE, PELAGEM, FUNCAO_PROF, mesAbrev, janela, seleciona, campo, area as areaTxt, idade } from './util.js?v=14';
+import { S, tem, pet, tutor, nomeProf, servico, alterar, inserir, apagar, falha } from './dados.js?v=14';
+import { formAgendamento, formAtendimento, fotoPet, refazer } from './forms.js?v=14';
+import { saldoPacote } from './cobranca.js?v=14';
 
 const E = { modo: 'semana', ref: dia0(new Date()), prof: '', serv: '', sel: null, area: null, autoSel: true };
 const H0 = 8, H1 = 18, PX = 66;

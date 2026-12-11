@@ -155,7 +155,8 @@ export const area = (rot, nome, val = '', o = {}) => `<label class="cp ${o.cls |
 export const seleciona = (rot, nome, opcoes, val = '', o = {}) => `<label class="cp ${o.cls || ''}"><span>${esc(rot)}</span><select name="${nome}" ${o.req ? 'required' : ''}>${o.vazio !== undefined ? `<option value="">${esc(o.vazio)}</option>` : ''}${opcoes.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 
 // ---------------------------------------------------------------- CSV / planilha / zip
-const celulaCsv = (v) => { if (v == null) return ''; if (typeof v === 'object') v = JSON.stringify(v); v = String(v); return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+// texto que começa com = + - @ ou tab vira fórmula no Excel: a célula ganha ' na frente (números negativos ficam como estão)
+const celulaCsv = (v) => { if (v == null) return ''; if (typeof v === 'object') v = JSON.stringify(v); v = String(v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+([.,]\d+)?$/.test(v)) v = "'" + v; return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 // separador ";" e BOM UTF-8: abre direto no Excel em português, com acento certo
 export const paraCsv = (cabecalho, linhas) => '﻿' + [cabecalho, ...linhas].map((l) => l.map(celulaCsv).join(';')).join('\r\n') + '\r\n';
 export function baixar(nome, blobOuTexto, tipo = 'text/csv;charset=utf-8') {

@@ -1,8 +1,8 @@
 // Quíron · Banho e Tosa: indicadores, quadro do dia, pacotes, assinaturas, comissões e cobranças Pix (pagamento marcado à mão), e preços por porte e pelagem.
-import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=13';
-import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=13';
-import { fotoPet, refazer, formAgendamento } from './forms.js?v=13';
-import { pixBloco, acaoPix, saldoPacote } from './cobranca.js?v=13';
+import { esc, brl, ico, iso, dataBR, horaBR, numIn, PORTE, PELAGEM, foneBR, janela, campo, area, seleciona, confirma, toast, duracaoTxt } from './util.js?v=14';
+import { S, tem, pet, tutor, servico, nomeProf, inserir, alterar, apagar, rpc, falha, carregar } from './dados.js?v=14';
+import { fotoPet, refazer, formAgendamento } from './forms.js?v=14';
+import { pixBloco, acaoPix, saldoPacote } from './cobranca.js?v=14';
 
 let aba = 'quadro', svSel = null;
 const ETAPAS = [['agendado', 'Agendados'], ['recebido', 'Recebidos'], ['em_banho', 'Em banho'], ['em_tosa', 'Em tosa'], ['finalizado', 'Prontos'], ['entregue', 'Entregues']];

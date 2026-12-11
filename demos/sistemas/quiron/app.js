@@ -1,18 +1,18 @@
 // Quíron · começo do app: entra na conta (ou abre a demonstração), monta a barra lateral e leva cada tela pelo endereço (#/inicio, #/agenda...).
-import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=13';
-import { S, tem, pode, FUNCOES, NOME_PLANO, carregar, rpc, falha, erroAmigavel, filaVendas, enviarFila } from './dados.js?v=13';
-import { fotoProf } from './forms.js?v=13';
-import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=13';
-import { alertas } from './alertas.js?v=13';
-import inicio from './t-inicio.js?v=13';
-import agenda from './t-agenda.js?v=13';
-import pets from './t-pets.js?v=13';
-import clientes from './t-clientes.js?v=13';
-import banho from './t-banho.js?v=13';
-import pdv, { resumoEnvio } from './t-pdv.js?v=13';
-import financeiro from './t-financeiro.js?v=13';
-import dre from './t-dre.js?v=13';
-import config from './t-config.js?v=13';
+import { esc, $, ico, toast, dataBR, brl, iso } from './util.js?v=14';
+import { S, tem, pode, FUNCOES, NOME_PLANO, carregar, rpc, falha, erroAmigavel, filaVendas, enviarFila } from './dados.js?v=14';
+import { fotoProf } from './forms.js?v=14';
+import { formAgendamento, formPet, formTutor, abrirWhats, refazer } from './forms.js?v=14';
+import { alertas } from './alertas.js?v=14';
+import inicio from './t-inicio.js?v=14';
+import agenda from './t-agenda.js?v=14';
+import pets from './t-pets.js?v=14';
+import clientes from './t-clientes.js?v=14';
+import banho from './t-banho.js?v=14';
+import pdv, { resumoEnvio } from './t-pdv.js?v=14';
+import financeiro from './t-financeiro.js?v=14';
+import dre from './t-dre.js?v=14';
+import config from './t-config.js?v=14';
 
 const ROTAS = {
   inicio: ['Início', 'casa', inicio], agenda: ['Agenda', 'agenda', agenda], pets: ['Pets', 'pata', pets], clientes: ['Clientes', 'pessoas', clientes],
@@ -25,7 +25,7 @@ const raiz = () => $('#raiz');
 async function entrar() {
   const p = new URLSearchParams(location.search);
   if (p.get('conta')) return entrarConta();
-  const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=13');
+  const { criarDemo, FOTOS_DEMO } = await import('./demo.js?v=14');
   const plano = ['banho', 'clinica', 'completo'].includes(p.get('plano')) ? p.get('plano') : 'completo';
   const fu0 = p.get('funcao'); S.sb = criarDemo(plano, ['veterinario', 'banho', 'balcao'].includes(fu0) ? fu0 : 'dono'); S.demo = true; S.espaco = 'demo-espaco'; S.espacoNome = 'Clínica Vet Amora'; S.plano = plano; S.usuario = { nome: 'Mariana Costa', email: 'demo@exemplo.invalid', foto: FOTOS_DEMO.prof.Mariana };
   const fu = p.get('funcao'); S.funcao = Object.keys(FUNCOES).includes(fu) ? fu : 'dono';
