@@ -522,3 +522,28 @@ kbd { font: 700 .85rem/1 ui-monospace, Consolas, monospace; border: 1px solid va
 .pdv3 .rc-l > .bt { margin-left: auto; }
 .rel-grade > .col .bt { white-space: normal; min-width: 0; } .rel-grade > .col .card .bt { max-width: 100%; }
 .bt-pri .ic, .bt-pri:hover .ic { color: inherit; }
+
+/* ---- v13: estoque por lote, venda sem internet, contas a pagar, DRE completo, agenda por profissional */
+.faixa-critica { display: flex; gap: 10px; align-items: center; background: #b3261e; color: #fff; font-weight: 700; font-size: 15px; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+.faixa-critica b { font-weight: 800; }
+.faixa-offline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff3cd; color: #4a3000; border: 1px solid #c98a00; font-weight: 700; font-size: 15px; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+.faixa-offline.sem { background: #7a3300; color: #fff; border-color: #7a3300; }
+.faixa-offline a { color: inherit; text-decoration: underline; margin-left: auto; }
+.vence-perto { color: #8a3b00; font-weight: 700; }
+.acoes-linha { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 230px; margin-left: auto; }
+.est-t td:last-child { white-space: normal; }
+.fila-erro { display: block; color: #8a1c12; font-weight: 700; font-size: 13px; }
+.fila-card { border: 2px solid #c98a00; }
+.pagar-g { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pagar-g > .card, .pagar-g > section { min-width: 0; }
+.pagar-l { align-items: center; }
+@media (max-width: 900px) { .pagar-g { grid-template-columns: 1fr; } }
+.dre-conta { margin-top: 14px; border-top: 1px solid #e5ebee; padding-top: 10px; }
+.dre-conta > summary { cursor: pointer; font-weight: 700; color: #0a6b57; font-size: 15px; padding: 6px 0; }
+.dre-conta table.conta td, .dre-conta table.conta th { font-size: 14px; }
+.dre-conta table.conta { width: 100%; }
+.dre-conta table.conta td { white-space: normal; }
+.dre-conta table.conta td:first-child { min-width: 150px; max-width: 240px; }
+.pagar-l { flex-wrap: wrap; gap: 8px; }
+.pagar-l > span:first-child { flex: 1 1 190px; min-width: 0; }
+.pagar-l .cob-acoes { flex-wrap: wrap; justify-content: flex-end; }

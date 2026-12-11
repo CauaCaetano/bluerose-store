@@ -1,6 +1,6 @@
 // Quíron · formulários usados em mais de uma tela (tutor, pet, agendamento, vacina, prontuário, receita) e mensagens de WhatsApp.
-import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=12';
-import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=12';
+import { reduzirImagem, esc, brl, numIn, janela, campo, area, seleciona, confirma, toast, iso, dataBR, horaBR, addDias, dataHoraBR, duracaoTxt, PORTE, PELAGEM, ESPECIE, ico, normal, linkWhats, foneBR, soDigitos, $ } from './util.js?v=13';
+import { S, tem, inserir, alterar, apagar, rpc, carregar, falha, pet, tutor, prof, preco, creditosDoPet, petsDoTutor, servico, protocolosDe, sugerirDose } from './dados.js?v=13';
 
 export const refazer = () => document.dispatchEvent(new Event('quiron:render'));
 export const iniciais = (n) => String(n || '?').trim().slice(0, 2).toUpperCase();
@@ -170,15 +170,20 @@ function usarModelo(d) {
   junta(f.queixa, m.queixa || ''); junta(f.exame, m.exame || '');
   toast(`Modelo “${m.nome}” nos campos. Complete com o que o tutor e o exame mostrarem.`);
 }
+// faixa vermelha fixa: alergia ou condição do pet (a ficha e o novo atendimento mostram sempre)
+export const faixaCritica = (p) => { const bits = []; if (p?.alergias) bits.push(`Alergia: ${p.alergias}`); if (p?.condicao) bits.push(`Condição: ${p.condicao}`); return bits.length ? `<div class="faixa-critica" role="alert">${ico('alerta')}<span><b>Atenção ao paciente.</b> ${esc(bits.join(' · '))}</span></div>` : ''; };
 export function formAtendimento(p, a, agendaId) {
   const vets = S.D.profissionais.filter((x) => x.funcao === 'veterinario' && x.ativo); const ag = agendaId && S.D.agenda.find((x) => x.id === agendaId);
   const data = a ? new Date(a.data) : new Date();
   const d = janela({ titulo: a ? 'Editar atendimento' : `Novo atendimento · ${p.nome}`, salvar: 'Salvar no prontuário', largura: 700,
-    corpo: `${a ? '' : `<div class="modelo-linha">${seleciona('Usar modelo de anamnese', 'modelo', modelosAnamnese().map((m, i) => [String(i), m.nome]), '', { vazio: 'Escolher um modelo…' })}<button type="button" class="bt bt-peq" data-usar-modelo>Usar modelo</button></div>`}<div class="grade2">${campo('Tipo', 'tipo', a?.tipo || (ag ? servico(ag.servico_id)?.nome : '') || 'Consulta', { max: 80 })}${campo('Data e hora', 'data', localInput(data), { tipo: 'datetime-local', req: 1 })}</div>
+    corpo: `${faixaCritica(p)}${a ? '' : `<div class="modelo-linha">${seleciona('Usar modelo de anamnese', 'modelo', modelosAnamnese().map((m, i) => [String(i), m.nome]), '', { vazio: 'Escolher um modelo…' })}<button type="button" class="bt bt-peq" data-usar-modelo>Usar modelo</button></div>`}<div class="grade2">${campo('Tipo', 'tipo', a?.tipo || (ag ? servico(ag.servico_id)?.nome : '') || 'Consulta', { max: 80 })}${campo('Data e hora', 'data', localInput(data), { tipo: 'datetime-local', req: 1 })}</div>
       <div class="grade2">${seleciona('Veterinário responsável', 'prof', vets.map((x) => [x.id, `${x.nome}${x.crmv ? ' — ' + x.crmv : ''}`]), a?.profissional_id || ag?.profissional_id, { vazio: S.cfg.responsavel ? `${S.cfg.responsavel} (padrão)` : 'Sem definir' })}${campo('CRMV', 'crmv', a?.crmv || '', { max: 40, dica: 'Preenchido pelo veterinário escolhido.' })}</div>
       ${area('Queixa e anamnese', 'queixa', a?.queixa, { max: 6000 })}${area('Exame clínico', 'exame', a?.exame_clinico, { max: 6000, linhas: 2 })}<div class="grade2">${area('Diagnóstico', 'diagnostico', a?.diagnostico, { max: 6000, linhas: 2 })}${area('Conduta', 'conduta', a?.conduta, { max: 6000, linhas: 2 })}</div>
       ${area('Evolução', 'evolucao', a?.evolucao, { max: 6000, linhas: 2 })}${a ? `<div class="aviso amb">${ico('alerta')}<div><b>Corrigir um atendimento não apaga o que estava escrito.</b> A versão anterior fica no histórico, com quem corrigiu e quando. Explique o motivo.</div></div>${campo('Motivo da correção', 'motivo', '', { req: 1, max: 500, ph: 'Ex.: erro de digitação no peso' })}` : ''}<div class="grade3">${campo('Peso (kg)', 'peso', a?.peso ?? '', { extra: 'inputmode="decimal"' })}${campo('Temperatura (°C)', 'temp', a?.temperatura ?? '', { extra: 'inputmode="decimal"' })}${campo('Retorno em', 'retorno', a?.retorno_em, { tipo: 'date' })}</div>`,
     onSalvar: async (f) => {
+      // ao concluir: queixa, exame e conduta. Se faltar algum, mostra qual e deixa salvar mesmo assim
+      const falta = [['queixa', 'Queixa e anamnese'], ['exame', 'Exame clínico'], ['conduta', 'Conduta']].filter(([k]) => !f[k].value.trim()).map(([, n]) => n);
+      if (falta.length && !(await confirma(`Falta preencher: ${falta.join(', ')}. Salvar mesmo assim?`, 'Salvar mesmo assim'))) return false;
       const pr = prof(f.prof.value); const crmv = f.crmv.value.trim() || pr?.crmv || S.cfg.crmv || null;
       const d = { pet_id: p.id, agenda_id: a?.agenda_id || agendaId || null, profissional_id: pr?.id || null, profissional_nome: pr?.nome || S.cfg.responsavel || null, crmv, data: new Date(f.data.value).toISOString(), tipo: f.tipo.value.trim() || 'Consulta', queixa: f.queixa.value.trim() || null, exame_clinico: f.exame.value.trim() || null, diagnostico: f.diagnostico.value.trim() || null, conduta: f.conduta.value.trim() || null, evolucao: f.evolucao.value.trim() || null, peso: f.peso.value ? numIn(f.peso.value) : null, temperatura: f.temp.value ? numIn(f.temp.value) : null, retorno_em: f.retorno.value || null };
       if (a) { d.motivo_correcao = f.motivo.value.trim(); d.corrigido_em = new Date().toISOString(); }

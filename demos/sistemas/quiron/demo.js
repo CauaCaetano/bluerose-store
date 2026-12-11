@@ -1,6 +1,6 @@
 // Quíron · demonstração: um "banco" em memória com a mesma interface do cliente do Supabase (from/select/insert/update/delete/rpc).
 // Nada sai do navegador. Os dados são de exemplo (clínica inventada) e voltam ao início quando a página recarrega.
-import { FOTOS_DEMO } from './fotos-demo.js?v=12';
+import { FOTOS_DEMO } from './fotos-demo.js?v=13';
 export { FOTOS_DEMO };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const tokenNovo = () => (uuid() + uuid()).replace(/-/g, '');
@@ -11,7 +11,7 @@ const DEFAULTS = {
   pacotes: () => ({ recorrente: false, creditos: 4, ativo: true }), assinaturas_pet: () => ({ creditos_usados: 0, status: 'aguardando', recorrente: false }),
   cobrancas: () => ({ status: 'pendente', forma: 'pix' }), agenda: () => ({ status: 'agendado', etapa: 'agendado', valor: 0, confirmado_whatsapp: false }),
   produtos: () => ({ area: 'loja', unidade: 'un', estoque: 0, minimo: 0, custo: 0, ativo: true }), vendas: () => ({ status: 'paga', forma: 'pix', desconto: 0 }),
-  atendimentos: () => ({ tipo: 'Consulta' }), vacinas: () => ({}), receitas: () => ({ itens: [], controlado: false, uso_continuo: false }), despesas: () => ({ area: 'geral' }),
+  atendimentos: () => ({ tipo: 'Consulta' }), vacinas: () => ({}), receitas: () => ({ itens: [], controlado: false, uso_continuo: false }), despesas: () => ({ area: 'geral', paga: true }),
   comissoes: () => ({ paga: false }), caixas: () => ({ valor_abertura: 0 }),
   exames: () => ({ status: 'pedido', pedido_em: dia(new Date()) }), internacoes: () => ({ status: 'internado', entrada_em: iso(new Date()) }), espera: () => ({ status: 'aguardando' }),
   lembretes: () => ({ status: 'aberto' }), arquivos: () => ({ categoria: 'outro' }), protocolos: () => ({ ativo: true }),
@@ -57,7 +57,8 @@ export function criarDemo(plano = 'completo', funcao = 'dono') {
   // ?atraso=1 simula assinatura atrasada: cadastro, agenda, prontuário e pacotes são recusados; venda, caixa e estoque seguem
   const db = { T: {}, plano, funcao, atrasado: new URLSearchParams(location.search).get('atraso') === '1' };
   db.from = (t) => { const n = t.replace(/^quiron_/, ''); return { select: () => new Q(db, n, 'select').select(), insert: (b) => new Q(db, n, 'insert', b), update: (b) => new Q(db, n, 'update', b), delete: () => new Q(db, n, 'delete'), upsert: (b, o) => new Q(db, n, 'upsert', b, o) }; };
-  db.rpc = async (nome, a) => { try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
+  // sem rede (navegador offline) a chamada falha como falha de rede de verdade; a leitura segue do cache
+  db.rpc = async (nome, a) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return { data: null, error: { message: 'Failed to fetch' } }; try { return { data: await RPC[nome.replace(/^quiron_/, '')](db, a || {}), error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } };
   db.storage = criarStorage(db);
   db.auth = { getSession: async () => ({ data: { session: { user: { id: 'demo', email: 'demo@exemplo.invalid' } } } }), signOut: async () => ({}) };
   semear(db); return db;
@@ -101,15 +102,34 @@ function criarStorage(db) {
   }) };
 }
 const mais = (T, t) => (T[t] = T[t] || []);
-function lancarVenda(db, { tutor, pet, forma = 'pix', desconto = 0, itens, quando = new Date(), status = 'paga', agenda }) {
+const lotesDe = (db, pid) => (db.T.lotes || []).filter((l) => l.produto_id === pid && Number(l.saldo) > 0).sort((a, b) => (a.validade ? 0 : 1) - (b.validade ? 0 : 1) || String(a.validade || '').localeCompare(String(b.validade || '')) || String(a.criado).localeCompare(String(b.criado)));
+// baixa FIFO: o lote que vence antes sai primeiro; o que não tem lote fica sem lote (estoque negativo, como antes)
+function consumir(db, p, qtd, { tipo, motivo = null, venda = null, quando = new Date() } = {}) {
+  let falta = Number(qtd); const usados = [];
+  for (const l of lotesDe(db, p.id)) { if (falta <= 0) break; const t = Math.min(Number(l.saldo), falta); l.saldo = Number(l.saldo) - t; falta -= t; usados.push({ lote_id: l.id, qtd: t }); }
+  if (falta > 0) usados.push({ lote_id: null, qtd: falta });
+  p.estoque = Number(p.estoque) - Number(qtd);
+  mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo, qtd: -Number(qtd), motivo, venda_id: venda, custo_unit: Number(p.custo), area: p.area, lotes: usados, saldo_depois: Number(p.estoque), criado: iso(quando) });
+  return usados;
+}
+// entrada em lote novo (ou acréscimo de contagem)
+function entrar(db, p, qtd, { tipo = 'entrada', motivo = null, lote = null, validade = null, quando = new Date() } = {}) {
+  const l = { id: uuid(), espaco: ESP, produto_id: p.id, lote, validade, entrada: iso(quando), saldo: Number(qtd), criado: iso(quando) }; mais(db.T, 'lotes').push(l);
+  p.estoque = Number(p.estoque) + Number(qtd);
+  mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo, qtd: Number(qtd), motivo, lote, validade, lotes: [{ lote_id: l.id, qtd: Number(qtd) }], saldo_depois: Number(p.estoque), custo_unit: Number(p.custo), area: p.area, criado: iso(quando) });
+  return l;
+}
+function lancarVenda(db, { tutor, pet, forma = 'pix', desconto = 0, itens, quando = new Date(), status = 'paga', agenda, ref = null }) {
   const T = db.T; let sub = 0; itens.forEach((i) => { sub += i.qtd * i.preco; });
-  const d = Math.min(Math.max(desconto, 0), sub), tot = sub - d, fator = sub > 0 ? tot / sub : 1; const v = { id: uuid(), espaco: ESP, tutor_id: tutor || null, pet_id: pet || null, data: iso(quando), subtotal: sub, desconto: d, total: tot, forma, status, agenda_id: agenda || null, criado: iso(quando) };
+  const d = Math.min(Math.max(desconto, 0), sub), tot = sub - d, fator = sub > 0 ? tot / sub : 1;
+  const pct = Number((T.config?.[0]?.taxas || {})[forma] || 0); const taxa = +(tot * pct / 100).toFixed(2); // taxa da forma (config), calculada pelo banco
+  const v = { id: uuid(), espaco: ESP, ref, tutor_id: tutor || null, pet_id: pet || null, data: iso(quando), subtotal: sub, desconto: d, total: tot, taxa, forma, status, agenda_id: agenda || null, criado: iso(quando) };
   mais(T, 'vendas').push(v);
   itens.forEach((i) => {
     const p = i.produto_id ? T.produtos.find((x) => x.id === i.produto_id) : null; const area = p ? p.area : i.area || 'loja';
-    mais(T, 'venda_itens').push({ id: uuid(), espaco: ESP, venda_id: v.id, tipo: i.tipo, produto_id: p?.id || null, servico_id: i.servico_id || null, descricao: p ? p.nome : i.descricao, area, qtd: i.qtd, preco_unit: i.preco, custo_unit: p ? Number(p.custo) : 0, profissional_id: i.profissional_id || null });
+    const usados = status === 'paga' && p ? consumir(db, p, i.qtd, { tipo: 'venda', venda: v.id, quando }) : [];
+    mais(T, 'venda_itens').push({ id: uuid(), espaco: ESP, venda_id: v.id, tipo: i.tipo, produto_id: p?.id || null, servico_id: i.servico_id || null, descricao: p ? p.nome : i.descricao, area, qtd: i.qtd, preco_unit: i.preco, custo_unit: p ? Number(p.custo) : 0, profissional_id: i.profissional_id || null, lotes: usados });
     if (status === 'paga') {
-      if (p) { p.estoque = Number(p.estoque) - i.qtd; mais(T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'venda', qtd: -i.qtd, criado: iso(quando) }); }
       const pr = i.profissional_id && T.profissionais.find((x) => x.id === i.profissional_id);
       if (pr && Number(pr.comissao_pct) > 0) mais(T, 'comissoes').push({ id: uuid(), espaco: ESP, profissional_id: pr.id, venda_id: v.id, area, base: +(i.qtd * i.preco * fator).toFixed(2), pct: pr.comissao_pct, valor: +(i.qtd * i.preco * fator * pr.comissao_pct / 100).toFixed(2), data: iso(quando), paga: false });
     }
@@ -119,8 +139,12 @@ function lancarVenda(db, { tutor, pet, forma = 'pix', desconto = 0, itens, quand
 }
 const RPC = {
   plano: async (db) => db.plano, iniciar: async () => false,
-  vender: async (db, a) => lancarVenda(db, { tutor: a.p_tutor, pet: a.p_pet, forma: a.p_forma, desconto: a.p_desconto || 0, status: a.p_status || 'paga', agenda: a.p_agenda,
-    itens: a.p_itens.map((i) => { const p = i.tipo === 'produto' ? db.T.produtos.find((x) => x.id === i.produto_id) : null; if (i.tipo === 'produto' && !p) throw new Error('produto não encontrado'); if (!(Number(i.qtd) > 0)) throw new Error('item inválido'); return { ...i, qtd: Number(i.qtd), preco: i.preco != null ? Number(i.preco) : Number(p.preco) }; }) }),
+  vender: async (db, a) => {
+    const jaFoi = a.p_ref && db.T.vendas.find((v) => v.ref === a.p_ref); if (jaFoi) return jaFoi.id; // a mesma ref não duplica
+    let quando = new Date(); if (a.p_quando) { quando = new Date(a.p_quando); const idade = Date.now() - quando; if (isNaN(quando) || idade > 3 * 864e5 || idade < -60000) throw new Error('A hora da venda tem que ser de até 3 dias atrás.'); }
+    return lancarVenda(db, { tutor: a.p_tutor, pet: a.p_pet, forma: a.p_forma, desconto: a.p_desconto || 0, status: a.p_status || 'paga', agenda: a.p_agenda, ref: a.p_ref || null, quando,
+      itens: a.p_itens.map((i) => { const p = i.tipo === 'produto' ? db.T.produtos.find((x) => x.id === i.produto_id) : null; if (i.tipo === 'produto' && !p) throw new Error('produto não encontrado'); if (!(Number(i.qtd) > 0)) throw new Error('item inválido'); return { ...i, qtd: Number(i.qtd), preco: i.preco != null ? Number(i.preco) : Number(p.preco) }; }) });
+  },
   criar_assinatura: async (db, a) => {
     const pk = db.T.pacotes.find((x) => x.id === a.p_pacote), pt = db.T.pets.find((x) => x.id === a.p_pet); if (!pk || !pt) throw new Error('pacote ou pet não encontrado');
     const s = { id: uuid(), espaco: ESP, pet_id: pt.id, tutor_id: pt.tutor_id, pacote_id: pk.id, nome: pk.nome, creditos_total: pk.creditos, creditos_usados: 0, valor: pk.preco, recorrente: pk.recorrente, proxima_cobranca: a.p_inicio, status: 'aguardando', criado: iso(new Date()) };
@@ -128,7 +152,7 @@ const RPC = {
   },
   marcar_pago: async (db, a) => {
     const c = db.T.cobrancas.find((x) => x.id === a.p_cobranca && x.status === 'pendente'); if (!c) throw new Error('cobrança não encontrada ou já paga');
-    c.status = 'paga'; c.pago_em = iso(new Date()); const s = db.T.assinaturas_pet.find((x) => x.id === c.assinatura_id);
+    c.status = 'paga'; c.pago_em = iso(new Date()); c.pago_por = 'Mariana Costa'; const s = db.T.assinaturas_pet.find((x) => x.id === c.assinatura_id);
     lancarVenda(db, { tutor: s.tutor_id, pet: s.pet_id, forma: 'pix', itens: [{ tipo: 'servico', descricao: 'Pacote: ' + s.nome, area: 'banho', qtd: 1, preco: Number(c.valor) }] });
     s.status = 'ativa';
     if (s.recorrente) { const v = new Date(c.vencimento + 'T12:00:00'); v.setMonth(v.getMonth() + 1); s.creditos_usados = 0; s.proxima_cobranca = dia(v); db.T.cobrancas.push({ id: uuid(), espaco: ESP, assinatura_id: s.id, vencimento: dia(v), valor: s.valor, status: 'pendente', forma: 'pix', criado: iso(new Date()) }); } else s.proxima_cobranca = null;
@@ -143,19 +167,44 @@ const RPC = {
     if ((db.funcao || 'dono') !== 'dono') throw new Error('permission denied: só o dono cancela venda');
     const motivo = String(a.p_motivo || '').trim(); if (!motivo) throw new Error('Informe o motivo do cancelamento.');
     const v = db.T.vendas.find((x) => x.id === a.p_venda && x.status === 'paga'); if (!v) throw new Error('venda não encontrada ou já cancelada');
-    db.T.venda_itens.filter((i) => i.venda_id === v.id && i.produto_id).forEach((i) => { const p = db.T.produtos.find((x) => x.id === i.produto_id); if (p) { p.estoque = Number(p.estoque) + Number(i.qtd); mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'estorno', qtd: Number(i.qtd), criado: iso(new Date()) }); } });
+    // o estoque volta para os mesmos lotes de onde saiu
+    db.T.venda_itens.filter((i) => i.venda_id === v.id && i.produto_id).forEach((i) => { const p = db.T.produtos.find((x) => x.id === i.produto_id); if (p) { p.estoque = Number(p.estoque) + Number(i.qtd); (i.lotes || []).forEach((u) => { const l = u.lote_id && (db.T.lotes || []).find((x) => x.id === u.lote_id); if (l) l.saldo = Number(l.saldo) + u.qtd; }); mais(db.T, 'estoque_mov').push({ id: uuid(), espaco: ESP, produto_id: p.id, tipo: 'estorno', qtd: Number(i.qtd), custo_unit: Number(p.custo), area: p.area, saldo_depois: Number(p.estoque), criado: iso(new Date()) }); } });
     db.T.comissoes = (db.T.comissoes || []).filter((c) => c.venda_id !== v.id);
     v.status = 'cancelada'; v.motivo_cancelamento = motivo;
   },
+  // quiron_movimentar: entrada, uso interno, perda e contagem (ajuste recebe o saldo contado)
+  movimentar: async (db, a) => {
+    const p = db.T.produtos.find((x) => x.id === a.p_produto); if (!p) throw new Error('produto não encontrado');
+    const tipo = a.p_tipo, qtd = Number(a.p_qtd), motivo = String(a.p_motivo || '').trim() || null, saldo = Number(p.estoque);
+    if (!['entrada', 'uso', 'perda', 'ajuste'].includes(tipo)) throw new Error('tipo de movimento inválido');
+    if (tipo === 'ajuste') {
+      if (!Number.isFinite(qtd) || qtd < 0) throw new Error('Informe a quantidade contada.');
+      if (!motivo) throw new Error('Informe o motivo do ajuste.');
+      const dif = qtd - saldo; if (dif < 0) consumir(db, p, -dif, { tipo, motivo }); else if (dif > 0) entrar(db, p, dif, { tipo, motivo, lote: a.p_lote || null, validade: a.p_validade || null });
+    } else {
+      if (!(qtd > 0)) throw new Error('Informe uma quantidade maior que zero.');
+      if (tipo === 'entrada') entrar(db, p, qtd, { tipo, motivo, lote: a.p_lote || null, validade: a.p_validade || null });
+      else { if (qtd > saldo) throw new Error('Quantidade maior que o saldo deste produto.'); if (tipo === 'perda' && !motivo) throw new Error('Informe o motivo da perda.'); consumir(db, p, qtd, { tipo, motivo }); }
+    }
+    return Number(p.estoque);
+  },
+  // DRE por área: bruta, descontos, receita líquida, custos (produtos + comissões + taxas + perdas), despesas pagas
   dre: async (db, a) => {
     if ((db.funcao || 'dono') !== 'dono') return [];
     const ini = new Date(a.p_ini + 'T00:00:00'), fim = new Date(a.p_fim + 'T23:59:59.999'); const noPeriodo = (s) => { const d = new Date(s); return d >= ini && d <= fim; };
-    const vs = (db.T.vendas || []).filter((v) => v.status === 'paga' && noPeriodo(v.data)); const R = { clinica: 0, banho: 0, loja: 0 }, C = { ...R }, N = { ...R }, D = { ...R };
-    vs.forEach((v) => { const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const f = v.subtotal > 0 ? v.total / v.subtotal : 1; const as = new Set(); its.forEach((i) => { R[i.area] += i.qtd * i.preco_unit * f; C[i.area] += i.qtd * i.custo_unit; as.add(i.area); }); as.forEach((x) => { N[x]++; }); });
-    (db.T.comissoes || []).filter((c) => noPeriodo(c.data)).forEach((c) => { C[c.area] += Number(c.valor); });
-    let geral = 0; (db.T.despesas || []).filter((d) => d.data >= a.p_ini && d.data <= a.p_fim).forEach((d) => { if (d.area === 'geral') geral += Number(d.valor); else D[d.area] += Number(d.valor); });
-    const tot = R.clinica + R.banho + R.loja; const r2 = (x) => Math.round(x * 100) / 100;
-    return ['banho', 'clinica', 'loja'].map((ar) => ({ area: ar, receita: r2(R[ar]), custos: r2(C[ar]), despesas: r2(D[ar] + geral * (tot > 0 ? R[ar] / tot : 1 / 3)), vendas: N[ar] }));
+    const AR = ['banho', 'clinica', 'loja']; const z = () => Object.fromEntries(AR.map((k) => [k, 0]));
+    const B = z(), Dsc = z(), Tx = z(), Pr = z(), Cm = z(), Pe = z(), Dp = z(), N = z(), geral = { v: 0 }; const r2 = (x) => Math.round(x * 100) / 100;
+    (db.T.vendas || []).filter((v) => v.status === 'paga' && noPeriodo(v.data)).forEach((v) => {
+      const its = db.T.venda_itens.filter((i) => i.venda_id === v.id); const sub = Number(v.subtotal) || 0; const as = new Set();
+      its.forEach((i) => { const bruta = i.qtd * i.preco_unit, f = sub > 0 ? bruta / sub : 0; B[i.area] += bruta; Dsc[i.area] += Number(v.desconto) * f; Tx[i.area] += Number(v.taxa || 0) * f; Pr[i.area] += i.qtd * i.custo_unit; as.add(i.area); });
+      as.forEach((x) => { N[x]++; });
+    });
+    (db.T.comissoes || []).filter((c) => noPeriodo(c.data)).forEach((c) => { Cm[c.area] += Number(c.valor); });
+    (db.T.estoque_mov || []).filter((m) => ['uso', 'perda'].includes(m.tipo) && noPeriodo(m.criado)).forEach((m) => { Pe[m.area] += -Number(m.qtd) * Number(m.custo_unit); });
+    (db.T.despesas || []).filter((d) => d.paga !== false && d.data >= a.p_ini && d.data <= a.p_fim).forEach((d) => { if (d.area === 'geral') geral.v += Number(d.valor); else Dp[d.area] += Number(d.valor); });
+    const bruta = Object.fromEntries(AR.map((k) => [k, r2(B[k])])), desc = Object.fromEntries(AR.map((k) => [k, r2(Dsc[k])])), rec = Object.fromEntries(AR.map((k) => [k, r2(bruta[k] - desc[k])]));
+    const totRec = AR.reduce((t, k) => t + rec[k], 0);
+    return AR.map((ar) => { const tx = r2(Tx[ar]), pr = r2(Pr[ar]), cm = r2(Cm[ar]), pe = r2(Pe[ar]); return { area: ar, receita: rec[ar], custos: r2(pr + cm + tx + pe), despesas: r2(Dp[ar] + geral.v * (totRec > 0 ? rec[ar] / totRec : 1 / 3)), vendas: N[ar], bruta: bruta[ar], descontos: desc[ar], taxas: tx, produtos: pr, comissoes: cm, perdas: pe }; });
   },
 };
 
@@ -247,6 +296,9 @@ function semear(db) {
   }
   function prod2(id) { return T.produtos.find((x) => x.id === id); }
   T.produtos.forEach((p) => { p.estoque = ({ 'Ração Premium Adultos 10 kg': 3, 'Shampoo PetCare 500 mL': 5, 'Coleira Antipulgas': 12, 'Vermífugo Canino (2 comp.)': 20 })[p.nome] ?? 9 + Math.floor(rnd() * 20); });
+  // lotes de validade: cada produto em dois lotes; o que vence antes sai primeiro (FIFO por validade)
+  T.lotes = []; T.produtos.forEach((p, ip) => { const tot = Math.max(0, Number(p.estoque)); if (!tot) return; const a1 = Math.ceil(tot / 2), a2 = tot - a1; const v1 = p.validade || dia(em(60 + ip * 9, 0));
+    T.lotes.push(base({ produto_id: p.id, lote: 'L' + (100 + ip) + 'A', validade: v1, entrada: dia(em(-30, 0)), saldo: a1 })); if (a2 > 0) T.lotes.push(base({ produto_id: p.id, lote: 'L' + (100 + ip) + 'B', validade: dia(em(300 + ip * 5, 0)), entrada: dia(em(-10, 0)), saldo: a2 })); });
   for (let m = 0; m <= 6; m++) { const d = new Date(agora.getFullYear(), agora.getMonth() - m, 5); [['geral', 'Aluguel', 4200], ['geral', 'Energia e água', 890], ['geral', 'Contador e sistemas', 650], ['clinica', 'Material de consumo', 1900 + Math.floor(rnd() * 400)], ['clinica', 'Salários da clínica', 7600], ['banho', 'Salários do banho e tosa', 5600], ['banho', 'Produtos de banho', 820 + Math.floor(rnd() * 200)], ['loja', 'Salário do balcão', 2100]].forEach(([ar, ds, v]) => T.despesas.push(base({ area: ar, descricao: ds, categoria: null, valor: v, data: dia(d) }))); }
   // margem de exemplo: em cada mês o resultado final fica entre 15% e 30% da receita. As despesas do mês são acertadas sobre a receita e o custo daquele mês (o mês atual conta só até hoje).
   const mesDe = (s) => { const x = new Date(s); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
@@ -263,7 +315,11 @@ function semear(db) {
     if (atual > 0 && devia > 0) linhas.forEach((d) => { d.valor = Math.round(Number(d.valor) * (devia / atual) * 100) / 100; });
   });
   T.caixas.push(base({ aberto_em: iso(em(0, 8, 0)), valor_abertura: 200, fechado_em: null, valor_fechamento: null, obs: null }));
-  T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', chave_pix: 'exemplo@exemplo.invalid', cidade: 'EXEMPLO', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
+  T.config = [{ espaco: ESP, nome: 'Clínica Vet Amora (exemplo)', chave_pix: 'exemplo@exemplo.invalid', cidade: 'EXEMPLO', telefone: '16999990000', endereco: 'Rua das Acácias, 120', responsavel: 'Dra. Camila Mendes', crmv: 'CRMV-SP 12345', mensagens: {}, taxas: { credito: '3.5', debito: '1.9', pix: '0' }, comissao_padrao: 0, ultima_exportacao: null, criado: iso(new Date()) }];
+  // contas a pagar: vencidas, para hoje, nos próximos 7 dias, depois, e uma que se repete todo mês
+  [['Conta de energia (atrasada)', 'geral', 486.9, -4], ['Fornecedor de ração', 'loja', 2140, -1], ['Manutenção do ar-condicionado', 'clinica', 380, 0], ['Internet e telefone', 'geral', 189.9, 3], ['Aluguel do próximo mês', 'geral', 4200, 20]]
+    .forEach(([descricao, area, valor, dd]) => T.despesas.push(base({ descricao, area, valor, data: dia(em(dd, 0)), vencimento: dia(em(dd, 0)), paga: false })));
+  const assinatura = base({ descricao: 'Assinatura do sistema de gestão', area: 'geral', valor: 149.9, data: dia(em(6, 0)), vencimento: dia(em(6, 0)), paga: false }); T.despesas.push(assinatura); T.config[0].mensagens.despesas_repetir = [assinatura.id];
   [['Luna', 'confirmacao'], ['Thor', 'vacina'], ['Mel', 'lembrete']].forEach(([n, tipo], i) => T.lembretes.push(base({ tutor_id: pn(n).tutor_id, pet_id: pn(n).id, agenda_id: null, tipo, texto: 'Mensagem de exemplo', criado: iso(em(-i, 9, 10)) })));
   // equipe do espaço: o dono tem a função fixa; as outras pessoas guardam a função em permissoes.quiron_funcao
   T.nexo_membros = [{ usuario: 'demo', email: 'demo@exemplo.invalid', papel: 'dono', permissoes: null }, { usuario: 'demo-camila', email: 'camila.mendes@exemplo.invalid', papel: 'membro', permissoes: { quiron_funcao: 'veterinario' } },
