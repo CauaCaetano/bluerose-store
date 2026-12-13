@@ -33,8 +33,8 @@ const SVG_G = '<svg class="cx-g" viewBox="0 0 48 48" aria-hidden="true"><path fi
 const SVG_EMAIL = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg>';
 const SVG_LAPIS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 
-// só na demonstração: bairros de Orlândia e de Sales Oliveira e dois cupons para testar (o restaurante de verdade usa os dele)
-const BAIRROS_DEMO = [['Centro', 4, 'Orlândia'], ['Jardim Boa Vista', 5, 'Orlândia'], ['Vila Nova', 6, 'Orlândia'], ['Parque dos Ipês', 7, 'Orlândia'], ['Distrito Industrial', 10, 'Orlândia'],
+// só na demonstração: bairros de Franca e de Sales Oliveira e dois cupons para testar (o restaurante de verdade usa os dele)
+const BAIRROS_DEMO = [['Centro', 4, 'Franca'], ['Jardim Boa Vista', 5, 'Franca'], ['Vila Nova', 6, 'Franca'], ['Parque dos Ipês', 7, 'Franca'], ['Distrito Industrial', 10, 'Franca'],
   ['Centro de Sales Oliveira', 12, 'Sales Oliveira'], ['Jardim Paulista (Sales Oliveira)', 14, 'Sales Oliveira']].map(([nome, taxa, cidade]) => ({ nome, taxa, cidade }));
 const CUPONS_DEMO = [{ codigo: 'BEMVINDO', tipo: 'pct', valor: 10, minimo: 30, txt: '10% de desconto em pedidos a partir de R$ 30' }, { codigo: 'FRETEGRATIS', tipo: 'frete', minimo: 50, txt: 'Entrega grátis a partir de R$ 50' }];
 

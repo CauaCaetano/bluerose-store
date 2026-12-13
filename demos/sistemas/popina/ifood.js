@@ -197,7 +197,7 @@ Mariana Souza
 
 Endereço de entrega
 Rua das Acácias, 245, Apto 12
-Jardim Boa Vista - Orlândia/SP
+Jardim Boa Vista - Franca/SP
 Referência: em frente à padaria Pão Quente
 
 Itens do pedido
@@ -244,7 +244,7 @@ Cliente: Juliana Prado
 Telefone: 0800 705 9981 · ID 7710 3054
 
 Entregar em: Av. Brasil, 1180 - casa
-Centro - Orlândia/SP
+Centro - Franca/SP
 
 1x X-Bacon   R$ 27,90
    • Cheddar   R$ 4,00

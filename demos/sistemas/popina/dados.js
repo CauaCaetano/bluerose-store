@@ -48,7 +48,7 @@ export const PRODUTOS = [
 export const BAIRROS = [['Centro', 4], ['Jardim Boa Vista', 5], ['Vila Nova', 6], ['Parque dos Ipês', 7], ['Distrito Industrial', 10]].map(([nome, taxa]) => ({ nome, taxa }));
 
 export const CONFIG = {
-  nome: 'Sabor da Praça', cidade: 'Orlândia', servico: 10, mesas: 10, whatsapp: '16999990000', whatsappDono: '16999990000',
+  nome: 'Sabor da Praça', cidade: 'Franca', servico: 10, mesas: 10, whatsapp: '16999990000', whatsappDono: '16999990000',
   pix: { tipo: 'aleatoria', chave: '1f3c2a8e-0000-4000-8000-00000000c0de', exemplo: true },
   garcons: ['Rafael', 'Bruna', 'Diego'],
   regras: { pin: '1234', limiteDesconto: 10 },

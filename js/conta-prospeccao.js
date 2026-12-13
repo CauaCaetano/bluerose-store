@@ -127,7 +127,7 @@
       s.preco + ', sem fidelidade, com *7 dias grátis* para testar (nada é cobrado nesse período): ' + l,
       'Se um dia quiser, é só responder esta mensagem. Abraço!\nBlue Rose Express'].join('\n\n');
     return ['Olá, tudo bem?',
-      'Aqui é da Blue Rose Express, de Orlândia. Encontrei o perfil de ' + e + ', aqui de ' + p.cidade + ', e quis te mostrar uma coisa rápida.',
+      'Aqui é da Blue Rose Express. Encontrei o perfil de ' + e + ', aqui de ' + p.cidade + ', e quis te mostrar uma coisa rápida.',
       s.pergunta ? s.pergunta + ' Pergunto porque ' + minusc(s.dor) : s.dor,
       (s.cena ? s.cena + ' ' : '') + 'É isso que o ' + s.nome + ' faz.',
       car,
@@ -162,7 +162,7 @@
       'Não há custo para a entidade. Detalhes: ' + l,
       'Se um dia quiser, é só responder esta mensagem. Abraço!\nBlue Rose Express'].join('\n\n');
     return ['Olá, tudo bem?',
-      'Aqui é da Blue Rose Express, de Orlândia. Escrevo para a ' + e + ' porque temos um serviço que pode virar um benefício para os associados.',
+      'Aqui é da Blue Rose Express. Escrevo para a ' + e + ' porque temos um serviço que pode virar um benefício para os associados.',
       'Hoje os associados conferem carga por carga se o que receberam bate com o contrato? Pergunto porque quase ninguém confere, e uma diferença pequena por carga vira muito dinheiro no fim da safra.',
       'Imagina o associado mandar foto do contrato, dos romaneios e da liquidação e receber em poucas horas a lista das diferenças em reais. É isso que a gente faz.',
       ben,
@@ -189,7 +189,7 @@
       'As 20 primeiras cargas são grátis. Detalhes: ' + l,
       'Se um dia quiser, é só responder esta mensagem. Abraço!\nBlue Rose Express'].join('\n\n');
     return ['Olá, tudo bem?',
-      'Aqui é da Blue Rose Express, de Orlândia. Encontrei ' + e + ', que trabalha com ' + cult + ' em ' + p.cidade + '/' + p.uf + ', e quis te mostrar uma coisa rápida.',
+      'Aqui é da Blue Rose Express. Encontrei ' + e + ', que trabalha com ' + cult + ' em ' + p.cidade + '/' + p.uf + ', e quis te mostrar uma coisa rápida.',
       'Hoje alguém confere carga por carga se o que foi pago bate com o contrato? Pergunto porque quase ninguém confere, e uma diferença pequena por carga vira muito dinheiro no fim da safra.',
       'Imagina mandar foto do contrato, dos romaneios e da liquidação e receber em poucas horas as diferenças em reais, já com a mensagem pronta para cobrar. É isso que a gente faz por você.',
       ben,

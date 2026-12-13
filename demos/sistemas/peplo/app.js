@@ -108,7 +108,7 @@ function inicial() {
   const MAUS = new Set(['c2', 'c9', 'c14', 'c27']); // não pagam em dia
   const VIP = ['c1', 'c3', 'c6', 'c12', 'c21'];
   clientes.find((c) => c.id === 'c9').bloqueado = true; clientes.find((c) => c.id === 'c9').obs = 'Bloqueada no crediário até acertar o atraso.';
-  const db = { v: 1, exemplo: EXEMPLO, tema: 'ameixa', loja: { nome: 'Boutique Bella', slogan: 'Roupas e acessórios', dono: 'Bella', tel: '16991500746', cidade: 'Orlândia, SP', pix: 'boutiquebella@pix.com', logo: '' },
+  const db = { v: 1, exemplo: EXEMPLO, tema: 'ameixa', loja: { nome: 'Boutique Bella', slogan: 'Roupas e acessórios', dono: 'Bella', tel: '16991500746', cidade: 'Franca, SP', pix: 'boutiquebella@pix.com', logo: '' },
     cfg: { limitePadrao: 30000, alertaPct: 80, bloqueioDias: 15, bloqueioAuto: true, juros: { ativo: false, multaPct: 2, jurosMesPct: 1, carencia: 3 }, parados: [30, 60, 90], minimo: 1, msgs: {}, vipMin: 300000 },
     usuarios: EQUIPE(), usuario: 'u1', meta: 0, metas: {}, atividades: [],
     clientes, produtos, fornecedores, vendas: [], parcelas: [], pagamentos: [], acordos: [], cobrancas: [], movs: [], compras: [], excecoes: [], avarias: [], caixa: { aberto: null, historico: [] }, n: 1000 };

@@ -226,9 +226,9 @@ function exemplo() {
 
   const perfis = [
     { id: 'p1', nome: 'Rafael Souza', oficio: 'Marceneiro', of: 'marceneiro', cidade: 'Ribeirão Preto', segue: true, seguidores: 812 },
-    { id: 'p2', nome: 'Tiago Moraes', oficio: 'Eletricista', of: 'eletricista', cidade: 'Orlândia', segue: true, seguidores: 233 },
+    { id: 'p2', nome: 'Tiago Moraes', oficio: 'Eletricista', of: 'eletricista', cidade: 'Franca', segue: true, seguidores: 233 },
     { id: 'p3', nome: 'Bruna Teixeira', oficio: 'Pintora', of: 'pintor', cidade: 'Morro Agudo', segue: false, seguidores: 410 },
-    { id: 'p4', nome: 'Edson Carvalho', oficio: 'Gesseiro', of: 'gesseiro', cidade: 'Orlândia', segue: false, seguidores: 158 },
+    { id: 'p4', nome: 'Edson Carvalho', oficio: 'Gesseiro', of: 'gesseiro', cidade: 'Franca', segue: false, seguidores: 158 },
     { id: 'p5', nome: 'Jorge Batista', oficio: 'Carpinteiro', of: 'carpinteiro', cidade: 'Sales Oliveira', segue: false, seguidores: 95 },
     { id: 'p6', nome: 'Lúcia Fernandes', oficio: 'Mestre de obras', of: 'mestre', cidade: 'São Joaquim da Barra', segue: true, seguidores: 1290 },
   ];
@@ -245,19 +245,19 @@ function exemplo() {
     { id: 's8', autor: 'p5', of: 'carpinteiro', tipo: 'ad', cena: 'deck', texto: 'Deck de cumaru entregue no fim de semana.', data: `${d(-5)}T09:00`, curtidas: 40, curti: false, salvo: false, coms: [] },
   ];
   const pedidos = [
-    { id: 'j1', titulo: 'Assentar porcelanato na cozinha (18 m²)', of: 'azulejista', cidade: 'Orlândia', bairro: 'Jardim Boa Vista', desc: 'Já comprei o porcelanato 60x60. Preciso de alguém para tirar o piso velho e assentar.', prazo: 'até 30 dias', faixa: 'até R$ 2.500', cliente: 'Mariana', tel: '1690000-0301', data: `${d(0)}T06:50`, cena: 'piso', interesse: false },
-    { id: 'j2', titulo: 'Levantar parede para dividir quarto', of: 'pedreiro', cidade: 'Orlândia', bairro: 'Centro', desc: 'Parede de 3,5 m por 2,7 m de altura com uma porta. Pode ser bloco ou drywall.', prazo: 'esta semana', faixa: '', cliente: 'Seu Antônio', tel: '1690000-0302', data: `${d(0)}T05:30`, cena: 'muro', interesse: false },
+    { id: 'j1', titulo: 'Assentar porcelanato na cozinha (18 m²)', of: 'azulejista', cidade: 'Franca', bairro: 'Jardim Boa Vista', desc: 'Já comprei o porcelanato 60x60. Preciso de alguém para tirar o piso velho e assentar.', prazo: 'até 30 dias', faixa: 'até R$ 2.500', cliente: 'Mariana', tel: '1690000-0301', data: `${d(0)}T06:50`, cena: 'piso', interesse: false },
+    { id: 'j2', titulo: 'Levantar parede para dividir quarto', of: 'pedreiro', cidade: 'Franca', bairro: 'Centro', desc: 'Parede de 3,5 m por 2,7 m de altura com uma porta. Pode ser bloco ou drywall.', prazo: 'esta semana', faixa: '', cliente: 'Seu Antônio', tel: '1690000-0302', data: `${d(0)}T05:30`, cena: 'muro', interesse: false },
     { id: 'j3', titulo: 'Reforma completa de banheiro', of: 'azulejista', cidade: 'Morro Agudo', bairro: 'Residencial Primavera', desc: 'Trocar piso, azulejo até o teto e o box. Banheiro de 2 x 2,5 m.', prazo: 'até 45 dias', faixa: '', cliente: 'Fernanda', tel: '1690000-0303', data: `${d(-1)}T20:15`, cena: 'banheiro', interesse: true },
-    { id: 'j4', titulo: 'Montar 2 guarda-roupas de loja', of: 'montador', cidade: 'Orlândia', bairro: 'Vila Nova', desc: 'Comprei 2 guarda-roupas de 6 portas na loja, chegam sexta. Preciso montar no sábado.', prazo: 'sábado', faixa: 'até R$ 350', cliente: 'Cláudio', tel: '1690000-0304', data: `${d(-1)}T14:00`, cena: 'guarda-roupa', interesse: false },
+    { id: 'j4', titulo: 'Montar 2 guarda-roupas de loja', of: 'montador', cidade: 'Franca', bairro: 'Vila Nova', desc: 'Comprei 2 guarda-roupas de 6 portas na loja, chegam sexta. Preciso montar no sábado.', prazo: 'sábado', faixa: 'até R$ 350', cliente: 'Cláudio', tel: '1690000-0304', data: `${d(-1)}T14:00`, cena: 'guarda-roupa', interesse: false },
     { id: 'j5', titulo: 'Pintura de 3 quartos', of: 'pintor', cidade: 'Sales Oliveira', bairro: 'Centro', desc: 'Parede com massa já feita, só pintura. Tinta por minha conta.', prazo: 'até 15 dias', faixa: '', cliente: 'Rose', tel: '1690000-0305', data: `${d(-2)}T09:00`, cena: 'fachada', interesse: false },
-    { id: 'j6', titulo: 'Calçada de 20 m na frente da casa', of: 'pedreiro', cidade: 'Orlândia', bairro: 'Jardim Paraíso', desc: 'Calçada nova no padrão da prefeitura, com rampa na garagem.', prazo: 'até 20 dias', faixa: 'até R$ 3.000', cliente: 'Gilberto', tel: '1690000-0306', data: `${d(-3)}T11:40`, cena: 'piso', interesse: false },
-    { id: 'j7', titulo: 'Tomadas e chuveiro novo', of: 'eletricista', cidade: 'Orlândia', bairro: 'Centro', desc: 'Trocar 6 tomadas para o padrão novo e instalar chuveiro de 7500 W.', prazo: 'urgente', faixa: '', cliente: 'Lia', tel: '1690000-0307', data: `${d(-2)}T08:10`, cena: 'quadro', interesse: false },
-    { id: 'j8', titulo: 'Deck para área da piscina', of: 'carpinteiro', cidade: 'Orlândia', bairro: 'Recreio', desc: 'Área de 5 x 3 m. Pode ser cumaru ou outra madeira boa.', prazo: 'até 45 dias', faixa: '', cliente: 'Sérgio', tel: '1690000-0308', data: `${d(-4)}T10:00`, cena: 'deck', interesse: false },
+    { id: 'j6', titulo: 'Calçada de 20 m na frente da casa', of: 'pedreiro', cidade: 'Franca', bairro: 'Jardim Paraíso', desc: 'Calçada nova no padrão da prefeitura, com rampa na garagem.', prazo: 'até 20 dias', faixa: 'até R$ 3.000', cliente: 'Gilberto', tel: '1690000-0306', data: `${d(-3)}T11:40`, cena: 'piso', interesse: false },
+    { id: 'j7', titulo: 'Tomadas e chuveiro novo', of: 'eletricista', cidade: 'Franca', bairro: 'Centro', desc: 'Trocar 6 tomadas para o padrão novo e instalar chuveiro de 7500 W.', prazo: 'urgente', faixa: '', cliente: 'Lia', tel: '1690000-0307', data: `${d(-2)}T08:10`, cena: 'quadro', interesse: false },
+    { id: 'j8', titulo: 'Deck para área da piscina', of: 'carpinteiro', cidade: 'Franca', bairro: 'Recreio', desc: 'Área de 5 x 3 m. Pode ser cumaru ou outra madeira boa.', prazo: 'até 45 dias', faixa: '', cliente: 'Sérgio', tel: '1690000-0308', data: `${d(-4)}T10:00`, cena: 'deck', interesse: false },
   ];
   return {
     v: 1, criado: H, cadastro: false, tour: false, dicas: {},
-    perfil: { nome: 'Marcos Tavares', apelido: 'Marcos', oficios: ['pedreiro', 'azulejista'], cidade: 'Orlândia', uf: 'SP', zap: '1690000-0001', foto: '', bio: 'Pedreiro e azulejista há 14 anos. Banheiro, piso, muro e reforma completa. Orçamento sem compromisso, com lista de material detalhada.', seguidores: 386, meta: 900000, margem: 10, raio: 30 },
-    pix: { tipo: 'aleatoria', chave: 'e3a1c2d4-0000-4000-8000-0000000000aa', nome: 'Marcos Tavares', cidade: 'Orlandia', exemplo: true },
+    perfil: { nome: 'Marcos Tavares', apelido: 'Marcos', oficios: ['pedreiro', 'azulejista'], cidade: 'Franca', uf: 'SP', zap: '1690000-0001', foto: '', bio: 'Pedreiro e azulejista há 14 anos. Banheiro, piso, muro e reforma completa. Orçamento sem compromisso, com lista de material detalhada.', seguidores: 386, meta: 900000, margem: 10, raio: 30 },
+    pix: { tipo: 'aleatoria', chave: 'e3a1c2d4-0000-4000-8000-0000000000aa', nome: 'Marcos Tavares', cidade: 'Franca', exemplo: true },
     clientes, obras, lojas, precos, fin, perfis, posts, pedidos,
     avaliacoes: [
       { nome: 'Renato L.', nota: 5, txt: 'Churrasqueira ficou exatamente como no desenho. Pontual e caprichoso.', data: d(-12) },
@@ -267,7 +267,7 @@ function exemplo() {
     achados: null, achadosVistos: {}, achadosSalvos: {},
     equipe: [{ id: 'p-aj1', nome: 'Wellington Souza', funcao: 'Ajudante', diaria: 12000, tel: '1690000-0401' }],
     diarias: [d(-4), d(-3), d(-2), d(-1)].filter((x) => new Date(`${x}T12:00`).getDay() !== 0).map((x, i) => ({ id: `dj${i}`, pessoa: 'p-aj1', data: x, valor: 12000, obra: 'o1', pago: false })),
-    notifs: [{ txt: 'Pedido novo no mural: assentar porcelanato na cozinha (Orlândia)', data: `${d(0)}T06:55` }, { txt: 'Juliana Rocha aprovou o orçamento do banheiro', data: `${d(-24)}T19:20` }],
+    notifs: [{ txt: 'Pedido novo no mural: assentar porcelanato na cozinha (Franca)', data: `${d(0)}T06:55` }, { txt: 'Juliana Rocha aprovou o orçamento do banheiro', data: `${d(-24)}T19:20` }],
   };
 }
 

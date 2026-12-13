@@ -79,7 +79,7 @@ export function criarConta({ real }) {
       real: false, estado: () => estado, iniciar: async () => estado, ouvir: (f) => { ouvintes.add(f); return () => ouvintes.delete(f); },
       async google() {
         estado = { id: 'exemplo', email: 'cliente@exemplo.com', nome: 'Cliente de exemplo', telefone: '16999990000', via: 'exemplo',
-          enderecos: [endLimpo({ apelido: 'Casa', cep: '14622282', rua: 'Avenida N', numero: '120', bairro: 'Jardim Boa Vista', cidade: 'Orlândia', ref: 'Portão azul' })] };
+          enderecos: [endLimpo({ apelido: 'Casa', cep: '14622282', rua: 'Avenida N', numero: '120', bairro: 'Jardim Boa Vista', cidade: 'Franca', ref: 'Portão azul' })] };
         grava(); return { ok: true };
       },
       async entrar(email) { const e = limpa(email, 120).toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('Confira o e-mail'); if (estado?.email !== e) estado = { id: 'exemplo', email: e, nome: e.split('@')[0], telefone: '', enderecos: [], via: 'email' }; grava(); return { ok: true }; },

@@ -1,12 +1,12 @@
 # Termo de Assinatura do Anshur
 
-Versão 3, de 23 de novembro de 2026 (substitui a versão 2: suporte com prazo de primeira resposta de 4 horas úteis e plantão na safra, piloto por escrito, nota fiscal pelo emissor da Revenda, login com o Google da empresa e avaliação de implementos).
+Versão 4, de 12 de dezembro de 2026 (substitui a versão 3: dados pessoais do responsável deixam de ser publicados no site e o foro passa a ser o do domicílio da Revenda; mantém tudo da versão 3: suporte com prazo de primeira resposta de 4 horas úteis e plantão na safra, piloto por escrito, nota fiscal pelo emissor da Revenda, login com o Google da empresa e avaliação de implementos).
 
 Este Termo é o contrato da assinatura do Anshur. Ele é aceito eletronicamente, no site, antes do pagamento. Leia com atenção: ao marcar a caixa de aceite e seguir para o pagamento, a Revenda concorda com tudo o que está escrito aqui.
 
 ## 1. Partes
 
-**Contratada:** Blue Rose Express (BLUE ROSE), nome comercial de Cauã Caetano, inscrito no CPF sob nº ***.***.***-**, com domicílio em Orlândia/SP, e-mail de contato blueroseexpressoficial@gmail.com, doravante "Blue Rose".
+**Contratada:** Blue Rose Express (BLUE ROSE), nome comercial de pessoa física, e-mail de contato blueroseexpressoficial@gmail.com, doravante "Blue Rose". O nome completo, o CPF e o endereço do responsável são informados à Revenda por e-mail, junto com o comprovante do aceite, e a qualquer momento a pedido.
 
 **Contratante:** a empresa identificada no aceite eletrônico (razão social e CNPJ), representada pela pessoa que fez o aceite, com o nome e o cargo informados, doravante "Revenda".
 
@@ -170,4 +170,4 @@ A pessoa que faz o aceite declara que tem 18 anos ou mais e poderes para contrat
 
 16.4. A Revenda não pode transferir este contrato a terceiros sem concordância por escrito da Blue Rose.
 
-16.5. Este Termo segue as leis do Brasil. Antes de qualquer medida judicial, as partes tentam resolver por escrito. Fica eleito o foro da comarca de Orlândia/SP para as questões deste Termo, ressalvado o direito de a Revenda usar o foro do seu domicílio quando a lei assim garantir.
+16.5. Este Termo segue as leis do Brasil. Antes de qualquer medida judicial, as partes tentam resolver por escrito. Fica eleito o foro do domicílio da Revenda para as questões deste Termo, ressalvado o direito de a Revenda usar o foro do seu domicílio quando a lei assim garantir.
