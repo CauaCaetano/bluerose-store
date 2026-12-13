@@ -45,7 +45,7 @@
     },
     'quem-somos': {
       t: 'Quem está por trás',
-      l: ['Blue Rose Express. Responsável e encarregado de dados: Cauã Caetano.', 'Banco de dados no Supabase, na região de São Paulo.', 'Atendimento de segunda a sexta, das 8h às 18h.'],
+      l: ['Blue Rose Express. O encarregado de dados é o próprio responsável pela empresa, pelo formulário de contato.', 'Banco de dados no Supabase, na região de São Paulo.', 'Atendimento de segunda a sexta, das 8h às 18h.'],
       a: '#empresa', m: 'Segurança e dados'
     }
   };
