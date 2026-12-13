@@ -8,7 +8,8 @@
     rj_processamento_deferido: 'RJ: processamento deferido',
     rj_pedido_ou_deferimento: 'RJ: pedido ou deferimento',
     rj_andamento: 'RJ: andamento',
-    falencia_andamento: 'Falência: andamento'
+    falencia_andamento: 'Falência: andamento',
+    rj_convolada_falencia: 'Recuperação convolada em falência'
   };
   var $ = function (id) { return document.getElementById(id); };
   var dados = [];
@@ -42,19 +43,21 @@
       tr.appendChild(td(fmtData(r.data), 'nw'));
       tr.appendChild(td(r.uf || '', 'nw'));
       var te = document.createElement('td'), tag = document.createElement('span');
-      tag.className = 'tag' + (String(r.tipo_evento).indexOf('falencia') === 0 ? ' fal' : '');
+      tag.className = 'tag' + (/^falencia|convolada/.test(String(r.tipo_evento)) ? ' fal' : '');
       tag.textContent = ROTULOS[r.tipo_evento] || r.tipo_evento || '';
       te.appendChild(tag);
       if (r.novo) { var nv = document.createElement('span'); nv.className = 'tag novo'; nv.textContent = 'novo'; te.appendChild(nv); }
       tr.appendChild(te);
-      tr.appendChild(td(r.empresa || ''));
+      tr.appendChild(td(String(r.empresa || '').toLocaleUpperCase('pt-BR')));
       tr.appendChild(td(fmtCnpj(r.cnpj) || 'não informado em texto', 'nw'));
       tr.appendChild(td(r.processo || '', 'nw'));
       corpo.appendChild(tr);
     });
     var s = $('status');
     s.className = 'status';
-    s.textContent = lista.length ? lista.length + ' publicações encontradas.' : (SETOR ? 'Nenhuma publicação deste setor com esse filtro nos últimos 90 dias.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro nos últimos 90 dias.' : 'Nenhuma publicação com esse filtro nos últimos 90 dias.');
+    var datas = dados.map(function (r) { return r.data; }).filter(Boolean).sort();
+    var periodo = datas.length ? ' Publicadas de ' + fmtData(datas[0]) + ' a ' + fmtData(datas[datas.length - 1]) + '.' : '';
+    s.textContent = lista.length ? lista.length + ' publicações encontradas.' + periodo : (SETOR ? 'Nenhuma publicação deste setor com esse filtro entre as últimas publicações.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro entre as últimas publicações.' : 'Nenhuma publicação com esse filtro entre as últimas publicações.');
   }
 
   function carregar() {

@@ -295,7 +295,8 @@ main { padding: 12px 24px 24px; } .cab h1 { font-size: 2.1rem; } .cab { margin-b
 .rapido .bt { font-size: .86rem; gap: 6px; padding: 0 6px; white-space: normal; text-align: center; line-height: 1.15; } .rapido .bt .ic { width: 1.1em; height: 1.1em; }
 .g-ini .a-graf svg.graf { max-height: 100%; }
 .topo { padding: 7px 24px; } .busca input { height: 40px; } .empresa { padding: 7px 12px; }
-.faixa-demo { height: 29px; line-height: 19px; overflow: hidden; } body:has(.faixa-demo) .app { min-height: calc(100vh - 29px); } body:has(.faixa-demo) .lado { height: calc(100vh - 29px); }
+@media (min-width: 721px) { .faixa-demo { height: 29px; line-height: 19px; overflow: hidden; } body:has(.faixa-demo) .app { min-height: calc(100vh - 29px); } body:has(.faixa-demo) .lado { height: calc(100vh - 29px); } }
+@media (max-width: 720px) { .faixa-demo { line-height: 1.3; gap: 4px 12px; } }
 
 /* v2: agenda */
 .ag-corpo { grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }

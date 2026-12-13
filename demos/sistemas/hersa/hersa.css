@@ -310,3 +310,4 @@ p.caixa { flex-direction: row; align-items: center; }
 .lat-instalar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lat-instalar:hover { background: rgba(255,255,255,.08); }
 .inst-passos { margin: 4px 0 12px; padding-left: 22px; } .inst-passos li { margin: 0 0 10px; } .inst-passos span { color: var(--suave); }
+@media (max-width: 520px) { .faz { flex-wrap: wrap; gap: 8px 12px; padding: 12px; } .faz > div:first-child { flex-basis: 100%; } }

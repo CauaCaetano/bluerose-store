@@ -1,7 +1,7 @@
 (function(){
   var $=function(i){return document.getElementById(i)};
   var brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
-  function num(id){var v=parseFloat(String($(id).value).replace(/\./g,'').replace(',','.'));return isNaN(v)||v<0?0:v}
+  function num(id){var s=String($(id).value).trim();if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');var v=parseFloat(s);return isNaN(v)||v<0?0:v}
   function pct(id){var v=num(id);return v>100?100:v}
   function calc(){
     var n=num('f-n'),med=num('f-med'),atr=pct('f-atr'),nun=pct('f-nun'),ven=num('f-ven');

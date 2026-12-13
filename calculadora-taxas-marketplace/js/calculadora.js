@@ -9,6 +9,7 @@
   function num(id) {
     var s = ($(id).value || '').toString().trim();
     if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
     var v = parseFloat(s);
     return isFinite(v) ? v : NaN;
   }

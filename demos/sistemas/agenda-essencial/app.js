@@ -94,6 +94,7 @@ function lerFoto(arq) {
 // novidades da atualização: aparece uma vez em cada aparelho; a marca fica fora dos dados da agenda
 const NOVIDADES = 'agenda-essencial-novidades', VISTA = '2026-11-18';
 function novidades() {
+  if (!window.veltriaConta) return; // demonstração do site: o aviso é só para quem já usava o app com conta
   if (window !== window.top || document.querySelector('.trava, .veu')) return;
   try { if (localStorage.getItem(NOVIDADES) === VISTA) return; } catch { return; }
   const visto = () => { try { localStorage.setItem(NOVIDADES, VISTA); } catch { /* sem espaço: mostra de novo na próxima */ } };
