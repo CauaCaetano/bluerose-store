@@ -1,0 +1,14 @@
+/* Cartões compactos das ferramentas (sistemas.html) */
+.ft-sec { padding-top: 8px; padding-bottom: 40px; }
+.ft-intro { max-width: 64ch; margin: 0 0 20px; line-height: 1.55; }
+.ft-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ft-lista li { min-width: 0; }
+.ft-lista a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 16px 18px; border: 1px solid rgba(16, 27, 54, .22); border-radius: 14px; background: #fff; color: #101b36; text-decoration: none; transition: border-color .2s ease, background-color .2s ease; }
+.ft-lista a:hover { border-color: rgba(16, 27, 54, .6); background: #fbf6ee; }
+.ft-lista a:focus-visible { outline: 2px solid #2f4c8a; outline-offset: 2px; }
+.ft-nome { font: 600 20px/1.2 'Cormorant Garamond', Georgia, serif; overflow-wrap: anywhere; }
+.ft-para { font-size: 15px; line-height: 1.5; color: #333a48; }
+.ft-lista b { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 600; color: #101b36; }
+@media (max-width: 1000px) { .ft-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ft-lista { grid-template-columns: minmax(0, 1fr); } }
+.ft-lista a, .ft-lista a * { text-decoration: none !important; border-bottom: 0 !important; }
