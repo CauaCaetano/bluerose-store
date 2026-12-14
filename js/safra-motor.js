@@ -138,7 +138,10 @@
       if (lv !== null && Math.abs(lv - tot.valorPago) > c.toleranciaReais * Math.max(1, tot.cargas))
         gerais.push({ tipo: 'liquidacao', texto: 'A liquidação fala em ' + fR(lv) + ', mas as cargas somam ' + fR(tot.valorPago) + '.', reais: r2(tot.valorPago - lv) });
     }
-    gerais.forEach(function (a) { if (a.reais > 0) tot.aFavor += a.reais; });
+    // A diferença do total da liquidação NÃO entra em aFavor: ela costuma ser o mesmo dinheiro já achado carga a carga
+    // (retenção a mais, desconto de qualidade) ou deduções legítimas. Fica separada, para conferir, sem somar duas vezes.
+    tot.difLiquidacao = 0;
+    gerais.forEach(function (a) { if (a.reais > 0) tot.difLiquidacao += a.reais; });
     for (var k in tot) tot[k] = r2(tot[k]);
     return { produto: c.produto, contrato: c, linhas: linhas, gerais: gerais, totais: tot, comAchado: linhas.filter(function (l) { return l.achados.length; }).length };
   }
@@ -177,7 +180,7 @@
       });
     });
     res.gerais.forEach(function (a) { txt.push('- ' + a.texto); });
-    txt.push('', 'Total das diferenças a nosso favor: ' + real(res.totais.aFavor) + '. Ficamos no aguardo dos documentos ou do acerto. Obrigado.');
+    txt.push('', 'Total das diferenças a nosso favor, carga a carga: ' + real(res.totais.aFavor) + (res.totais.difLiquidacao > 0 ? ' (a diferença do total da liquidação, ' + real(res.totais.difLiquidacao) + ', pode já estar dentro desse valor e não foi somada)' : '') + '. Ficamos no aguardo dos documentos ou do acerto. Obrigado.');
     return txt.join('\n');
   }
 

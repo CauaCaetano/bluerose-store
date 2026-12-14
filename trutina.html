@@ -17,12 +17,14 @@
 <link rel="icon" href="img/trutina/trutina-icone-32.png" sizes="32x32"><link rel="apple-touch-icon" href="img/trutina/trutina-icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/trutina.css?v=3">
+<link rel="stylesheet" href="css/trutina.css?v=4">
 <script src="js/contato.js" defer></script>
 <script src="js/rastro-prospeccao.js?v=3" defer></script>
-<script src="js/safra-motor.js?v=2" defer></script>
+<script src="js/safra-motor.js?v=3" defer></script>
 <script src="js/trutina-pagina.js?v=2" defer></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://bluerose-store.com/trutina#pagina", "url": "https://bluerose-store.com/trutina", "name": "Trutina: conferência da safra entregue", "inLanguage": "pt-BR", "isPartOf": {"@id": "https://bluerose-store.com/#site"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}}]}</script>
+<script src="js/leads-config.js" defer></script>
+<script src="js/trutina-envio.js?v=1" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://bluerose-store.com/trutina#pagina", "url": "https://bluerose-store.com/trutina", "name": "Trutina: conferência da safra entregue", "inLanguage": "pt-BR", "isPartOf": {"@id": "https://bluerose-store.com/#site"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}}, {"@type": "FAQPage", "@id": "https://bluerose-store.com/trutina#duvidas", "inLanguage": "pt-BR", "mainEntity": [{"@type": "Question", "name": "Quanto custa a Trutina?", "acceptedAnswer": {"@type": "Answer", "text": "As 20 primeiras cargas são grátis. Depois, 30% da diferença recuperada, no máximo R$ 1.500 por contrato de venda. Se não houver diferença, você não paga nada."}}, {"@type": "Question", "name": "Como mando os papéis?", "acceptedAnswer": {"@type": "Answer", "text": "Você deixa nome, contato e cidade ou armazém no formulário da página e recebe um e-mail para mandar o contrato, os romaneios e a liquidação. Também dá para mandar pelo WhatsApp."}}]}]}</script>
 <link rel="stylesheet" href="css/veja-tambem.css?v=1">
 </head>
 <body>
@@ -30,7 +32,7 @@
 <header class="tr-topo">
   <a class="tr-marca" href="trutina" aria-label="Trutina, início"><img src="img/trutina/trutina-logo.png" alt="Trutina" width="214" height="61"></a>
   <nav aria-label="Seções"><a href="#como">Como funciona</a><a href="#exemplo">Exemplo</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a></nav>
-  <a class="tr-btn tr-btn-claro" href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20conferir%20a%20minha%20safra%20com%20a%20Trutina." target="_blank" rel="noopener">Conferir minha safra</a>
+  <a class="tr-btn tr-btn-claro" href="#enviar">Conferir minha safra</a>
 </header>
 
 <main id="conteudo">
@@ -38,9 +40,9 @@
     <div class="tr-hero-txt">
       <p class="tr-sobre">Conferência da safra entregue · soja, milho, sorgo, trigo e cana</p>
       <h1>Sua safra foi entregue. O armazém pagou tudo o que devia?</h1>
-      <p class="tr-lead">Manda pelo WhatsApp o contrato, os romaneios e a liquidação. A gente confere carga por carga se o peso, o desconto de umidade e impureza e o preço batem, e devolve as diferenças em reais com a mensagem pronta para cobrar.</p>
+      <p class="tr-lead">Deixe seu contato e mande o contrato, os romaneios e a liquidação. A gente confere carga por carga se o peso, o desconto de umidade e impureza e o preço batem, e devolve as diferenças em reais com a mensagem pronta para cobrar.</p>
       <div class="tr-acoes">
-        <a class="tr-btn" href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20conferir%20a%20minha%20safra%20com%20a%20Trutina." target="_blank" rel="noopener">Mandar meus papéis pelo WhatsApp</a>
+        <a class="tr-btn" href="#enviar">Quero conferir minha safra</a>
         <a class="tr-link" href="#exemplo">Ver um exemplo de conferência</a>
       </div>
       <p class="tr-gratis"><b>As 20 primeiras cargas são grátis.</b> Sem cadastro, sem sistema para aprender e sem reunião.</p>
@@ -61,7 +63,7 @@
   <section class="tr-secao" id="como" aria-labelledby="como-t">
     <h2 id="como-t">Como funciona</h2>
     <ol class="tr-passos">
-      <li><b>Você manda os papéis.</b> Pelo WhatsApp ou e-mail: contrato (ou a tabela de descontos), romaneios ou tickets de balança e a liquidação. Foto, PDF ou planilha, do jeito que estiver.</li>
+      <li><b>Você deixa o contato e manda os papéis.</b> Você preenche o formulário abaixo e recebe um e-mail para mandar os papéis (ou manda pelo WhatsApp): contrato (ou a tabela de descontos), romaneios ou tickets de balança e a liquidação. Foto, PDF ou planilha, do jeito que estiver.</li>
       <li><b>A gente confere.</b> Carga por carga, batendo o seu contrato contra o romaneio e o pagamento do armazém ou da usina.</li>
       <li><b>Você recebe o resultado pronto.</b> Em poucas horas: a lista das diferenças em kg, sacas e reais, carga por carga, e uma mensagem educada pronta para mandar ao armazém ou à usina.</li>
     </ol>
@@ -112,19 +114,37 @@
     <h2 id="preco-t">Preço</h2>
     <div class="tr-preco-grade">
       <div><p class="tr-preco-rot">Para começar</p><p class="tr-preco-val">Grátis</p><p>As 20 primeiras cargas, uma vez por produtor (CPF ou CNPJ do contrato).</p></div>
-      <div><p class="tr-preco-rot">Safra completa</p><p class="tr-preco-val">R$ 1.500 <small>por contrato de venda</small></p><p>Só cobramos se a diferença encontrada a seu favor for maior que R$ 1.500. Se for menor, você não paga nada.</p></div>
+      <div><p class="tr-preco-rot">Safra completa</p><p class="tr-preco-val">30% <small>da diferença recuperada, no máximo R$ 1.500 por contrato de venda</small></p><p>Você paga uma parte do que a conferência trouxe de volta, e nunca mais que R$ 1.500 por contrato. Se não houver diferença, você não paga nada.</p></div>
     </div>
     <ul class="tr-preco-ex">
-      <li>Achamos <b>R$ 4.200</b> a seu favor: você paga R$ 1.500 e fica com R$ 2.700 de diferença para cobrar.</li>
-      <li>Achamos <b>R$ 900</b>: você não paga nada e recebe a conferência do mesmo jeito.</li>
+      <li>Recuperou <b>R$ 900</b>: você paga R$ 270 (30%) e fica com R$ 630.</li>
+      <li>Recuperou <b>R$ 4.200</b>: você paga R$ 1.260 (30%) e fica com R$ 2.940.</li>
+      <li>Recuperou <b>R$ 12.000</b>: 30% seria R$ 3.600, mas o teto é R$ 1.500. Você paga R$ 1.500 e fica com R$ 10.500.</li>
       <li>Não achamos diferença: não paga nada.</li>
     </ul>
     <p class="tr-nota">Contrato de venda = um contrato com um armazém, cerealista ou usina, com todas as cargas dele.</p>
   </section>
 
+  <section class="tr-secao tr-enviar" id="enviar" aria-labelledby="enviar-t">
+    <h2 id="enviar-t">Quero conferir minha safra</h2>
+    <p class="tr-sub">Deixe seu contato. Você recebe um e-mail ou uma mensagem para mandar os papéis (contrato, romaneios e liquidação). Não precisa mandar nada agora.</p>
+    <form class="tr-form" id="tr-form" novalidate>
+      <label>Seu nome<input name="nome" type="text" autocomplete="name" required></label>
+      <label>E-mail ou WhatsApp<input name="contato" type="text" inputmode="email" autocomplete="email" required placeholder="seu@email.com ou (16) 99999-9999"></label>
+      <label>Cidade ou armazém onde entregou<input name="local" type="text" required placeholder="Ex.: cooperativa da sua região"></label>
+      <div class="tr-armadilha" aria-hidden="true"><label>Não preencha<input name="site_empresa" type="text" tabindex="-1" autocomplete="off"></label></div>
+      <label class="tr-aceite"><input type="checkbox" name="aceite"><span>Li e concordo com a <a href="privacidade" target="_blank" rel="noopener">Política de Privacidade</a> e os <a href="termos" target="_blank" rel="noopener">Termos de Serviço</a>.</span></label>
+      <p class="tr-erro" id="tr-erro" role="alert" aria-live="assertive"></p>
+      <button class="tr-btn" type="submit">Enviar e receber o e-mail para mandar os papéis</button>
+      <p class="tr-form-status" id="tr-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="tr-nota">Prefere o WhatsApp? <a href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20conferir%20a%20minha%20safra%20com%20a%20Trutina." target="_blank" rel="noopener">Mande seus papéis por lá</a>.</p>
+  </section>
+
   <section class="tr-secao" id="duvidas" aria-labelledby="duvidas-t">
     <h2 id="duvidas-t">Dúvidas</h2>
-    <details><summary>Preciso de reunião ou visita?</summary><p>Não. É tudo por mensagem escrita: você manda os papéis e recebe o resultado por WhatsApp ou e-mail.</p></details>
+    <details><summary>Quanto custa?</summary><p>As 20 primeiras cargas são grátis. Depois, 30% da diferença recuperada, no máximo R$ 1.500 por contrato de venda. Se não houver diferença, você não paga nada.</p></details>
+    <details><summary>Preciso de reunião ou visita?</summary><p>Não. É tudo por mensagem escrita: você deixa o contato no formulário, manda os papéis e recebe o resultado por e-mail ou WhatsApp.</p></details>
     <details><summary>Quais papéis eu mando?</summary><p>O contrato (ou a tabela de descontos combinada), os romaneios ou tickets de balança e a liquidação ou demonstrativo de pagamento. Na cana: os tickets com toneladas e ATR e o demonstrativo da usina. Foto do celular serve.</p></details>
     <details><summary>E se eu não tiver a tabela de descontos?</summary><p>A gente confere mesmo assim, usando a perda real de água como referência, e mostra exatamente o que perguntar ao armazém. Com a tabela, o resultado fica definitivo.</p></details>
     <details><summary>Meu contador já não confere isso?</summary><p>O contador cuida dos impostos e da contabilidade. Conferir carga por carga se o peso, o desconto de umidade e o preço batem com o contrato é outro trabalho, que quase ninguém tem tempo de fazer. A gente faz e entrega pronto.</p></details>
@@ -134,7 +154,7 @@
 
   <section class="tr-final">
     <h2>Confira a última safra antes que ela vire passado</h2>
-    <a class="tr-btn" href="https://wa.me/WHATSAPP?text=Ol%C3%A1%21%20Quero%20conferir%20a%20minha%20safra%20com%20a%20Trutina." target="_blank" rel="noopener">Mandar meus papéis pelo WhatsApp</a>
+    <a class="tr-btn" href="#enviar">Quero conferir minha safra</a>
     <p>As 20 primeiras cargas são grátis.</p>
   </section>
 <p class="veja-tambem">Veja também: <a href="piso-frete-antt/">Piso de frete ANTT</a> · <a href="anshur">Anshur, sistema para revenda de máquinas agrícolas</a></p>

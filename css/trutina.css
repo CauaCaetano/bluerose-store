@@ -147,3 +147,16 @@ details p { margin: 8px 0 0; color: #3A4234; }
   .tr-tabela .tr-achado { font-size: 14.5px; margin-bottom: 4px; }
   .tr-msg { font-size: 14px; }
 }
+
+/* formulário de envio */
+.tr-form { display: grid; gap: 16px; max-width: 520px; }
+.tr-form label { display: grid; gap: 6px; font-weight: 600; color: var(--tr-oliva); font-size: 15px; }
+.tr-form input[type="text"] { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--tr-pedra); border-radius: 8px; background: #fff; font: 400 16px Inter, system-ui, sans-serif; color: var(--tr-tinta); }
+.tr-form input[type="text"]:focus { border-color: var(--tr-oliva); }
+.tr-form .tr-aceite { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; color: var(--tr-cinza); }
+.tr-form .tr-aceite input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+.tr-armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.tr-erro { margin: 0; color: var(--tr-erro); font-size: 15px; min-height: 0; }
+.tr-form-status { margin: 0; color: var(--tr-oliva); font-weight: 600; }
+.tr-form .tr-btn { border: 0; cursor: pointer; font: 600 16px Inter, system-ui, sans-serif; text-align: center; padding-top: 10px; padding-bottom: 10px; }
+.tr-form .tr-btn:disabled { opacity: .6; cursor: wait; }

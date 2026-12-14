@@ -22,17 +22,25 @@
     c = String(c || '').replace(/\D/g, '');
     return c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '';
   }
+  // nome normalizado para a busca: minúsculas, sem acento, sem LTDA/ME/EIRELI/S.A.
+  function norm(t) {
+    return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/\b(ltda|eireli|epp|me|s\.?\s?a\.?|sa)\b/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
   function td(txt, cls) { var e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; }
 
   function desenhar() {
     var uf = $('f-uf').value, tipo = $('f-tipo').value;
-    var q = $('f-q').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    var q = norm($('f-q').value), qd = $('f-q').value.replace(/\D/g, '');
     var lista = dados.filter(function (r) {
       if (uf && r.uf !== uf) return false;
       if (tipo && r.tipo_evento !== tipo) return false;
-      if (q) {
-        var alvo = (r.empresa + ' ' + r.processo).toLowerCase();
-        if (alvo.indexOf(q) < 0 && !(qd.length >= 4 && String(r.cnpj || '').indexOf(qd) >= 0)) return false;
+      if (q || qd) {
+        var bruto = $('f-q').value.trim().toLowerCase();
+        var porNome = q && norm(r.empresa).indexOf(q) >= 0;
+        var porProc = bruto && String(r.processo || '').toLowerCase().indexOf(bruto) >= 0;
+        var porCnpj = qd.length >= 4 && String(r.cnpj || '').indexOf(qd) >= 0;
+        if (!porNome && !porProc && !porCnpj) return false;
       }
       return true;
     });
@@ -60,10 +68,21 @@
     s.textContent = lista.length ? lista.length + ' publicações encontradas.' + periodo : (SETOR ? 'Nenhuma publicação deste setor com esse filtro entre as últimas publicações.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro entre as últimas publicações.' : 'Nenhuma publicação com esse filtro entre as últimas publicações.');
   }
 
+  // total carregado e data da última publicação, calculados dos dados que vieram
+  function resumo(todos) {
+    var el = $('radar-resumo'); if (!el) return;
+    var datas = todos.map(function (r) { return r.data; }).filter(Boolean).sort();
+    var semCnpj = todos.filter(function (r) { return String(r.cnpj || '').replace(/\D/g, '').length !== 14; }).length;
+    el.textContent = todos.length
+      ? todos.length.toLocaleString('pt-BR') + ' publicações carregadas' + (datas.length ? ', a mais recente de ' + fmtData(datas[datas.length - 1]) : '') + '. ' + semCnpj.toLocaleString('pt-BR') + ' delas saíram sem CNPJ no texto.'
+      : 'Nenhuma publicação carregada agora.';
+  }
+
   function carregar() {
     fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { dados = Array.isArray(j) ? j : [];
+        resumo(dados);
         if (SETOR && window.RADAR_SETOR) dados = dados.filter(function (r) { return window.RADAR_SETOR.classify(r).indexOf(SETOR) >= 0; });
         desenhar(); })
       .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui carregar a lista agora. Tente de novo em alguns minutos.'; });
