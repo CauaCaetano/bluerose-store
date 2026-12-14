@@ -178,8 +178,8 @@
     function falha() {
       var ta = document.createElement('textarea'); ta.value = ultimoTexto; ta.setAttribute('readonly', '');
       ta.style.position = 'fixed'; ta.style.top = '-1000px'; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy') ? ok() : (st.textContent = 'Não consegui copiar. Selecione a tabela e copie com Ctrl+C.'); }
-      catch (e) { st.textContent = 'Não consegui copiar. Selecione a tabela e copie com Ctrl+C.'; }
+      try { document.execCommand('copy') ? ok() : (st.textContent = 'Não foi possível copiar. Selecione a tabela e copie com Ctrl+C.'); }
+      catch (e) { st.textContent = 'Não foi possível copiar. Selecione a tabela e copie com Ctrl+C.'; }
       document.body.removeChild(ta);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ultimoTexto).then(ok, falha);
@@ -223,7 +223,7 @@
         calcular();
       })
       .catch(function () {
-        $('aviso-form').textContent = 'Não consegui carregar a tabela de tarifas. Recarregue a página.';
+        $('aviso-form').textContent = 'Não foi possível carregar a tabela de tarifas. Recarregue a página.';
       });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();

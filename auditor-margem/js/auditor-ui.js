@@ -235,6 +235,15 @@
   ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('sobre'); }); });
   drop.addEventListener('drop', function (e) { var f = [].slice.call(e.dataTransfer.files); if (f.length) { ultimos = f; processar(f); } });
   ['teto-ml', 'teto-sp'].forEach(function (id) { $(id).addEventListener('change', function () { if (ultimos.length) processar(ultimos); }); });
+  $('ver-exemplo').addEventListener('click', function () {
+    var status = $('status');
+    status.className = 'am-status'; status.textContent = 'Carregando o exemplo…';
+    fetch('exemplos/exemplo-ml-faturamento.csv').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) {
+      ultimos = [new File([b], 'exemplo-ml-faturamento.csv', { type: 'text/csv' })];
+      return processar(ultimos);
+    }).then(function () { var r = $('resultado'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); })
+      .catch(function () { status.className = 'am-status erro'; status.textContent = 'Não deu para abrir o exemplo agora. Baixe a planilha de exemplo logo abaixo e suba aqui.'; });
+  });
   $('assinar').addEventListener('click', verCompleto);
   $('assinar-anual').addEventListener('click', verAnual);
   window.addEventListener('load', conferirSessaoGuardada);
