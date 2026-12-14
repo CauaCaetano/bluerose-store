@@ -12,24 +12,35 @@
     if (qn && !num.value) num.value = qn;
     if (qc && !cid.value) cid.value = qc;
   } catch (e) {}
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
+  var msgEl = document.getElementById('pedido-msg');
+  var zap = document.getElementById('pedido-zap');
+  // Confere número e cidade. Devolve a mensagem pronta ou '' (e mostra o erro).
+  function conferir() {
     var n = (num.value || '').replace(/\D/g, '');
     var c = (cid.value || '').trim().replace(/\s+/g, ' ');
     if (n.length < 6) {
       erro.textContent = 'O número do imóvel tem só dígitos e fica no anúncio da Caixa. Confira e tente de novo.';
       num.setAttribute('aria-invalid', 'true');
       num.focus();
-      return;
+      return '';
     }
     if (!c) {
       erro.textContent = 'Escreva a cidade do imóvel.';
       cid.focus();
-      return;
+      return '';
     }
     erro.textContent = '';
     num.removeAttribute('aria-invalid');
-    var msg = 'Quero o relatório do imóvel nº ' + n + ' (' + c + ')';
-    window.location.href = 'https://wa.me/5516991500746?text=' + encodeURIComponent(msg);
+    return 'Quero o relatório do imóvel nº ' + n + ' (' + c + ')';
+  }
+  // Este ouvinte roda antes do js/pedido-lead.js: confere o imóvel e põe a mensagem no pedido que vai para o banco.
+  f.addEventListener('submit', function (e) {
+    var msg = conferir();
+    if (!msg) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (msgEl) msgEl.value = msg;
+  });
+  if (zap) zap.addEventListener('click', function () {
+    var msg = conferir();
+    if (msg) window.location.href = 'https://wa.me/5516991500746?text=' + encodeURIComponent(msg);
   });
 })();

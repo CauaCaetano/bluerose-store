@@ -28,6 +28,10 @@
 .pedido-form label{display:block;font-weight:600;margin-bottom:.2rem}
 .pedido-form .dica{display:block;font-size:.95rem;color:var(--on-navy-muted);margin-bottom:.4rem}
 .pedido-form input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;font:inherit;font-size:1.1rem;border:2px solid var(--on-navy-muted);border-radius:8px;background:#fff;color:var(--ink)}
+.pedido-form input[type=checkbox]{width:20px;min-height:0;height:20px;flex:none;margin-top:3px}
+.pedido-form .aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.pedido-form .status{font-weight:600;min-height:1.4em;margin:.6rem 0 0}
+.pedido-form .link-zap{background:none;border:0;padding:0;font:inherit;color:var(--on-navy);text-decoration:underline;cursor:pointer;min-height:44px}
 .pedido-form .erro{color:#ffd9d4;font-weight:600;min-height:1.4em;margin:0 0 .6rem}
 </style>
 </head>
@@ -76,7 +80,7 @@
 <section class="alt"><div class="wrap">
 <h2>Como funciona, em 3 passos</h2>
 <ol class="steps">
-<li><h3>Envie o link</h3><p>Mande pelo WhatsApp o link do leilão ou da página da Caixa. Se tiver a matrícula atualizada, mande também.</p></li>
+<li><h3>Envie o link</h3><p>Mande pelo formulário abaixo, ou pelo WhatsApp, o link do leilão ou da página da Caixa. Se tiver a matrícula atualizada, mande também.</p></li>
 <li><h3>Nós lemos e conferimos</h3><p>Edital, ônus, débitos, ocupação, avaliação e custos, em nove pontos. Tudo com fonte e data da consulta.</p></li>
 <li><h3>Você recebe o relatório</h3><p>Em até 24 horas úteis: semáforo por risco, custo total, lance-teto e o que fazer antes do lance.</p></li>
 </ol>
@@ -142,14 +146,22 @@
 
 <section class="on-navy" id="pedido"><div class="wrap">
 <h2>Peça o relatório do seu imóvel</h2>
-<p class="lead">Informe o número e a cidade do imóvel. O WhatsApp abre com a mensagem pronta, é só enviar. Resposta em horário comercial, sem compromisso até você confirmar.</p>
+<p class="lead">Informe o número e a cidade do imóvel e um contato. Você recebe a resposta por e-mail ou WhatsApp em horário comercial, com a confirmação e o link de pagamento. Sem compromisso até você pagar.</p>
 <p class="price" style="color:var(--on-navy)">R$ 127 <small style="color:var(--on-navy-muted)">por imóvel, em até 24 horas úteis</small></p>
-<form class="pedido-form" id="pedido-form" novalidate>
+<form class="pedido-form" id="pedido-form" data-pedido="leilao" data-pedido-texto="Relatório de risco de imóvel de leilão" novalidate>
+<input type="hidden" name="pacote" value="Relatório de risco (R$ 127 por imóvel)">
+<input type="hidden" name="mensagem" id="pedido-msg" value="">
 <div class="campo"><label for="imovel">Número do imóvel</label><span class="dica">Fica no anúncio da Caixa, só dígitos. Ex.: 8787713355976</span><input id="imovel" name="imovel" type="text" inputmode="numeric" autocomplete="off" required></div>
 <div class="campo"><label for="cidade">Cidade do imóvel</label><input id="cidade" name="cidade" type="text" autocomplete="off" required></div>
+<div class="campo" data-campo="nome"><label for="p-nome">Seu nome</label><input id="p-nome" name="nome" type="text" autocomplete="name"><p class="erro" aria-live="polite"></p></div>
+<div class="campo" data-campo="whatsapp"><label for="p-wa">WhatsApp <span class="dica" style="display:inline">(com DDD)</span></label><input id="p-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999"><p class="erro" aria-live="polite"></p></div>
+<div class="campo" data-campo="email"><label for="p-email">E-mail <span class="dica" style="display:inline">(preencha o WhatsApp ou o e-mail, um dos dois)</span></label><input id="p-email" name="email" type="email" inputmode="email" autocomplete="email"><p class="erro" aria-live="polite"></p></div>
+<div class="armadilha" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="p-se">Não preencha</label><input id="p-se" name="site_empresa" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="campo" data-campo="aceite"><label class="aceite"><input type="checkbox" name="aceite" value="sim"><span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</span></label><p class="erro" aria-live="polite"></p></div>
 <p class="erro" id="pedido-erro" role="alert"></p>
-<button class="btn" type="submit">Abrir o WhatsApp</button>
-<noscript><p class="small">Sem JavaScript, <a href="https://wa.me/5516991500746?text=Quero%20o%20relat%C3%B3rio%20do%20im%C3%B3vel%20n%C2%BA%20">toque aqui</a> e escreva o número depois do nº.</p></noscript>
+<button class="btn" type="submit">Enviar pedido</button>
+<p class="status" data-status role="status" aria-live="polite"></p>
+<p class="small" style="margin-top:.8rem">Prefere conversar? <button type="button" class="link-zap" id="pedido-zap">Abrir o WhatsApp com a mensagem pronta</button></p>
 </form>
 <p class="small muted" style="margin-top:1rem">Não é parecer jurídico. É um relatório informativo, feito com documentos públicos na data da consulta.</p>
 </div></section>
@@ -204,6 +216,8 @@
 </div>
 </footer>
 
-<script src="/js/leilao.js" defer></script>
+<script src="/js/leads-config.js"></script>
+<script src="/js/leilao.js"></script>
+<script src="/js/pedido-lead.js?v=2"></script>
 </body>
 </html>

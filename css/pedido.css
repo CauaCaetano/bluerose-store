@@ -1,0 +1,17 @@
+/* Formulário de pedido (js/pedido-lead.js) nas páginas do site principal */
+.pedido-sec { padding: 56px 0; }
+.pedido-form { margin-top: 24px; max-width: 560px; display: grid; gap: 16px; }
+.pedido-form .campo { display: grid; gap: 6px; }
+.pedido-form label { font-weight: 600; font-size: 16px; color: var(--ink); }
+.pedido-form .ajuda { font-weight: 400; color: var(--ink-2); }
+.pedido-form input[type=text], .pedido-form input[type=tel], .pedido-form input[type=email], .pedido-form textarea { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border: 1.5px solid #8a93a6; border-radius: 10px; font: 400 17px/1.4 inherit; font-family: inherit; color: var(--ink); background: #fff; }
+.pedido-form textarea { min-height: 88px; }
+.pedido-form .aceite { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 15px; }
+.pedido-form .aceite input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.pedido-form .erro { color: #9b1c1c; font-size: 14px; margin: 0; }
+.pedido-form [data-invalido] input { border-color: #9b1c1c; }
+.pedido-form .btn { width: 100%; }
+.pedido-form .status { font-size: 16px; font-weight: 600; min-height: 24px; margin: 0; }
+.pedido-form .armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pedido-alt { margin-top: 16px; font-size: 16px; color: var(--ink-2); }
+.pedido-form select { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border: 1.5px solid #8a93a6; border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
