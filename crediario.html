@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crediário da loja de roupas em dia, sem ligar para ninguém | Blue Rose</title>
@@ -160,6 +160,25 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
   .faq summary{padding:12px var(--e2)}
   .faq details p{padding:0 var(--e2) var(--e2)}
 }
+
+.pedido-form{margin-top:var(--e3);max-width:560px;display:grid;gap:var(--e2)}
+.pedido-form .campo{display:grid;gap:6px}
+.pedido-form label,.pedido-form legend{font-weight:600;font-size:16px}
+.pedido-form .ajuda{font-weight:400;color:var(--tinta-2)}
+.pedido-form input[type=text],.pedido-form input[type=tel],.pedido-form input[type=email],.pedido-form textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #8a93a6;border-radius:10px;font:400 17px/1.4 var(--font);color:var(--tinta);background:#fff}
+.pedido-form textarea{min-height:88px}
+.pedido-form fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.pedido-form .opcao{display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:10px 12px;border:1.5px solid var(--linha);border-radius:10px;background:#fff}
+.pedido-form .opcao input{margin-top:5px;width:18px;height:18px;flex:none}
+.pedido-form .aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}
+.pedido-form .aceite input{margin-top:4px;width:18px;height:18px;flex:none}
+.pedido-form .erro{color:#9b1c1c;font-size:14px;min-height:0}
+.pedido-form [data-invalido] input[type=text],.pedido-form [data-invalido] input[type=tel],.pedido-form [data-invalido] input[type=email]{border-color:#9b1c1c}
+.pedido-form .btn{width:100%}
+.pedido-form .status{font-size:16px;font-weight:600;min-height:24px}
+.armadilha{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.pedido-alt{margin-top:var(--e2);font-size:16px;color:var(--tinta-2)}
+.nota-valor{font-size:15px;color:var(--tinta-2);margin-top:12px;max-width:40em}
 </style>
 </head>
 <body>
@@ -181,10 +200,11 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
         <h1>A parcela do carnê para de vencer sem ninguém lembrar a cliente.</h1>
         <p class="sub">Você manda a foto do caderno ou dos carnês. A gente passa tudo para o celular, soma quanto cada cliente deve e, toda segunda, te entrega a mensagem de cada uma pronta, com o Pix da loja. Você só aperta enviar.</p>
         <div class="acoes">
-          <a class="btn btn-zap" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Vi%20a%20p%C3%A1gina%20do%20credi%C3%A1rio%20e%20quero%20mandar%20uma%20p%C3%A1gina%20do%20meu%20caderno." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Mandar uma página do caderno</a>
+          <a class="btn btn-zap" href="#pedido">Fazer meu pedido</a>
+          <a class="btn btn-sec" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Vi%20a%20p%C3%A1gina%20do%20credi%C3%A1rio%20e%20quero%20mandar%20uma%20p%C3%A1gina%20do%20meu%20caderno." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Mandar uma página do caderno</a>
           <a class="btn btn-sec" href="#como-funciona">Ver como funciona</a>
         </div>
-        <p class="nota">A primeira página a gente soma de graça e te devolve em até 1 hora, com a mensagem de cada nome pronta.</p>
+        <p class="nota">A primeira página a gente soma de graça e te devolve em até 24 horas úteis, com a mensagem de cada nome pronta.</p>
       </div>
       <figure class="conversa" aria-label="Exemplo da mensagem de segunda-feira que a cliente recebe do WhatsApp da loja, com o valor da parcela e o Pix">
         <div class="conversa-topo"><span class="foto" aria-hidden="true">ME</span><div>Moda Estrela<small>WhatsApp da própria loja</small></div></div>
@@ -236,6 +256,7 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
     <div class="wrap">
       <h2>Preço</h2>
       <p class="intro">Começa pelo caderno passado a limpo. Se você gostar de ver a soma de cada cliente, a gente continua cuidando todo mês.</p>
+      <p class="nota-valor"><b>Qual a diferença:</b> os R$&nbsp;97 são o serviço avulso, pago uma vez: a gente passa o caderno a limpo e pronto. Os R$&nbsp;59 por mês são o sistema Peplo, que a gente continua alimentando todo mês e que você consulta no celular.</p>
       <div class="preco-grade">
         <article class="cartao cartao-forte">
           <h3>Caderno de crediário passado a limpo</h3>
@@ -249,7 +270,7 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
             <li>Pronto em até 2 dias</li>
           </ul>
           <p class="garantia"><b>Garantia:</b> se em 30 dias nenhuma cliente acertar nada pela mensagem, a gente devolve os R$&nbsp;97.</p>
-          <a class="btn btn-zap" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Quero%20passar%20o%20caderno%20de%20credi%C3%A1rio%20da%20minha%20loja%20a%20limpo." target="_blank" rel="noopener">Quero passar meu caderno a limpo</a>
+          <a class="btn btn-zap" href="#pedido">Quero passar meu caderno a limpo</a>
         </article>
         <article class="cartao">
           <h3>Crediário em dia</h3>
@@ -263,9 +284,55 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
             <li>A ficha fica no celular, no Peplo, e você vê quando quiser</li>
           </ul>
           <p class="letra-miuda">Mensal, sem multa para cancelar. Se cancelar, você leva a lista completa em planilha.</p>
-          <a class="btn btn-sec" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Quero%20saber%20do%20Credi%C3%A1rio%20em%20dia%20para%20a%20minha%20loja." target="_blank" rel="noopener">Perguntar sobre o mensal</a>
+          <a class="btn btn-sec" href="#pedido">Quero o mensal</a>
         </article>
       </div>
+    </div>
+  </section>
+
+  <section class="secao" id="pedido">
+    <div class="wrap">
+      <h2>Faça o pedido aqui, sem precisar do WhatsApp</h2>
+      <p class="intro">Preencha e a gente responde em até 24 horas úteis. Quando for o caso, você recebe o link de pagamento por e-mail em até 24&nbsp;h. Nada é cobrado antes de você receber o link.</p>
+      <form class="pedido-form" data-pedido="crediario" data-pedido-texto="Caderno de crediário (loja de roupas)" novalidate>
+        <fieldset class="campo">
+          <legend>O que você quer?</legend>
+          <label class="opcao"><input type="radio" name="pacote" value="Primeira página grátis" checked><span>Só a primeira página, de graça, para ver como fica</span></label>
+          <label class="opcao"><input type="radio" name="pacote" value="Caderno passado a limpo (R$ 97, uma vez)"><span>Caderno passado a limpo, R$&nbsp;97 uma vez</span></label>
+          <label class="opcao"><input type="radio" name="pacote" value="Peplo (R$ 59 por mês)"><span>Peplo todo mês, R$&nbsp;59 por mês</span></label>
+        </fieldset>
+        <div class="campo" data-campo="nome">
+          <label for="p-nome">Seu nome</label>
+          <input id="p-nome" name="nome" type="text" autocomplete="name">
+          <p class="erro" aria-live="polite"></p>
+        </div>
+        <div class="campo" data-campo="negocio">
+          <label for="p-negocio">Nome da loja <span class="ajuda">(opcional)</span></label>
+          <input id="p-negocio" name="negocio" type="text" autocomplete="organization">
+        </div>
+        <div class="campo" data-campo="whatsapp">
+          <label for="p-wa">WhatsApp <span class="ajuda">(com DDD)</span></label>
+          <input id="p-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999">
+          <p class="erro" aria-live="polite"></p>
+        </div>
+        <div class="campo" data-campo="email">
+          <label for="p-email">E-mail <span class="ajuda">(preencha o WhatsApp ou o e-mail, um dos dois)</span></label>
+          <input id="p-email" name="email" type="email" inputmode="email" autocomplete="email">
+          <p class="erro" aria-live="polite"></p>
+        </div>
+        <div class="campo" data-campo="mensagem">
+          <label for="p-msg">Recado <span class="ajuda">(opcional)</span></label>
+          <textarea id="p-msg" name="mensagem" placeholder="Ex.: tenho uns 80 clientes no caderno"></textarea>
+        </div>
+        <div class="armadilha" aria-hidden="true"><label for="p-se">Não preencha</label><input id="p-se" name="site_empresa" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="campo" data-campo="aceite">
+          <label class="aceite"><input type="checkbox" name="aceite" value="sim"><span>Li e concordo com a <a href="privacidade" target="_blank" rel="noopener">Política de Privacidade</a> e os <a href="termos" target="_blank" rel="noopener">Termos de Serviço</a>.</span></label>
+          <p class="erro" aria-live="polite"></p>
+        </div>
+        <button class="btn btn-zap" type="submit">Enviar pedido</button>
+        <p class="status" data-status role="status" aria-live="polite"></p>
+      </form>
+      <p class="pedido-alt">Prefere conversar? <a href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Vim%20pela%20p%C3%A1gina%20do%20crediario." target="_blank" rel="noopener">Chamar no WhatsApp</a>, quando estiver disponível.</p>
     </div>
   </section>
 
@@ -297,9 +364,10 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
   <section class="final">
     <div class="wrap">
       <h2>Quanto o seu crediário tem na rua hoje?</h2>
-      <p>Tira a foto de uma página do caderno ou de um carnê e me manda. Em até 1 hora eu te devolvo somada, com a mensagem de cada nome pronta. De graça.</p>
+      <p>Tira a foto de uma página do caderno ou de um carnê e me manda. Em até 24 horas úteis eu te devolvo somada, com a mensagem de cada nome pronta. De graça.</p>
       <div class="acoes">
-        <a class="btn btn-zap" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Vi%20a%20p%C3%A1gina%20do%20credi%C3%A1rio%20e%20quero%20mandar%20uma%20p%C3%A1gina%20do%20meu%20caderno." target="_blank" rel="noopener">Mandar a foto no WhatsApp</a>
+        <a class="btn btn-zap" href="#pedido">Fazer meu pedido</a>
+        <a class="btn btn-sec" href="https://wa.me/5516991500746?text=Oi%2C%20Cau%C3%A3!%20Vi%20a%20p%C3%A1gina%20do%20credi%C3%A1rio%20e%20quero%20mandar%20uma%20p%C3%A1gina%20do%20meu%20caderno." target="_blank" rel="noopener">Mandar a foto no WhatsApp</a>
       </div>
       <p class="assina">Cauã, Blue Rose Express</p>
     </div>
@@ -312,5 +380,7 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
     <nav aria-label="Rodapé"><a href="./">Início</a><a href="peplo">Peplo</a><a href="sobre">Sobre e contato</a><a href="termos">Termos</a><a href="privacidade">Privacidade</a></nav>
   </div>
 </footer>
+<script src="js/leads-config.js"></script>
+<script src="js/pedido-lead.js"></script>
 </body>
 </html>

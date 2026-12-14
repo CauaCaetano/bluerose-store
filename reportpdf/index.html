@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Export ClickUp to PDF &amp; Excel | ReportPDF for ClickUp</title>
@@ -31,8 +31,8 @@
 <a class="btn" href="https://microsoftedge.microsoft.com/addons/detail/akoncddfajdfhpjpkpnnefanjaldkfca" rel="noopener">Add to Microsoft Edge (free)</a>
 <a class="btn alt" href="#how">How it works</a>
 </div>
-<p class="note">Live on the Microsoft Edge Add-ons store. Firefox and Chrome versions are coming. Want a ping when it lands? <a href="mailto:blueroseexpressoficial@gmail.com?subject=ReportPDF%20Firefox%2FChrome">Email us</a>.</p>
-<p class="note">The version on the store today is free for one List up to 50 tasks. Trial coming in v0.1.2: 7 days of everything, with no task limit, then back to the free plan (one List, up to 50 tasks). It reaches you once the store approves the update. No account with us, no servers in the middle.</p>
+<p class="note">Live on the Microsoft Edge Add-ons store. Firefox and Chrome versions are planned, with no date yet.</p>
+<p class="note">The version on the store today is free for one List up to 50 tasks. A 7-day trial with no task limit is planned, with no date yet. No account with us, no servers in the middle.</p>
 </div>
 </div>
 
@@ -81,7 +81,7 @@
 <p class="price">US$0</p>
 <ul>
 <li>1 List, up to 50 tasks per export</li>
-<li>Trial coming in v0.1.2 (waiting for store approval): the first 7 days with every feature and no task limit</li>
+<li>Planned, no date yet: a 7-day trial with every feature and no task limit</li>
 <li>PDF and CSV</li>
 <li>Small "Made with ReportPDF" footer on the PDF</li>
 </ul>
@@ -95,16 +95,25 @@
 <li>No footer, your own title and logo on the PDF</li>
 <li>One payment. No subscription.</li>
 </ul>
-<a class="btn" href="mailto:blueroseexpressoficial@gmail.com?subject=ReportPDF%20lifetime">Reserve a lifetime license</a>
+<p class="note"><b>Lifetime is not on sale yet.</b> Our payment provider is still reviewing the account. Join the waitlist and we email you once, when it opens. You pay nothing now.</p>
+<form class="espera" data-pedido="reportpdf-waitlist" data-pedido-texto="ReportPDF lifetime waitlist (US$29)" novalidate>
+<div data-campo="nome"><label for="w-nome">Your name</label><input id="w-nome" name="nome" type="text" autocomplete="name"><p class="erro" aria-live="polite"></p></div>
+<div data-campo="email"><label for="w-email">Email</label><input id="w-email" name="email" type="email" inputmode="email" autocomplete="email"><p class="erro" aria-live="polite"></p></div>
+<div class="armadilha" aria-hidden="true"><label for="w-se">Leave empty</label><input id="w-se" name="site_empresa" type="text" tabindex="-1" autocomplete="off"></div>
+<div data-campo="aceite"><label class="aceite"><input type="checkbox" name="aceite" value="yes"><span>I agree to the <a href="privacy">privacy policy</a>. Only used to email me about the launch.</span></label><p class="erro" aria-live="polite"></p></div>
+<button class="btn" type="submit">Join the waitlist</button>
+<p class="status" data-status role="status" aria-live="polite"></p>
+</form>
+<p class="note">Form not working? <a href="mailto:blueroseexpressoficial@gmail.com?subject=ReportPDF%20waitlist">Join the waitlist by email</a>.</p>
 </div>
 </div>
-<p class="note">Payments are handled by Dodo Payments, which also deals with sales tax and VAT.</p>
+<p class="note">When it opens, payments will be handled by Dodo Payments, which also deals with sales tax and VAT.</p>
 </div></section>
 
 <section id="faq"><div class="wrap">
 <h2>Questions people ask first</h2>
 <details><summary>Is my ClickUp token safe?</summary><p>The token is saved in your browser's local extension storage and is only sent to api.clickup.com, the same place ClickUp's own apps talk to. We have no server that receives it, and no analytics. You can remove it any time from the extension, or revoke it in your ClickUp settings.</p></details>
-<details><summary>Which browsers does it work in?</summary><p>Microsoft Edge today (button above). Firefox and Chrome versions are coming.</p></details>
+<details><summary>Which browsers does it work in?</summary><p>Microsoft Edge today (button above). Firefox and Chrome versions are planned, with no date yet.</p></details>
 <details><summary>Does my task data go through your servers?</summary><p>No. Your browser asks ClickUp for the tasks, builds the PDF or spreadsheet on your machine, and saves it. The only call we make is a license check with Dodo Payments if you buy the lifetime plan.</p></details>
 <details><summary>What if it doesn't do what I need?</summary><p>Email us within 14 days of buying and you get a refund. No form, no questions.</p></details>
 <details><summary>Do I pay again for updates?</summary><p>No. The lifetime license covers current and future versions of the extension.</p></details>
@@ -117,6 +126,8 @@
 <p><a href="privacy">Privacy policy</a> &middot; <a href="support">Support</a> &middot; <a href="guides/">Guides</a> &middot; <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a></p>
 <p>Made by Blue Rose Express, Brazil. Contact: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="support#refunds">Refund policy</a>: 14 days from purchase.</p>
 </div></footer>
+<script src="/js/leads-config.js"></script>
+<script src="/js/pedido-lead.js"></script>
 <script src="/js/contador-visitas.js?v=1" defer></script>
 </body>
 </html>

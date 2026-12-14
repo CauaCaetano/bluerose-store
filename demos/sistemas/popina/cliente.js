@@ -381,7 +381,7 @@ function abrirSacola() {
     <section class="cx-bloco cx-resumo"><h3>Resumo</h3><div class="cx-tot" data-tot></div></section>`;
   const titulo = mesa ? `Pedido da mesa ${mesa}` : 'Sacola';
   tela({ cls: 'cx-sacola-tela', html: `${cabTela(titulo)}<div class="cx-tela-corpo" data-c></div>
-    <footer class="cx-tela-pe"><button type="button" class="cx-bt cheio largo" data-enviar><span>${mesa ? 'Mandar para o garçom' : 'Fazer pedido'}</span><b data-tot2></b></button></footer>`,
+    <footer class="cx-tela-pe">${R ? '' : '<p class="cx-demo-faixa">Demonstração: o pedido não é enviado a nenhum restaurante.</p>'}<button type="button" class="cx-bt cheio largo" data-enviar><span>${mesa ? 'Mandar para o garçom' : 'Fazer pedido'}</span><b data-tot2></b></button></footer>`,
   aoAbrir: (f, fechar) => {
     const ler = () => { $$('[data-f]', f).forEach((i) => { if (i.dataset.f !== 'quando' || st.quando) st[i.dataset.f] = i.value; }); const r = $('[name=pg]:checked', f); if (r) st.pg = r.value; };
     const statusCupom = () => {

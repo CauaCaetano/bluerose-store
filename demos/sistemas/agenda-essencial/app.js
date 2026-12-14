@@ -132,8 +132,8 @@ function boasVindas() {
   folha(`<div class="bv" aria-roledescription="apresentação">
     <div class="bv-trilho" tabindex="0">
       <section class="bv-parte" aria-label="1 de 3"><img class="bv-logo" src="../../../img/logos/jano/jano-completa-480.webp" alt="Jano · agenda e atendimento" width="200" height="233">
-        <h2>O Veltria Agenda agora se chama Jano</h2><p class="sub">Jano é o deus romano dos começos, de quem vem a palavra janeiro. Tem duas faces: uma olha o histórico de cada cliente, a outra os próximos horários.</p>
-        <p class="bv-calma">Seus clientes, horários e histórico continuam todos aqui.</p></section>
+        <h2>Conheça o Jano</h2><p class="sub">Jano é o deus romano dos começos, de quem vem a palavra janeiro. Tem duas faces: uma olha o histórico de cada cliente, a outra os próximos horários.</p>
+        </section>
       <section class="bv-parte" aria-label="2 de 3"><h2>A cara nova</h2><p class="sub">O dia virou um relógio de sol e a barra de baixo ficou com cinco lugares:</p>
         <ul class="novidades">${it('Hoje', 'o relógio do dia, o atendimento de agora e o próximo cliente')}${it('Clientes', 'a ficha de cada um: o que já fez e o que vai fazer')}${it('+ Novo horário', 'no botão de bronze do meio')}${it('Vitrine', 'seu link, os pedidos, as fotos e os vídeos')}${it('Mais', 'Fim do mês, Resumo, Caixa, Configurações')}</ul>
         <p class="mini">A cor que você escolheu continua a mesma.</p></section>

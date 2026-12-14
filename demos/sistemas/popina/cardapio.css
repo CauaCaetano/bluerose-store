@@ -114,8 +114,9 @@ body.cliente .toast{bottom:96px;left:50%}
 .cx-prod-info p{color:var(--cx-mudo);font-size:15px;margin:6px 0 0}
 .cx-prod-info .pr{display:block;margin-top:8px;font-size:17px}
 .cx-prod-tela .cx-nota{margin:12px 16px 20px}
-.cx-tela-pe{display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--cx-linha);background:#fff;flex:none}
+.cx-tela-pe{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--cx-linha);background:#fff;flex:none}
 .cx-tela-pe .cx-bt.cheio{flex:1;min-width:0}
+.cx-demo-faixa{flex:1 1 100%;margin:0;padding:8px 12px;border-radius:8px;background:#FEF3C7;color:#78350F;border:1px solid #D97706;font-size:14px;font-weight:600;text-align:center}
 
 /* opções do prato (grupos com título, regra e opções em linhas) */
 .cx-ops{padding:4px 0 8px}
