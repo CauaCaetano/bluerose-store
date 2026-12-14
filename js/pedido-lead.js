@@ -67,7 +67,7 @@
       body: JSON.stringify({
         nome: val('nome').slice(0, 120), negocio: val('negocio').slice(0, 160) || null,
         whatsapp: val('whatsapp').slice(0, 30) || null, interesses: pacote ? [pacote.slice(0, 80)] : [],
-        mensagem: partes.slice(0, 2000), origem: 'pedido:' + form.getAttribute('data-pedido'),
+        mensagem: partes.slice(0, 2000), origem: ('pedido-' + form.getAttribute('data-pedido')).toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 60),
         pagina: location.pathname.slice(0, 200), idioma: EN ? 'en' : 'pt-BR',
         aceite_termos: true, versao_termos: VERSAO_TERMOS
       })

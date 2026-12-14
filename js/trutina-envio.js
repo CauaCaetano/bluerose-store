@@ -14,7 +14,7 @@
       var ck = document.cookie.match(/(?:^|; )br_origem=([^;]*)/);
       if (ck && window.brConsentimento && window.brConsentimento('marketing')) {
         var o = JSON.parse(decodeURIComponent(ck[1]));
-        return ['campanha', o.s, o.m, o.c].filter(Boolean).join(':').replace(/[^\w:. -]/g, '').slice(0, 60);
+        return ['campanha', o.s, o.m, o.c].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 60);
       }
     } catch (e) { /* sem cookie de origem */ }
     return null;
