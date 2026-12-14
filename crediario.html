@@ -270,7 +270,10 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
             <li>Pronto em até 2 dias</li>
           </ul>
           <p class="garantia"><b>Garantia:</b> se em 30 dias nenhuma cliente acertar nada pela mensagem, a gente devolve os R$&nbsp;97.</p>
-          <a class="btn btn-zap" href="#pedido">Quero passar meu caderno a limpo</a>
+          <button type="button" class="btn btn-zap" data-pagar-avulso="caderno-limpo">Pagar R$&nbsp;97 agora</button>
+          <p class="letra-miuda pagar-msg" role="alert" aria-live="polite"></p>
+          <p class="letra-miuda">Depois de pagar, mande as fotos do caderno pelo formulário abaixo; fica pronto em até 2 dias.</p>
+          <a class="btn btn-sec" href="#pedido">Quero passar meu caderno a limpo</a>
         </article>
         <article class="cartao">
           <h3>Crediário em dia</h3>
@@ -284,7 +287,7 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
             <li>A ficha fica no celular, no Peplo, e você vê quando quiser</li>
           </ul>
           <p class="letra-miuda">Mensal, sem multa para cancelar. Se cancelar, você leva a lista completa em planilha.</p>
-          <a class="btn btn-sec" href="#pedido">Quero o mensal</a>
+          <a class="btn btn-sec" href="peplo.html#precos">Assinar R$&nbsp;59 por mês</a>
         </article>
       </div>
     </div>
@@ -382,5 +385,6 @@ h2{font-size:clamp(30px,4vw,42px);max-width:22em}
 </footer>
 <script src="js/leads-config.js"></script>
 <script src="js/pedido-lead.js?v=2"></script>
+<script src="js/pagar-avulso.js"></script>
 </body>
 </html>
