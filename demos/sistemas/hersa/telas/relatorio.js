@@ -4,6 +4,9 @@ import { $, esc, ic, n0, n1, n2, ha, brl, dataBr, hoje, diaMais, topo, abrir, fe
 import { centro, rumo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa } from '../mapa.js';
 import { registrarTela, mostra } from './roteador.js';
+import { pdfRelatorio, pdfDossie } from '../relatorios.js';
+import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
+import { reanalise } from '../clima.js';
 import { db, conta, drones } from './_comum.js';
 
 function grafico(a) {
@@ -89,7 +92,11 @@ function telaRelatorio(id) {
       <div><h3>${ic('receita')} Conferência MAPA</h3>${(() => { const m = N.camposMapa(a); return m.faltam.length ? `<p class="aviso-a">Falta: ${esc(m.faltam.join(', '))}</p><button type="button" class="bt bt-p" data-completar>Completar</button>` : '<p class="mini-ok">Todos os campos do registro conferidos.</p>'; })()}</div>
     </div>
   </details>
-  <div class="rel-botoes"><button type="button" class="bt bt-laranja bt-g" data-pdf>${ic('baixar')} Baixar PDF</button><button type="button" class="bt bt-verde bt-g" data-zap>${ic('zap')} Enviar no WhatsApp</button></div>
+  <section class="rel-saida" aria-label="Documentos">
+    <div class="rel-botoes">${podeCompartilhar('relatorio.pdf') ? `<button type="button" class="bt bt-verde bt-g" data-pdf-compartilhar>${ic('zap')} Compartilhar PDF</button>` : ''}<button type="button" class="bt bt-laranja bt-g" data-pdf>${ic('baixar')} Baixar PDF</button>
+    <button type="button" class="bt bt-g" data-dossie>${ic('escudo')} Dossiê de deriva (PDF)</button><button type="button" class="bt bt-g" data-portal>${ic('lacre')} ${a.portal && a.portal.url ? 'Link do portal' : 'Criar link do portal'}</button><button type="button" class="bt bt-g" data-zap>${ic('zap')} Mandar o link no WhatsApp</button></div>
+    <p class="rel-saida-txt" id="rel-saida" role="status">${a.portal && a.portal.url ? `Link do portal: <a href="${esc(a.portal.url)}" target="_blank" rel="noopener">${esc(a.portal.url)}</a>${a.portal.demo ? ' <small>(exemplo da demonstração: não abre)</small>' : ''}` : 'O PDF é gerado neste aparelho, mesmo sem sinal. No celular, “Compartilhar” manda o arquivo para o WhatsApp.'}</p>
+  </section>
   </div>`;
 }
 const depoisRelatorio = (id) => {
@@ -110,9 +117,32 @@ const depoisRelatorio = (id) => {
       : `<span class="aviso-a">${ic('alerta')} Dados diferentes do lacre${r.correcoes ? ` (${r.correcoes} correção registrada abaixo)` : ' e sem correção registrada'}.</span>`;
   }).catch(() => { const el2 = $('#conf-lacre'); if (el2) el2.textContent = 'Não deu para conferir o lacre neste navegador.'; });
   const c = N.contrato(a.contratoId), cl = c && N.cliente(c.clienteId);
-  const resumo = () => `Relatório da aplicação · ${db().empresa.nome}\n${f ? f.nome : ''} · talhão ${t ? t.nome : ''} · ${dataBr(a.dia)} ${a.ini}–${a.fim}\nÁrea aplicada: ${ha(N.areaAp(a))} · calda ${n0(N.caldaAp(a))} L\nProduto: ${(N.produto((N.receita(a.receitaId) || {}).produtoId) || {}).nome || '—'} · receita nº ${(N.receita(a.receitaId) || {}).numero || '—'}\n${(a.pausas || []).length ? `Pausas por clima: ${a.pausas.map((p) => `${p.ini}–${p.fim}`).join(', ')}\n` : ''}${a.lacre ? `Código do documento: ${N.codigoCurto(a.lacre.hash)}\n` : ''}O PDF completo segue em anexo.`;
-  $('[data-pdf]') && $('[data-pdf]').addEventListener('click', () => { document.title = `Relatório ${t ? t.nome : ''} ${dataBr(a.dia)}`; window.print(); });
-  $('[data-zap]') && $('[data-zap]').addEventListener('click', () => window.open(wa(cl && cl.tel, resumo()), '_blank', 'noopener'));
+  const resumo = () => `Relatório da aplicação · ${db().empresa.nome}\n${f ? f.nome : ''} · talhão ${t ? t.nome : ''} · ${dataBr(a.dia)} ${a.ini}–${a.fim}\nÁrea aplicada: ${ha(N.areaAp(a))} · calda ${n0(N.caldaAp(a))} L\nProduto: ${(N.produto((N.receita(a.receitaId) || {}).produtoId) || {}).nome || '—'} · receita nº ${(N.receita(a.receitaId) || {}).numero || '—'}\n${(a.pausas || []).length ? `Pausas por clima: ${a.pausas.map((p) => `${p.ini}–${p.fim}`).join(', ')}\n` : ''}${a.lacre ? `Código do documento: ${N.codigoCurto(a.lacre.hash)}\n` : ''}${a.portal && a.portal.url ? `Relatório completo e conferência do lacre: ${a.portal.url}` : ''}`;
+  carregarJsPDF().catch(() => {}); // deixa a biblioteca de PDF pronta enquanto há rede (sem sinal, o sw.js já a guardou)
+  const gerar = (qual, compartilhar) => async (e) => {
+    const b = e.currentTarget; if (b.disabled) return; b.disabled = true; const txt = b.innerHTML; b.textContent = 'Gerando…';
+    try {
+      const link = await garantirLink(a);
+      const trajetos = await trajetosDe(a);
+      const o = { link, trajetos };
+      if (qual === 'dossie') Object.assign(o, await reanaliseDe(a));
+      const r = await (qual === 'dossie' ? pdfDossie : pdfRelatorio)(db(), a, o);
+      if (qual === 'relatorio') guardarNoPortal(a, r).catch((x) => console.warn('Hersa: PDF não foi para o portal agora.', x));
+      const como = await entregar(r.blob, r.nome, { compartilhar, titulo: r.nome, texto: resumo() });
+      toast(como === 'compartilhado' ? 'PDF enviado.' : como === 'baixado' ? `PDF baixado: ${r.nome}` : 'Envio cancelado.');
+    } catch (x) { console.error(x); toast(x && x.message ? x.message : 'Não consegui gerar o PDF.', true); }
+    finally { b.disabled = false; b.innerHTML = txt; }
+  };
+  $('[data-pdf]') && $('[data-pdf]').addEventListener('click', gerar('relatorio', false));
+  $('[data-pdf-compartilhar]') && $('[data-pdf-compartilhar]').addEventListener('click', gerar('relatorio', true));
+  $('[data-dossie]') && $('[data-dossie]').addEventListener('click', gerar('dossie', podeCompartilhar('dossie.pdf')));
+  $('[data-portal]') && $('[data-portal]').addEventListener('click', async () => {
+    const l = await garantirLink(a);
+    if (!l) { toast('O link do portal precisa da fila de envio, que não ligou neste aparelho.', true); return; }
+    try { if (navigator.clipboard) await navigator.clipboard.writeText(l.url); } catch (x) { /* sem permissão: o link fica na tela */ }
+    mostra(); toast(l.demo ? 'Link de exemplo criado (na demonstração ele não abre).' : 'Link copiado. Ele sobe para o servidor quando houver sinal.');
+  });
+  $('[data-zap]') && $('[data-zap]').addEventListener('click', async () => { await garantirLink(a); window.open(wa(cl && cl.tel, resumo()), '_blank', 'noopener'); });
   $('[data-pedir-aceite]') && $('[data-pedir-aceite]').addEventListener('click', () => window.open(wa(cl && cl.tel, `${resumo()}\n\nPara aceitar, responda ACEITO. Contestação em até ${db().cfg.contestacaoH} h, com laudo.`), '_blank', 'noopener'));
   $('[data-aceitar]') && $('[data-aceitar]').addEventListener('click', () => registrarAceite(a));
   $('[data-kml-trajeto]') && $('[data-kml-trajeto]').addEventListener('click', () => {
@@ -122,6 +152,52 @@ const depoisRelatorio = (id) => {
   $('[data-corrigir]') && $('[data-corrigir]').addEventListener('click', () => corrigir(a));
   $('[data-completar]') && $('[data-completar]').addEventListener('click', () => completarMapa(a));
 };
+// link do portal do produtor (nexo_links tipo 'hersarelatorio'); na demonstração é só um exemplo que não sobe
+const espaco = () => (window.veltriaConta && window.veltriaConta.espaco) || null;
+function dadosLink(a, arquivos) {
+  const d = db(), t = N.talhao(a.talhaoId), f = t && N.fazenda(t.fazendaId);
+  return { app: 'hersa', tipo: 'relatorio', aplicacoes: [a.id], arquivos: arquivos || [], retrato: a.lacre ? a.lacre.retrato : null, hash: a.lacre ? a.lacre.hash : null,
+    empresa: { nome: d.empresa.nome || '', marcaCor: d.empresa.marcaCor || '' }, resumo: { fazenda: f ? f.nome : '', talhao: t ? t.nome : '', dia: a.dia, ini: a.ini, fim: a.fim, areaHa: N.areaAp(a) } };
+}
+async function garantirLink(a) {
+  if (a.portal && a.portal.url) return { url: a.portal.url, demo: !!a.portal.demo };
+  const fila = window.hersaFila; if (!fila || !fila.publicarLink) return null;
+  const expira = new Date(Date.now() + 180 * 864e5).toISOString();
+  const r = await fila.publicarLink({ tipo: 'hersarelatorio', ref: a.id, dados: dadosLink(a), expira });
+  a.portal = { token: r.token, url: r.url, em: new Date().toISOString(), demo: !espaco() };
+  registrar(`criou o link do portal de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar();
+  return { url: r.url, demo: !espaco() };
+}
+// PDF vai para o Storage (anexo) e o link passa a citar o arquivo: o portal entrega por URL assinada (hersa-portal)
+async function guardarNoPortal(a, r) {
+  const fila = window.hersaFila; if (!espaco() || !fila || !fila.guardarAnexo || !a.portal) return;
+  const g = await fila.guardarAnexo({ id: `rel-${a.id}`, nome: r.nome, blob: r.blob, mime: 'application/pdf' });
+  a.portal.pdf = { caminho: g.caminho, sha256: g.sha256 }; salvar();
+  await fila.publicarLink({ tipo: 'hersarelatorio', ref: a.id, token: a.portal.token, dados: dadosLink(a, [`${espaco()}/${g.caminho}`]), expira: new Date(Date.now() + 180 * 864e5).toISOString() });
+}
+// trajetos que já saíram do documento (armazém do aparelho ou Storage)
+async function trajetosDe(a) {
+  const fila = window.hersaFila, out = {};
+  if (!fila || !fila.buscarTrajeto) return out;
+  for (const v of a.voos || []) {
+    if ((v.linha || []).length > 1 && !v.linhaSimplificada) continue;
+    try { const l = await fila.buscarTrajeto(v.id, v.trajeto && v.trajeto.caminho); if (l && l.length > 1) out[v.id] = l; } catch (e) { /* sem sinal: fica o que está no documento */ }
+  }
+  return out;
+}
+// reanálise para o dossiê: baixa uma vez (com sinal) e guarda na aplicação; fora do lacre
+async function reanaliseDe(a) {
+  if (a.reanalise && (a.reanalise.horas || []).length) return {};
+  if (!navigator.onLine) return { reanaliseErro: 'Reanálise do modelo: não baixada (aparelho sem sinal). Gere o dossiê de novo com sinal.' };
+  const t = N.talhao(a.talhaoId), pol = t && t.pol;
+  if (!pol || !pol.length) return { reanaliseErro: 'Reanálise do modelo: talhão sem coordenadas.' };
+  const lat = pol.reduce((s, p) => s + p[0], 0) / pol.length, lon = pol.reduce((s, p) => s + p[1], 0) / pol.length;
+  const r = await Promise.race([reanalise({ lat, lon, fuso: N.fusoAp(a) }, a.dia), new Promise((ok) => setTimeout(() => ok({ semPrevisao: true }), 8000))]).catch(() => ({ semPrevisao: true }));
+  if (r.semPrevisao || !(r.horas || []).length) return { reanaliseErro: 'Reanálise do modelo: não disponível agora (a Open-Meteo publica com alguns dias de atraso ou o servidor não respondeu).' };
+  a.reanalise = { baixadaEm: new Date().toISOString(), fonte: r.fonte, horas: r.horas.map((h) => ({ h: h.h, emUTC: h.emUTC, vento: h.vento, rajada: h.rajada, dir: h.dir, temp: h.temp, ur: h.ur, dt: h.dt })) };
+  salvar();
+  return {};
+}
 function registrarAceite(a) {
   const c = N.contrato(a.contratoId), cl = c && N.cliente(c.clienteId);
   abrir(`${cab('Registrar o aceite do produtor')}<form class="form" id="f-ac"><label>Quem aceitou<input name="nome" required value="${esc(cl ? cl.contato || cl.nome : '')}"></label>
@@ -156,4 +232,4 @@ function completarMapa(a) {
   }));
 }
 
-registrarTela('aplicacao', telaRelatorio, { depois: depoisRelatorio, nav: 'aplicacoes' });
+registrarTela('aplicacao', telaRelatorio, { depois: depoisRelatorio, nav: 'aplicacoes', css: 'css/relatorio.css' });

@@ -1,32 +1,113 @@
-// Hersa · Relatório MAPA do mês (#mapa): conferência campo a campo, planilha CSV e impressão.
+// Hersa · Relatório MAPA do mês (#mapa): meses com situação, validação campo a campo por aplicação, completar o que falta,
+// planilha (Excel e CSV) e PDF, mês sem voo ("NENHUMA ATIVIDADE REALIZADA"), protocolo do SEI e fechamento com lacre
+// 'mapa_mes' no servidor. A lista de colunas mora em relatorios.js (COLUNAS_MAPA), num lugar só.
 import * as N from '../nucleo.js';
-import { $, $$, esc, ic, chip, ha, dataBr, topo } from '../nucleo.js';
+import { $, $$, esc, ic, chip, ha, dataBr, topo, abrir, fechar, cab, lerForm, toast, salvar, registrar, confirmar, hoje } from '../nucleo.js';
 import { registrarTela, mostra } from './roteador.js';
-import { db, mesMapa } from './_comum.js';
+import { db } from './_comum.js';
+import * as R from '../relatorios.js';
+import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
+
+// resposta do servidor para o lacre do mês: a casca (app.js) só trata lacre de aplicação, então o recibo 'mapa_mes'
+// é desviado aqui antes de chegar a ela (a função da casca continua recebendo os outros)
+function ligarRecibo() {
+  const fila = typeof window !== 'undefined' && window.hersaFila;
+  if (!fila || typeof fila.ao !== 'function' || fila.ao._mapaMes) return;
+  const original = fila.ao.bind(fila);
+  const trata = (r) => { if (R.registrarServidorMes(db(), r)) { salvar(); if (document.body.dataset.tela === 'mapa') mostra(); } };
+  const ao = (tipo, f) => (tipo === 'lacre' ? original('lacre', (r) => (r && r.lacreTipo === 'mapa_mes' ? trata(r) : f(r))) : original(tipo, f));
+  ao._mapaMes = true;
+  fila.ao = ao;
+  original('lacre', (r) => { if (r && r.lacreTipo === 'mapa_mes') trata(r); }); // até a casca registrar a dela
+}
+ligarRecibo();
+
+const ROT = { aberto: ['Aberto', 'ambar'], fechado: ['Fechado', 'verde'] };
+const mesSel = () => { const ms = R.mesesDisponiveis(db(), hoje()); const s = sessionStorage.getItem('hersa-mapa-mes'); return ms.includes(s) ? s : R.mesAnterior(hoje()); };
 
 function telaMapa() {
-  const d = db(), mm = mesMapa(), sel = sessionStorage.getItem('faixa-mes') || mm.chave;
-  const meses = [...new Set(d.aplicacoes.filter((a) => a.status === 'concluida').map((a) => a.dia.slice(0, 7)).concat([mm.chave]))].sort().reverse();
-  const aps = d.aplicacoes.filter((a) => a.status === 'concluida' && a.dia.slice(0, 7) === sel).sort((a, b) => a.dia.localeCompare(b.dia));
-  const areaT = aps.reduce((s, a) => s + N.areaAp(a), 0), falta = aps.filter((a) => N.camposMapa(a).faltam.length);
-  const [ano, mes] = sel.split('-');
-  return `${topo('Relatório MAPA', `· Portaria 298: registro de cada aplicação e o relatório do mês até o dia 15`, `<button type="button" class="bt" data-csv>${ic('baixar')} Planilha (CSV)</button><button type="button" class="bt" data-imp>Imprimir</button>`)}
-  <div class="filtros">${meses.map((k) => `<button type="button" class="filtro ${k === sel ? 'ativo' : ''}" data-mes="${esc(k)}">${esc(k.split('-').reverse().join('/'))}</button>`).join('')}</div>
-  <section class="kpis kpis4"><div class="kpi"><div><small>Aplicações</small><b>${aps.length}</b></div></div><div class="kpi"><div><small>Área tratada</small><b>${ha(areaT)}</b></div></div><div class="kpi"><div><small>Prontas</small><b class="verde-t">${aps.length - falta.length}</b></div></div><div class="kpi"><div><small>Com dado faltando</small><b class="${falta.length ? 'laranja' : ''}">${falta.length}</b><span>entrega até ${dataBr(new Date(Date.UTC(+ano, +mes, 15)).toISOString().slice(0, 10))}</span></div></div></section>
-  <section class="bloco"><div class="tabela-rola"><table class="tabela tabela-mapa"><thead><tr><th>Data</th><th>Contratante</th><th>Propriedade</th><th>Cultura</th><th class="num">Área (ha)</th><th>Produto e dose</th><th class="num">Calda</th><th>Clima</th><th>Receita</th><th>Piloto · drone</th><th></th></tr></thead><tbody>
-  ${aps.map((a) => { const c = Object.fromEntries(N.camposMapa(a).campos), f = N.camposMapa(a).faltam; return `<tr class="${f.length ? 'falta' : ''}"><td>${esc(c['Data e horário'])}</td><td>${esc(c.Contratante)}</td><td>${esc(c['Propriedade e município'])}</td><td>${esc(c.Cultura)}</td><td class="num">${esc(c['Área tratada (ha)'])}</td><td>${esc(c['Produto e dose'])}</td><td class="num">${esc(c['Volume de calda'])}</td><td><small>${esc(c['Clima (vento, temp., umidade)'])}</small></td><td>${esc(c['Receituário agronômico'])}</td><td>${esc(c['Piloto e drone'])}</td><td>${f.length ? `<a class="bt bt-p bt-laranja" href="#aplicacao/${esc(a.id)}">Falta ${esc(f[0].toLowerCase())}</a>` : chip('ok', 'verde')}</td></tr>`; }).join('') || '<tr><td colspan="11" class="vazio-p">Nenhuma aplicação concluída nesse mês. O relatório é obrigatório mesmo sem voo: entregue informando zero.</td></tr>'}
-  </tbody></table></div></section>
-  <p class="dica">Confira os campos com a portaria vigente e com o seu responsável técnico: o MAPA está revendo as regras de aplicação por drone.</p>`;
+  const d = db(), mes = mesSel(), v = R.validarMes(d, mes), reg = (d.mapaMeses || {})[mes] || {}, est = R.estadoMes(d, mes);
+  const meses = R.mesesDisponiveis(d, hoje()), lemb = R.lembretesMapa(d, hoje());
+  const area = v.aplicacoes.reduce((s, x) => s + R.areaDe(d, x.a), 0), prontas = v.aplicacoes.filter((x) => !x.pendencias.length).length;
+  const L = reg.lacre, rasc = !v.ok;
+  return `${topo('Relatório MAPA', '· Portaria 298: relatório do mês pelo SEI até o dia 15 do mês seguinte')}
+  ${lemb.map((l) => `<p class="mm-lembrete mm-${esc(l.nivel)}" role="status">${ic('relogio')} ${esc(l.texto)}</p>`).join('')}
+  <div class="filtros mm-meses" role="tablist" aria-label="Mês">${meses.map((k) => `<button type="button" role="tab" aria-selected="${k === mes}" class="filtro ${k === mes ? 'ativo' : ''}" data-mes="${esc(k)}">${esc(k.split('-').reverse().join('/'))}${R.estadoMes(d, k) === 'fechado' ? ' ✓' : ''}</button>`).join('')}</div>
+  <section class="mm-cab">
+    <div><h2>${esc(R.nomeMes(mes))}</h2><p>Entrega até <b>${dataBr(R.prazoMes(mes))}</b> · ${chip(...(ROT[est] || ROT.aberto))}${reg.protocoloSei ? ` · protocolo SEI <b>${esc(reg.protocoloSei)}</b>` : ''}</p></div>
+    <div class="mm-kpis"><div><small>Aplicações</small><b>${v.aplicacoes.length}</b></div><div><small>Área</small><b>${ha(area)}</b></div><div><small>Prontas</small><b class="verde-t">${prontas}</b></div><div><small>Pendências</small><b class="${v.pendencias ? 'laranja' : ''}" data-pendencias>${v.pendencias}</b></div></div>
+  </section>
+  ${v.semAtividade ? `<p class="mm-nenhuma" data-sem-atividade>${ic('receita')} Nenhuma aplicação concluída em ${esc(R.nomeMes(mes))}. O relatório é obrigatório mesmo assim: a planilha e o PDF saem com <b>${esc(R.NENHUMA)}</b>.</p>` : ''}
+  ${v.empresa.length ? `<section class="bloco mm-pend"><header class="bloco-cab">${ic('alerta')}<h2>Dados da empresa</h2></header><ul>${v.empresa.map((p) => `<li><b>${esc(p.titulo)}</b>: ${esc(p.motivo)} <a href="#config">Configurações</a></li>`).join('')}</ul></section>` : ''}
+  ${v.aplicacoes.length ? `<section class="bloco"><header class="bloco-cab">${ic('ok')}<h2>Conferência campo a campo</h2><span class="cab-info">${v.pendencias ? `${v.pendencias} campo(s) faltando` : 'tudo conferido'}</span></header>
+    <ul class="mm-aps">${v.aplicacoes.map((x) => `<li class="mm-ap ${x.pendencias.length ? 'mm-falta' : 'mm-ok'}" data-ap="${esc(x.id)}">
+      <div class="mm-ap-cab"><a href="#aplicacao/${esc(x.id)}"><b>${esc(x.rotulo)}</b></a><span>${esc(x.valores.area)} ha · ${esc(x.valores.produto || 'sem produto')}</span>${x.pendencias.length ? chip(`${x.pendencias.length} faltando`, 'laranja') : chip('pronta', 'verde')}</div>
+      ${x.pendencias.length ? `<ul class="mm-campos">${x.pendencias.map((p) => `<li data-campo="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>
+        ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${x.pendencias.filter((p) => p.complementa).length} campo(s)</button>` : ''}` : ''}
+    </li>`).join('')}</ul></section>` : ''}
+  <section class="bloco mm-gerar"><header class="bloco-cab">${ic('baixar')}<h2>Gerar o relatório</h2>${rasc && !v.semAtividade ? '<span class="cab-info laranja">sai como RASCUNHO até zerar as pendências</span>' : ''}</header>
+    <div class="mm-bts"><button type="button" class="bt bt-laranja" data-xlsx>${ic('baixar')} Planilha (Excel)</button><button type="button" class="bt" data-csv>CSV</button><button type="button" class="bt" data-pdf>${ic('receita')} PDF</button></div>
+    <p class="dica">Colunas pelos campos da Portaria MAPA 298/2021 (art. 10 e 11). A planilha oficial do MAPA ainda não está no sistema: confira com a planilha vigente antes de enviar pelo SEI.</p></section>
+  <section class="bloco mm-fechar"><header class="bloco-cab">${ic('lacre')}<h2>${L ? 'Mês fechado' : 'Fechar o mês'}</h2></header>
+    ${L ? `<p data-mes-fechado>Fechado em ${esc(R.quandoLocal(L.em, N.fuso()))}${L.por ? ` por ${esc(L.por)}` : ''}. Código <b class="verde-t">${esc(N.codigoCurto(L.hash))}</b>${L.versao > 1 ? ` · versão ${L.versao} (${esc(L.motivo || '')})` : ''}.</p>
+      <p class="${L.servidor ? 'mini-ok' : 'aviso-a'}" data-lacre-mes="${L.servidor ? 'servidor' : 'aguardando'}">${L.servidor ? `Registrado no servidor em ${esc(R.quandoLocal(L.servidor.recebido, N.fuso()))}.` : window.veltriaConta ? 'Lacrado no aparelho, aguardando o servidor (sobe sozinho com sinal).' : 'Demonstração: o lacre fica só neste aparelho.'}</p>
+      <button type="button" class="bt" data-reabrir>Corrigir o mês (nova versão com motivo)</button>`
+    : `<form class="form" id="f-fechar"><p class="dica">Depois de enviar pelo SEI, anote o protocolo e feche o mês: o sistema lacra o relatório (registro só de inclusão no servidor).</p>
+      <div class="duas"><label>Protocolo do SEI<input name="protocoloSei" required autocomplete="off" placeholder="ex.: 21000.012345/2026-01"></label><label>Enviado em<input name="enviadoEm" type="date" value="${esc(hoje())}"></label></div>
+      <div class="j-acoes"><button class="bt bt-verde" ${v.ok ? '' : 'disabled aria-disabled="true"'}>Fechar ${esc(R.nomeMes(mes))}</button></div>
+      ${v.ok ? '' : `<p class="aviso-a">Resolva as ${v.pendencias} pendência(s) acima para fechar o mês.</p>`}</form>`}
+  </section>`;
 }
+
 const depoisMapa = () => {
-  $$('[data-mes]').forEach((b) => b.addEventListener('click', () => { sessionStorage.setItem('faixa-mes', b.dataset.mes); mostra(); }));
-  $('[data-imp]').addEventListener('click', () => window.print());
-  $('[data-csv]').addEventListener('click', () => {
-    const sel = sessionStorage.getItem('faixa-mes') || mesMapa().chave, aps = db().aplicacoes.filter((a) => a.status === 'concluida' && a.dia.slice(0, 7) === sel);
-    const cab0 = N.camposMapa(aps[0] || { voos: [] }).campos.slice(0, 11).map((x) => x[0]);
-    const linhas = [cab0].concat(aps.map((a) => { const c = Object.fromEntries(N.camposMapa(a).campos); return cab0.map((k) => c[k] || ''); }));
-    N.baixar(`MAPA-${sel}.csv`, '﻿' + linhas.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n'), 'text/csv;charset=utf-8');
+  ligarRecibo();
+  carregarJsPDF().catch(() => {}); // deixa a biblioteca de PDF pronta enquanto há rede (sem sinal, o sw.js já a guardou)
+  const d = db(), mes = mesSel();
+  Object.keys(d.mapaMeses || {}).forEach((k) => { const L = d.mapaMeses[k].lacre; if (L && !L.servidor && !L.naFila && R.enfileirarMes(d, k)) salvar(); });
+  $$('[data-mes]').forEach((b) => b.addEventListener('click', () => { sessionStorage.setItem('hersa-mapa-mes', b.dataset.mes); mostra(); }));
+  $$('[data-completar]').forEach((b) => b.addEventListener('click', () => completar(b.dataset.completar)));
+  const gerar = (fazer) => async (e) => {
+    const b = e.currentTarget; if (b.disabled) return;
+    const v = R.validarMes(db(), mes);
+    const vai = async () => { b.disabled = true; try { await fazer(); } catch (x) { console.error(x); toast(x.message || 'Não consegui gerar.', true); } finally { b.disabled = false; } };
+    if (!v.ok && !v.semAtividade) confirmar('Gerar como rascunho?', `Ainda há ${v.pendencias} campo(s) faltando. O arquivo sai marcado como RASCUNHO e com a aba de pendências.`, 'Gerar rascunho', vai); else vai();
+  };
+  $('[data-xlsx]').addEventListener('click', gerar(async () => { await entregar(R.planilhaMapa(db(), mes), `MAPA-${mes}.xlsx`, { compartilhar: podeCompartilhar('a.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') }); toast('Planilha pronta.'); }));
+  $('[data-csv]').addEventListener('click', gerar(async () => { await entregar(new Blob([R.csvMapa(db(), mes)], { type: 'text/csv;charset=utf-8' }), `MAPA-${mes}.csv`, {}); toast('CSV pronto.'); }));
+  $('[data-pdf]').addEventListener('click', gerar(async () => { const r = await R.pdfMapaMes(db(), mes); await entregar(r.blob, r.nome, { compartilhar: podeCompartilhar(r.nome) }); toast(`PDF pronto: ${r.nome}`); }));
+  const f = $('#f-fechar');
+  if (f) f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const o = lerForm(f);
+    try {
+      await R.fecharMes(db(), mes, { protocoloSei: o.protocoloSei, enviadoEm: o.enviadoEm || null, por: N.quem() });
+      registrar(`fechou o relatório MAPA de ${R.nomeMes(mes)} (protocolo ${o.protocoloSei})`); salvar(); toast('Mês fechado e lacrado.'); mostra();
+    } catch (x) { toast(x.message, true); }
+  });
+  const re = $('[data-reabrir]');
+  if (re) re.addEventListener('click', () => {
+    const reg = db().mapaMeses[mes];
+    abrir(`${cab('Corrigir o mês', 'O lacre anterior continua guardado. A nova versão leva o motivo.')}<form class="form" id="f-re">
+      <label>Protocolo do SEI<input name="protocoloSei" required value="${esc(reg.protocoloSei || '')}"></label><label>Motivo<input name="motivo" required minlength="3" placeholder="ex.: reenviado com a altura de voo corrigida"></label>
+      <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Lacrar nova versão</button></div></form>`, (j) => $('#f-re', j).addEventListener('submit', async (e) => {
+      e.preventDefault(); const o = lerForm(e.target);
+      try { await R.fecharMes(db(), mes, { protocoloSei: o.protocoloSei, motivo: o.motivo, por: N.quem() }); registrar(`corrigiu o relatório MAPA de ${R.nomeMes(mes)}: ${o.motivo}`); salvar(); fechar(); toast('Nova versão lacrada.'); mostra(); }
+      catch (x) { toast(x.message, true); }
+    }));
   });
 };
 
-registrarTela('mapa', telaMapa, { depois: depoisMapa });
+function completar(id) {
+  const a = N.aplicacao(id); if (!a) return;
+  const ps = R.linhaMapa(db(), a).pendencias.filter((p) => p.complementa);
+  const dica = { climaMedicao: 'ex.: vento 8 km/h de NE, 27 °C, umidade 62%, anemômetro Kestrel 3000', altura: 'ex.: 3', ponta: 'ex.: atomizador rotativo, gota média', aeronave: 'ex.: PR-123456789 (DJI Agras T50)' };
+  abrir(`${cab('Completar o registro', 'O que você digitar aqui sai no relatório marcado como “informado depois”, com data e quem preencheu. O lacre da aplicação não muda.')}
+    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)}<input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
+    <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-verde">Salvar</button></div></form>`, (j) => $('#f-cm', j).addEventListener('submit', (e) => {
+    e.preventDefault(); const o = lerForm(e.target), em = new Date().toISOString(), por = N.quem();
+    a.complementos = a.complementos || {};
+    ps.forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
+    registrar(`completou o registro MAPA de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Registro completado.'); mostra();
+  }));
+}
+
+registrarTela('mapa', telaMapa, { depois: depoisMapa, css: 'css/mapa-mensal.css' });

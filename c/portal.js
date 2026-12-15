@@ -618,12 +618,16 @@ raiz.addEventListener('input', (e) => {
 (async () => {
   try {
     ctx = await carregar();
+    // Hersa (portal do produtor, pedido e aviso a vizinho): a página inteira fica em c/hersa.js
+    if (/^hersa(relatorio|pedido|vizinho)$/.test(ctx.tipo || '')) { const m = await import('./hersa.js'); await m.abrir(ctx, { raiz, responder }); return; }
     document.documentElement.style.setProperty('--acc', ctx.dados?._empresa?.cor || '#2f6fed');
     if (ctx.dados?._empresa?.produto) document.documentElement.dataset.produto = ctx.dados._empresa.produto;
     document.title = `${T[ctx.tipo]?.titulo?.(ctx.dados) || 'Página do cliente'} · ${ctx.dados?._empresa?.nome || ctx.empresa || ''}`;
     desenhar();
     if (T[ctx.tipo]?.abriu) responder('abriu', {});
   } catch (e) {
+    // link da Hersa que este aparelho já abriu e que foi desativado: a mensagem sai com a marca da empresa
+    try { const h = location.hash.slice(1); if (/^[A-Za-z0-9_-]{16,64}$/.test(h) && localStorage.getItem(`hersa-portal:empresa:${h.slice(0, 12)}`)) { const m = await import('./hersa.js'); await m.erroDoLink(raiz, e.message, h); return; } } catch { /* segue com a mensagem simples */ }
     raiz.innerHTML = `<p class="p-erro">${esc(e.message || 'Não foi possível abrir este link.')}</p>`;
   }
 })();

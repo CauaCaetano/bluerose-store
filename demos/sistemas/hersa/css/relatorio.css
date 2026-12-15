@@ -1,0 +1,9 @@
+/* Hersa · relatório da aplicação: área dos documentos (PDF, dossiê, link do portal) */
+.rel-saida { margin: 18px 0 8px; padding: 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: var(--papel); }
+.rel-saida .rel-botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.rel-saida .rel-botoes .bt { min-height: 48px; }
+.rel-saida-txt { margin: 10px 0 0; font-size: .92rem; color: var(--suave); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .rel-saida .rel-botoes .bt { flex: 1 1 100%; min-height: 56px; font-size: 1.02rem; }
+}
+@media print { .rel-saida { display: none; } }

@@ -1,0 +1,8 @@
+/* Hersa · Configurações: marca no relatório e exportação */
+.cfg-marca-linha { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.cfg-logo { width: 96px; height: 96px; border: 1.5px dashed var(--linha); border-radius: 12px; display: grid; place-items: center; background: #fff; overflow: hidden; }
+.cfg-logo img { max-width: 88px; max-height: 88px; object-fit: contain; }
+.cfg-logo span { color: var(--suave); font-size: .85rem; }
+.cfg-cor { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.cfg-cor input { width: 52px; height: 44px; padding: 2px; border: 1.5px solid var(--linha); border-radius: 8px; background: #fff; }
+@media (max-width: 600px) { .cfg-marca-linha .cfg-bts .bt { flex: 1 1 100%; min-height: 56px; } }

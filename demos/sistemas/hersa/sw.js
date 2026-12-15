@@ -2,7 +2,7 @@
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
 // A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
 /* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
-const CACHE = 'hersa-v5-5c35c67e';
+const CACHE = 'hersa-v5-77ef4ed0';
 const ARQUIVOS = [
   'app.html',
   'app.js?v=5',
@@ -11,15 +11,21 @@ const ARQUIVOS = [
   'canon.js',
   'clima.js',
   'css/agenda.css',
+  'css/config.css',
   'css/equipe.css',
   'css/fazendas.css',
+  'css/financeiro.css',
   'css/frota.css',
   'css/importar.css',
+  'css/mapa-mensal.css',
   'css/os.css',
+  'css/piloto.css',
   'css/receitas.css',
+  'css/relatorio.css',
   'css/resultado.css',
   'custos.js',
   'dados.js',
+  'financeiro.js',
   'frota.js',
   'geo.js',
   'hersa.css?v=4',
@@ -32,7 +38,10 @@ const ARQUIVOS = [
   'nucleo.js',
   'nuvem-hersa.js',
   'os.js',
+  'pdf.js',
+  'reaplicacao.js',
   'regras.js',
+  'relatorios.js',
   'sensiveis.js',
   'telas/_comum.js',
   'telas/_regras.js',
@@ -60,6 +69,7 @@ const ARQUIVOS = [
   'telas/resultado.js',
   'telas/roteador.js',
   'tempo.js',
+  'vendor/jspdf.umd.min.js',
   'icone-192.png',
   'icone-512.png',
   'lacre-chave.json',
