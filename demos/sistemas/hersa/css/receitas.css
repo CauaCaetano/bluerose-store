@@ -36,7 +36,7 @@ ol.rc-mistura li span::before { counter-increment: passo; content: counter(passo
 .rg-tit { font-size: 1.05em; } .rg-rot { text-transform: uppercase; letter-spacing: .03em; }
 .rg-pq, .rg-como, .rg-lib { font-weight: 500; }
 .rg-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.rg-bt { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 2px solid currentColor; background: transparent; color: inherit; font: 700 .95em var(--fonte); text-decoration: none; cursor: pointer; }
+.rg-bt { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 2px solid currentColor; background: transparent; color: inherit; font: 700 1em var(--fonte); text-decoration: none; cursor: pointer; }
 .mp-aviso-trava .rg-bt-lib { background: #fff; color: var(--verm); border-color: #fff; }
 body[data-modo="piloto"] .rg-bt { min-height: 56px; }
 .rc-calda .mp-campo { min-width: 0; } .rc-calda .mp-campo input, .rc-calda .mp-campo select { width: 100%; min-width: 0; box-sizing: border-box; }

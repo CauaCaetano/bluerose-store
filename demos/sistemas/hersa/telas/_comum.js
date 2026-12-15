@@ -9,7 +9,8 @@ export const conta = () => !!window.veltriaConta;
 export const opt = (lista, sel, rot) => lista.map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(rot ? rot(x) : x.nome)}</option>`).join('');
 
 // quantos vizinhos atuais da fazenda já foram avisados (cada vizinho conta uma vez)
-export const avisadosDe = (a, viz) => { const ids = new Set((a.avisos || []).map((x) => x.vizinhoId)); return (viz || []).filter((v) => ids.has(v.id)).length; };
+// link gerado ainda não é avisado (F29)
+export const avisadosDe = (a, viz) => { const ids = new Set((a.avisos || []).filter((x) => x && x.estado !== 'gerado').map((x) => x.vizinhoId)); return (viz || []).filter((v) => ids.has(v.id)).length; };
 export const stAp = (a) => { const s = N.STATUS_AP[a.status] || ['—', 'cinza']; return chip(s[0], s[1]); };
 export const drones = (a) => [...new Set((a.voos || []).map((v) => v.droneId).concat(a.drones || []))].map((id) => (N.drone(id) || {}).nome).filter(Boolean).join(' e ');
 const mesNome = (m) => ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][m];

@@ -210,7 +210,10 @@ export function tabelasMapa(db, mes) {
   return { validacao: v, abas: [{ nome: 'Relatório do mês', linhas: linhasMensal }, { nome: 'Registro das aplicações', linhas: linhasReg }, { nome: 'Empresa', linhas: cab }].concat(pend.length > 1 ? [{ nome: 'Pendências', linhas: pend }] : []) };
 }
 export function planilhaMapa(db, mes) { return gerarXlsx(tabelasMapa(db, mes).abas.map((a) => ({ nome: a.nome, linhas: a.linhas.map((l) => l.map((v) => ({ v, t: 'texto' }))) }))); }
-export const csv = (linhas) => '﻿' + linhas.map((l) => l.map((v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
+// texto que começa com = + - @ tab ou CR vira fórmula no Excel/Planilhas: ganha apóstrofo na frente. Número de verdade (typeof number) e
+// texto que é só número (-12,5) passam como estão.
+export const textoSeguro = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v);
+export const csv = (linhas) => '﻿' + linhas.map((l) => l.map((v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(textoSeguro(v)); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
 export const csvMapa = (db, mes) => csv(tabelasMapa(db, mes).abas[1].linhas);
 
 // ---------------------------------------------------------------- MAPA: fechar o mês com lacre (tipo 'mapa_mes')

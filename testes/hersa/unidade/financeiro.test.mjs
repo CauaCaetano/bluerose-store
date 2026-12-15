@@ -180,7 +180,7 @@ test('Pix com cada tipo de chave: CPF que o base/pix.js confundiria com celular 
     d.push(dv(9)); d.push(dv(10)); return d.join('');
   })();
   assert.ok(/^119/.test(real));
-  assert.ok(pixCopiaECola({ chave: real, nome: 'X', valor: 1 }).includes(`+55${real}`), 'o base/pix.js troca o CPF por +55…: é o defeito que o financeiro corrige');
+  assert.ok(!pixCopiaECola({ chave: real, nome: 'X', valor: 1 }).includes(`+55${real}`), 'o base/pix.js já não troca CPF válido por +55…');
   const p = gera(real); assert.equal(p.tipo, 'cpf'); assert.equal(p.chave, real);
   assert.ok(p.texto.includes(`01${real.length}${real}`), 'a chave no código é o CPF, não +55…');
   assert.equal(F.validarPix(p.texto, { chave: real, valor: 100 }).ok, true);

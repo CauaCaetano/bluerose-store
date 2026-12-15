@@ -98,6 +98,7 @@ function desfazer(a) {
   if (r.t === 'pausa') { a.pausas.pop(); a.status = 'andamento'; }
   if (r.t === 'retomada') { a.pausas[a.pausas.length - 1].fim = ''; a.status = 'pausada'; }
   mem.desfazer[a.id].pop(); guardaMem();
+  try { sincronizar(N.db); } catch (err) { console.warn('Hersa: a OS não acompanhou o desfazer.', err); }
   registrar(`desfez ${r.rotulo} em ${N.nomeTalhao(t)}`); salvar(); toast(`Desfeito: ${r.rotulo}.`); mostra();
 }
 const btDesfazer = (a) => { const r = ultimoRegistro(a); return r ? `<button type="button" class="mp-bt mp-bt-contorno" data-desfazer>${ic('lixo')} Desfazer: ${esc(r.rotulo)}</button>` : ''; };

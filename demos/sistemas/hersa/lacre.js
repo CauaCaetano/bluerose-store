@@ -85,7 +85,9 @@ export async function propriosV3(a, db) {
     liberacoes: (a.liberacoes || []).map((l) => ({ regra: nul(l.regra), motivo: nul(l.motivo), por: nul(l.por), em: nul(l.em) })),
     // conferência da calda (telas/receitas.js): o que o auxiliar leu em cada carga contra a receita
     conferencias: (a.conferencias || []).map((c) => ({ em: nul(c.em), por: nul(c.por), receitaId: nul(c.receitaId), carga: nul(c.carga), ok: !!c.ok,
-      linhas: (c.linhas || []).map((l) => ({ produtoId: nul(l.produtoId), esperado: nul(l.esperado), lido: nul(l.lido), ok: !!l.ok })) })) };
+      linhas: (c.linhas || []).map((l) => ({ produtoId: nul(l.produtoId), esperado: nul(l.esperado), lido: nul(l.lido), ok: !!l.ok })) })),
+    // conferência no talhão antes de voar (telas/piloto.js): cada item marcado e a hora da marca, em ordem fixa
+    checklist: Object.keys(a.checklist || {}).sort().filter((k) => a.checklist[k]).map((k) => ({ item: k, em: nul(a.checklist[k]) })) };
 }
 export async function retrato(a, db) {
   const t = acha(db, 'talhoes', a.talhaoId) || {}, f = acha(db, 'fazendas', t.fazendaId) || {}, r = acha(db, 'receitas', a.receitaId) || {}, c = acha(db, 'contratos', a.contratoId) || {};
@@ -165,6 +167,7 @@ export function estadoServidor(a) {
 async function compativelV3(atuais, gravados, a) {
   if (!gravados || typeof gravados !== 'object') return;
   if (!Object.prototype.hasOwnProperty.call(gravados, 'conferencias')) delete atuais.conferencias;
+  if (!Object.prototype.hasOwnProperty.call(gravados, 'checklist')) delete atuais.checklist;
   const gv = gravados.voos || [];
   for (let i = 0; i < (atuais.voos || []).length; i++) {
     const v = (a.voos || [])[i], g = gv[i], x = atuais.voos[i];

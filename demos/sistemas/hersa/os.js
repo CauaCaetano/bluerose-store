@@ -184,7 +184,12 @@ export function sincronizar(db, opcoes) {
     const aps = aplicacoesDaOrdem(db, o).filter((a) => a.status !== 'cancelada');
     if (!aps.length) return;
     const emCampo = aps.some((a) => a.status === 'andamento' || a.status === 'pausada'), feitas = aps.every((a) => a.status === 'concluida');
-    if (!emCampo && !feitas) return;
+    // desfez o primeiro voo: se foi o sistema que pôs a OS em campo e nenhum talhão está mais rodando, ela volta para "agendada"
+    if (!emCampo && !feitas) {
+      const ult = (Array.isArray(o.etapas) ? o.etapas : []).slice(-1)[0];
+      if (o.etapa === 'campo' && ult && ult.etapa === 'campo' && ult.por === POR_SISTEMA && aps.every((a) => a.status === 'agendada')) { mudarEtapa(db, o, 'agendada', Object.assign({}, op, { motivo: 'primeiro voo desfeito' })); n++; }
+      return;
+    }
     const antes = o.etapa;
     if (i < ETAPAS.indexOf('agendada')) mudarEtapa(db, o, 'agendada', op);
     if (o.etapa === 'agendada') mudarEtapa(db, o, 'campo', op);

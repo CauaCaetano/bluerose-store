@@ -7,6 +7,7 @@ import * as OS from '../os.js';
 import { utcParaLocal } from '../tempo.js';
 import { escalarDrone, podeEscalar, STATUS_DRONE } from '../frota.js';
 import { painelRegras } from './_regras.js';
+import { avisoDaOS } from '../financeiro.js';
 
 const db = () => N.db;
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
@@ -25,6 +26,14 @@ export function resumoOrdem(o) {
   return { nome: OS.contatoDe(d, o).nome || 'Sem nome', lugar: f ? `${f.nome}${f.municipio ? ` · ${f.municipio}${f.uf ? `-${f.uf}` : ''}` : ''}` : [p.municipio, p.uf].filter(Boolean).join('-'), area, valor };
 }
 
+// limite de crédito / atraso do cliente (financeiro.js): avisa, não bloqueia
+function blocoCredito(o) {
+  let av = null;
+  try { av = avisoDaOS(db(), o, { por: N.quem(), valorAp: (a) => N.valorAp(a) }); } catch (e) { return ''; }
+  if (!av || !av.textos || !av.textos.length) return '';
+  return `<section class="bloco os-credito"><p class="${av.nivel === 'atencao' ? 'aviso-a' : 'aviso-r'}">${ic('alerta')} <span>${av.textos.map(esc).join(' ')}</span></p></section>`;
+}
+
 // ---------------------------------------------------------------- tela
 export function telaDetalhe(id) {
   const d = db();
@@ -40,6 +49,7 @@ export function telaDetalhe(id) {
     ${proximo(o)}
     <div class="os-outros">${outros(o)}</div>
   </section>
+  ${blocoCredito(o)}
   ${blocoPendencias(o)}
   ${blocoPedido(o)}
   ${blocoOrcamento(o)}

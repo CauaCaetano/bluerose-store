@@ -10,6 +10,7 @@ import { localParaUTC, rotuloFuso } from '../tempo.js';
 import { previsao, previsaoExemplo, lembrar, calcularJanelas, avaliarHora, horaNoInstante, janelaNoInstante, sugestaoRemarcar, ordenarFila, limitesDe, SEM_PREVISAO } from '../clima.js';
 import { riscos, usarBanco } from '../sensiveis.js';
 import { podeEscalar, escalarDrone } from '../frota.js';
+import { publicarAvisoVizinho, rotuloAviso } from '../reaplicacao.js';
 
 usarBanco(() => N.db);
 
@@ -230,11 +231,20 @@ export function avisarVizinhos(a) {
   const t = N.talhao(a.talhaoId), f = t && N.fazenda(t.fazendaId), r = N.receita(a.receitaId), p = r && N.produto(r.produtoId), viz = (f && f.vizinhos) || [];
   const txt = (v) => `Olá, ${v.nome.split(' (')[0]}. Aqui é da ${db().empresa.nome}. Aviso de aplicação com drone na ${f.nome} (talhão ${t.nome}, ${t.cultura}) em ${dataBr(a.dia)} a partir das ${a.ini}. Produto: ${p ? `${p.nome} (${p.tipo})` : 'conforme receita agronômica'}. Respeitamos a faixa de segurança e paramos se o vento passar de ${db().cfg.ventoMax} km/h.${p && p.abelhas && v.tipo === 'apiario' ? ' O produto é tóxico para abelhas: se puder, mantenha as caixas fechadas no horário.' : ''} Qualquer dúvida, responda esta mensagem.`;
   abrir(`${cab('Avisar os vizinhos', 'Cada envio fica guardado com data e hora: é a prova do aviso.')}
-    <ul class="lista-viz">${viz.map((v) => { const ja = (a.avisos || []).find((x) => x.vizinhoId === v.id); return `<li><div><b>${esc(v.nome)}</b><small>${esc(v.tel || 'sem telefone')} ${v.obs ? `· ${esc(v.obs)}` : ''}</small></div>${ja ? chip(`avisado ${dataCurta(ja.em)} ${String(ja.em || '').slice(11, 16)}`, 'verde') : ''}${temTel(v) ? `<a class="bt bt-p bt-verde" target="_blank" rel="noopener" href="${esc(wa(v.tel, txt(v)))}" data-viz="${esc(v.id)}">${ic('zap')} ${ja ? 'Reenviar' : 'Enviar'}</a>` : '<button type="button" class="bt bt-p" disabled title="Cadastre o WhatsApp do vizinho na fazenda">Sem telefone</button>'}</li>`; }).join('')}</ul>
+    <ul class="lista-viz">${viz.map((v) => { const ja = (a.avisos || []).find((x) => x.vizinhoId === v.id); return `<li><div><b>${esc(v.nome)}</b><small>${esc(v.tel || 'sem telefone')} ${v.obs ? `· ${esc(v.obs)}` : ''}</small></div>${ja ? (ja.estado ? chip(rotuloAviso(ja, N.fusoAp(a)), ja.estado === 'gerado' ? 'ambar' : 'verde') : chip(`avisado ${dataCurta(ja.em)} ${String(ja.em || '').slice(11, 16)}`, 'verde')) : ''}${temTel(v) ? `<a class="bt bt-p bt-verde" target="_blank" rel="noopener" href="${esc(wa(v.tel, txt(v)))}" data-viz="${esc(v.id)}">${ic('zap')} ${ja ? 'Reenviar' : 'Enviar'}</a>` : '<button type="button" class="bt bt-p" disabled title="Cadastre o WhatsApp do vizinho na fazenda">Sem telefone</button>'}</li>`; }).join('')}</ul>
     ${viz.some((v) => !temTel(v)) ? '<p class="dica">Vizinho sem telefone não dá para avisar por aqui: cadastre o WhatsApp dele em Fazendas e talhões.</p>' : ''}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Fechar</button></div>`, (j) => {
-    $$('[data-viz]', j).forEach((b) => b.addEventListener('click', () => {
+    $$('[data-viz]', j).forEach((b) => b.addEventListener('click', async (ev) => {
       const v = viz.find((x) => x.id === b.dataset.viz); if (!v || !temTel(v)) return; // sem telefone não há aviso para guardar
+      const fila = window.hersaFila;
+      if (fila && typeof fila.publicarLink === 'function') { // com a fila ligada: o vizinho recebe o link e só conta como avisado quando abrir ou confirmar
+        ev.preventDefault();
+        try {
+          const av = await publicarAvisoVizinho(db(), a, v, fila);
+          registrar(`gerou o link de aviso para ${v.nome} (${N.nomeTalhao(t)})`); salvar();
+          window.open(wa(v.tel, `${txt(v)}\n${av.url}`), '_blank', 'noopener'); setTimeout(() => avisarVizinhos(a), 300); return;
+        } catch (err) { console.warn('Hersa: sem link de aviso, segue só com o WhatsApp.', err); window.open(wa(v.tel, txt(v)), '_blank', 'noopener'); }
+      }
       (a.avisos = a.avisos || []).push({ vizinhoId: b.dataset.viz, em: N.agoraLocal(N.fusoAp(a)), emUTC: N.agoraUTC(), via: 'WhatsApp' });
       registrar(`avisou vizinho da aplicação ${N.nomeTalhao(t)}`); salvar(); setTimeout(() => avisarVizinhos(a), 300);
     }));

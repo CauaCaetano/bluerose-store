@@ -17,6 +17,12 @@ function crc16(s) {
   return c.toString(16).toUpperCase().padStart(4, '0');
 }
 
+const cpfValido = (s) => {
+  if (!/^\d{11}$/.test(s) || /^(\d)\1{10}$/.test(s)) return false;
+  const dv = (n) => { let t = 0; for (let i = 0; i < n; i++) t += +s[i] * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +s[9] && dv(10) === +s[10];
+};
+
 /** Normaliza a chave: CPF/CNPJ só dígitos, telefone com +55, e-mail e chave aleatória como estão. */
 export function chavePix(chave) {
   const k = String(chave || '').trim();
@@ -24,7 +30,9 @@ export function chavePix(chave) {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return k.toLowerCase();
   const d = k.replace(/\D/g, '');
   if (/^\+/.test(k)) return `+${d}`;
-  if (d.length === 11 && /^\(?\d{2}\)?\s?9/.test(k)) return `+55${d}`; // celular escrito com DDD
+  const alnum = k.replace(/[.\-/\s]/g, '').toUpperCase();
+  if (/^[0-9A-Z]{12}\d{2}$/.test(alnum) && /[A-Z]/.test(alnum)) return alnum; // CNPJ alfanumérico (a partir de jul/2026)
+  if (d.length === 11 && /^\(?\d{2}\)?\s?9/.test(k) && !cpfValido(d)) return `+55${d}`; // celular com DDD; 11 dígitos que fecham como CPF são CPF
   return d;
 }
 

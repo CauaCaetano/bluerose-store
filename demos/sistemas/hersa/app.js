@@ -1,11 +1,13 @@
 // Hersa · gestão de pulverização com drone: início do app. As telas ficam em telas/*.js e se registram no roteador
 // (telas/roteador.js explica como pôr uma tela nova). Este arquivo só liga a casca, o menu, a instalação e o começo.
 import './nuvem-hersa.js'; // primeiro: define window.hersaFila antes de qualquer lacre
+import './reaplicacao.js'; // liga as respostas do portal (aceite, contestação, aviso de vizinho) à OS
 import * as N from './nucleo.js';
 import { $, $$, esc, abrir, fechar, cab, confirmar, toast, salvar } from './nucleo.js';
 import { ir, mostra } from './telas/roteador.js';
 import './telas/indice.js';
 import { registrarServidor } from './lacre.js';
+import { registrarServidorMes } from './relatorios.js';
 
 const db = () => N.db;
 
@@ -40,7 +42,7 @@ async function iniciar() {
   if (fila) {
     try {
       fila.montarFaixa();
-      fila.ao('lacre', (r) => { const a = N.aplicacao(r.ref); if (a && registrarServidor(a, { ...r.servidor, hash: r.hash })) { salvar(); if (document.body.dataset.tela === 'aplicacao') mostra(); } });
+      fila.ao('lacre', (r) => { if (r && r.lacreTipo === 'mapa_mes') { if (registrarServidorMes(N.db, r)) { salvar(); if (document.body.dataset.tela === 'mapa') mostra(); } return; } const a = N.aplicacao(r.ref); if (a && registrarServidor(a, { ...r.servidor, hash: r.hash })) { salvar(); if (document.body.dataset.tela === 'aplicacao') mostra(); } });
       Promise.resolve(N.reenviarLacres()).catch((e) => console.warn('Hersa: lacres pendentes não voltaram para a fila.', e));
     } catch (e) { console.warn('Hersa: a fila de envio não ligou.', e); }
   }

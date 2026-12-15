@@ -4,6 +4,7 @@ import { esc, ic, chip, n0, n1, ha, brl, dataBr, hoje, diaMais, topo } from '../
 import { registrarTela } from './roteador.js';
 import { db, stAp, drones, mesMapa } from './_comum.js';
 import * as F from '../frota.js';
+import { lembretesMapa } from '../relatorios.js';
 import { janelaParaAgenda } from '../clima.js';
 
 function linhaPrograma(a) {
@@ -43,6 +44,7 @@ function telaHoje() {
   <section class="cartoes3">
     <article class="cartao">
       <header>${ic('receita')}<div><h3>Relatório MAPA de ${mm.nome}</h3><small>Vence ${dataBr(mm.vence)}</small></div></header>
+      ${lembretesMapa(d, hoje()).map((l) => `<p class="${l.nivel === 'atrasado' || l.nivel === 'hoje' ? 'aviso-r' : 'aviso-a'}">${ic('alerta')} <span>${esc(l.texto)}</span></p>`).join('')}
       <p class="grande">${ic('ok', 'verde-t')} <b>${doMes.length - comFalta.length}</b> aplicações prontas${comFalta.length ? ` · <span class="laranja">${ic('alerta')} <b>${comFalta.length}</b> com dado faltando</span>` : ''}</p>
       ${comFalta.slice(0, 3).map(([a, f]) => `<a class="pendencia" href="#aplicacao/${esc(a.id)}">${esc(N.nomeTalhao(N.talhao(a.talhaoId)))}: falta ${esc(f[0].toLowerCase())} <b>Abrir ›</b></a>`).join('')}
       <a class="bt bt-verde bt-largo" href="#mapa">${comFalta.length ? 'Corrigir' : 'Ver o relatório'}</a>

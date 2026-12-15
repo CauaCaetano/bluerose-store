@@ -296,6 +296,8 @@ export function dadosRelatorio(db, o, opcoes) {
 /** Publica (ou atualiza) o link do relatório e guarda em o.portal { token, url, publicadoEm, contestacaoH, prazo, expira }. */
 export async function publicarRelatorio(db, o, fila, opcoes) {
   if (!fila || typeof fila.publicarLink !== 'function') throw new Error('A fila de envio não está ligada.');
+  // link revogado fica revogado: só a ação explícita da empresa ({ republicar: true }) reativa
+  if (ehObj(o.portal) && o.portal.revogado === true && !(opcoes && opcoes.republicar === true)) throw new Error('O link deste relatório foi revogado. Para reativar, republique o link de propósito.');
   const l = dadosRelatorio(db, o, opcoes);
   const r = await fila.publicarLink({ tipo: l.tipo, ref: l.ref, dados: l.dados, token: l.token, expira: l.expira });
   Object.assign(portalDe(o), { token: r.token, url: r.url, publicadoEm: l.dados.publicadoEm, contestacaoH: l.dados.contestacaoH, prazo: l.dados.prazo, expira: l.expira, revogado: false });
@@ -387,7 +389,7 @@ export function ligarPortal(ctx) {
     if (r.log && ctx.registrar) ctx.registrar(r.log);
     if (ctx.salvar() === false) { desfaz(); throw new Error('Não deu para guardar a resposta do produtor neste aparelho.'); }
     if (r.aviso && ctx.toast) ctx.toast(r.aviso);
-    if (r.republicar) publicarRelatorio(db, r.republicar, fila).then(() => ctx.salvar()).catch((e) => console.warn('Hersa: o link do relatório não foi atualizado com a resposta.', e));
+    if (r.republicar && !(r.republicar.portal && r.republicar.portal.revogado === true)) publicarRelatorio(db, r.republicar, fila).then(() => ctx.salvar()).catch((e) => console.warn('Hersa: o link do relatório não foi atualizado com a resposta.', e));
     if (ctx.aoMudar) { try { ctx.aoMudar(r); } catch (e) { /* a tela redesenha na próxima */ } }
     return r;
   };

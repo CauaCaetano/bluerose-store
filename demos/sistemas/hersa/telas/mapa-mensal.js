@@ -8,19 +8,7 @@ import { db } from './_comum.js';
 import * as R from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
 
-// resposta do servidor para o lacre do mês: a casca (app.js) só trata lacre de aplicação, então o recibo 'mapa_mes'
-// é desviado aqui antes de chegar a ela (a função da casca continua recebendo os outros)
-function ligarRecibo() {
-  const fila = typeof window !== 'undefined' && window.hersaFila;
-  if (!fila || typeof fila.ao !== 'function' || fila.ao._mapaMes) return;
-  const original = fila.ao.bind(fila);
-  const trata = (r) => { if (R.registrarServidorMes(db(), r)) { salvar(); if (document.body.dataset.tela === 'mapa') mostra(); } };
-  const ao = (tipo, f) => (tipo === 'lacre' ? original('lacre', (r) => (r && r.lacreTipo === 'mapa_mes' ? trata(r) : f(r))) : original(tipo, f));
-  ao._mapaMes = true;
-  fila.ao = ao;
-  original('lacre', (r) => { if (r && r.lacreTipo === 'mapa_mes') trata(r); }); // até a casca registrar a dela
-}
-ligarRecibo();
+// o recibo 'mapa_mes' do servidor é tratado em app.js (fila.ao('lacre')) com registrarServidorMes
 
 const ROT = { aberto: ['Aberto', 'ambar'], fechado: ['Fechado', 'verde'] };
 const mesSel = () => { const ms = R.mesesDisponiveis(db(), hoje()); const s = sessionStorage.getItem('hersa-mapa-mes'); return ms.includes(s) ? s : R.mesAnterior(hoje()); };
@@ -60,7 +48,6 @@ function telaMapa() {
 }
 
 const depoisMapa = () => {
-  ligarRecibo();
   carregarJsPDF().catch(() => {}); // deixa a biblioteca de PDF pronta enquanto há rede (sem sinal, o sw.js já a guardou)
   const d = db(), mes = mesSel();
   Object.keys(d.mapaMeses || {}).forEach((k) => { const L = d.mapaMeses[k].lacre; if (L && !L.servidor && !L.naFila && R.enfileirarMes(d, k)) salvar(); });

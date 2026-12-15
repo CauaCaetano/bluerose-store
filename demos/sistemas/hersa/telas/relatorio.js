@@ -7,6 +7,7 @@ import { registrarTela, mostra } from './roteador.js';
 import { pdfRelatorio, pdfDossie } from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
 import { reanalise } from '../clima.js';
+import { publicarRelatorio } from '../reaplicacao.js';
 import { db, conta, drones } from './_comum.js';
 
 function grafico(a) {
@@ -94,8 +95,8 @@ function telaRelatorio(id) {
   </details>
   <section class="rel-saida" aria-label="Documentos">
     <div class="rel-botoes">${podeCompartilhar('relatorio.pdf') ? `<button type="button" class="bt bt-verde bt-g" data-pdf-compartilhar>${ic('zap')} Compartilhar PDF</button>` : ''}<button type="button" class="bt bt-laranja bt-g" data-pdf>${ic('baixar')} Baixar PDF</button>
-    <button type="button" class="bt bt-g" data-dossie>${ic('escudo')} Dossiê de deriva (PDF)</button><button type="button" class="bt bt-g" data-portal>${ic('lacre')} ${a.portal && a.portal.url ? 'Link do portal' : 'Criar link do portal'}</button><button type="button" class="bt bt-g" data-zap>${ic('zap')} Mandar o link no WhatsApp</button></div>
-    <p class="rel-saida-txt" id="rel-saida" role="status">${a.portal && a.portal.url ? `Link do portal: <a href="${esc(a.portal.url)}" target="_blank" rel="noopener">${esc(a.portal.url)}</a>${a.portal.demo ? ' <small>(exemplo da demonstração: não abre)</small>' : ''}` : 'O PDF é gerado neste aparelho, mesmo sem sinal. No celular, “Compartilhar” manda o arquivo para o WhatsApp.'}</p>
+    <button type="button" class="bt bt-g" data-dossie>${ic('escudo')} Dossiê de deriva (PDF)</button><button type="button" class="bt bt-g" data-portal>${ic('lacre')} ${portalDe(a) ? 'Link do portal' : 'Criar link do portal'}</button><button type="button" class="bt bt-g" data-zap>${ic('zap')} Mandar o link no WhatsApp</button></div>
+    <p class="rel-saida-txt" id="rel-saida" role="status">${portalDe(a) ? `Link do portal: <a href="${esc(portalDe(a).url)}" target="_blank" rel="noopener">${esc(portalDe(a).url)}</a>${portalDe(a).revogado === true ? ' <small>(revogado: o produtor não consegue mais abrir)</small>' : ''}${portalDe(a).demo || !espaco() ? ' <small>(exemplo da demonstração: não abre)</small>' : ''}<span id="rel-qr" class="rel-qr" aria-label="QR do link do portal"></span>` : 'O PDF é gerado neste aparelho, mesmo sem sinal. No celular, “Compartilhar” manda o arquivo para o WhatsApp.'}</p>
   </section>
   </div>`;
 }
@@ -133,12 +134,15 @@ const depoisRelatorio = (id) => {
     } catch (x) { console.error(x); toast(x && x.message ? x.message : 'Não consegui gerar o PDF.', true); }
     finally { b.disabled = false; b.innerHTML = txt; }
   };
+  const qr = $('#rel-qr'), pl = portalDe(a);
+  if (qr && pl && pl.revogado !== true) import('../../base/qr.js').then((m) => { if (qr.isConnected && typeof m.qrSVG === 'function') qr.innerHTML = m.qrSVG(pl.url, 140, '#1E4A2C'); }).catch(() => { qr.hidden = true; });
   $('[data-pdf]') && $('[data-pdf]').addEventListener('click', gerar('relatorio', false));
   $('[data-pdf-compartilhar]') && $('[data-pdf-compartilhar]').addEventListener('click', gerar('relatorio', true));
   $('[data-dossie]') && $('[data-dossie]').addEventListener('click', gerar('dossie', podeCompartilhar('dossie.pdf')));
   $('[data-portal]') && $('[data-portal]').addEventListener('click', async () => {
-    const l = await garantirLink(a);
+    let l; try { l = await garantirLink(a); } catch (x) { toast(x && x.message ? x.message : 'Não deu para criar o link do portal.', true); return; }
     if (!l) { toast('O link do portal precisa da fila de envio, que não ligou neste aparelho.', true); return; }
+    if (l.revogado) { toast('Este link foi revogado. Para reativar, republique o relatório da OS de propósito.', true); return; }
     try { if (navigator.clipboard) await navigator.clipboard.writeText(l.url); } catch (x) { /* sem permissão: o link fica na tela */ }
     mostra(); toast(l.demo ? 'Link de exemplo criado (na demonstração ele não abre).' : 'Link copiado. Ele sobe para o servidor quando houver sinal.');
   });
@@ -152,28 +156,27 @@ const depoisRelatorio = (id) => {
   $('[data-corrigir]') && $('[data-corrigir]').addEventListener('click', () => corrigir(a));
   $('[data-completar]') && $('[data-completar]').addEventListener('click', () => completarMapa(a));
 };
-// link do portal do produtor (nexo_links tipo 'hersarelatorio'); na demonstração é só um exemplo que não sobe
+// link do portal do produtor (nexo_links tipo 'hersarelatorio'), um por OS: formato e publicação em reaplicacao.js (publicarRelatorio);
+// o endereço fica em ordem.portal.url. Na demonstração (sem espaço) é só um exemplo que não sobe.
 const espaco = () => (window.veltriaConta && window.veltriaConta.espaco) || null;
-function dadosLink(a, arquivos) {
-  const d = db(), t = N.talhao(a.talhaoId), f = t && N.fazenda(t.fazendaId);
-  return { app: 'hersa', tipo: 'relatorio', aplicacoes: [a.id], arquivos: arquivos || [], retrato: a.lacre ? a.lacre.retrato : null, hash: a.lacre ? a.lacre.hash : null,
-    empresa: { nome: d.empresa.nome || '', marcaCor: d.empresa.marcaCor || '' }, resumo: { fazenda: f ? f.nome : '', talhao: t ? t.nome : '', dia: a.dia, ini: a.ini, fim: a.fim, areaHa: N.areaAp(a) } };
-}
+const ordemDe = (a) => (db().ordens || []).find((o) => o && o.id === a.ordemId) || null;
+const portalDe = (a) => { const o = ordemDe(a); return (o && o.portal && o.portal.url ? o.portal : null) || (a.portal && a.portal.url ? a.portal : null); };
 async function garantirLink(a) {
-  if (a.portal && a.portal.url) return { url: a.portal.url, demo: !!a.portal.demo };
-  const fila = window.hersaFila; if (!fila || !fila.publicarLink) return null;
-  const expira = new Date(Date.now() + 180 * 864e5).toISOString();
-  const r = await fila.publicarLink({ tipo: 'hersarelatorio', ref: a.id, dados: dadosLink(a), expira });
-  a.portal = { token: r.token, url: r.url, em: new Date().toISOString(), demo: !espaco() };
-  registrar(`criou o link do portal de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar();
-  return { url: r.url, demo: !espaco() };
+  const o = ordemDe(a), ja = portalDe(a);
+  if (ja && ja.revogado === true) return { url: ja.url, demo: !espaco(), revogado: true }; // revogado só volta por ação explícita de republicar
+  if (ja) return { url: ja.url, demo: !espaco() };
+  const fila = window.hersaFila; if (!o || !fila || !fila.publicarLink) return null;
+  const p = await publicarRelatorio(db(), o, fila);
+  if (!espaco()) p.demo = true;
+  registrar(`criou o link do portal da ${o.num || 'OS'}`); salvar();
+  return { url: p.url, demo: !espaco() };
 }
 // PDF vai para o Storage (anexo) e o link passa a citar o arquivo: o portal entrega por URL assinada (hersa-portal)
 async function guardarNoPortal(a, r) {
-  const fila = window.hersaFila; if (!espaco() || !fila || !fila.guardarAnexo || !a.portal) return;
+  const fila = window.hersaFila, o = ordemDe(a); if (!espaco() || !fila || !fila.guardarAnexo || !o || !o.portal || !o.portal.token || o.portal.revogado === true) return;
   const g = await fila.guardarAnexo({ id: `rel-${a.id}`, nome: r.nome, blob: r.blob, mime: 'application/pdf' });
-  a.portal.pdf = { caminho: g.caminho, sha256: g.sha256 }; salvar();
-  await fila.publicarLink({ tipo: 'hersarelatorio', ref: a.id, token: a.portal.token, dados: dadosLink(a, [`${espaco()}/${g.caminho}`]), expira: new Date(Date.now() + 180 * 864e5).toISOString() });
+  o.portal.pdf = { caminho: g.caminho, sha256: g.sha256 }; salvar();
+  await publicarRelatorio(db(), o, fila, { arquivos: [{ caminho: `${espaco()}/${g.caminho}`, nome: r.nome }] }); salvar();
 }
 // trajetos que já saíram do documento (armazém do aparelho ou Storage)
 async function trajetosDe(a) {

@@ -163,6 +163,12 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
     return a ? new Blob([a.bytes], { type: a.mime }) : null;
   }
 
+  /** Todos os anexos guardados neste aparelho, para o "Exportar tudo": [{ caminho, nome, mime, bytes }]. */
+  async function listarAnexos() {
+    const todos = await armazem.listar('anexos');
+    return todos.filter((a) => a && a.bytes).map((a) => ({ caminho: a.caminho || a.nome || a.id, nome: a.nome || '', mime: a.mime || '', bytes: a.bytes instanceof Uint8Array ? a.bytes : new Uint8Array(a.bytes) }));
+  }
+
   // ------------------------------------------------ fila genérica (contrato com P1)
   /**
    * window.hersaFila.enfileirar({tipo:'lacre', id?, dados:{tipo:'aplicacao', ref, versao?, retrato, hashAparelho, anexos?:[{caminho, sha256}], trajetos?:[{vooId, hash}], lacradoAparelho, motivo?}})
@@ -372,7 +378,7 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
   }
 
   return {
-    armazem, enfileirar, guardarTrajeto, lerTrajeto, buscarTrajeto, guardarAnexo, guardarBruto, lerAnexo,
+    armazem, enfileirar, guardarTrajeto, lerTrajeto, buscarTrajeto, guardarAnexo, guardarBruto, lerAnexo, listarAnexos,
     publicarLink, revogarLink, trazerPedidos, ao, processar, agendar, pedirPersistencia,
     status: () => notificar(),
     aoMudar: (f) => { mudou.add(f); return () => mudou.delete(f); },
