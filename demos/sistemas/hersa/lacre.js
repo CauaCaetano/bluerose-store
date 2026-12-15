@@ -69,6 +69,12 @@ export async function propriosV3(a, db) {
     voos.push({ id: nul(v.id), droneId: nul(v.droneId), pilotoId: nul(v.pilotoId), ini: nul(v.ini), fim: nul(v.fim), minutos: nul(v.minutos), caldaL: nul(v.caldaL),
       largura: nul(v.largura), altura: nul(v.altura), areaHa: nul(v.areaHa), origem: nul(v.origem), arquivoHash: nul(v.arquivoHash || (v.trajeto && v.trajeto.arquivoHash)),
       bateriaIds: v.bateriaIds || [], pontos: h.pontos, trajeto: h.trajeto });
+    // voo simplificado: a marca e o hash do desenho reduzido também entram no lacre (trocar a marca depois aparece)
+    if (v.linhaSimplificada) {
+      const l = Array.isArray(v.linha) ? v.linha : [];
+      voos[voos.length - 1].simplificado = true;
+      voos[voos.length - 1].linhaHash = l.length ? await sha256(canon(l)) : null;
+    }
   }
   const clima = (a.clima || []).map((c) => ({ emUTC: nul(c.emUTC), h: nul(c.h), origem: nul(c.origem), aparelho: nul(c.aparelho), vento: nul(c.vento), rajada: nul(c.rajada),
     dir: nul(c.dir), temp: nul(c.temp), ur: nul(c.ur), dt: nul(c.dt), chuva: nul(c.chuva) }));
@@ -162,6 +168,8 @@ async function compativelV3(atuais, gravados, a) {
   const gv = gravados.voos || [];
   for (let i = 0; i < (atuais.voos || []).length; i++) {
     const v = (a.voos || [])[i], g = gv[i], x = atuais.voos[i];
+    // lacre gravado antes de a marca de simplificação entrar no retrato
+    if (g && x && !Object.prototype.hasOwnProperty.call(g, 'simplificado')) { delete x.simplificado; delete x.linhaHash; }
     if (!v || !g || !v.linhaSimplificada || g.trajeto === x.trajeto || !Array.isArray(v.linha) || !v.linha.length) continue;
     const h = await sha256(canon(v.linha));
     if (h === g.trajeto) { x.trajeto = h; x.pontos = v.linha.length; }

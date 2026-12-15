@@ -17,7 +17,7 @@ const srv = http.createServer((req, res) => {
   let rel;
   try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400).end(); return; }
   let arq = path.join(RAIZ, rel);
-  if (!arq.startsWith(RAIZ)) { res.writeHead(403).end(); return; }
+  { const r2 = path.relative(RAIZ, arq); if (r2.startsWith('..') || path.isAbsolute(r2)) { res.writeHead(403).end(); return; } }
   fs.stat(arq, (e, st) => {
     if (!e && st.isDirectory()) { arq = path.join(arq, 'index.html'); st = fs.existsSync(arq) ? fs.statSync(arq) : null; e = st ? null : e || new Error('sem index'); }
     if (e || !st) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('não encontrado'); return; }
@@ -26,4 +26,4 @@ const srv = http.createServer((req, res) => {
     fs.createReadStream(arq).pipe(res);
   });
 });
-srv.listen(PORTA, () => console.log(`servidor de teste em http://localhost:${PORTA}/`));
+srv.listen(PORTA, 'localhost', () => console.log(`servidor de teste em http://localhost:${PORTA}/`));
