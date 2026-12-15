@@ -47,7 +47,7 @@ let desenho = null, gps = null;
 function itemSensivel(s, ts) {
   const pior = ts.map((t) => distancias(t, [s])[0]).filter(Boolean).sort((a, b) => a.d - b.d)[0], faixa = faixaDe(s, db().cfg);
   return `<li class="${pior && pior.perto ? 'perto' : ''}" data-sens-id="${esc(s.id)}"><b>${esc(s.nome)} ${s.fonte === 'CAR' ? chip(`CAR · ${esc(s.camadaCar || '')}`, 'claro') : ''}</b>
-    <span>${esc(rotuloTipo(s.tipo))}${pior ? ` · ${esc(textoDistancia(pior.d))} do talhão mais perto` : ''} · ${faixa ? `faixa ${n0(faixa)} m${pior && pior.perto ? ' (dentro)' : ''}` : '<b class="laranja">faixa não definida</b>'}</span>
+    <span>${esc(rotuloTipo(s.tipo))}${pior ? ` · ${esc(textoDistancia(pior.d))} do talhão mais perto` : ''} · ${faixa ? `faixa ${n0(faixa)} m${!s.faixa && db().cfg.exemplo && db().cfg.exemplo.faixas ? ' (exemplo)' : ''}${pior && pior.perto ? ' (dentro)' : ''}` : '<b class="laranja">faixa não definida</b>'}</span>
     <span class="faz-s-vento" data-s-vento="${esc(s.id)}"></span>
     <button type="button" class="bt-icone" data-tira-s="${esc(s.id)}" aria-label="Tirar ${esc(s.nome)}">${ic('lixo')}</button></li>`;
 }

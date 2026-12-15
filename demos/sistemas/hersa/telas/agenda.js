@@ -143,7 +143,12 @@ function opcaoDrone(x) {
 }
 export function novaAplicacao(pre) {
   const d = db(), cts = d.contratos.filter((c) => ['assinado', 'andamento'].includes(c.status));
-  if (!cts.length) { toast('Primeiro faça e assine um contrato (em Contratos).', true); return; }
+  if (!cts.length) {
+    // sem contrato assinado não há o que agendar: em vez de um aviso que some, mostra os dois caminhos
+    abrir(`${cab('Agendar aplicação', 'A aplicação nasce de um contrato assinado.')}<p class="j-txt">${d.contratos.length ? 'Nenhum contrato está assinado ainda. Marque o contrato como assinado e volte aqui.' : 'Ainda não há contrato. O jeito mais rápido é criar a primeira OS: cliente, fazenda, área e data numa tela só.'}</p>
+      <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button>${d.contratos.length ? '' : '<a class="bt" href="#contratos">Contratos</a>'}<a class="bt bt-laranja" href="${d.contratos.length ? '#contratos' : '#comecar'}">${d.contratos.length ? 'Abrir contratos' : 'Criar a primeira OS'}</a></div>`);
+    return;
+  }
   pre = pre || {};
   abrir(`${cab('Agendar aplicação', 'Sem receita agronômica a ordem de serviço fica travada.')}
   <form class="form" id="f-ap">

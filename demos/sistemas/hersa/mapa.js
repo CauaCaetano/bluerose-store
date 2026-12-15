@@ -33,6 +33,8 @@ export function criarMapa(el, o) {
 
 export function talhaoNoMapa(m, t, o) {
   o = o || {};
+  // talhão só com a área digitada (sem desenho): nada para pôr no mapa
+  if (!t || !Array.isArray(t.pol) || t.pol.length < 3) return null;
   const g = L.polygon(t.pol, { color: o.cor || COR.borda, weight: o.peso || 2.5, dashArray: o.tracejado ? '6 5' : null, fillColor: o.preenche || COR.talhao, fillOpacity: o.opacidade == null ? 0.28 : o.opacidade }).addTo(m);
   if (o.rotulo !== false) g.bindTooltip(`${escH(t.nome)} · ${(Math.round(areaHa(t.pol) * 10) / 10).toLocaleString('pt-BR')} ha`, { permanent: !!o.fixo, direction: 'center', className: 'mapa-rotulo' });
   if (o.clique) g.on('click', () => o.clique(t));

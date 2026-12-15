@@ -51,11 +51,14 @@ export async function migrarLacre(a) {
 }
 
 // ---------------------------------------------------------------- v3
-// trajeto: hash da linha se ela ainda está no documento; se já foi para o armazém (P4), o hash guardado no voo
+// trajeto: hash da linha se ela ainda está no documento; se já foi para o armazém (P4), o hash guardado no voo.
+// Voo com mais de 2.000 pontos fica no documento simplificado (linhaSimplificada): vale o hash do trajeto inteiro,
+// guardado no armazém (v.trajeto.hash), e não o do desenho reduzido.
 async function hashTrajeto(v) {
+  const t = v.trajeto && typeof v.trajeto === 'object' ? v.trajeto : null;
+  if (v.linhaSimplificada && t && t.hash) return { pontos: t.pontos != null ? t.pontos : (v.pontosArquivo || 0), trajeto: t.hash };
   const l = Array.isArray(v.linha) ? v.linha : [];
   if (l.length) return { pontos: l.length, trajeto: await sha256(canon(l)) };
-  const t = v.trajeto && typeof v.trajeto === 'object' ? v.trajeto : null;
   return { pontos: t && t.pontos != null ? t.pontos : 0, trajeto: (t && t.hash) || null };
 }
 // os campos da própria aplicação que entram na conferência
@@ -73,7 +76,10 @@ export async function propriosV3(a, db) {
     dia: nul(a.dia), ini: nul(a.ini), fim: nul(a.fim), iniUTC: nul(a.iniUTC), fimUTC: nul(a.fimUTC),
     areaHa: nul(a.areaHa), produtoL: nul(a.produtoL), produtoEstimado: !!a.produtoEstimado, voos, clima,
     pausas: (a.pausas || []).map((p) => ({ ini: nul(p.ini), fim: nul(p.fim), motivo: nul(p.motivo) })),
-    liberacoes: (a.liberacoes || []).map((l) => ({ regra: nul(l.regra), motivo: nul(l.motivo), por: nul(l.por), em: nul(l.em) })) };
+    liberacoes: (a.liberacoes || []).map((l) => ({ regra: nul(l.regra), motivo: nul(l.motivo), por: nul(l.por), em: nul(l.em) })),
+    // conferência da calda (telas/receitas.js): o que o auxiliar leu em cada carga contra a receita
+    conferencias: (a.conferencias || []).map((c) => ({ em: nul(c.em), por: nul(c.por), receitaId: nul(c.receitaId), carga: nul(c.carga), ok: !!c.ok,
+      linhas: (c.linhas || []).map((l) => ({ produtoId: nul(l.produtoId), esperado: nul(l.esperado), lido: nul(l.lido), ok: !!l.ok })) })) };
 }
 export async function retrato(a, db) {
   const t = acha(db, 'talhoes', a.talhaoId) || {}, f = acha(db, 'fazendas', t.fazendaId) || {}, r = acha(db, 'receitas', a.receitaId) || {}, c = acha(db, 'contratos', a.contratoId) || {};
@@ -148,6 +154,19 @@ export function estadoServidor(a) {
   return L.v === VERSAO_LACRE ? 'aguardando' : 'aparelho';
 }
 
+// lacres v3 gravados antes de dois acréscimos continuam conferindo: sem a lista de conferências da calda, e com o hash do
+// trajeto simplificado (antes de valer o hash do trajeto inteiro para voo com mais de 2.000 pontos)
+async function compativelV3(atuais, gravados, a) {
+  if (!gravados || typeof gravados !== 'object') return;
+  if (!Object.prototype.hasOwnProperty.call(gravados, 'conferencias')) delete atuais.conferencias;
+  const gv = gravados.voos || [];
+  for (let i = 0; i < (atuais.voos || []).length; i++) {
+    const v = (a.voos || [])[i], g = gv[i], x = atuais.voos[i];
+    if (!v || !g || !v.linhaSimplificada || g.trajeto === x.trajeto || !Array.isArray(v.linha) || !v.linha.length) continue;
+    const h = await sha256(canon(v.linha));
+    if (h === g.trajeto) { x.trajeto = h; x.pontos = v.linha.length; }
+  }
+}
 // confere se os dados da aplicação ainda são os que foram lacrados (v2 e v3)
 // { igual, retratoIntacto, correcoes, versao, servidor }
 export async function conferir(a, db) {
@@ -156,6 +175,7 @@ export async function conferir(a, db) {
   const retratoIntacto = (await sha256(canon(r))) === L.hash && L.antigoIntacto !== false;
   let atuais = null;
   if (r.proprios) atuais = L.v === VERSAO_LACRE ? await propriosV3(a, db) : await propriosV2(a);
+  if (atuais && L.v === VERSAO_LACRE) await compativelV3(atuais, r.proprios, a);
   const igual = retratoIntacto && !!atuais && canon(atuais) === canon(r.proprios);
   return { igual, retratoIntacto, correcoes: (a.correcoes || []).length, versao: L.v, servidor: estadoServidor(a) };
 }

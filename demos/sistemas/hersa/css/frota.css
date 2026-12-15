@@ -46,3 +46,7 @@
   .fr-acoes .bt { flex: 1; min-height: 48px; }
   .fr-status select { min-height: 48px; }
 }
+
+/* selo da frota: no celular o botão desce para a linha de baixo em vez de empurrar a tela para o lado */
+.selo-g { flex-wrap: wrap; } .selo-g > div { flex: 1 1 200px; min-width: 0; } .selo-g .bt { white-space: normal; text-align: center; }
+@media (max-width: 480px) { .selo-g .bt { flex: 1 1 100%; } }

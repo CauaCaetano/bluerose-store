@@ -75,11 +75,7 @@ function depoisLista() {
 async function publicar() {
   const d = db(), fila = window.hersaFila, dados = { empresa: d.empresa.nome || '', tel: d.empresa.tel || '', cidade: d.empresa.cidade || '', uf: d.empresa.uf || '' };
   const token = d.empresa.linkPedido && d.empresa.linkPedido.token;
-  let r;
-  try { r = await fila.publicarLink({ tipo: 'hersapedido', ref: 'pedido', dados, token }); } catch (e) {
-    if (!/Tipo de link desconhecido/.test(String(e && e.message))) throw e;
-    r = await fila.publicarLink({ tipo: 'hersa_pedido', ref: 'pedido', dados, token });
-  }
+  const r = await fila.publicarLink({ tipo: 'hersapedido', ref: 'pedido', dados, token });
   d.empresa.linkPedido = { token: r.token, url: r.url };
   registrar('criou o link de pedido da empresa'); salvar();
   return d.empresa.linkPedido;

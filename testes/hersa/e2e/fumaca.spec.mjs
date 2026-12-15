@@ -2,7 +2,7 @@
 // computador (1280 px), e continua abrindo com a rede desligada depois de uma visita.
 //
 // Como rodar (na raiz do repositório):
-//   python -m http.server 8880
+//   (o playwright.config.mjs sobe o servidor: node testes/hersa/servidor-estatico.mjs 8880)
 //   npx playwright test testes/hersa/e2e/fumaca.spec.mjs
 // Outro endereço: HERSA_URL=http://localhost:9000 npx playwright test …
 import { test, expect } from '@playwright/test';
@@ -55,7 +55,7 @@ async function rotas(page) {
   });
   expect(ids.feita, 'a demonstração tem aplicação concluída').toBeTruthy();
   return ['hoje', 'agenda', 'aplicacoes', `aplicacao/${ids.feita}`, 'piloto', `piloto/${ids.aberta || ids.feita}`, `piloto/${ids.feita}`, 'contratos', `contratos/${ids.contrato}`,
-    'fazendas', `fazenda/${ids.fazenda}`, 'frota', 'receitas', 'mapa', 'financeiro', 'orcamentos', 'config'];
+    'fazendas', `fazenda/${ids.fazenda}`, 'frota', 'receitas', 'mapa', 'financeiro', 'orcamento', 'os', 'equipe', 'documentos', 'resultado', 'importar', 'comecar', 'config'];
 }
 async function visitar(page, rota) {
   const nome = rota.split('/')[0];

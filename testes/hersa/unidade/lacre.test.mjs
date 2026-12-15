@@ -177,3 +177,39 @@ test('falha no lacre não deixa a OS concluída (MC-4)', async () => {
   await assert.rejects(L.encerrar(b, db, { fim: '08:00' }), /ilegível/);
   assert.equal(b.status, 'agendada'); assert.equal(b.lacre, undefined); assert.equal(b.fim, antesB.fim); assert.equal(b.voos, voosB);
 });
+
+// ---- integração da Onda 2: conferência da calda no retrato e trajeto simplificado
+test('lacre v3: a conferência da calda entra no retrato e mudar acusa', async () => {
+  const db = exemplo(), a = db.aplicacoes.find((x) => x.id === 'a1');
+  a.conferencias = [{ em: '2026-12-14T11:00:00.000Z', por: 'Rafael', receitaId: a.receitaId, carga: 'cheia', ok: true, linhas: [{ produtoId: 'pr1', esperado: 10, lido: 10, ok: true }] }];
+  const lac = await L.lacrar(a, db, {});
+  assert.equal(lac.retrato.proprios.conferencias.length, 1);
+  assert.equal(lac.retrato.proprios.conferencias[0].linhas[0].lido, 10);
+  assert.equal((await L.conferir(a, db)).igual, true);
+  a.conferencias[0].linhas[0].lido = 8;
+  assert.equal((await L.conferir(a, db)).igual, false);
+});
+
+test('lacre v3 gravado antes da conferência da calda continua conferindo', async () => {
+  const db = exemplo(), a = db.aplicacoes.find((x) => x.id === 'a1');
+  await L.lacrar(a, db, {});
+  // simula o lacre antigo: retrato sem a chave conferencias, hash refeito
+  delete a.lacre.retrato.proprios.conferencias;
+  a.lacre.hash = await sha256(canon(a.lacre.retrato));
+  assert.equal((await L.conferir(a, db)).igual, true);
+});
+
+test('lacre v3: voo simplificado (> 2.000 pontos) usa o hash do trajeto inteiro guardado', async () => {
+  const db = exemplo(), a = db.aplicacoes.find((x) => x.id === 'a1');
+  const v = a.voos[0], inteiro = 'f'.repeat(64);
+  v.linhaSimplificada = true; v.pontosArquivo = 5000; v.trajeto = { hash: inteiro, pontos: 5000 };
+  const lac = await L.lacrar(a, db, {});
+  assert.equal(lac.retrato.proprios.voos[0].trajeto, inteiro);
+  assert.equal(lac.retrato.proprios.voos[0].pontos, 5000);
+  assert.equal((await L.conferir(a, db)).igual, true);
+  // lacre antigo, feito com o hash do desenho simplificado, continua conferindo
+  const db2 = exemplo(), b = db2.aplicacoes.find((x) => x.id === 'a1');
+  await L.lacrar(b, db2, {});
+  b.voos[0].linhaSimplificada = true; b.voos[0].trajeto = { hash: inteiro, pontos: 5000 };
+  assert.equal((await L.conferir(b, db2)).igual, true);
+});

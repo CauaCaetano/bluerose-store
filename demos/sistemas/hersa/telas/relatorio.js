@@ -50,7 +50,7 @@ function telaRelatorio(id) {
       ${cob ? `<div class="caixa cob ${cob.pct >= 99.5 ? 'cob-ok' : 'cob-falha'}">${ic(cob.pct >= 99.5 ? 'ok' : 'alerta')}<span><b>${cob.pct >= 99.5 ? '100% coberto' : `${n1(cob.falta)} ha sem passada`}</b><small>pelas passadas do trajeto (${n1(cob.pct)}% do talhão)</small></span></div>` : ''}
     </aside>
   </section>
-  <p class="rel-trajeto">${ic('receita')} Trajeto do log ${(a.voos || []).length ? `dos drones ${esc(drones(a))}` : '—'} · Centro do talhão ${t ? centro(t.pol).map((x) => x.toFixed(5)).join(', ') : ''} ${(a.voos || []).some((v) => v.linha && v.linha.length) ? '· <button type="button" class="link" data-kml-trajeto>trajeto em KML</button>' : ''}</p>
+  <p class="rel-trajeto">${ic('receita')} Trajeto do log ${(a.voos || []).length ? `dos drones ${esc(drones(a))}` : '—'} · Centro do talhão ${t && centro(t.pol) ? centro(t.pol).map((x) => x.toFixed(5)).join(', ') : '—'} ${(a.voos || []).some((v) => v.linha && v.linha.length) ? '· <button type="button" class="link" data-kml-trajeto>trajeto em KML</button>' : ''}</p>
   <section class="bloco"><header class="bloco-cab verde">${ic('dinheiro')}<h2>Linha do tempo da aplicação</h2><span class="cab-info">${ic('relogio')} ${esc(a.ini)} → ${esc(a.fim || '…')} · ${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, '0')} voando${parado ? ` · ${parado} min parado por vento` : ''}</span></header>${grafico(a)}</section>
   ${rc ? `<section class="rel-clima"><div class="rc-tit">${ic('vento')} Resumo do clima</div><p>Vento <b>${n0(rc.vento[0])}–${n0(rc.vento[1])} km/h</b> de ${rumo(rc.dir)} em voo · rajada máx. <b>${n0(rc.rajada)} km/h</b>${(a.pausas || []).length ? ' (aplicação pausada)' : ''} · Umidade <b>${n0(rc.ur[0])}–${n0(rc.ur[1])}%</b> · Temp. <b>${n0(rc.temp[0])}–${n0(rc.temp[1])} °C</b> · Delta T <b>${n1(rc.dt[0])}–${n1(rc.dt[1])} °C</b> (faixa ${esc(d.cfg.deltaMin)}–${esc(d.cfg.deltaMax)} °C)</p></section>` : ''}
   <section class="rel-duas">
@@ -67,9 +67,9 @@ function telaRelatorio(id) {
   </section>
   <section class="rel-duas">
     <article class="bloco"><header class="bloco-cab verde">${ic('equipe')}<h2>Responsáveis</h2></header><dl class="dl">
-      <dt>Responsável técnico</dt><dd>${esc(ag ? ag.nome : '—')}</dd><dt>Registro profissional</dt><dd>${esc(ag ? ag.caar : '—')}</dd>
+      <dt>Responsável técnico</dt><dd>${esc(ag ? ag.nome : '—')}</dd><dt>Registro profissional</dt><dd>${esc(ag ? (N.docDe(ag, 'caar').numero || N.docDe(ag, 'art').numero || '—') : '—')}</dd>
       <dt>Empresa aplicadora</dt><dd>${esc(d.empresa.nome)}${d.empresa.cnpj ? ` · CNPJ ${esc(d.empresa.cnpj)}` : ''}</dd><dt>Registro MAPA</dt><dd>${esc(d.empresa.regMapa || '—')}</dd>
-      <dt>Pilotos</dt><dd>${[...new Set((a.voos || []).map((v) => v.pilotoId))].map((pid) => { const pp = N.pessoa(pid) || {}; return `${esc(pp.nome)} (${esc((a.voos.find((v) => v.pilotoId === pid) && (N.drone(a.voos.find((v) => v.pilotoId === pid).droneId) || {}).nome) || '')}, ${esc(pp.caar || 'sem CAAR')})`; }).join('<br>') || '—'}</dd>
+      <dt>Pilotos</dt><dd>${[...new Set((a.voos || []).map((v) => v.pilotoId))].map((pid) => { const pp = N.pessoa(pid) || {}; return `${esc(pp.nome)} (${esc((a.voos.find((v) => v.pilotoId === pid) && (N.drone(a.voos.find((v) => v.pilotoId === pid).droneId) || {}).nome) || '')}, ${esc(N.docDe(pp, 'caar').numero || 'sem CAAR')})`; }).join('<br>') || '—'}</dd>
       ${d.docs.filter((x) => /seguro/i.test(x.tipo)).map((x) => `<dt>Seguro</dt><dd>${esc(x.numero)}</dd>`).join('')}</dl>
       <p class="selo ${reg.ok ? 'selo-ok' : 'selo-falta'}">${ic('escudo')} ${reg.ok ? '<b>Empresa regular</b>: registros e CAAR dos pilotos dentro da validade' : `<b>Atenção</b>: ${esc(reg.ruins.map((x) => x.nome).join(', ') || 'documentos não cadastrados')}`}</p></article>
     <article class="bloco"><header class="bloco-cab verde">${ic('receita')}<h2>Receituário agronômico</h2></header>${r ? `<dl class="dl">

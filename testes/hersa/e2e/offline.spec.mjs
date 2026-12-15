@@ -1,5 +1,5 @@
 // Ponta a ponta do armazém offline e da fila de envio (P4), no Chromium de verdade.
-// Servidor estático na raiz do repositório: python -m http.server 8880
+// Servidor estático na raiz do repositório: node testes/hersa/servidor-estatico.mjs 8880
 // (se não houver nada na porta 8880, o teste sobe esse servidor sozinho).
 // Rodar: npx -y -p @playwright/test playwright test testes/hersa/e2e/offline.spec.mjs
 // (HERSA_RAIZ=<repo> permite rodar uma cópia do arquivo fora do repositório.)
@@ -35,7 +35,7 @@ let servidor = null;
 test.beforeAll(async () => {
   const no = await fetch(`${ORIGEM}/demos/sistemas/hersa/armazem.js`).then((r) => r.ok).catch(() => false);
   if (no) return;
-  servidor = spawn('python', ['-m', 'http.server', '8880'], { cwd: RAIZ, stdio: 'ignore' });
+  servidor = spawn(process.execPath, [join(RAIZ, 'testes/hersa/servidor-estatico.mjs'), '8880'], { cwd: RAIZ, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     if (await fetch(`${ORIGEM}/demos/sistemas/hersa/armazem.js`).then((r) => r.ok).catch(() => false)) return;
     await new Promise((r) => setTimeout(r, 200));

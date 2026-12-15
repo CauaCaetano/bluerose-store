@@ -2,6 +2,7 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, dataBr, hoje, topo, confirmar, toast, lerForm, num, numIn, uid, salvar, registrar } from '../nucleo.js';
 import { vazio } from '../dados.js';
+import { TIPOS, AVISO_NORMA } from '../sensiveis.js';
 import { registrarTela, mostra } from './roteador.js';
 import { db, conta } from './_comum.js';
 
@@ -21,6 +22,10 @@ function telaConfig() {
     <div class="duas"><label>Largura da faixa (m)<input name="largura" inputmode="decimal" value="${numIn(c.largura)}"></label><label>Contestação do produtor (h)<input name="contestacaoH" inputmode="numeric" value="${esc(c.contestacaoH)}"></label></div>
     <div class="duas"><label>Preço padrão por ha (R$)<input name="precoHa" inputmode="decimal" value="${numIn(c.precoHa)}"></label><label>Pagamento padrão (dias após o aceite)<input name="pagamentoDias" inputmode="numeric" value="${esc(c.pagamentoDias)}"></label></div>
     <div class="j-acoes"><button class="bt bt-laranja">Salvar regras</button></div></form></section>
+  <section class="bloco"><header class="bloco-cab">${ic('arvore')}<h2>Faixas de segurança (m)</h2></header><form class="form" id="f-fx">
+    <p class="dica">${esc(AVISO_NORMA)}${c.exemplo && c.exemplo.faixas ? ' <b>Os números abaixo são exemplo da demonstração.</b>' : ''}</p>
+    <div class="cfg-faixas">${Object.entries(TIPOS).map(([k, t]) => `<label>${esc(t.rotulo)}<input name="${k}" inputmode="numeric" value="${numIn((c.faixas || {})[k])}" placeholder="não definida"></label>`).join('')}</div>
+    <div class="j-acoes"><button class="bt bt-laranja">Salvar faixas</button></div></form></section>
   <section class="bloco"><header class="bloco-cab">${ic('equipe')}<h2>Minha conta</h2></header>
     ${conta() ? `<div class="cfg-bts"><button type="button" class="bt" data-conta="perfil">Meu perfil</button><button type="button" class="bt" data-conta="equipe">Equipe e convites</button><button type="button" class="bt" data-conta="assinatura">Minha assinatura</button><button type="button" class="bt" data-conta="configuracoes">Conta e segurança</button><button type="button" class="bt bt-verm" data-conta="sair">Sair</button></div>`
     : '<p>Esta é a demonstração: os dados ficam só neste aparelho. Para usar de verdade, assine o Hersa e entre com o seu e-mail; a conta começa em branco e a equipe entra por convite.</p><a class="bt bt-laranja" target="_top" href="../../../app/hersa/">Assinar o Hersa</a>'}
@@ -36,6 +41,7 @@ const depoisConfig = () => {
   const d = db();
   $('#f-emp').addEventListener('submit', (e) => { e.preventDefault(); Object.assign(d.empresa, lerForm(e.target)); d.empresa.uf = (d.empresa.uf || '').toUpperCase(); registrar('alterou os dados da empresa'); salvar(); toast('Empresa salva.'); });
   $('#f-cl').addEventListener('submit', (e) => { e.preventDefault(); const o = lerForm(e.target); Object.keys(o).forEach((k) => { d.cfg[k] = num(o[k]); }); registrar('alterou as regras de clima'); salvar(); toast('Regras salvas.'); });
+  $('#f-fx').addEventListener('submit', (e) => { e.preventDefault(); const o = lerForm(e.target); d.cfg.faixas = d.cfg.faixas || {}; Object.keys(TIPOS).forEach((k) => { const v = num(o[k]); d.cfg.faixas[k] = v != null && v > 0 ? v : null; }); if (d.cfg.exemplo) d.cfg.exemplo.faixas = false; registrar('alterou as faixas de segurança'); salvar(); toast('Faixas salvas.'); mostra(); });
   $$('[data-conta]').forEach((b) => b.addEventListener('click', () => { const f = window.veltriaAbrir && window.veltriaAbrir[b.dataset.conta]; if (f) f(); }));
   $('[data-copia]').addEventListener('click', () => N.baixar(`hersa-copia-${hoje()}.json`, JSON.stringify(d), 'application/json'));
   $('#restaura').addEventListener('change', async (e) => { const arq = e.target.files[0]; if (!arq) return; e.target.value = '';

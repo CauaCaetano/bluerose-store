@@ -133,3 +133,23 @@ test('compararCopia mostra o que vai mudar', () => {
   assert.equal(dif[0].colecao, 'empresa');
   assert.deepEqual(compararCopia(exemplo(), exemplo()), []);
 });
+
+// ---- integração da Onda 2
+test('custos novos (seguro, área da safra, custo por ciclo) começam vazios e a migração não inventa número', () => {
+  const v = vazio();
+  assert.equal(v.cfg.custos.seguroAno, null); assert.equal(v.cfg.custos.areaSafraHa, null);
+  const m = migrar({ talhoes: [], aplicacoes: [], drones: [{ id: 'd1', nome: 'T50' }], cfg: { custos: { imposto: 6 } } });
+  assert.equal(m.cfg.custos.imposto, 6); assert.equal(m.cfg.custos.seguroAno, null); assert.equal(m.cfg.custos.areaSafraHa, null);
+  assert.equal(m.drones[0].custoCiclo, null); assert.equal(m.drones[0].haPorCiclo, null);
+  assert.deepEqual(migrar(m), m);
+});
+
+test('demonstração: custos e faixas de exemplo vêm marcados como exemplo', () => {
+  const m = exemplo();
+  assert.deepEqual(m.cfg.exemplo, { custos: true, faixas: true });
+  assert.ok(m.cfg.custos.diaria > 0 && m.cfg.custos.seguroAno > 0 && m.cfg.custos.areaSafraHa > 0);
+  m.drones.forEach((d) => { assert.ok(d.custoCiclo > 0, d.nome); assert.ok(d.vidaUtil && d.vidaUtil.ha > 0, d.nome); });
+  assert.ok(m.cfg.faixas.apiario > 0 && m.cfg.faixas.casa > 0);
+  // a conta em branco não herda nada disso
+  const v = vazio(); assert.equal(v.cfg.exemplo, undefined); assert.ok(Object.values(v.cfg.faixas).every((x) => x == null));
+});

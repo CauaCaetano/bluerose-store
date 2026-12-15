@@ -4,6 +4,7 @@ import { $, $$, esc, ic, chip, n1, brl, dataBr, hoje, topo, abrir, fechar, cab, 
 import { registrarTela, mostra } from './roteador.js';
 import { db, conta } from './_comum.js';
 import { comissao, periodoDe, TIPOS_COMISSAO } from '../custos.js';
+import { gravarDoc } from '../frota.js';
 
 const PAPEIS = [['piloto', 'Piloto'], ['auxiliar', 'Auxiliar de calda'], ['rt', 'Agrônomo (RT)'], ['escritorio', 'Escritório']];
 const FUNCAO = { piloto: 'piloto', auxiliar: 'auxiliar', rt: 'agronomo', escritorio: 'escritorio' }; // campo antigo, que as outras telas leem
@@ -80,10 +81,9 @@ function formPessoa(p) {
       e.preventDefault();
       const o = lerForm(e.target), alvo = p || { id: uid('p'), comissao: { regras: [] } };
       alvo.nome = o.nome; alvo.papel = o.papel; alvo.funcao = FUNCAO[o.papel] || o.papel; alvo.tel = o.tel; alvo.obs = o.obs;
-      // CAAR: o formato antigo (texto + vence) continua, porque o selo de regularidade e o MAPA leem assim
-      if (alvo.caar && typeof alvo.caar === 'object') alvo.caar = { numero: o.caar, vence: o.caarVence };
-      else { alvo.caar = o.caar; alvo.vence = o.caarVence; }
-      alvo.art = o.art || o.artVence ? { numero: o.art, vence: o.artVence } : null;
+      // CAAR e ART sempre no formato {numero, vence} (quem lê usa docDe, que entende também o formato antigo)
+      gravarDoc(alvo, 'caar', { numero: o.caar, vence: o.caarVence });
+      if (o.art || o.artVence) gravarDoc(alvo, 'art', { numero: o.art, vence: o.artVence }); else { alvo.art = null; delete alvo.artVence; }
       if (!p) db().pessoas.push(alvo);
       registrar(`${p ? 'editou' : 'cadastrou'} ${alvo.nome}`); salvar(); fechar(); mostra();
     });

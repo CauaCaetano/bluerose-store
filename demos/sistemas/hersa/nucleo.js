@@ -1,6 +1,6 @@
 // Hersa · núcleo: dados, gravação, contas da aplicação (área, calda, dose, cobertura), lacre e utilidades de tela.
 import { exemplo, vazio } from './dados.js';
-import { cobertura, areaHa, centro, deltaT, comprimentoM } from './geo.js';
+import { cobertura, areaHa, areaGeomHa, centro, deltaT, comprimentoM } from './geo.js';
 import * as T from './tempo.js';
 import { migrar, validarCopia, compararCopia, fusoEmpresa, fusoDaFazenda, fusoDaAplicacao, docDe, tamanho, LIMITES_PADRAO, LOG_MAX, TAMANHO_ALERTA } from './modelo.js';
 import * as L from './lacre.js';
@@ -82,7 +82,8 @@ const acha = (lista, id) => (db[lista] || []).find((x) => x.id === id);
 export const cliente = (id) => acha('clientes', id), fazenda = (id) => acha('fazendas', id), talhao = (id) => acha('talhoes', id);
 export const contrato = (id) => acha('contratos', id), receita = (id) => acha('receitas', id), produto = (id) => acha('produtos', id);
 export const drone = (id) => acha('drones', id), pessoa = (id) => acha('pessoas', id), aplicacao = (id) => acha('aplicacoes', id);
-export const areaTalhao = (t) => (t ? (t.areaMedida || areaHa(t.pol)) : 0);
+// área do talhão: a medida no campo vale mais; depois o desenho (multipolígono, com buracos); por fim o polígono antigo
+export const areaTalhao = (t) => (t ? (t.areaMedida || (t.geom && areaGeomHa(t.geom)) || areaHa(t.pol)) : 0);
 export const nomeTalhao = (t) => { if (!t) return '—'; const f = fazenda(t.fazendaId); return `${f ? f.nome.replace(/^Fazenda /, '') : ''} · ${t.nome}`; };
 
 // ---------------------------------------------------------------- contas da aplicação
@@ -162,7 +163,7 @@ export const STATUS_AP = { agendada: ['Agendada', 'azul'], andamento: ['Em aplic
 export function regularidade() {
   const itens = [];
   db.docs.forEach((d) => itens.push({ nome: d.tipo, numero: d.numero, vence: d.vence }));
-  db.pessoas.filter((p) => p.funcao === 'piloto').forEach((p) => itens.push({ nome: `CAAR · ${p.nome}`, numero: p.caar, vence: p.vence, obs: p.obs }));
+  db.pessoas.filter((p) => p.funcao === 'piloto').forEach((p) => { const c = docDe(p, 'caar'); itens.push({ nome: `CAAR · ${p.nome}`, numero: c.numero, vence: c.vence, obs: p.obs }); });
   itens.forEach((i) => { const n = i.vence ? diasAte(i.vence) : null; i.dias = n; i.estado = !i.numero ? 'falta' : n == null ? 'ok' : n < 0 ? 'vencido' : n <= lim('avisoCaarDias') ? 'vence' : 'ok'; });
   const ruins = itens.filter((i) => i.estado === 'vencido' || i.estado === 'falta');
   return { itens, ok: !ruins.length && itens.length > 0, vencendo: itens.filter((i) => i.estado === 'vence'), ruins };

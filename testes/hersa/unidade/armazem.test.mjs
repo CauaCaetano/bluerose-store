@@ -357,7 +357,7 @@ test('pedido chega antes do app registrar o ouvinte: fica guardado e é entregue
 
 test('links do portal: token de 32 caracteres, publica e revoga pela fila', async () => {
   const m = montar({ online: false });
-  const { token, url } = await m.nuvem.publicarLink({ tipo: 'hersa_relatorio', ref: 'ap1', dados: { a: 1 }, expira: '2027-06-12' });
+  const { token, url } = await m.nuvem.publicarLink({ tipo: 'hersarelatorio', ref: 'ap1', dados: { a: 1 }, expira: '2027-06-12' });
   assert.match(token, /^[A-Za-z0-9_-]{32}$/);
   assert.equal(url, `https://x/c/#${token}`);
   await m.nuvem.revogarLink(token); // mesma chave: substitui o pendente
@@ -367,6 +367,12 @@ test('links do portal: token de 32 caracteres, publica e revoga pela fila', asyn
   assert.equal(chamadas.length, 1);
   assert.equal(chamadas[0].tipo, 'update');
   await assert.rejects(m.nuvem.publicarLink({ tipo: 'outro' }));
+  // nome antigo com "_" vira o que o banco aceita (^[a-z]{2,20}$)
+  const velho = await m.nuvem.publicarLink({ tipo: 'hersa_pedido', ref: 'pedido' });
+  await m.nuvem.processar();
+  const up = m.sb.chamadas.filter((c) => c.tabela === 'nexo_links' && c.tipo === 'upsert').pop();
+  assert.ok(velho.token);
+  assert.equal(up.valor.tipo, 'hersapedido');
   assert.notEqual(tokenNovo(), tokenNovo());
 });
 

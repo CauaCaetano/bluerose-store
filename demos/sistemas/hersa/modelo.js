@@ -21,7 +21,7 @@ export const TAMANHO_ALERTA = 600 * 1024; // bytes do documento; o servidor recu
 
 // regras que antes estavam fixas no código (MC-25). Os custos e as faixas começam vazios: quem preenche é a empresa.
 export const LIMITES_PADRAO = { toleranciaDose: 10, avisoCaarDias: 60, precisaoGps: 25, janelaIni: 5, janelaFim: 19, rajadaExtra: 4 };
-export const CUSTOS_VAZIOS = { imposto: null, taxaCartao: null, margemAlvo: null, veiculoRsKm: null, geradorLh: null, combustivelRsL: null, diaria: null };
+export const CUSTOS_VAZIOS = { imposto: null, taxaCartao: null, margemAlvo: null, veiculoRsKm: null, geradorLh: null, combustivelRsL: null, diaria: null, seguroAno: null, areaSafraHa: null };
 export const FAIXAS_VAZIAS = { casa: null, escola: null, apiario: null, agua: null, mata: null, organico: null, outro: null };
 
 export function cfgPadrao() {
@@ -128,7 +128,7 @@ export function migrar(entrada) {
   db.drones.forEach((d) => {
     if (!ehObj(d)) return;
     ['serie'].forEach((k) => falta(d, k, ''));
-    ['reta', 'casco', 'valorCompra', 'valorResidual', 'vidaUtil'].forEach((k) => falta(d, k, null));
+    ['reta', 'casco', 'valorCompra', 'valorResidual', 'vidaUtil', 'custoCiclo', 'haPorCiclo'].forEach((k) => falta(d, k, null));
     falta(d, 'status', 'disponivel'); falta(d, 'planos', []);
   });
   const PAPEL = { piloto: 'piloto', agronomo: 'rt', rt: 'rt', escritorio: 'escritorio', auxiliar: 'auxiliar' };

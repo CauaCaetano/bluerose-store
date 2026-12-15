@@ -29,7 +29,20 @@ function vazioV1(nome) {
 }
 
 // demonstração no modelo atual
-export function exemplo() { return migrar(exemploV1()); }
+export function exemplo() {
+  const db = migrar(exemploV1());
+  // custos e faixas de EXEMPLO, marcados em cfg.exemplo: a tela avisa que são de exemplo. A conta de verdade começa vazia.
+  Object.assign(db.cfg.custos, { imposto: 6, taxaCartao: 0, margemAlvo: 20, diaria: 250, veiculoRsKm: 1.2, geradorLh: 4, combustivelRsL: 6.2, seguroAno: 12000, areaSafraHa: 6000 });
+  const PRECO = { 'DJI Agras T50': [230000, 30000, 20000, 13, 3.5], 'DJI Agras T100': [380000, 50000, 30000, 18, 6] };
+  db.drones.forEach((d) => { const p = PRECO[d.modelo]; if (p) Object.assign(d, { valorCompra: p[0], valorResidual: p[1], vidaUtil: { ha: p[2] }, custoCiclo: p[3], haPorCiclo: p[4] }); });
+  Object.assign(db.cfg.faixas, { casa: 250, escola: 500, apiario: 1000, agua: 30, mata: 30, organico: 250 });
+  db.cfg.exemplo = { custos: true, faixas: true };
+  // documentos no formato novo {numero, vence}: RETA dos drones e ART do agrônomo (números de exemplo, como o resto)
+  const dia = (n) => diaMais(hoje(), n), art = db.docs.find((x) => x.id === 'dc4');
+  db.drones.forEach((d, i) => { if (!d.reta) d.reta = { numero: `RETA ex. ${1001 + i}`, vence: dia(150 + i * 40) }; });
+  db.pessoas.filter((p) => p.funcao === 'agronomo').forEach((p) => { if (!p.art) p.art = { numero: art ? art.numero : 'ART de exemplo', vence: art ? art.vence : dia(120) }; });
+  return db;
+}
 
 // a demonstração como o app antigo (modelo 1) gravava
 export function exemploV1() {

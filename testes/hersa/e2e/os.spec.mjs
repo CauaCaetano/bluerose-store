@@ -1,7 +1,7 @@
 // Hersa · OS em etapas, orçamento inteligente, pedidos e primeira OS (P5), no celular de 375 px e no computador.
 //
 // Como rodar (na raiz do repositório):
-//   python -m http.server 8880
+//   (o playwright.config.mjs sobe o servidor: node testes/hersa/servidor-estatico.mjs 8880)
 //   npx -y -p @playwright/test playwright test testes/hersa/e2e/os.spec.mjs
 import { test, expect } from '@playwright/test';
 
@@ -93,6 +93,10 @@ test.describe('celular (375 px)', () => {
   test('critério 2: preço abaixo do custo mostra aviso vermelho e o preço mínimo; critério 1: histórico com quem e quando', async ({ page, context }) => {
     const erros = []; await preparar(context); vigiar(page, erros);
     await abrir(page, 'orcamento');
+    // a demonstração vem com custos de EXEMPLO; aqui o caso é a empresa que ainda não informou custo nenhum
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('hersa-v1')); Object.keys(d.cfg.custos).forEach((k) => { d.cfg.custos[k] = null; }); d.drones.forEach((x) => { ['valorCompra', 'valorResidual', 'vidaUtil', 'custoCiclo', 'haPorCiclo'].forEach((k) => { x[k] = null; }); }); delete d.cfg.exemplo; localStorage.setItem('hersa-v1', JSON.stringify(d)); });
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.tela === 'orcamento' && !document.querySelector('#tela .carregando'));
     await semVazar(page, 'orcamento');
     const f = page.locator('#f-orc2');
     // sem custo: nada inventado
@@ -245,9 +249,8 @@ test.describe('celular (375 px)', () => {
     await expect(page.locator('#toast')).toContainText('Antes de ir a campo');
     await expect(page.locator('.os-onde .os-chip')).toHaveText('Agendada');
     // o cadastro mínimo não quebra as outras telas
-    // #fazenda/<id> fica de fora: hoje o mapa da fazenda (mapa.js, pacote P10) quebra com talhão sem desenho. Veja o teste fixme abaixo.
     const porRota = {};
-    for (const rota of ['hoje', 'agenda', 'aplicacoes', 'fazendas', 'piloto', `piloto/${d.aplicacoes[0].id}`, 'contratos', 'financeiro', 'resultado', 'os']) {
+    for (const rota of ['hoje', 'agenda', 'aplicacoes', 'fazendas', `fazenda/${d.fazendas[0].id}`, 'piloto', `piloto/${d.aplicacoes[0].id}`, `aplicacao/${d.aplicacoes[0].id}`, 'contratos', 'financeiro', 'resultado', 'frota', 'equipe', 'documentos', 'receitas', 'mapa', 'config', 'os']) {
       const n = erros.length;
       await ir(page, rota); await page.waitForTimeout(250); await semVazar(page, rota);
       if (erros.length > n) porRota[rota.split('/')[0]] = erros.splice(n);
@@ -256,9 +259,8 @@ test.describe('celular (375 px)', () => {
     await fim(page, erros);
   });
 
-  // PENDÊNCIA de outro pacote: talhaoNoMapa (mapa.js) dá "latlngs not passed" quando o talhão só tem a área digitada (pol vazio).
-  // Tire o fixme quando mapa.js pular talhão com menos de 3 pontos.
-  test.fixme('a tela da fazenda abre com talhão só com a área (sem desenho)', async ({ page, context }) => {
+  // talhaoNoMapa (mapa.js) pula talhão com menos de 3 pontos: a fazenda abre mesmo sem desenho
+  test('a tela da fazenda abre com talhão só com a área (sem desenho)', async ({ page, context }) => {
     const erros = []; await preparar(context); vigiar(page, erros);
     await abrir(page, 'comecar');
     const f = page.locator('#f-cm');

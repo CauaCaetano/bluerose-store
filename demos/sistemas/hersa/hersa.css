@@ -245,6 +245,7 @@ p.caixa { flex-direction: row; align-items: center; }
 .soltar-arq { border: 2px dashed #D8CFBC; border-radius: 12px; padding: 14px; flex-direction: row !important; align-items: center; gap: 10px !important; background: #FBF6EC; cursor: pointer; } .soltar-arq svg { width: 30px; height: 30px; color: var(--laranja-2); } .soltar-arq input { max-width: 200px; }
 .lista-orc { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; } .lista-orc li { display: flex; gap: 10px; align-items: center; border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; } .lista-orc li > div { flex: 1; display: flex; flex-direction: column; }
 .cfg-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+.cfg-faixas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 4px 12px; }
 .log { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow: auto; } .log li { padding: 5px 0; border-bottom: 1px solid var(--linha); } .log small { display: block; }
 .boas { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 22px; } .boas h2 { font-size: 1.4rem; margin-bottom: 10px; }
 .passos { display: flex; flex-direction: column; gap: 14px; padding-left: 22px; } .passos li { padding-left: 6px; } .passos li b { display: block; font-size: 1.1rem; } .passos .bt { margin-top: 8px; }

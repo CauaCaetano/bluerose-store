@@ -1,8 +1,10 @@
 // Hersa · tela Hoje (#hoje): números do dia, aplicações de hoje, MAPA do mês, regularização, a receber e amanhã.
 import * as N from '../nucleo.js';
-import { $$, esc, ic, chip, n0, n1, ha, brl, dataBr, hoje, diaMais, topo } from '../nucleo.js';
+import { esc, ic, chip, n0, n1, ha, brl, dataBr, hoje, diaMais, topo } from '../nucleo.js';
 import { registrarTela } from './roteador.js';
-import { db, stAp, drones, mesMapa, janelaDe } from './_comum.js';
+import { db, stAp, drones, mesMapa } from './_comum.js';
+import * as F from '../frota.js';
+import { janelaParaAgenda } from '../clima.js';
 
 function linhaPrograma(a) {
   const t = N.talhao(a.talhaoId), c = N.contrato(a.contratoId), ar = N.areaAp(a), at = N.areaTalhao(t);
@@ -30,7 +32,7 @@ function telaHoje() {
   <section class="kpis">
     <div class="kpi">${ic('talhao', 'kpi-ic')}<div><b>${ha(prog)}</b><span>programados hoje</span></div></div>
     <div class="kpi">${ic('drone', 'kpi-ic laranja')}<div><b class="laranja">${ha(feito)}</b><span>aplicados (${n0(prog ? feito / prog * 100 : 0)}%)</span></div></div>
-    <a class="kpi kpi-link" href="#frota"><div>${ic('equipe', 'kpi-ic')}</div><div><small>Frota em campo:</small><b class="medio">${emCampo.size} de ${d.drones.length} drones · ${pessoas.size} pessoas</b>${semSinal ? `<span class="laranja">${ic('sinal')} ${semSinal} sem sinal</span>` : '<span class="verde-t">todos com sinal</span>'}</div><span class="seta">›</span></a>
+    <a class="kpi kpi-link" href="#frota"><div>${ic('equipe', 'kpi-ic')}</div><div><small>Frota em campo:</small><b class="medio">${emCampo.size} de ${d.drones.length} ${d.drones.length === 1 ? 'drone' : 'drones'} · ${pessoas.size} ${pessoas.size === 1 ? 'pessoa' : 'pessoas'}</b>${semSinal ? `<span class="laranja">${ic('sinal')} ${semSinal} sem sinal</span>` : '<span class="verde-t">todos com sinal</span>'}</div><span class="seta">›</span></a>
   </section>
   <section class="bloco">
     <header class="bloco-cab">${ic('drone')}<h2>Aplicações de hoje</h2><a class="bt bt-p" href="#agenda">${ic('mais1')} Agendar</a></header>
@@ -51,7 +53,7 @@ function telaHoje() {
       ${reg.ruins.map((i) => `<p class="aviso-r">${ic('alerta')} <b>${esc(i.nome)}</b> ${i.estado === 'falta' ? 'sem número' : `venceu em ${dataBr(i.vence)}`}</p>`).join('')}
       ${reg.vencendo.map((i) => `<p class="aviso-a">${ic('alerta')} <span><b>${esc(i.nome)}</b> vence em ${dataBr(i.vence)}${i.obs ? ` — ${esc(i.obs)}` : ''}.</span></p>`).join('')}
       ${!reg.itens.length ? '<p class="vazio-p">Cadastre os registros (MAPA, SIPEAGRO, seguro, CAAR dos pilotos) para o selo aparecer no relatório do produtor.</p>' : ''}
-      <a class="bt bt-claro bt-largo" href="#frota">Ver documentos</a>
+      <a class="bt bt-claro bt-largo" href="#documentos">Ver documentos</a>
     </article>
     <div class="col">
       <article class="cartao">
@@ -59,18 +61,16 @@ function telaHoje() {
         ${aberto.slice(0, 2).map((a) => `<p class="receber ${a.cobranca ? 'liberado' : 'previsto'}"><b>${brl(N.valorAp(a))}</b><small>${esc(N.nomeTalhao(N.talhao(a.talhaoId)))} · ${a.cobranca ? `${esc(a.cobranca.nf || 'sem nota')} · vence ${dataBr(a.cobranca.vence)}` : 'cobra após o aceite do produtor'}</small></p>`).join('') || '<p class="vazio-p">Nada em aberto.</p>'}
         ${aberto.length ? `<p class="total-aberto">Total em aberto: <b>${brl(aberto.reduce((s, a) => s + N.valorAp(a), 0))}</b> (${aberto.length} aplicações)</p>` : ''}
       </article>
-      <article class="cartao">
-        <header>${ic('agenda')}<div><h3>Amanhã</h3></div></header>
-        ${amanha.slice(0, 2).map((a) => { const t = N.talhao(a.talhaoId); return `<div class="amanha"><b>${esc(N.nomeTalhao(t))}</b><span>${esc(t.cultura)} · ${ha(N.areaTalhao(t))} · ${esc(a.ini)}</span><span class="janela-boa" data-janela="${esc(a.id)}">${ic('ok')} procurando a janela boa…</span><small>Equipe: ${esc((a.equipe || []).map((p) => (N.pessoa(p) || {}).nome).join(' e ') || '—')} · ${esc((a.drones || []).map((x) => (N.drone(x) || {}).nome).join(' e ') || '—')}</small></div>`; }).join('') || '<p class="vazio-p">Nada marcado para amanhã.</p>'}
-      </article>
+      ${F.painelAmanhaHtml(F.amanha(d, undefined, { janelaDe: janelaParaAgenda(d) }))}
     </div>
   </section>`;
 }
-function depoisHoje() { $$('[data-janela]').forEach((el) => janelaDe(N.aplicacao(el.dataset.janela), el)); }
 function boasVindas() {
   return `${topo('Bem-vindo ao Hersa', '')}
   <section class="boas">
-    <h2>Comece em três passos</h2>
+    <a class="bt bt-laranja boas-ja" href="#comecar">${ic('mais1')} Criar a primeira OS agora</a>
+    <p class="dica">Cliente, fazenda, área e data numa tela só. O resto (receita, piloto, drone) você completa depois.</p>
+    <h2>Ou monte tudo em três passos</h2>
     <ol class="passos">
       <li><b>Cadastre uma fazenda e os talhões.</b> Arraste o .zip do CAR, o KML do Google Earth ou a borda que o drone já mediu. Também dá para desenhar no mapa ou andar a borda com o celular.<a class="bt bt-laranja" href="#fazendas">${ic('talhao')} Fazendas e talhões</a></li>
       <li><b>Coloque os seus registros e a equipe.</b> MAPA, SIPEAGRO, seguro e o CAAR de cada piloto. Eles formam o selo que o produtor vê no relatório.<a class="bt" href="#frota">${ic('escudo')} Frota e equipe</a></li>
@@ -80,4 +80,4 @@ function boasVindas() {
   </section>`;
 }
 
-registrarTela('hoje', telaHoje, { depois: depoisHoje });
+registrarTela('hoje', telaHoje, { css: 'css/frota.css' }); // frota.css: painel de amanhã

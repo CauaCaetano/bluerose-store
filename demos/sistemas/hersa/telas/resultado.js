@@ -53,6 +53,7 @@ function formCustos() {
   const campo = (nome, rot, un, v) => `<label><span>${esc(rot)} <span class="rs-un">(${esc(un)})</span></span><input name="${esc(nome)}" inputmode="decimal" value="${esc(numIn(v))}" placeholder="falta informar"></label>`;
   const valDrone = (x, k) => (k === 'vidaUtilHa' ? x.vidaUtil && x.vidaUtil.ha : x[k]);
   return `<section class="bloco" id="rs-custos"><header class="bloco-cab">${ic('cfg')}<h2>Custos da empresa</h2></header>
+    ${d.cfg.exemplo && d.cfg.exemplo.custos ? '<p class="aviso-a">Valores de exemplo da demonstração, não são custos reais. Troque pelos seus e salve.</p>' : ''}
     <p class="rs-ajuda">Campo vazio fica como "falta informar" e a conta sai incompleta. Ponha 0 no que você não tem.</p>
     <form class="form rs-form" id="f-custos">
       <div class="rs-grade">${CAMPOS_CUSTO.map(([k, rot, un]) => campo(k, rot, un, c[k])).join('')}</div>
@@ -100,9 +101,10 @@ function depoisResultado() {
     CAMPOS_CUSTO.forEach(([k]) => { d.cfg.custos[k] = val(o[k]); });
     d.drones.forEach((x) => CAMPOS_DRONE.forEach(([k]) => {
       const v = val(o[`d.${x.id}.${k}`]);
-      if (k === 'vidaUtilHa') x.vidaUtil = v == null ? (x.vidaUtil && x.vidaUtil.horas ? { horas: x.vidaUtil.horas } : null) : { ha: v };
+      if (k === 'vidaUtilHa') { const vu = Object.assign({}, x.vidaUtil || {}); if (v == null) delete vu.ha; else vu.ha = v; x.vidaUtil = Object.keys(vu).length ? vu : null; }
       else x[k] = v;
     }));
+    if (d.cfg.exemplo) d.cfg.exemplo.custos = false; // a empresa conferiu: deixa de ser exemplo
     registrar('atualizou os custos da empresa'); salvar(); toast('Custos guardados. A conta foi refeita.'); mostra();
   });
   // a OS aberta fica à vista (no celular a lista é longa)

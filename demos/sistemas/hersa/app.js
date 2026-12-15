@@ -48,7 +48,20 @@ async function iniciar() {
   mostra();
   window.addEventListener('online', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   window.addEventListener('offline', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
-  if (podeSw()) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (document.readyState === 'complete') ligarSw(); else addEventListener('load', ligarSw, { once: true });
+}
+// "An unknown error occurred when fetching the script": o Chrome dá esse erro quando o pedido do sw.js não completa
+// (sem sinal, página recarregando no meio do registro, ou o servidor fechou a conexão). Por isso: registra só depois do
+// load, só com sinal, e quem já tem o sw.js ativo só confere se há versão nova (com sinal). updateViaCache 'none':
+// o navegador não usa a cópia HTTP do sw.js (o GitHub Pages guarda por 10 minutos), então a versão nova do cache entra logo.
+async function ligarSw() {
+  if (!podeSw()) return;
+  try {
+    const atual = await navigator.serviceWorker.getRegistration();
+    if (atual && (atual.active || atual.installing || atual.waiting)) { if (navigator.onLine) atual.update().catch(() => {}); return; }
+    if (!navigator.onLine) return;
+    await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  } catch (e) { console.warn('Hersa: o modo sem sinal não ligou agora; tenta de novo na próxima abertura.', e && e.message); }
 }
 
 // ---------------------------------------------------------------- instalar o app (ícone na tela, abre sem a barra do navegador)

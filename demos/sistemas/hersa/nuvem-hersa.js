@@ -4,7 +4,7 @@
 // Processa a fila do armazem.js na ordem trajeto/anexo → lacre → link:
 //   trajeto/anexo  Storage nexo-anexos/{espaco}/hersa/...   (arquivo comprimido)
 //   lacre          Edge Function hersa-lacre (corpo da seção 2.3 da arquitetura)
-//   link           nexo_links (tipos hersa_relatorio, hersa_pedido, hersa_vizinho)
+//   link           nexo_links (tipos hersarelatorio, hersapedido, hersavizinho: o banco exige ^[a-z]{2,20}$, sem "_")
 //   resposta-aplicada  nexo_link_respostas.aplicado = true
 // Roda ao voltar o sinal, ao voltar para a aba e a cada 60 s. Recuo até 10 min.
 // Plano vencido ou acesso só para ver: nada sai da fila; a faixa avisa e espera.
@@ -17,7 +17,9 @@ export const LIMITE_ARQUIVO = 5 * 1024 * 1024;   // limite do bucket
 export const LIMITE_LACRE = 200 * 1024;          // limite da hersa-lacre
 export const LIMITE_LINK = 200 * 1024;
 export const INTERVALO = 60e3;
-const TIPOS_LINK = ['hersa_relatorio', 'hersa_pedido', 'hersa_vizinho'];
+const TIPOS_LINK = ['hersarelatorio', 'hersapedido', 'hersavizinho'];
+// nome antigo com "_" (hersa_pedido) ainda pode estar na fila de algum aparelho: vira o nome que o banco aceita
+export const tipoLink = (t) => String(t || '').replace(/_/g, '');
 const ROTULO = { trajeto: ['voo', 'voos'], anexo: ['arquivo', 'arquivos'], lacre: ['lacre', 'lacres'], link: ['link', 'links'] };
 
 const limparNome = (s) => String(s || 'arquivo').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'arquivo';
@@ -205,6 +207,7 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
   // ------------------------------------------------ links do portal
   /** Publica (ou atualiza) o link. Sem sinal, sobe depois. Devolve {token, url}. */
   async function publicarLink({ tipo, ref = '', dados = {}, token, expira }) {
+    tipo = tipoLink(tipo);
     if (!TIPOS_LINK.includes(tipo)) throw new Error(`Tipo de link desconhecido: ${tipo}`);
     const t = token || tokenNovo();
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(t)) throw new Error('Token de link inválido.');
@@ -298,7 +301,7 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
       const d = x.dados, agoraIso = new Date().toISOString();
       const q = d.ativo === false
         ? sb.from('nexo_links').update({ ativo: false, atualizado: agoraIso }).eq('token', d.token).eq('espaco', c.espaco)
-        : sb.from('nexo_links').upsert({ token: d.token, espaco: c.espaco, tipo: d.tipo, ref: d.ref, dados: d.dados, ativo: true, atualizado: agoraIso }, { onConflict: 'token' });
+        : sb.from('nexo_links').upsert({ token: d.token, espaco: c.espaco, tipo: tipoLink(d.tipo), ref: d.ref, dados: d.dados, ativo: true, atualizado: agoraIso }, { onConflict: 'token' });
       const { error, status } = await q;
       if (error) { error.status = error.status || status; throw error; }
       return { ok: true };

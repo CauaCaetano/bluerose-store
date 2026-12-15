@@ -1,11 +1,12 @@
 // Hersa · Modo piloto (#piloto e #piloto/<id>): no celular, no campo. Clima, antes de voar, voos, pausa e encerramento com lacre.
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, n2, ha, hoje, topo, abrir, fechar, cab, confirmar, toast, lerForm, num, numIn, uid, salvar, registrar, mapas } from '../nucleo.js';
-import { centro, deltaT, rumo, lerArquivo } from '../geo.js';
+import { centro, deltaT, rumo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, trajetosNoMapa, enquadrar, distanciasSensiveis } from '../mapa.js';
 import { climaAgora, leituraClima, SEM_PREVISAO } from '../clima.js';
 import { registrarTela, ir, mostra } from './roteador.js';
 import { db, conta, avisadosDe } from './_comum.js';
+import { painelRegras } from './_regras.js';
 import { avisarVizinhos } from './agenda.js';
 
 function telaPiloto(id) {
@@ -15,16 +16,17 @@ function telaPiloto(id) {
   if (!a) return `${topo('Modo piloto', '')}<section class="bloco"><p class="vazio-p">Nenhuma aplicação de hoje para voar. <a href="#agenda">Abrir a agenda</a></p></section>`;
   const t = N.talhao(a.talhaoId), f = t && N.fazenda(t.fazendaId), r = N.receita(a.receitaId), p = r && N.produto(r.produtoId), at = N.areaTalhao(t), ar = N.areaAp(a), cal = N.caldaAp(a);
   const reg = N.regularidade(), pil = (a.equipe || []).concat((a.voos || []).map((v) => v.pilotoId)).map(N.pessoa).filter(Boolean);
-  const caarRuim = pil.filter((x) => x.vence && N.diasAte(x.vence) < 0), viz = (f && f.vizinhos) || [], nAvisados = avisadosDe(a, viz), avisosOk = !viz.length || nAvisados >= viz.length;
-  const trava = !r ? 'Sem receita agronômica: a OS está travada.' : caarRuim.length ? `CAAR vencido: ${caarRuim.map((x) => x.nome).join(', ')}.` : '';
+  const viz = (f && f.vizinhos) || [], nAvisados = avisadosDe(a, viz), avisosOk = !viz.length || nAvisados >= viz.length;
+  // ir a campo: quem decide é o motor de regras (painel abaixo). Até ele responder, aplicação que ainda não começou fica travada.
+  const trava = a.status === 'agendada';
   const drs = [...new Set((a.drones || []).concat((a.voos || []).map((v) => v.droneId)))].map(N.drone).filter(Boolean);
   const outras = d.aplicacoes.filter((x) => x.dia === h && x.id !== a.id && x.status !== 'concluida');
   return `<div class="piloto mp">
   <header class="pl-topo"><a href="#hoje" class="pl-voltar" aria-label="Voltar">‹</a><div><b>${esc(N.nomeTalhao(t))}</b><small>${esc(t.cultura)} · ${esc(p ? p.nome : 'sem produto')}${r ? ` · ${n2(r.dose)} L/ha · calda ${n0(r.calda)} L/ha · receita ${esc(r.numero)}` : ''}</small></div><button type="button" class="bt-aa" data-letra aria-label="Tamanho da letra">Aa</button></header>
   ${navigator.onLine ? '' : `<p class="aviso-a">${ic('sinal')} Sem internet: o que você registrar fica guardado no aparelho e sobe quando o sinal voltar.</p>`}
-  ${trava ? `<p class="trava">${ic('lacre')} ${esc(trava)}</p>` : ''}
+  <section class="pl-regras" id="pl-regras" aria-live="polite"><p class="pl-sem">Conferindo o que trava a aplicação…</p></section>
   <section class="pl-prog"><div class="mapa mapa-pl" id="mapa-pl"></div><div><small>Progresso da aplicação</small><b class="pl-pct">${n0(at ? Math.min(100, ar / at * 100) : 0)}%</b><span><b>${n1(ar)}</b> de ${ha(at)}</span><small>calda ${n0(cal)} L</small><div class="barra"><i data-larg="${Math.min(100, at ? ar / at * 100 : 0)}"></i></div></div></section>
-  <section class="pl-clima" id="pl-clima"><div class="pl-cl-tit">${ic('vento')} <b>CLIMA</b> <small id="pl-fonte">carregando…</small></div><div class="pl-cl-grade" id="pl-cl-grade"></div><p class="pl-faixa">${ic('arvore')} ${f && f.sensiveis && f.sensiveis.length ? esc(distanciasSensiveis(t, f.sensiveis).slice(0, 2).map((x) => `${x.s.nome} a ${x.d < 1000 ? n0(x.d) + ' m' : n1(x.d / 1000) + ' km'}`).join(' · ')) : 'Sem áreas sensíveis cadastradas'}</p></section>
+  <section class="pl-clima" id="pl-clima"><div class="pl-cl-tit">${ic('vento')} <b>CLIMA</b> <small id="pl-fonte">carregando…</small></div><div class="pl-cl-grade" id="pl-cl-grade"></div>${a.status === 'concluida' ? '' : `<button type="button" class="bt bt-claro bt-g pl-medir" data-medir>${ic('vento')} Anotar medição do anemômetro</button>`}<p class="pl-faixa">${ic('arvore')} ${f && f.sensiveis && f.sensiveis.length ? esc(distanciasSensiveis(t, f.sensiveis).slice(0, 2).map((x) => `${x.s.nome} a ${x.d < 1000 ? n0(x.d) + ' m' : n1(x.d / 1000) + ' km'}`).join(' · ')) : 'Sem áreas sensíveis cadastradas'}</p></section>
   <div class="pl-sinal" id="pl-sinal">…</div>
   <section class="pl-check"><h3>Antes de voar</h3>
     <p class="${r ? 'ok' : 'nao'}">${ic(r ? 'ok' : 'alerta')} Receita agronômica ${r ? `nº ${esc(r.numero)}` : 'faltando'}</p>
@@ -35,9 +37,8 @@ function telaPiloto(id) {
   ${a.status === 'concluida' ? (a.lacre ? `<p class="mini-ok pl-ok">${ic('ok')} Talhão encerrado às ${esc(a.fim)} e lacrado. <a href="#aplicacao/${esc(a.id)}">Ver o relatório</a></p>` : `<p class="aviso-a pl-ok">${ic('alerta')} Talhão encerrado às ${esc(a.fim)}, mas sem lacre neste aparelho. <a href="#aplicacao/${esc(a.id)}">Ver o relatório</a></p>`) : `
   <section class="pl-drones">${(drs.length ? drs : d.drones.slice(0, 1)).map((x) => { const vs = (a.voos || []).filter((v) => v.droneId === x.id), cl = vs.reduce((s, v) => s + (+v.caldaL || 0), 0); return `<article class="pl-dr"><header><b>${esc(x.nome)}</b> <span>${esc((N.pessoa((vs[0] || {}).pilotoId || (a.equipe || [])[0]) || {}).nome || '')}</span>${vs.length ? chip('voando', 'verde') : chip('pronto para decolar', 'claro')}</header>
     <p>${ic('bateria')} ${esc(x.baterias)} baterias · tanque ${esc(x.tanque)} L · ${vs.length} voo(s) · ${n0(cl)} L de calda</p>
-    <div class="pl-bts"><button type="button" class="bt bt-verde bt-g" data-voo="${esc(x.id)}" ${trava ? 'disabled' : ''}>${ic('mais1')} Registrar voo</button><button type="button" class="bt bt-laranja bt-g" data-arquivo="${esc(x.id)}" ${trava ? 'disabled' : ''}>${ic('baixar')} Trajeto do drone</button></div></article>`; }).join('')}</section>
-  <div class="pl-fim"><button type="button" class="bt bt-laranja bt-g" data-pausa>${ic('pausa')} ${a.status === 'pausada' ? 'Retomar' : 'Pausar por clima'}</button><button type="button" class="bt bt-claro bt-g" data-encerrar ${trava || !(a.voos || []).length ? 'disabled' : ''}>${ic('lacre')} Encerrar talhão</button></div>
-  <input type="file" id="pl-file" accept=".kml,.kmz,.csv,.geojson,.json,.zip" hidden>`}
+    <div class="pl-bts"><button type="button" class="bt bt-verde bt-g" data-voo="${esc(x.id)}" data-campo ${trava ? 'disabled' : ''}>${ic('mais1')} Registrar voo</button><button type="button" class="bt bt-laranja bt-g" data-arquivo data-campo ${trava ? 'disabled' : ''}>${ic('baixar')} Trajeto do drone</button></div></article>`; }).join('')}</section>
+  <div class="pl-fim"><button type="button" class="bt bt-laranja bt-g" data-pausa>${ic('pausa')} ${a.status === 'pausada' ? 'Retomar' : 'Pausar por clima'}</button><button type="button" class="bt bt-claro bt-g" data-encerrar ${!(a.voos || []).length ? 'disabled' : ''}>${ic('lacre')} Encerrar talhão</button></div>`}
   ${outras.length ? `<p class="pl-outras">Outras frentes hoje: ${outras.map((x) => `<a href="#piloto/${esc(x.id)}">${esc(N.nomeTalhao(N.talhao(x.talhaoId)))}</a>`).join(' · ')}</p>` : ''}
   </div>`;
 }
@@ -49,15 +50,12 @@ const depoisPiloto = (id) => {
   if (window.hersaFila) window.hersaFila.pedirPersistencia();
   const t = N.talhao(a.talhaoId), el = $('#mapa-pl');
   if (el && t) { const m = criarMapa(el, { rolar: false }); mapas.push(m); talhaoNoMapa(m, t, { opacidade: 0.15, rotulo: false }); trajetosNoMapa(m, a.voos); enquadrar(m, [t.pol], 8); }
-  climaPiloto(a);
+  climaPiloto(a).then((cl) => regrasPiloto(a, cl)).catch((e) => { console.warn('Hersa: travas do campo não carregaram.', e); });
+  $('[data-medir]') && $('[data-medir]').addEventListener('click', () => medirClima(a));
   $('[data-avisar-pl]') && $('[data-avisar-pl]').addEventListener('click', () => avisarVizinhos(a));
   $$('[data-voo]').forEach((b) => b.addEventListener('click', () => registrarVoo(a, b.dataset.voo)));
-  $$('[data-arquivo]').forEach((b) => b.addEventListener('click', () => { const fi = $('#pl-file'); fi.dataset.drone = b.dataset.arquivo; fi.click(); }));
-  $('#pl-file') && $('#pl-file').addEventListener('change', async (e) => {
-    const fi = e.target, arq = fi.files[0]; if (!arq) return;
-    try { const r = await lerArquivo(arq); const l = r.linhas.sort((x, y) => y.linha.length - x.linha.length)[0]; if (!l) throw new Error('Esse arquivo não tem trajeto (linha). Exporte o registro do voo em KML.'); registrarVoo(a, fi.dataset.drone, { linha: l.linha, arquivo: arq.name }); } catch (x) { toast(x.message, true); }
-    fi.value = '';
-  });
+  // o arquivo do drone (SmartFarm, KML, KMZ, CSV) entra pela tela de importação, já com esta aplicação escolhida
+  $$('[data-arquivo]').forEach((b) => b.addEventListener('click', () => ir('importar/' + a.id)));
   $('[data-pausa]') && $('[data-pausa]').addEventListener('click', () => {
     const agora = N.agoraHM(N.fusoAp(a));
     if (a.status === 'pausada') { const p = (a.pausas || []).find((x) => !x.fim); if (p) p.fim = agora; a.status = 'andamento'; registrar(`retomou ${N.nomeTalhao(t)}`); salvar(); toast('Retomada.'); mostra(); return; }
@@ -74,11 +72,15 @@ const depoisPiloto = (id) => {
 async function climaPiloto(a) {
   const t = N.talhao(a.talhaoId), c = t && centro(t.pol), grade = $('#pl-cl-grade'), sinal = $('#pl-sinal'), fonte = $('#pl-fonte');
   let cl, nova = false;
-  if (conta() && c) { try { cl = await climaAgora(c[0], c[1], N.fusoAp(a)); nova = !cl.antiga; fonte.textContent = `previsão do modelo para o ponto do talhão · ${cl.h}${cl.antiga ? ' (última previsão guardada)' : ''}`; } catch (e) { cl = null; } }
+  // medição do anemômetro de até 30 minutos vale mais que a previsão
+  const med = medicaoRecente(a);
+  if (med) { cl = Object.assign({}, med, { dt: med.dt != null ? med.dt : deltaT(med.temp, med.ur) }); fonte.textContent = `medição em campo às ${med.h || '—'}${med.aparelho ? ` (${med.aparelho})` : ''}`; }
+  else
+  if (conta() && c && c.length) { try { cl = await climaAgora(c[0], c[1], N.fusoAp(a)); nova = !cl.antiga; fonte.textContent = `previsão do modelo para o ponto do talhão · ${cl.h}${cl.antiga ? ' (última previsão guardada)' : ''}`; } catch (e) { cl = null; } }
   // sem sinal: nunca número inventado (P10). Na demonstração o exemplo vem marcado como exemplo.
   if (!cl) {
     const ult = (a.clima || []).slice(-1)[0] || (conta() ? null : { vento: 9, rajada: 11, dir: 45, temp: 27, ur: 61 });
-    if (!ult) { fonte.textContent = SEM_PREVISAO; grade.innerHTML = `<p class="pl-sem">${esc(SEM_PREVISAO)}: meça com o anemômetro antes de voar.</p>`; sinal.className = 'pl-sinal'; sinal.textContent = ''; return; }
+    if (!ult) { fonte.textContent = SEM_PREVISAO; grade.innerHTML = `<p class="pl-sem">${esc(SEM_PREVISAO)}: meça com o anemômetro antes de voar.</p>`; sinal.className = 'pl-sinal'; sinal.textContent = ''; return null; }
     cl = Object.assign({}, ult, { dt: deltaT(ult.temp, ult.ur) }); fonte.textContent = conta() ? `sem conexão: último registro das ${ult.h || '—'} (${ult.origem === 'medicao' ? 'medição em campo' : 'previsão'})` : 'exemplo da demonstração';
   }
   const f = db().cfg, cx = (rot, val, sub, ok) => `<div class="pl-cx ${ok ? '' : 'ruim'}"><small>${rot}</small><b>${val}</b><span>${sub}</span></div>`;
@@ -90,6 +92,38 @@ async function climaPiloto(a) {
   // guarda a leitura na série da aplicação (no máximo uma a cada 5 minutos)
   // só grava previsão recém-baixada (nunca regrava o último registro como se fosse novo); origem 'previsao' e emUTC (modelo v2)
   if (nova && a.status === 'andamento' && conta()) { const ult = (a.clima || []).slice(-1)[0]; if (!ult || N.horaMin(N.agoraHM(N.fusoAp(a))) - N.horaMin(ult.h) >= 5) { (a.clima = a.clima || []).push(leituraClima(cl, { h: N.agoraHM(N.fusoAp(a)), origem: 'previsao' })); salvar(); } }
+  return cl;
+}
+// última medição do anemômetro desta aplicação, se tiver até 30 minutos
+function medicaoRecente(a) {
+  const m = (a.clima || []).filter((x) => x && x.origem === 'medicao' && x.emUTC).slice(-1)[0];
+  return m && Date.now() - Date.parse(m.emUTC) <= 30 * 60e3 ? m : null;
+}
+// travas e avisos antes de ir a campo (regras.js). Só começa a aplicação com r.pode === true.
+async function regrasPiloto(a, cl) {
+  const el = $('#pl-regras'); if (!el) return;
+  const cd = (a.voos || []).length ? N.conferenciaDose(a) : null;
+  const r = await painelRegras(el, { aplicacao: a, clima: cl || null, dose: cd ? { difProd: cd.difProd, difCalda: cd.difCalda } : undefined }, { aoMudar: mostra, liberar: true });
+  if (!r) return;
+  const pode = r.pode === true || a.status !== 'agendada';
+  $$('[data-campo]').forEach((b) => { b.disabled = !pode; });
+  if (!pode && a.status === 'agendada') el.insertAdjacentHTML('afterbegin', `<p class="trava">${ic('lacre')} Resolva ou libere com justificativa o que trava antes de começar.</p>`);
+}
+// medição do anemômetro (ou estação) no talhão: entra na série como medição, nunca como previsão
+function medirClima(a) {
+  const fuso = N.fusoAp(a);
+  abrir(`${cab('Medição em campo', 'O que o anemômetro mostra agora, no talhão.')}<form class="form" id="f-med">
+    <div class="duas"><label>Vento (km/h)<input name="vento" inputmode="decimal" required></label><label>Rajada (km/h)<input name="rajada" inputmode="decimal"></label></div>
+    <div class="duas"><label>Temperatura (°C)<input name="temp" inputmode="decimal" required></label><label>Umidade (%)<input name="ur" inputmode="decimal" required></label></div>
+    <label>Direção do vento<select name="dir"><option value="">não sei</option>${['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'].map((x, i) => `<option value="${i * 45}">${x}</option>`).join('')}</select></label>
+    <label>Aparelho<input name="aparelho" placeholder="ex.: anemômetro Kestrel 3000"></label>
+    <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-verde">Salvar medição</button></div></form>`, (j) => $('#f-med', j).addEventListener('submit', (e) => {
+    e.preventDefault(); const o = lerForm(e.target);
+    const c = { vento: num(o.vento), rajada: num(o.rajada), temp: num(o.temp), ur: num(o.ur), dir: o.dir === '' ? null : +o.dir };
+    if ([c.vento, c.temp, c.ur].some((x) => x == null)) { toast('Preencha vento, temperatura e umidade.', true); return; }
+    (a.clima = a.clima || []).push(leituraClima(c, { origem: 'medicao', aparelho: (o.aparelho || '').trim() || 'anemômetro do piloto', h: N.agoraHM(fuso) }));
+    registrar(`anotou medição de clima em ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Medição guardada.'); mostra();
+  }));
 }
 function registrarVoo(a, droneId, pre) {
   pre = pre || {}; const d = db(), r = N.receita(a.receitaId), t = N.talhao(a.talhaoId);
@@ -112,4 +146,4 @@ function registrarVoo(a, droneId, pre) {
   }));
 }
 
-registrarTela('piloto', telaPiloto, { depois: depoisPiloto, modo: 'piloto' });
+registrarTela('piloto', telaPiloto, { depois: depoisPiloto, modo: 'piloto', css: 'css/receitas.css' }); // receitas.css: travas (rg-*)
