@@ -1,0 +1,43 @@
+/* Hersa · Importar voos (#importar). Celular (375 px) primeiro; prefixo iv- para não cruzar com o importar de áreas. */
+.iv { max-width: 880px; }
+.iv h2 { font-size: 1.15rem; color: var(--verde); margin-bottom: 6px; }
+.iv h3 { font-size: 1rem; color: var(--verde); margin: 14px 0 6px; }
+.iv-escolher { width: 100%; margin-top: 10px; min-height: 56px; font-size: 1.1rem; }
+.iv-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.iv-cab small { display: block; word-break: break-word; }
+.iv-aviso { display: flex; gap: 8px; align-items: flex-start; background: var(--ambar-claro); color: #5A3D00; border: 1px solid #EBC986; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-weight: 600; }
+.iv-rep { margin-bottom: 14px; }
+.iv-nao { border-color: var(--laranja); }
+.iv-nao p { margin: 6px 0 12px; }
+.iv-voos { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 10px; }
+.iv-voo { border: 1.5px solid var(--linha); border-radius: 12px; padding: 12px; background: #fff; }
+.iv-voo.iv-ja { opacity: .65; background: var(--creme); }
+.iv-marca { display: flex; align-items: center; gap: 10px; font-size: 1.02rem; min-height: 44px; cursor: pointer; flex-wrap: wrap; }
+.iv-marca input { width: 26px; height: 26px; accent-color: var(--verde); flex: none; }
+.iv-dados { margin: 4px 0 10px; color: var(--texto); }
+.iv-os { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .95rem; }
+.iv-os select { min-height: 52px; font-size: 1rem; padding: 8px 10px; border: 1.5px solid var(--linha); border-radius: 10px; background: var(--papel); width: 100%; }
+.iv-conf { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.iv-alta { background: var(--verde); color: #fff; }
+.iv-media { background: var(--ambar-claro); color: #6A4500; border: 1px solid #EBC986; }
+.iv-baixa { background: var(--verm-claro); color: var(--verm); }
+.iv-manual { background: #ECE8DE; color: #4A4A42; }
+.iv-motivo { margin: 8px 0 0; font-size: .9rem; color: var(--suave); }
+.iv-lista { list-style: none; margin: 0; padding: 0; }
+.iv-lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.iv-lista li:first-child { border-top: 0; }
+.iv-lista li > div { min-width: 0; }
+.iv-lista small { display: block; word-break: break-word; }
+.iv-bt { min-height: 48px; flex: none; }
+.iv-tab { max-height: 180px; overflow: auto; margin: 8px 0 12px; border: 1px solid var(--linha); border-radius: 10px; }
+.iv-tab table { border-collapse: collapse; font-size: .82rem; }
+.iv-tab th, .iv-tab td { padding: 6px 8px; border-bottom: 1px solid var(--linha); text-align: left; white-space: nowrap; }
+.iv-tab th { background: var(--verde-claro); color: var(--verde); position: sticky; top: 0; }
+.iv-campos { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 10px 0; }
+.iv-mapa select, .iv-mapa input { min-height: 48px; }
+.iv-hist { margin: 8px 0; font-size: .9rem; }
+.iv-hist ul { padding-left: 18px; }
+@media (min-width: 700px) { .iv-campos { grid-template-columns: 1fr 1fr; } .iv-escolher { width: auto; } }
+.iv-os .iv-conf { align-self: flex-start; margin-left: 0; }
+.iv-prev > .bt-g, .iv-nao .bt-g { width: 100%; }
+@media (min-width: 700px) { .iv-prev > .bt-g, .iv-nao .bt-g { width: auto; } }

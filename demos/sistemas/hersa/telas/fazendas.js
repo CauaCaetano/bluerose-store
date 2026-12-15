@@ -1,10 +1,16 @@
-// Hersa · Fazendas e talhões (#fazendas e #fazenda/<id>): importar CAR/KML/shapefile, desenhar, andar a borda, áreas sensíveis e vizinhos.
+// Hersa · Fazendas e talhões (#fazendas e #fazenda/<id>): importar CAR/KML/shapefile, desenhar, andar a borda, áreas sensíveis
+// (casas, escolas, apiários, água, mata/APP) com distância, faixa da empresa e alerta pela direção do vento, e vizinhos.
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, ha, topo, abrir, fechar, cab, confirmar, toast, lerForm, num, uid, salvar, registrar, mapas } from '../nucleo.js';
 import { areaHa, lerArquivo } from '../geo.js';
-import { criarMapa, talhaoNoMapa, sensiveisNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa, modoDesenho, kml, shapefileZip, TIPOS_SENSIVEIS } from '../mapa.js';
+import { criarMapa, talhaoNoMapa, sensiveisNoMapa, ventoNoMapa, enquadrar, perimetroNoMapa, modoDesenho, kml, shapefileZip } from '../mapa.js';
+import { TIPOS, rotuloTipo, faixaDe, distancias, riscos, usarBanco, classificarCamada, sensivelDoCar, textoDistancia, AVISO_NORMA } from '../sensiveis.js';
+import { previsao, previsaoExemplo, lembrar, horaNoInstante, rotuloOrigem, SEM_PREVISAO } from '../clima.js';
+import { rumo, centro } from '../geo.js';
 import { registrarTela, ir, mostra } from './roteador.js';
-import { db, opt } from './_comum.js';
+import { db, opt, conta } from './_comum.js';
+
+usarBanco(() => N.db); // riscos(talhao, vento) e distancias() acham as áreas e as faixas da empresa sozinhos
 
 function telaFazendas() {
   const d = db();
@@ -38,6 +44,13 @@ function novaFazenda() {
   });
 }
 let desenho = null, gps = null;
+function itemSensivel(s, ts) {
+  const pior = ts.map((t) => distancias(t, [s])[0]).filter(Boolean).sort((a, b) => a.d - b.d)[0], faixa = faixaDe(s, db().cfg);
+  return `<li class="${pior && pior.perto ? 'perto' : ''}" data-sens-id="${esc(s.id)}"><b>${esc(s.nome)} ${s.fonte === 'CAR' ? chip(`CAR · ${esc(s.camadaCar || '')}`, 'claro') : ''}</b>
+    <span>${esc(rotuloTipo(s.tipo))}${pior ? ` · ${esc(textoDistancia(pior.d))} do talhão mais perto` : ''} · ${faixa ? `faixa ${n0(faixa)} m${pior && pior.perto ? ' (dentro)' : ''}` : '<b class="laranja">faixa não definida</b>'}</span>
+    <span class="faz-s-vento" data-s-vento="${esc(s.id)}"></span>
+    <button type="button" class="bt-icone" data-tira-s="${esc(s.id)}" aria-label="Tirar ${esc(s.nome)}">${ic('lixo')}</button></li>`;
+}
 function telaFazenda(id) {
   const f = N.fazenda(id); if (!f) return '<div class="vazio"><h2>Fazenda não encontrada</h2><a class="bt" href="#fazendas">Voltar</a></div>';
   const d = db(), ts = d.talhoes.filter((t) => t.fazendaId === f.id), cl = N.cliente(f.clienteId);
@@ -50,8 +63,9 @@ function telaFazenda(id) {
       <h3>Talhões (${ts.length}) · ${ha(ts.reduce((s, t) => s + N.areaTalhao(t), 0))}</h3>
       <ul class="lista-t">${ts.map((t) => `<li><button type="button" class="link" data-foco="${esc(t.id)}"><b>${esc(t.nome)}</b></button><span>${esc(t.cultura || '—')} · ${ha(N.areaTalhao(t))}${t.areaMedida ? ' <small>(medida no voo)</small>' : ''}</span><small>${esc({ kml: 'arquivo', car: 'CAR', voo: 'borda do drone', desenho: 'desenhado', gps: 'GPS do celular' }[t.origem] || t.origem || '')}</small><button type="button" class="bt-icone" data-edita-t="${esc(t.id)}" aria-label="Editar ${esc(t.nome)}">${ic('lapis')}</button></li>`).join('') || '<li class="vazio-p">Nenhum talhão. Importe, desenhe ou ande com o celular.</li>'}</ul>
       ${ts.length ? `<div class="faz-bts"><button type="button" class="bt bt-p" data-exp="shp">${ic('drone')} Borda para o drone (.zip)</button><button type="button" class="bt bt-p" data-exp="kml">${ic('baixar')} KML</button></div><p class="dica">O .zip é shapefile: copie para o cartão do controle do drone (opção Shapefile) e o piloto não precisa andar a borda.</p>` : ''}
-      <h3>Áreas sensíveis <button type="button" class="link" data-sens>+ marcar no mapa</button></h3>
-      <ul class="lista-s">${(f.sensiveis || []).map((s) => { const pior = ts.map((t) => distanciasSensiveis(t, [s])[0]).filter(Boolean).sort((a, b) => a.d - b.d)[0]; return `<li class="${pior && pior.perto ? 'perto' : ''}"><b>${esc(s.nome)}</b><span>${esc((TIPOS_SENSIVEIS[s.tipo] || ['Outro'])[0])}${pior ? ` · ${pior.d < 1000 ? n0(pior.d) + ' m' : n1(pior.d / 1000) + ' km'} do talhão mais perto${pior.perto ? ` (faixa ${n0(pior.faixa)} m)` : ''}` : ''}</span><button type="button" class="bt-icone" data-tira-s="${esc(s.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`; }).join('') || '<li class="vazio-p">Nenhuma. Marque casas, apiários, rios e lavouras orgânicas.</li>'}</ul>
+      <h3>Áreas sensíveis <button type="button" class="link" data-sens>+ marcar no mapa</button> <button type="button" class="link" data-faixas>faixas da empresa</button></h3>
+      <p class="faz-vento" id="faz-vento">${ic('vento')} buscando o vento…</p>
+      <ul class="lista-s">${(f.sensiveis || []).map((s) => itemSensivel(s, ts)).join('') || '<li class="vazio-p">Nenhuma. Marque casas, escolas, apiários, rios e lavouras orgânicas, ou importe o .zip do CAR (APP e rios entram sozinhos).</li>'}</ul>
       <h3>Vizinhos para avisar <button type="button" class="link" data-viz>+ vizinho</button></h3>
       <ul class="lista-s">${(f.vizinhos || []).map((v) => `<li><b>${esc(v.nome)}</b><span>${esc(v.tel || '')} ${v.obs ? '· ' + esc(v.obs) : ''}</span><button type="button" class="bt-icone" data-tira-v="${esc(v.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('') || '<li class="vazio-p">Nenhum. Antes de cada aplicação o sistema prepara a mensagem de aviso.</li>'}</ul>
     </aside>
@@ -61,7 +75,8 @@ const depoisFazenda = (id) => {
   const f = N.fazenda(id); if (!f) return;
   const d = db(), ts = d.talhoes.filter((t) => t.fazendaId === f.id), m = criarMapa($('#mapa-faz')); mapas.push(m);
   const camadas = {};
-  perimetroNoMapa(m, f.perimetro); sensiveisNoMapa(m, f.sensiveis, true);
+  perimetroNoMapa(m, f.perimetro);
+  let camadaSens = sensiveisNoMapa(m, f.sensiveis, true, { cfg: d.cfg });
   ts.forEach((t) => { camadas[t.id] = talhaoNoMapa(m, t, { fixo: true, clique: (x) => editarTalhao(x) }); });
   const tudo = ts.map((t) => t.pol).concat([f.perimetro]).filter((p) => p && p.length);
   if (tudo.length) enquadrar(m, tudo); else { m.setView([-16.5, -49], 6); if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => m.setView([p.coords.latitude, p.coords.longitude], 14), () => {}, { timeout: 5000 }); }
@@ -108,19 +123,58 @@ const depoisFazenda = (id) => {
     else N.baixar(`${nome}_talhoes.zip`, shapefileZip(ts, `${nome}_talhoes`));
   }));
   $('[data-car]') && $('[data-car]').addEventListener('click', () => abrir(`${cab('Número do CAR')}<form class="form" id="f-car"><label>Número<input name="car" required></label><p class="dica">Com o número, baixe o .zip na consulta pública do CAR (consultapublica.car.gov.br) e importe aqui.</p><div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar</button></div></form>`, (j) => $('#f-car', j).addEventListener('submit', (e) => { e.preventDefault(); f.car = lerForm(e.target).car; salvar(); fechar(); mostra(); })));
-  $('[data-sens]').addEventListener('click', () => { toast('Clique no mapa onde fica o ponto sensível.'); m.getContainer().classList.add('desenhando'); m.once('click', (e) => { m.getContainer().classList.remove('desenhando'); novoSensivel(f, [+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); }); });
+  ventoDaFazenda(f, ts, m, (alertas) => { m.removeLayer(camadaSens); camadaSens = sensiveisNoMapa(m, f.sensiveis, true, { cfg: d.cfg, alertas }); });
+  $('[data-faixas]').addEventListener('click', faixasEmpresa);
+  $('[data-sens]').addEventListener('click', () => { toast('Toque no mapa onde fica a casa, escola, apiário ou outro ponto.'); m.getContainer().classList.add('desenhando'); m.once('click', (e) => { m.getContainer().classList.remove('desenhando'); novoSensivel(f, [+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); }); });
   $$('[data-tira-s]').forEach((b) => b.addEventListener('click', () => { f.sensiveis = f.sensiveis.filter((s) => s.id !== b.dataset.tiraS); salvar(); mostra(); }));
   $$('[data-tira-v]').forEach((b) => b.addEventListener('click', () => { f.vizinhos = f.vizinhos.filter((s) => s.id !== b.dataset.tiraV); salvar(); mostra(); }));
   $('[data-viz]').addEventListener('click', () => abrir(`${cab('Vizinho para avisar')}<form class="form" id="f-vz"><label>Nome<input name="nome" required></label><label>WhatsApp<input name="tel" inputmode="tel"></label><label>Tipo<select name="tipo"><option value="lavoura">lavoura vizinha</option><option value="apiario">apiário</option><option value="organico">lavoura orgânica</option><option value="casa">moradores</option><option value="outro">outro</option></select></label><label>Observação<input name="obs"></label><div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar</button></div></form>`,
     (j) => $('#f-vz', j).addEventListener('submit', (e) => { e.preventDefault(); (f.vizinhos = f.vizinhos || []).push(Object.assign({ id: uid('v') }, lerForm(e.target))); salvar(); fechar(); mostra(); })));
 };
 function novoSensivel(f, ponto) {
-  abrir(`${cab('Ponto sensível')}<form class="form" id="f-se"><label>Tipo<select name="tipo">${Object.entries(TIPOS_SENSIVEIS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label><label>Nome<input name="nome" required placeholder="ex.: Escola Municipal, apiário do Sr. Ademir"></label>
-    <label>Faixa de segurança (m)<input name="faixa" inputmode="numeric" value="${TIPOS_SENSIVEIS.casa[1]}"></label><p class="dica">Sugestão inicial; confira a regra do seu estado e o que diz a receita.</p>
+  const cfg = db().cfg, faixaTipo = (t) => faixaDe({ tipo: t }, cfg);
+  abrir(`${cab('Ponto sensível')}<form class="form" id="f-se"><label>Tipo<select name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${esc(v.rotulo)}</option>`).join('')}</select></label><label>Nome<input name="nome" required maxlength="80" placeholder="ex.: Escola Municipal, apiário do Sr. Ademir"></label>
+    <label>Faixa de segurança deste ponto (m) <small>(vazio = faixa do tipo)</small><input name="faixa" inputmode="numeric" placeholder=""></label><p class="dica" id="se-dica"></p>
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar</button></div></form>`, (j) => {
-    const fo = $('#f-se', j); fo.tipo.addEventListener('change', () => { fo.faixa.value = TIPOS_SENSIVEIS[fo.tipo.value][1]; });
-    fo.addEventListener('submit', (e) => { e.preventDefault(); const o = lerForm(fo); (f.sensiveis = f.sensiveis || []).push({ id: uid('s'), tipo: o.tipo, nome: o.nome, ponto, faixa: num(o.faixa) }); salvar(); fechar(); mostra(); });
+    const fo = $('#f-se', j), dica = () => { const v = faixaTipo(fo.tipo.value); fo.faixa.placeholder = v ? `${v} (faixa da empresa)` : 'a empresa ainda não definiu'; $('#se-dica', j).textContent = AVISO_NORMA; };
+    fo.tipo.addEventListener('change', dica); dica();
+    fo.addEventListener('submit', (e) => {
+      e.preventDefault(); const o = lerForm(fo), s = { id: uid('s'), tipo: o.tipo, nome: o.nome, ponto, fonte: 'marcado' };
+      if (num(o.faixa) > 0) s.faixa = num(o.faixa);
+      (f.sensiveis = f.sensiveis || []).push(s); registrar(`marcou ${s.nome} (${rotuloTipo(s.tipo)}) em ${f.nome}`); salvar(); fechar(); mostra();
+    });
   });
+}
+// faixa por tipo, definida pela empresa (cfg.faixas). O app não sugere número legal.
+function faixasEmpresa() {
+  const d = db(); d.cfg.faixas = d.cfg.faixas || {};
+  abrir(`${cab('Faixas de segurança da empresa', 'Distância mínima de cada tipo de área até onde o drone aplica.')}<form class="form" id="f-fx">
+    <p class="aviso-a">${ic('alerta')} ${esc(AVISO_NORMA)}</p>
+    ${Object.entries(TIPOS).map(([k, v]) => `<label>${esc(v.rotulo)} (m)<input name="${k}" inputmode="numeric" value="${d.cfg.faixas[k] > 0 ? esc(d.cfg.faixas[k]) : ''}" placeholder="não definida"></label>`).join('')}
+    <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar</button></div></form>`, (j) => {
+    $('#f-fx', j).addEventListener('submit', (e) => {
+      e.preventDefault(); const o = lerForm(e.target);
+      Object.keys(TIPOS).forEach((k) => { d.cfg.faixas[k] = num(o[k]) > 0 ? num(o[k]) : null; });
+      registrar('mudou as faixas de segurança'); salvar(); fechar(); mostra();
+    });
+  });
+}
+// vento previsto agora para a fazenda: seta no mapa e alerta nas áreas para onde o vento sopra dentro da faixa
+async function ventoDaFazenda(f, ts, m, aoAlertar) {
+  const el = $('#faz-vento'), t = ts.find((x) => x.pol && x.pol.length > 2); if (!el) return;
+  if (!t) { el.innerHTML = `${ic('vento')} Sem talhão no mapa: sem previsão de vento.`; return; }
+  const c = centro(t.pol), lugar = { chave: f.id, lat: (c || t.pol[0])[0], lon: (c || t.pol[0])[1], fuso: N.fusoFazenda(f) };
+  let p; try { p = conta() ? await previsao(lugar) : lembrar(previsaoExemplo(lugar)); } catch (e) { p = null; }
+  if (!el.isConnected) return;
+  const h = p && !p.semPrevisao ? horaNoInstante(p.horas, new Date().toISOString()) || p.horas[0] : null;
+  if (!h || h.dir == null) { el.innerHTML = `${ic('vento')} <b class="laranja">${esc((p && p.texto) || SEM_PREVISAO)}</b>: sem alerta de vento.`; return; }
+  el.innerHTML = `${ic('vento')} Vento ${p.exemplo ? 'de exemplo' : 'previsto'} às ${esc(h.h)}: <b>${n0(h.vento)} km/h, vem de ${esc(rumo(h.dir))}</b> <small>(${esc(p.exemplo ? 'exemplo da demonstração, não é previsão real' : rotuloOrigem(h))}${p.antiga ? ', última previsão guardada' : ''})</small>`;
+  const alertas = new Set();
+  ts.forEach((tl) => riscos(tl, h.dir, { origemVento: 'previsao' }).forEach((r) => {
+    const alvo = $(`[data-s-vento="${CSS.escape(r.id || '')}"]`); if (!alvo) return;
+    if (r.nivel === 'alerta') { alertas.add(r.id); alvo.innerHTML = `<b class="verm">${ic('alerta')} vento soprando para cá a partir do ${esc(tl.nome)}</b>`; }
+  }));
+  try { ventoNoMapa(m, t.pol, h.dir, `${n0(h.vento)} km/h · ${p.exemplo ? 'exemplo' : 'previsão'}`); if (alertas.size) aoAlertar(alertas); } catch (e) { /* mapa já removido */ }
 }
 function editarTalhao(t) {
   if (!t) return;
@@ -137,24 +191,30 @@ function editarTalhao(t) {
 // importação: escolhe o que é talhão, contorno da fazenda (CAR) e área sensível
 function importar(f, r, nomeArq) {
   if (!r.areas.length) { toast('O arquivo só tem trajetos (linhas). Para registrar um voo, use o modo piloto.', true); return; }
-  const papel = (a) => { const c = (a.camada || '').toUpperCase(); if (/AREA_IMOVEL|IMOVEL/.test(c)) return 'perimetro'; if (/APP|RESERVA|VEGETACAO|NASCENTE|HIDRO|RIO|LAGO|VEREDA|AREA_POUSIO|USO_RESTRITO/.test(c)) return /HIDRO|RIO|LAGO|NASCENTE/.test(c) ? 'agua' : 'mata'; return 'talhao'; };
+  // camadas do CAR pelo nome: AREA_IMOVEL = contorno; APP, HIDROGRAFIA, NASCENTE, RESERVA_LEGAL... = área sensível
+  const papel = (a) => { const c = classificarCamada(a.camada); return !c ? 'talhao' : c.papel === 'perimetro' ? 'perimetro' : c.tipo; };
   const doDrone = /smartfarm|dji|xag|borda|field/i.test(nomeArq);
-  const itens = r.areas.slice(0, 200).map((a, i) => ({ i, a, papel: papel(a) }));
+  const itens = r.areas.slice(0, 200).map((a, i) => { const c = classificarCamada(a.camada), car = c && c.papel === 'sensivel' ? sensivelDoCar(a, c) : null; return { i, a, papel: papel(a), nome: car ? car.nome : a.nome }; });
   abrir(`${cab('O que veio no arquivo', `${esc(nomeArq)} · ${itens.length} áreas`)}<form class="form" id="f-imp">
-    <div class="imp-lista">${itens.map((x) => `<div class="imp-item"><input type="checkbox" name="u${x.i}" ${x.papel === 'talhao' && areaHa(x.a.pol) > 0.3 || x.papel !== 'talhao' ? 'checked' : ''} aria-label="Usar"><input name="n${x.i}" value="${esc(x.a.nome)}" aria-label="Nome"><span>${ha(areaHa(x.a.pol))}${x.a.camada ? ` <small>${esc(x.a.camada)}</small>` : ''}</span>
-      <select name="p${x.i}" aria-label="O que é"><option value="talhao" ${x.papel === 'talhao' ? 'selected' : ''}>talhão</option><option value="perimetro" ${x.papel === 'perimetro' ? 'selected' : ''}>contorno da fazenda</option><option value="mata" ${x.papel === 'mata' ? 'selected' : ''}>mata ou APP</option><option value="agua" ${x.papel === 'agua' ? 'selected' : ''}>água</option></select></div>`).join('')}</div>
+    <div class="imp-lista">${itens.map((x) => `<div class="imp-item"><input type="checkbox" name="u${x.i}" ${x.papel === 'talhao' && (x.a.areaHa != null ? x.a.areaHa : areaHa(x.a.pol)) > 0.3 || x.papel !== 'talhao' ? 'checked' : ''} aria-label="Usar"><input name="n${x.i}" value="${esc(x.nome)}" aria-label="Nome"><span>${ha(x.a.areaHa != null ? x.a.areaHa : areaHa(x.a.pol))}${x.a.camada ? ` <small>${esc(x.a.camada)}</small>` : ''}</span>
+      <select name="p${x.i}" aria-label="O que é"><option value="talhao" ${x.papel === 'talhao' ? 'selected' : ''}>talhão</option><option value="perimetro" ${x.papel === 'perimetro' ? 'selected' : ''}>contorno da fazenda</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${x.papel === k ? 'selected' : ''}>sensível: ${esc(v.rotulo.toLowerCase())}</option>`).join('')}</select></div>`).join('')}</div>
+    ${itens.some((x) => x.papel !== 'talhao' && x.papel !== 'perimetro') ? `<p class="dica">Áreas sensíveis reconhecidas pelo nome da camada do CAR. A faixa de cada tipo é a da empresa (${esc(AVISO_NORMA.split('.')[0].toLowerCase())}).</p>` : ''}
     <label class="ck"><input type="checkbox" name="drone" ${doDrone ? 'checked' : ''}> Essa borda foi medida pelo drone (vira a área de referência do talhão)</label>
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Trazer para a fazenda</button></div></form>`, (j) => $('#f-imp', j).addEventListener('submit', (e) => {
     e.preventDefault(); const o = lerForm(e.target), d = db(); let nt = 0;
     itens.forEach((x) => {
-      if (!o['u' + x.i]) return; const nome = o['n' + x.i] || x.a.nome, p = o['p' + x.i];
+      if (!o['u' + x.i]) return; const nome = o['n' + x.i] || x.nome, p = o['p' + x.i];
       if (p === 'perimetro') f.perimetro = x.a.pol;
-      else if (p === 'talhao') { d.talhoes.push({ id: uid('t'), fazendaId: f.id, nome, cultura: '', pol: x.a.pol, origem: o.drone ? 'voo' : /\.zip$/i.test(nomeArq) && x.a.camada ? 'car' : 'kml' }); nt++; }
-      else (f.sensiveis = f.sensiveis || []).push({ id: uid('s'), tipo: p, nome, pol: x.a.pol, faixa: TIPOS_SENSIVEIS[p][1] });
+      else if (p === 'talhao') { d.talhoes.push({ id: uid('t'), fazendaId: f.id, nome, cultura: '', pol: x.a.pol, ...(x.a.geom ? { geom: x.a.geom } : {}), origem: o.drone ? 'voo' : /\.zip$/i.test(nomeArq) && x.a.camada ? 'car' : 'kml' }); nt++; }
+      else {
+        const c = classificarCamada(x.a.camada), car = c && c.papel === 'sensivel' ? sensivelDoCar(x.a, c) : null;
+        const s = Object.assign({ id: uid('s'), tipo: p, nome, pol: x.a.pol }, x.a.geom && x.a.geom.coords.length > 1 ? { geom: x.a.geom } : {}, car ? { camadaCar: car.camadaCar, fonte: 'CAR' } : { fonte: 'arquivo' });
+        (f.sensiveis = f.sensiveis || []).push(s);
+      }
     });
     registrar(`importou ${nomeArq} em ${f.nome}`); salvar(); fechar(); toast(`${nt} talhão(ões) importado(s).`); mostra();
   }));
 }
 
-registrarTela('fazendas', telaFazendas, { depois: depoisFazendas });
-registrarTela('fazenda', telaFazenda, { depois: depoisFazenda, nav: 'fazendas' });
+registrarTela('fazendas', telaFazendas, { depois: depoisFazendas, css: 'css/fazendas.css' });
+registrarTela('fazenda', telaFazenda, { depois: depoisFazenda, nav: 'fazendas', css: 'css/fazendas.css' });

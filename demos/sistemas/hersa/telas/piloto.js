@@ -3,7 +3,7 @@ import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, n2, ha, hoje, topo, abrir, fechar, cab, confirmar, toast, lerForm, num, numIn, uid, salvar, registrar, mapas } from '../nucleo.js';
 import { centro, deltaT, rumo, lerArquivo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, trajetosNoMapa, enquadrar, distanciasSensiveis } from '../mapa.js';
-import { climaAgora } from '../clima.js';
+import { climaAgora, leituraClima, SEM_PREVISAO } from '../clima.js';
 import { registrarTela, ir, mostra } from './roteador.js';
 import { db, conta, avisadosDe } from './_comum.js';
 import { avisarVizinhos } from './agenda.js';
@@ -73,9 +73,14 @@ const depoisPiloto = (id) => {
 };
 async function climaPiloto(a) {
   const t = N.talhao(a.talhaoId), c = t && centro(t.pol), grade = $('#pl-cl-grade'), sinal = $('#pl-sinal'), fonte = $('#pl-fonte');
-  let cl;
-  if (conta() && c) { try { cl = await climaAgora(c[0], c[1]); fonte.textContent = `previsão para o ponto do talhão · ${cl.h}`; } catch (e) { cl = null; } }
-  if (!cl) { const ult = (a.clima || []).slice(-1)[0] || { vento: 9, rajada: 11, dir: 45, temp: 27, ur: 61 }; cl = Object.assign({}, ult, { dt: deltaT(ult.temp, ult.ur) }); fonte.textContent = conta() ? 'sem conexão: último registro' : 'exemplo da demonstração'; }
+  let cl, nova = false;
+  if (conta() && c) { try { cl = await climaAgora(c[0], c[1], N.fusoAp(a)); nova = !cl.antiga; fonte.textContent = `previsão do modelo para o ponto do talhão · ${cl.h}${cl.antiga ? ' (última previsão guardada)' : ''}`; } catch (e) { cl = null; } }
+  // sem sinal: nunca número inventado (P10). Na demonstração o exemplo vem marcado como exemplo.
+  if (!cl) {
+    const ult = (a.clima || []).slice(-1)[0] || (conta() ? null : { vento: 9, rajada: 11, dir: 45, temp: 27, ur: 61 });
+    if (!ult) { fonte.textContent = SEM_PREVISAO; grade.innerHTML = `<p class="pl-sem">${esc(SEM_PREVISAO)}: meça com o anemômetro antes de voar.</p>`; sinal.className = 'pl-sinal'; sinal.textContent = ''; return; }
+    cl = Object.assign({}, ult, { dt: deltaT(ult.temp, ult.ur) }); fonte.textContent = conta() ? `sem conexão: último registro das ${ult.h || '—'} (${ult.origem === 'medicao' ? 'medição em campo' : 'previsão'})` : 'exemplo da demonstração';
+  }
   const f = db().cfg, cx = (rot, val, sub, ok) => `<div class="pl-cx ${ok ? '' : 'ruim'}"><small>${rot}</small><b>${val}</b><span>${sub}</span></div>`;
   grade.innerHTML = cx('Vento', `${n0(cl.vento)} km/h`, `de ${rumo(cl.dir || 0)} · faixa ${esc(f.ventoMin)}–${esc(f.ventoMax)}`, cl.vento <= f.ventoMax && cl.vento >= f.ventoMin) + cx('Umidade', `${n0(cl.ur)}%`, `mín. ${esc(f.umidMin)}%`, cl.ur >= f.umidMin)
     + cx('Temp.', `${n0(cl.temp)} °C`, `máx. ${esc(f.tempMax)} °C`, cl.temp <= f.tempMax) + cx('Delta T', `${n1(cl.dt)} °C`, `ideal ${esc(f.deltaMin)}–${esc(f.deltaMax)} °C`, cl.dt >= f.deltaMin && cl.dt <= f.deltaMax);
@@ -83,7 +88,8 @@ async function climaPiloto(a) {
   sinal.className = 'pl-sinal ' + (rg.pode ? 'pode' : 'nao');
   sinal.innerHTML = rg.pode ? `${ic('ok')} PODE VOAR` : `${ic('pausa')} NÃO VOE AGORA <small>${esc(rg.motivos.join(' · '))}</small>`;
   // guarda a leitura na série da aplicação (no máximo uma a cada 5 minutos)
-  if (a.status === 'andamento' && conta()) { const ult = (a.clima || []).slice(-1)[0]; if (!ult || N.horaMin(N.agoraHM(N.fusoAp(a))) - N.horaMin(ult.h) >= 5) { (a.clima = a.clima || []).push({ h: N.agoraHM(N.fusoAp(a)), vento: cl.vento, rajada: cl.rajada, dir: cl.dir, temp: cl.temp, ur: cl.ur, dt: cl.dt, fonte: 'Open-Meteo' }); salvar(); } }
+  // só grava previsão recém-baixada (nunca regrava o último registro como se fosse novo); origem 'previsao' e emUTC (modelo v2)
+  if (nova && a.status === 'andamento' && conta()) { const ult = (a.clima || []).slice(-1)[0]; if (!ult || N.horaMin(N.agoraHM(N.fusoAp(a))) - N.horaMin(ult.h) >= 5) { (a.clima = a.clima || []).push(leituraClima(cl, { h: N.agoraHM(N.fusoAp(a)), origem: 'previsao' })); salvar(); } }
 }
 function registrarVoo(a, droneId, pre) {
   pre = pre || {}; const d = db(), r = N.receita(a.receitaId), t = N.talhao(a.talhaoId);

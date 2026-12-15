@@ -1,7 +1,10 @@
 // Hersa · mapa de satélite (Leaflet) e exportação da borda para o drone (KML e shapefile).
-import { areaHa, centro, distanciaAte } from './geo.js';
+// As contas de área sensível (distância, faixa, vento) ficam em sensiveis.js; aqui só o desenho.
+import { areaHa, centro, projetor } from './geo.js';
+import { TIPOS, faixaDe, distancias } from './sensiveis.js';
 
-const L = window.L;
+// no Node (testes do shapefile) não há Leaflet: só as funções de desenho precisam dele
+const L = typeof window !== 'undefined' ? window.L : undefined;
 // o Leaflet monta o rótulo (tooltip) como HTML: nomes vindos de arquivos importados precisam ser escapados
 const escH = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // trocar de tela rápido remove o mapa com um redesenho ainda na fila; sem contexto não há o que desenhar
@@ -12,8 +15,9 @@ if (L && L.Canvas && !L.Canvas.prototype._hersaSeguro) {
   P._redraw = function () { if (this._ctx && this._map) refaz.call(this); };
   P._hersaSeguro = true;
 }
-const COR = { talhao: '#F07A1B', borda: '#FFFFFF', perimetro: '#FFE9A8', mata: '#2E7D32', agua: '#3D8BD9', casa: '#E04F3C', escola: '#E04F3C', apiario: '#E0A21B', organico: '#7CB342', outro: '#B0B0B0' };
-export const TIPOS_SENSIVEIS = { casa: ['Casa ou sede', 250], escola: ['Escola ou povoado', 500], apiario: ['Apiário', 1000], agua: ['Rio, córrego ou nascente', 20], mata: ['Mata ou APP', 20], organico: ['Lavoura orgânica ou sensível', 100], outro: ['Outro ponto', 50] };
+const COR = { talhao: '#F07A1B', borda: '#FFFFFF', perimetro: '#FFE9A8', alerta: '#FF3B30', ...Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.cor])) };
+// compatibilidade: [rótulo, faixa]. A faixa não tem número de fábrica: quem define é a empresa (cfg.faixas).
+export const TIPOS_SENSIVEIS = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, [v.rotulo, null]]));
 
 export function criarMapa(el, o) {
   o = o || {};
@@ -36,17 +40,32 @@ export function talhaoNoMapa(m, t, o) {
 }
 export function perimetroNoMapa(m, pol) { return pol && pol.length > 2 ? L.polygon(pol, { color: COR.perimetro, weight: 2, dashArray: '8 6', fill: false }).addTo(m) : null; }
 
-export function sensiveisNoMapa(m, lista, comFaixa) {
-  const g = L.layerGroup().addTo(m);
+// o = { cfg, alertas: Set de ids em alerta (contorno vermelho) }. A faixa só aparece quando a empresa definiu.
+export function sensiveisNoMapa(m, lista, comFaixa, o) {
+  o = o || {};
+  const g = L.layerGroup().addTo(m), alertas = o.alertas || new Set();
   (lista || []).forEach((s) => {
-    const cor = COR[s.tipo] || COR.outro, faixa = s.faixa || (TIPOS_SENSIVEIS[s.tipo] || [0, 50])[1];
-    if (s.pol) L.polygon(s.pol, { color: cor, weight: 1.5, fillColor: cor, fillOpacity: 0.25 }).bindTooltip(escH(s.nome)).addTo(g);
-    if (s.linha) L.polyline(s.linha, { color: cor, weight: 4, opacity: 0.9 }).bindTooltip(escH(s.nome)).addTo(g);
+    const cor = COR[s.tipo] || COR.outro, faixa = faixaDe(s, o.cfg), alerta = alertas.has(s.id), borda = alerta ? COR.alerta : cor;
+    const rot = `${escH(s.nome)}${faixa ? ` · faixa ${faixa} m` : ''}${alerta ? ' · vento a favor' : ''}`;
+    if (s.pol) L.polygon(s.pol, { color: borda, weight: alerta ? 3 : 1.5, fillColor: cor, fillOpacity: 0.25 }).bindTooltip(rot).addTo(g);
+    if (s.linha) L.polyline(s.linha, { color: borda, weight: alerta ? 6 : 4, opacity: 0.9 }).bindTooltip(rot).addTo(g);
     if (s.ponto) {
-      L.circleMarker(s.ponto, { radius: 7, color: '#fff', weight: 2, fillColor: cor, fillOpacity: 1 }).bindTooltip(escH(s.nome)).addTo(g);
-      if (comFaixa) L.circle(s.ponto, { radius: faixa, color: cor, weight: 1, dashArray: '4 4', fillOpacity: 0.06 }).addTo(g);
+      L.circleMarker(s.ponto, { radius: alerta ? 9 : 7, color: alerta ? COR.alerta : '#fff', weight: alerta ? 3 : 2, fillColor: cor, fillOpacity: 1 }).bindTooltip(rot).addTo(g);
+      if (comFaixa && faixa) L.circle(s.ponto, { radius: faixa, color: borda, weight: alerta ? 2 : 1, dashArray: '4 4', fillOpacity: alerta ? 0.12 : 0.06 }).addTo(g);
     }
   });
+  return g;
+}
+// seta do vento sobre o talhão: dir = de onde vem (graus); a seta aponta para onde a calda deriva
+export function ventoNoMapa(m, pol, dir, rotulo) {
+  if (!pol || pol.length < 3 || dir == null || !isFinite(+dir)) return null;
+  const c = centro(pol), pr = projetor(c), para = ((+dir + 180) % 360) * Math.PI / 180, comp = 260;
+  const v = [Math.sin(para), Math.cos(para)], ponta = [v[0] * comp, v[1] * comp], tras = [-v[0] * comp * 0.6, -v[1] * comp * 0.6];
+  const asa = (ang) => { const a = para + Math.PI + ang; return [ponta[0] + Math.sin(a) * 70, ponta[1] + Math.cos(a) * 70]; };
+  const g = L.layerGroup().addTo(m);
+  L.polyline([pr.g(tras), pr.g(ponta)], { color: '#FFFFFF', weight: 5, opacity: 0.95 }).addTo(g);
+  L.polyline([pr.g(asa(0.45)), pr.g(ponta), pr.g(asa(-0.45))], { color: '#FFFFFF', weight: 5, opacity: 0.95 }).addTo(g);
+  if (rotulo) L.marker(pr.g(tras), { opacity: 0, interactive: false }).bindTooltip(escH(rotulo), { permanent: true, direction: 'top', className: 'mapa-rotulo' }).addTo(g);
   return g;
 }
 
@@ -87,13 +106,8 @@ export function modoDesenho(m, aoMudar) {
   };
 }
 
-export function distanciasSensiveis(t, lista) {
-  return (lista || []).map((s) => {
-    const alvo = s.ponto || s.pol || s.linha; if (!alvo) return null;
-    const d = distanciaAte(alvo, t.pol, !s.ponto && !!s.pol), faixa = s.faixa || (TIPOS_SENSIVEIS[s.tipo] || [0, 50])[1];
-    return { s, d, faixa, perto: d < faixa };
-  }).filter(Boolean).sort((a, b) => a.d - b.d);
-}
+// { s, d, faixa, perto, rumo } do mais perto ao mais longe (contas em sensiveis.js; faixa da empresa)
+export function distanciasSensiveis(t, lista, cfg) { return distancias(t, lista, cfg); }
 
 // ---------------------------------------------------------------- exportar para o drone e para o Google Earth
 const escX = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -113,7 +127,9 @@ function horario(pol) {
   let s = 0; for (let i = 0; i < pol.length; i++) { const a = pol[i], b = pol[(i + 1) % pol.length]; s += a[1] * b[0] - b[1] * a[0]; }
   return s > 0 ? pol.slice().reverse() : pol; // área positiva = anti-horário
 }
-export function shapefileZip(itens, base) {
+export function shapefileZip(itens, base) { return zipArquivos(shapefileArquivos(itens, base)); }
+// os quatro arquivos do shapefile [[nome, bytes], ...] (o teste do CAR monta um .zip com várias camadas)
+export function shapefileArquivos(itens, base) {
   const pols = itens.map((t) => { const p = horario(t.pol); return p.concat([p[0]]); });
   const recTam = pols.map((p) => 44 + 4 + p.length * 16);
   const shpLen = 100 + recTam.reduce((s, x) => s + 8 + x, 0), shxLen = 100 + pols.length * 8;
@@ -138,14 +154,14 @@ export function shapefileZip(itens, base) {
   itens.forEach((t, i) => { let p = hl + i * rl; dbf[p++] = 0x20; enc(t.nome, 40).forEach((b) => { dbf[p++] = b; }); enc(areaHa(t.pol).toFixed(2), 12, true).forEach((b) => { dbf[p++] = b; }); });
   dbf[dbf.length - 1] = 0x1a;
   const prj = new TextEncoder().encode('GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]');
-  return zipSemCompressao([[base + '.shp', new Uint8Array(shp.buffer)], [base + '.shx', new Uint8Array(shx.buffer)], [base + '.dbf', dbf], [base + '.prj', prj]]);
+  return [[base + '.shp', new Uint8Array(shp.buffer)], [base + '.shx', new Uint8Array(shx.buffer)], [base + '.dbf', dbf], [base + '.prj', prj]];
 }
 function crc32(u8) {
   let c, crc = 0xffffffff;
   for (let n = 0; n < u8.length; n++) { c = (crc ^ u8[n]) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; }
   return (crc ^ 0xffffffff) >>> 0;
 }
-function zipSemCompressao(arqs) {
+export function zipArquivos(arqs) {
   const partes = [], central = []; let off = 0;
   arqs.forEach(([nome, dados]) => {
     const nb = new TextEncoder().encode(nome), crc = crc32(dados), h = new DataView(new ArrayBuffer(30));

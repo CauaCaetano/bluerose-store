@@ -1,0 +1,37 @@
+/* Hersa · tela Equipe (#equipe). Celular primeiro; cores da Hersa (hersa.css). */
+.eq-lista { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+.eq-pessoa { border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--papel); }
+.eq-pessoa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.eq-pessoa-cab b { font-size: 1.08rem; }
+.eq-docs { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--suave); font-size: .92rem; }
+.eq-docs small { flex-basis: 100%; }
+.eq-regras { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; }
+.eq-regras svg { width: 18px; height: 18px; flex: none; margin-top: 2px; fill: none; stroke: var(--verde); stroke-width: 2; }
+.eq-falta { color: var(--verm); }
+.eq-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.eq-acoes .bt { min-height: 44px; }
+
+.eq-total { margin: 0 0 10px; font-size: 1.1rem; }
+.eq-total b { color: var(--verde); font-size: 1.3rem; }
+.eq-com { border: 1px solid var(--linha); border-radius: 12px; margin-bottom: 8px; }
+.eq-com > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 56px; }
+.eq-com > summary::-webkit-details-marker { display: none; }
+.eq-com > summary > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.eq-com > summary small { color: var(--suave); }
+.eq-com-val { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.eq-com-val b { font-size: 1.1rem; color: var(--verde); }
+.eq-com[open] > summary { border-bottom: 1px solid var(--linha); }
+.eq-com > .tabela-rola, .eq-com > .vazio-p { margin: 0 12px 10px; }
+.eq-ajuda { color: var(--suave); font-size: .9rem; margin: 8px 0 0; }
+
+.eq-regras-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.eq-regra { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; border: 1px solid var(--linha); border-radius: 10px; padding: 8px; }
+.eq-regra-sem { color: var(--suave); align-self: center; }
+
+@media (min-width: 820px) {
+  .eq-lista { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .eq-regra { grid-template-columns: 1fr auto; }
+  .eq-regra label:first-child { grid-column: 1 / -1; }
+}

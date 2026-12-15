@@ -1,0 +1,42 @@
+/* Hersa · receitas, catálogo Agrofit, calda por tanque e faixas de trava/aviso (regras). Celular 375 px primeiro. */
+.rc-grade { display: grid; gap: 12px; margin-bottom: 14px; }
+@media (min-width: 900px) { .rc-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rc-cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); min-width: 0; }
+.rc-cartao header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.rc-cartao header b { font-size: 1.1rem; color: var(--verde); }
+.rc-meta { margin: 2px 0; color: var(--suave); font-size: .92rem; overflow-wrap: anywhere; }
+.rc-itens { margin: 10px 0; padding-left: 1.3em; }
+.rc-itens li { padding: 3px 0; } .rc-itens li span { color: var(--texto); }
+.rc-falta { color: var(--verm); font-style: normal; font-weight: 700; }
+.rc-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.rc-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--linha); position: relative; }
+.rc-linha label:first-child { grid-column: 1 / -1; padding-right: 44px; }
+.rc-tira { position: absolute; top: 8px; right: 0; }
+.rc-talhoes, .rc-prods { border: 1px solid var(--linha); border-radius: 10px; padding: 8px 12px 12px; margin: 4px 0; min-width: 0; }
+.rc-talhoes legend, .rc-prods legend { font-weight: 700; padding: 0 4px; }
+.rc-agro-lista { list-style: none; margin: 10px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.rc-agro-lista li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--linha); }
+.rc-agro-lista li div { min-width: 0; } .rc-agro-lista small { display: block; color: var(--suave); overflow-wrap: anywhere; }
+
+/* calda (modo piloto: letra e toque grandes) */
+.rc-calda { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+.rc-entrada { display: flex; flex-direction: column; gap: 12px; }
+.rc-sub { margin: 6px 0 0; font-weight: 600; color: var(--texto); }
+.rc-mistura { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: passo; }
+.rc-mistura li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--linha); }
+.rc-mistura li:first-child { border-top: 0; }
+.rc-mistura li b { font-size: 1.25em; color: var(--verde); white-space: nowrap; }
+ol.rc-mistura li span::before { counter-increment: passo; content: counter(passo) ". "; font-weight: 800; color: var(--laranja-2); }
+.rc-confere { display: flex; flex-direction: column; gap: 12px; }
+
+/* faixas de trava e aviso (regras.js -> htmlItens) */
+.rg-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rg-item { flex-direction: column; }
+.rg-corpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rg-tit { font-size: 1.05em; } .rg-rot { text-transform: uppercase; letter-spacing: .03em; }
+.rg-pq, .rg-como, .rg-lib { font-weight: 500; }
+.rg-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.rg-bt { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 2px solid currentColor; background: transparent; color: inherit; font: 700 .95em var(--fonte); text-decoration: none; cursor: pointer; }
+.mp-aviso-trava .rg-bt-lib { background: #fff; color: var(--verm); border-color: #fff; }
+body[data-modo="piloto"] .rg-bt { min-height: 56px; }
+.rc-calda .mp-campo { min-width: 0; } .rc-calda .mp-campo input, .rc-calda .mp-campo select { width: 100%; min-width: 0; box-sizing: border-box; }

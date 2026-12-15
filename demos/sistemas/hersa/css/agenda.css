@@ -1,0 +1,37 @@
+/* Hersa · Agenda (P10): tempo por fazenda, fila pela janela e alertas de área sensível. Celular 375 px primeiro. */
+.ag-clima .bloco-cab small { flex-basis: 100%; }
+.agc { border: 1px solid var(--linha); border-radius: 12px; background: #FFFDF9; padding: 10px 12px; margin: 0 0 10px; }
+.agc header { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.agc header b { font-size: 1.08rem; color: var(--verde); }
+.agc-origem { margin: 6px 0 8px; font-size: .88rem; color: var(--suave); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sem-prev { color: var(--verm); font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+.agc-horas { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.agc-h { flex: none; width: 58px; min-height: 64px; scroll-snap-align: start; border-radius: 9px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1px solid transparent; }
+.agc-h b { font-size: .86rem; } .agc-h span { font-size: 1.05rem; font-weight: 800; } .agc-h span small { font-size: .62rem; font-weight: 600; } .agc-h > small { font-size: .7rem; text-align: center; line-height: 1.15; }
+.agc-h.boa { background: var(--verde-claro); color: var(--verde); border-color: #BFD5A6; }
+.agc-h.ruim { background: #F1ECE1; color: #5A5A50; }
+.agc-h.ruim span { color: var(--laranja-2); }
+.agc-dia { flex: none; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--verde); padding: 2px; }
+
+.ag-fila { list-style: none; counter-reset: fila; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ag-fila li { counter-increment: fila; display: flex; gap: 10px; align-items: center; border: 1px solid var(--linha); border-left: 5px solid #CFC6B2; border-radius: 10px; padding: 8px 10px; background: #FFFDF9; }
+.ag-fila li::before { content: counter(fila); font-weight: 800; font-size: 1.15rem; color: var(--verde); min-width: 1.2em; }
+.ag-fila li.vazio-p { border-left-color: var(--linha); } .ag-fila li.vazio-p::before { content: none; }
+.ag-fila li.ok { border-left-color: var(--verde-3); } .ag-fila li.fora { border-left-color: var(--laranja); }
+.ag-fila a { flex: 1; min-width: 0; text-decoration: none; display: flex; flex-direction: column; }
+.ag-fila a span { font-size: .86rem; color: var(--suave); }
+
+.ag-janela { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ag-fora { flex-basis: 100%; font-size: .88rem; color: #8A4A0B; }
+.ag-riscos { display: flex; flex-direction: column; gap: 4px; }
+.ag-riscos:empty { display: none; }
+.ag-risco { margin: 2px 0; font-weight: 600; }
+.ag-risco-a { display: flex; gap: 6px; align-items: flex-start; font-size: .88rem; color: #6A4A10; }
+.ag-risco-s { font-size: .86rem; color: var(--laranja-2); font-weight: 700; }
+.ag-dr-lib { display: flex; flex-direction: column; gap: 4px; }
+.ag-dr-bloq { opacity: .6; }
+
+@media (max-width: 520px) {
+  .agc { padding: 10px; }
+  .ag-janela .bt { width: 100%; min-height: 48px; }
+}

@@ -1,4 +1,5 @@
-// Hersa · geometria do campo: área, centro, distância, cobertura do voo e leitura de KML, GeoJSON, CSV e shapefile (.zip do CAR).
+// Hersa · geometria do campo: área (também de multipolígono com buracos), centro, distância, cobertura do voo, fração do trajeto
+// dentro do talhão e leitura de KML, GeoJSON, CSV e shapefile (.zip do CAR, com várias glebas e buracos por registro).
 // Coordenadas sempre como [lat, lon] em graus (WGS84/SIRGAS 2000, que no campo dão o mesmo resultado).
 
 const R = 6371008.8; // raio médio da Terra em metros
@@ -25,6 +26,60 @@ export function areaHa(pol) {
   const pr = projetor(centro(pol)), q = pol.map(pr.m);
   let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; s += a[0] * b[1] - b[0] * a[1]; }
   return Math.abs(s) / 2 / 10000;
+}
+
+// ---- multipolígono (talhão com várias glebas e buracos). Formato do modelo: { tipo: 'MultiPolygon', coords: [ [contorno, buraco...], ... ] },
+// cada anel em [lat, lon], aberto (sem repetir o primeiro ponto). geomDe(t) aceita talhão novo (t.geom) ou antigo (só t.pol).
+export function geomDe(x) {
+  if (!x) return null;
+  if (x.tipo === 'MultiPolygon' && Array.isArray(x.coords)) return x;
+  if (x.geom && Array.isArray(x.geom.coords) && x.geom.coords.length) return x.geom;
+  const pol = Array.isArray(x) ? x : x.pol;
+  return Array.isArray(pol) && pol.length >= 3 ? { tipo: 'MultiPolygon', coords: [[pol]] } : null;
+}
+// área em hectares: soma dos contornos menos os buracos, todos na mesma projeção local
+export function areaGeomHa(g) {
+  g = geomDe(g); if (!g) return 0;
+  const todos = g.coords.flat().flat(); if (!todos.length) return 0;
+  const pr = projetor(centro(todos));
+  const anel = (r) => { const q = r.map(pr.m); let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
+  let m2 = 0;
+  g.coords.forEach((poli) => { (poli || []).forEach((r, i) => { if (r && r.length >= 3) m2 += i === 0 ? anel(r) : -anel(r); }); });
+  return Math.max(0, m2) / 10000;
+}
+// o ponto está dentro de alguma gleba e fora dos buracos dela?
+export function dentroGeom(p, g) {
+  g = geomDe(g); if (!g) return false;
+  const pr = projetor(centro(g.coords[0][0])), x = pr.m(p);
+  return g.coords.some((poli) => poli && poli[0] && dentroXY(x, poli[0].map(pr.m)) && !poli.slice(1).some((h) => h && h.length >= 3 && dentroXY(x, h.map(pr.m))));
+}
+// fração (0 a 1) do comprimento do trajeto que fica dentro do talhão. Cada trecho é cortado em pedaços de até `passo` metros
+// e conta o meio de cada pedaço. Trajeto de um ponto só: conta o ponto.
+export function fracaoDentro(linha, g, passo) {
+  g = geomDe(g); if (!g || !Array.isArray(linha) || !linha.length) return 0;
+  const pr = projetor(centro(g.coords[0][0])), polis = g.coords.map((poli) => (poli || []).filter((r) => r && r.length >= 3).map((r) => r.map(pr.m)));
+  const den = (x) => polis.some((poli) => poli.length && dentroXY(x, poli[0]) && !poli.slice(1).some((h) => dentroXY(x, h)));
+  const q = linha.map(pr.m); passo = passo || 5;
+  if (q.length === 1) return den(q[0]) ? 1 : 0;
+  let tot = 0, in_ = 0;
+  for (let i = 1; i < q.length; i++) {
+    const a = q[i - 1], b = q[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue;
+    const n = Math.min(200, Math.max(1, Math.ceil(L / passo))), l = L / n;
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; tot += l; if (den([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])) in_ += l; }
+  }
+  return tot ? in_ / tot : (den(q[0]) ? 1 : 0);
+}
+// trajeto mais leve para o mapa (Douglas-Peucker em metros). Mantém o primeiro e o último ponto.
+export function simplificar(linha, tolM) {
+  if (!Array.isArray(linha) || linha.length < 3) return (linha || []).slice();
+  const pr = projetor(linha[0]), q = linha.map(pr.m), manter = new Uint8Array(q.length); manter[0] = manter[q.length - 1] = 1;
+  const pilha = [[0, q.length - 1]];
+  while (pilha.length) {
+    const [i, j] = pilha.pop(); let dm = 0, k = -1;
+    for (let x = i + 1; x < j; x++) { const d = distSegXY(q[x], q[i], q[j]); if (d > dm) { dm = d; k = x; } }
+    if (k > 0 && dm > tolM) { manter[k] = 1; pilha.push([i, k], [k, j]); }
+  }
+  return linha.filter((_, i) => manter[i]);
 }
 
 export function distM(a, b) {
@@ -146,7 +201,8 @@ export function lerKml(texto) {
       const ob = pg.getElementsByTagName('outerBoundaryIs')[0] || pg;
       const c = ob.getElementsByTagName('coordinates')[0];
       const pol = abre(coordsKml(c && c.textContent));
-      if (pol.length >= 3) areas.push({ nome: nome.trim(), pol });
+      const buracos = [...pg.getElementsByTagName('innerBoundaryIs')].map((ib) => { const ci = ib.getElementsByTagName('coordinates')[0]; return abre(coordsKml(ci && ci.textContent)); }).filter((r) => r.length >= 3);
+      if (pol.length >= 3) areas.push(comGeom({ nome: nome.trim(), pol }, [[pol, ...buracos]]));
     });
     [...pm.getElementsByTagName('LineString')].forEach((ls) => { const c = ls.getElementsByTagName('coordinates')[0]; const l = coordsKml(c && c.textContent); if (l.length >= 2) linhas.push({ nome: nome.trim(), linha: l }); });
     // trajeto gravado (gx:Track): cada <gx:coord> é "lon lat alt"
@@ -162,12 +218,21 @@ export function lerGeojson(texto) {
   feats.forEach((f, i) => {
     const g = f.geometry || {}, nome = nomeDe(f.properties, i);
     const pols = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-    pols.forEach((p, k) => { const pol = abre((p[0] || []).map((c) => [+c[1], +c[0]])); if (pol.length >= 3) areas.push({ nome: pols.length > 1 ? `${nome} (${k + 1})` : nome, pol }); });
+    pols.forEach((p, k) => {
+      const aneis = (p || []).map((r) => abre((r || []).map((c) => [+c[1], +c[0]]))), pol = aneis[0] || [];
+      if (pol.length >= 3) areas.push(comGeom({ nome: pols.length > 1 ? `${nome} (${k + 1})` : nome, pol }, [aneis.filter((r) => r.length >= 3)]));
+    });
     if (g.type === 'LineString') linhas.push({ nome, linha: (g.coordinates || []).map((c) => [+c[1], +c[0]]) });
     if (g.type === 'MultiLineString') (g.coordinates || []).forEach((l) => linhas.push({ nome, linha: l.map((c) => [+c[1], +c[0]]) }));
   });
-  if (areas.some((a) => !emGraus(a.pol)) || linhas.some((l) => !emGraus(l.linha))) throw new Error(MSG_UTM);
+  if (areas.some((a) => !emGraus(a.geom.coords.flat(2))) || linhas.some((l) => !emGraus(l.linha))) throw new Error(MSG_UTM);
   return { areas, linhas };
+}
+// área lida de arquivo: pol = maior contorno (o que as telas e o mapa usam), geom = tudo (glebas e buracos), areaHa = área certa
+function comGeom(a, coords) {
+  a.geom = { tipo: 'MultiPolygon', coords };
+  a.areaHa = areaGeomHa(a.geom);
+  return a;
 }
 
 // CSV de trajeto: precisa de colunas de latitude e longitude (nomes como lat/latitude e lon/lng/longitude)
@@ -184,7 +249,14 @@ export function lerCsv(texto) {
 }
 
 // ---- .zip com shapefile (o CAR baixado na consulta pública vem assim)
-async function unzip(buf) {
+const EXT_GEO = /\.(shp|dbf|prj|zip|kml|geojson|json)$/;
+// abre um .zip e devolve { caminho: ArrayBuffer } dos arquivos cujo nome bate com `aceitar` (regex no nome em minúsculas).
+// Usado também pelo importador de voos (KMZ e planilha .xlsx, que é um zip).
+export async function arquivosZip(buf, aceitar) {
+  try { return await unzip(buf, aceitar || /./); } catch (e) { if (e instanceof RangeError || e instanceof TypeError) throw new Error(MSG_ZIP_RUIM); throw e; }
+}
+async function unzip(buf, aceitar) {
+  aceitar = aceitar || EXT_GEO;
   const v = new DataView(buf), u8 = new Uint8Array(buf), arq = {};
   let fim = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { fim = i; break; }
   if (fim < 0) throw new Error('Esse .zip não abriu.');
@@ -196,7 +268,7 @@ async function unzip(buf) {
     const ini = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), dados = u8.subarray(ini, ini + tam);
     const base = nome.split('/').pop().toLowerCase();
     if (/(^|\/)__MACOSX\//i.test(nome) || base.startsWith('._')) continue; // lixo que o Mac põe no .zip
-    if (!/\.(shp|dbf|prj|zip|kml|geojson|json)$/.test(base)) continue;
+    if (!aceitar.test(base) && !aceitar.test(nome.toLowerCase())) continue;
     if (off + 30 > buf.byteLength || ini + tam > buf.byteLength) throw new Error(MSG_ZIP_RUIM);
     if (metodo === 0) arq[nome] = dados.slice().buffer;
     else if (metodo === 8) arq[nome] = await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
@@ -217,12 +289,29 @@ function lerShp(buf) {
       for (let i = 0; i < np; i++) partes.push(v.getInt32(r + 44 + i * 4, true));
       const pts = []; const b = r + 44 + np * 4;
       for (let i = 0; i < npt; i++) pts.push([v.getFloat64(b + i * 16 + 8, true), v.getFloat64(b + i * 16, true)]);
-      // a primeira parte é o contorno; as outras costumam ser buracos (o mapa mostra só o contorno)
-      pols.push(abre(pts.slice(0, partes.length > 1 ? partes[1] : npt)));
+      const aneis = partes.map((ini, i) => abre(pts.slice(ini, i + 1 < partes.length ? partes[i + 1] : npt))).filter((x) => x.length >= 3);
+      pols.push(aneis.length ? agruparAneis(aneis) : null);
     } else pols.push(null);
     p = r + tam;
   }
   return pols;
+}
+// MC-19: um registro do shapefile pode ter várias glebas e buracos. A ordem dos pontos (horário = contorno) nem sempre
+// vem certa, então decide pelo encaixe: anel dentro de um número par de anéis é contorno; dentro de ímpar é buraco do
+// menor contorno que o contém. Devolve { pol: maior contorno, coords: [[contorno, buracos...], ...] }.
+function agruparAneis(aneis) {
+  const dentroAnel = (p, r) => dentroXY([p[1], p[0]], r.map((c) => [c[1], c[0]]));
+  const area = aneis.map((r) => areaHa(r));
+  const prof = aneis.map((r, i) => aneis.filter((o, j) => j !== i && area[j] >= area[i] && dentroAnel(r[0], o)).length);
+  const polis = [], idx = new Map();
+  aneis.forEach((r, i) => { if (prof[i] % 2 === 0) { idx.set(i, polis.length); polis.push([r]); } });
+  aneis.forEach((r, i) => {
+    if (prof[i] % 2 === 0) return;
+    const donos = aneis.map((o, j) => j).filter((j) => idx.has(j) && j !== i && area[j] >= area[i] && dentroAnel(r[0], aneis[j])).sort((x, y) => area[x] - area[y]);
+    if (donos.length) polis[idx.get(donos[0])].push(r); else polis.push([r]);
+  });
+  let maior = polis[0][0]; polis.forEach((p) => { if (areaHa(p[0]) > areaHa(maior)) maior = p[0]; });
+  return { pol: maior, coords: polis };
 }
 function lerDbf(buf) {
   const v = new DataView(buf), n = v.getUint32(4, true), hl = v.getUint16(8, true), rl = v.getUint16(10, true), campos = [];
@@ -247,10 +336,10 @@ async function lerZip0(buf) {
     if (/PROJCS/i.test(prjTxt)) throw new Error(MSG_UTM);
     const dbf = nomes.find((x) => x.toLowerCase() === (base + '.dbf').toLowerCase()), regs = dbf ? lerDbf(arq[dbf]) : [];
     const camada = base.split('/').pop();
-    lerShp(arq[k]).forEach((pol, i) => {
-      if (!pol || pol.length < 3) return;
-      const ok = pol.every((c) => Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180); if (!ok) return;
-      areas.push({ nome: nomeDe(regs[i], i), pol, camada, atributos: regs[i] || {} });
+    lerShp(arq[k]).forEach((g, i) => {
+      if (!g || !g.pol || g.pol.length < 3) return;
+      const ok = g.coords.flat(2).every((c) => Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180); if (!ok) return;
+      areas.push(comGeom({ nome: nomeDe(regs[i], i), pol: g.pol, camada, atributos: regs[i] || {} }, g.coords));
     });
   }
   if (!areas.length && !linhas.length) throw new Error('Não achei nenhuma área nesse .zip. Ele precisa ter um .shp (com .dbf) ou um .kml.');

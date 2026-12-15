@@ -1,0 +1,53 @@
+/* Hersa · tela Resultado (#resultado). Celular primeiro; cores da Hersa (hersa.css). */
+.rs-pos { color: var(--verde-txt); }
+.rs-neg { color: var(--verm); }
+.rs-parc { color: #7A4E0B; }
+
+.rs-total { border-left: 6px solid var(--verde); }
+.rs-total-cab { margin: 0; font-weight: 700; color: var(--suave); }
+.rs-total-val { margin: 4px 0 2px; font-size: 2.1rem; font-weight: 800; line-height: 1.1; }
+.rs-total-sub { margin: 0; color: var(--texto); }
+.rs-aviso { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--ambar-claro); border: 1px solid #EBC986; color: #5C3B07; }
+.rs-aviso svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.rs-link { border: 0; background: none; padding: 0; color: var(--laranja-2); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.rs-dica { color: var(--suave); font-size: .88rem; }
+
+/* uma OS por linha; abre para mostrar cada custo */
+.rs-os { border: 1px solid var(--linha); border-radius: 12px; margin-bottom: 8px; background: var(--papel); }
+.rs-os > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 56px; }
+.rs-os > summary::-webkit-details-marker { display: none; }
+.rs-os > summary::after { content: '▸'; color: var(--suave); font-size: 1.1rem; flex: none; }
+.rs-os[open] > summary::after { content: '▾'; }
+.rs-os[open] > summary { border-bottom: 1px solid var(--linha); }
+.rs-os > .tabela-rola, .rs-os > .rs-preco { margin: 0 12px; }
+.rs-os-nome, .rs-lista-nome { display: flex; flex-direction: column; min-width: 0; }
+.rs-os-val, .rs-lista-val { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; }
+.rs-os-nome small, .rs-os-val small, .rs-lista-nome small, .rs-lista-val small { color: var(--suave); }
+.rs-os-val b, .rs-lista-val b { font-size: 1.05rem; }
+
+.rs-linhas td small { color: var(--suave); font-size: .85rem; }
+.rs-linhas tr.rs-falta td { background: #FFF7EC; }
+.rs-linhas tr.rs-falta small { color: #8A5A0E; font-weight: 600; }
+.rs-linhas tr.rs-receita td { background: #F4F8EC; }
+.rs-preco { padding: 10px 0 12px; margin: 0; }
+
+.rs-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.rs-lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; }
+
+.rs-ajuda { color: var(--suave); margin: 0 0 10px; }
+.rs-grade { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.rs-un { color: var(--suave); font-weight: 500; }
+.rs-drone { border: 1px solid var(--linha); border-radius: 12px; padding: 0 12px; margin: 4px 0; }
+.rs-drone > summary { font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 56px; cursor: pointer; }
+.rs-drone[open] > summary { margin-bottom: 6px; }
+.rs-drone[open] { padding-bottom: 12px; }
+.rs-drone summary svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.rs-drone summary small { color: var(--suave); font-weight: 500; }
+.rs-form .bt-laranja { min-height: 56px; font-size: 1.05rem; }
+
+@media (min-width: 700px) {
+  .rs-grade { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1100px) {
+  .rs-grade { grid-template-columns: 1fr 1fr 1fr; }
+}

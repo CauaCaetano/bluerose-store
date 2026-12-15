@@ -1,0 +1,44 @@
+name: Atualiza o catálogo Agrofit (Hersa)
+# Todo dia 3, baixa o CSV aberto do MAPA (Agrofit, produtos formulados), refaz demos/sistemas/hersa/dados/agrofit-*.json
+# e grava no main só se mudou. Roda no plano grátis do GitHub Actions (repositório público). Não usa segredo nenhum.
+on:
+  schedule:
+    - cron: '17 9 3 * *'
+  workflow_dispatch:
+permissions:
+  contents: write  # gravar o catálogo novo no main
+  actions: write   # só para disparar pages.yml (gh workflow run); commit com GITHUB_TOKEN não dispara outro workflow
+concurrency:
+  group: agrofit
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Baixa o CSV do MAPA e gera o catálogo
+        run: node ferramentas/agrofit.mjs
+      - name: Confere os testes da Hersa
+        run: node --test testes/hersa/unidade/calda.test.mjs
+      - name: Grava se mudou
+        id: grava
+        run: |
+          if git diff --quiet -- demos/sistemas/hersa/dados/ && [ -z "$(git ls-files --others --exclude-standard demos/sistemas/hersa/dados/)" ]; then
+            echo "Catálogo igual ao do mês passado."; echo "mudou=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demos/sistemas/hersa/dados/
+          git commit -m "Hersa: catálogo Agrofit atualizado ($(date -u +%Y-%m))"
+          git push
+          echo "mudou=1" >> "$GITHUB_OUTPUT"
+      # commit feito com o GITHUB_TOKEN não dispara outro workflow sozinho: chama a publicação do site
+      - name: Publica o site
+        if: steps.grava.outputs.mudou == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

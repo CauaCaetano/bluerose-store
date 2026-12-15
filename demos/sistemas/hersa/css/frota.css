@@ -1,0 +1,48 @@
+/* Hersa · frota, manutenção, documentos e painel "o que me impede de voar amanhã". Celular 375 px primeiro. */
+.fr-am { background: var(--papel); border: 2px solid var(--linha); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; }
+.fr-am-bloq { border-color: var(--verm); }
+.fr-am-ok { border-color: var(--verde-3); background: var(--verde-claro); }
+.fr-am-info { border-color: var(--ambar); }
+.fr-am-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.fr-am-cab h2 { font-size: 1.2rem; font-weight: 800; color: var(--verde); }
+.fr-am-bom { margin: 0; font-size: 1.05rem; color: var(--verde-2); }
+.fr-am-vazio p { margin: 0; color: var(--suave); }
+.fr-am-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fr-am-item { border-left: 6px solid var(--verm); background: var(--verm-claro); border-radius: 8px; padding: 10px 12px; }
+.fr-am-item b { font-size: 1.05rem; color: var(--texto); }
+.fr-am-item p { margin: 4px 0; }
+.fr-am-como { color: var(--texto); }
+.fr-am-nivel { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--verm); margin-bottom: 2px; }
+.fr-am-item.fr-n2 { border-color: var(--ambar); background: var(--ambar-claro); } .fr-n2 .fr-am-nivel { color: #8A5A0E; }
+.fr-am-item.fr-n3 { border-color: var(--laranja); background: var(--laranja-claro); } .fr-n3 .fr-am-nivel { color: var(--laranja-2); }
+.fr-am-item.fr-n4 { border-color: var(--azul); background: var(--azul-claro); } .fr-n4 .fr-am-nivel { color: var(--azul); }
+.fr-am-item .bt { margin-top: 4px; }
+.fr-am-mais { margin: 10px 0 0; font-weight: 700; }
+
+.fr-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.fr-drone { border: 1.5px solid var(--linha); border-radius: var(--raio); padding: 12px 14px; background: var(--papel); min-width: 0; }
+.fr-drone header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.fr-drone h3 { font-size: 1.15rem; color: var(--verde); }
+.fr-drone h4 { margin: 12px 0 4px; font-size: .86rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.fr-st-manutencao { border-color: var(--verm); background: #FFF6F4; }
+.fr-st-baixado { opacity: .75; }
+.fr-status { display: flex; flex-direction: column; font-size: .8rem; font-weight: 700; color: var(--suave); }
+.fr-status select { min-height: 40px; border: 1.5px solid var(--linha); border-radius: 10px; padding: 4px 8px; background: #fff; font-weight: 700; }
+.fr-uso { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 0; }
+.fr-uso div { background: var(--creme); border-radius: 10px; padding: 8px 10px; }
+.fr-uso dt { font-size: .78rem; color: var(--suave); } .fr-uso dd { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--texto); }
+.fr-falta { margin: 8px 0 0; font-size: .9rem; color: #8A5A0E; }
+.fr-docs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: .9rem; } .fr-docs span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; } .fr-lista li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fr-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+
+.doc-g-venc { border-color: var(--verm); }
+.doc-l td { vertical-align: top; } .doc-l td small { display: block; }
+.doc-como { color: var(--texto); max-width: 36ch; }
+.doc-sarpas { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0; }
+
+@media (max-width: 480px) {
+  .fr-am { padding: 12px; } .fr-am-item .bt { width: 100%; min-height: 48px; }
+  .fr-acoes .bt { flex: 1; min-height: 48px; }
+  .fr-status select { min-height: 48px; }
+}
