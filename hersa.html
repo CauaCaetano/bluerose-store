@@ -180,7 +180,7 @@
       </div>
       <div class="hv-plano">
         <p class="hv-valor">R$&nbsp;179<small> por mês</small></p>
-        <ul><li>Ordens de serviço, importação de voos, relatório do MAPA, custos, financeiro e portal do produtor</li><li>Equipe sem limite, cada pessoa com o próprio login</li><li>7 dias de teste: o cartão é cadastrado no Mercado Pago e, cancelando antes do 8º dia, nada é cobrado</li><li>Sem fidelidade. O cancelamento fica em Minha conta</li></ul>
+        <ul><li>Ordens de serviço, importação de voos, relatório do MAPA, custos, financeiro e portal do produtor</li><li>Equipe sem limite, cada pessoa com o próprio login</li><li>7 dias de teste: o cartão é cadastrado no Mercado Pago e, cancelando antes do 8º dia, nada é cobrado</li><li>Sem fidelidade. O cancelamento fica em Minha conta</li><li>Plano anual: R$&nbsp;1.718 por ano (20% a menos), cobrado uma vez por ano no cartão. Escolhido na tela de assinatura do Hersa, sem os 7 dias de teste</li></ul>
         <div class="hv-acoes"><button type="button" class="hv-bt hv-bt-1" data-teste="hersa" data-teste-nome="Hersa" data-teste-mensal="179" data-conv="assinar">Assinar</button><a class="hv-bt hv-bt-2" href="demos/sistemas/hersa/app.html" data-conv="demo">Testar a demonstração</a></div>
       </div>
     </div>
@@ -196,6 +196,18 @@
         <li><b>WhatsApp com um toque.</b>Relatório, aviso ao vizinho e cobrança abrem com a mensagem pronta. Quem aperta enviar é você.</li>
         <li><b>Nota fiscal fica no seu emissor.</b>Você anota o número da nota na OS.</li>
         <li><b>Onde funciona.</b>Computador do escritório e celular Android ou iPhone, pelo navegador ou instalado como aplicativo.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="hv-sec" id="dados-lacre">
+    <div class="hv-wrap">
+      <h2>Seus dados e o lacre</h2>
+      <ul class="hv-saber">
+        <li><b>Onde ficam.</b>No banco de dados do Supabase, na região de São Paulo. Veja os detalhes em <a href="seguranca">Segurança</a>.</li>
+        <li><b>De quem são.</b>Da sua empresa. O que você e a sua equipe cadastram é seu.</li>
+        <li><b>Levar tudo embora.</b>A qualquer momento você exporta tudo em um arquivo .zip: planilhas, KML, GeoJSON e shapefile dos talhões, mais a cópia completa dos dados.</li>
+        <li><b>O que é o lacre.</b>Ao encerrar uma aplicação, o Hersa calcula o hash SHA-256 dos dados dela. Esse hash é registrado no servidor com a hora do servidor e uma assinatura Ed25519, e o registro não pode ser editado nem apagado. O produtor confere pelo link do portal. Se algo mudar depois, não some nem é trocado: aparece como correção, com o motivo.</li>
       </ul>
     </div>
   </section>
