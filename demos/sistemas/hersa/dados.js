@@ -1,7 +1,8 @@
 // Hersa · dados de exemplo da demonstração (empresa e pessoas fictícias). A conta em branco mora em modelo.js.
 import { projetor, areaHa, faixasDemo, deltaT, centro } from './geo.js';
 import { VERSAO_MODELO, vazio, migrar } from './modelo.js';
-import { FUSO_PADRAO, hoje as hojeEm, diaMais } from './tempo.js';
+import { FUSO_PADRAO, hoje as hojeEm, diaMais, localParaUTC } from './tempo.js';
+import { aplicarPedido } from './os.js';
 
 export const VERSAO = VERSAO_MODELO;
 export { vazio, diaMais };
@@ -28,9 +29,21 @@ function vazioV1(nome) {
   };
 }
 
-// demonstração no modelo atual
-export function exemplo() {
-  const db = migrar(exemploV1());
+// série de clima de exemplo (previsão do modelo), de 6 em 6 minutos
+function climaSerie(ini, fim, pico) {
+  const [h0, m0] = ini.split(':').map(Number), [h1, m1] = fim.split(':').map(Number), s = [];
+  for (let t = h0 * 60 + m0, k = 0; t <= h1 * 60 + m1; t += 6, k++) {
+    const hh = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    let v = 7 + 1.6 * Math.sin(k / 2.3) + (k % 3) * 0.4; if (pico && t >= pico[0] && t <= pico[1]) v = 12.4 + 1.6 * Math.sin((t - pico[0]) / (pico[1] - pico[0]) * Math.PI);
+    const temp = 27 + 3 * Math.sin(k / 9), ur = Math.round(66 - 6 * Math.sin(k / 9));
+    s.push({ h: hh, vento: +v.toFixed(1), rajada: +(v * 1.25).toFixed(1), dir: 45, temp: +temp.toFixed(1), ur, dt: deltaT(temp, ur) });
+  }
+  return s;
+}
+
+// modelo atual a partir do modelo 1, com custos e faixas de EXEMPLO
+function montar(v1) {
+  const db = migrar(v1);
   // custos e faixas de EXEMPLO, marcados em cfg.exemplo: a tela avisa que são de exemplo. A conta de verdade começa vazia.
   Object.assign(db.cfg.custos, { imposto: 6, taxaCartao: 0, margemAlvo: 20, diaria: 250, veiculoRsKm: 1.2, geradorLh: 4, combustivelRsL: 6.2, seguroAno: 12000, areaSafraHa: 6000 });
   const PRECO = { 'DJI Agras T50': [230000, 30000, 20000, 13, 3.5], 'DJI Agras T100': [380000, 50000, 30000, 18, 6] };
@@ -44,6 +57,98 @@ export function exemplo() {
   return db;
 }
 
+// demonstração base no modelo atual (é a que os testes de unidade usam)
+export function exemplo() { return montar(exemploV1()); }
+
+// ---------------------------------------------------------------- demonstração completa (a que o app abre)
+// Parte da base acima e acrescenta o que falta para ver o sistema inteiro num minuto: OS em todas as etapas, voos
+// importados do arquivo do drone, clima medido em campo, conferência da calda, custos completos (km de cada OS),
+// parcela na colheita, conta atrasada e despesas fixas. Tudo fictício, como o resto. Datas saem de "hoje".
+const CLAUSULAS = { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por conta do contratante', paradaSemCusto: true };
+const hexDe = (t) => { let h = 0x811c9dc5, o = ''; for (let k = 0; k < 8; k++) { for (const c of t + k) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } o += h.toString(16).padStart(8, '0'); } return o; };
+const hmMais = (hm, min) => { const [h, m] = hm.split(':').map(Number), t = h * 60 + m + min; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+
+export function demonstracao() {
+  const H = hoje(), d = (n) => diaMais(H, n);
+  const v1 = exemploV1();
+  // etapa Contrato: a São José assinou ontem e ainda não tem data
+  const ct21 = v1.contratos.find((c) => c.id === 'ct21');
+  Object.assign(ct21, { status: 'assinado', assinado: { em: d(-1), por: 'Paulo Henrique Lima e Cerrado Alto Drones', via: 'gov.br' } });
+  delete ct21.enviado; delete ct21.limite;
+  // etapa Concluída: Boa Vista T04 aplicado anteontem, falta faturar
+  v1.contratos.push({ id: 'ct23', numero: 'CT-2026-023', clienteId: 'c2', fazendaId: 'f2', talhaoIds: ['t4'], cultura: 'Milho', areaHa: 98.5, precoHa: 90, status: 'concluido',
+    assinado: { em: d(-6), por: 'João Batista Rocha e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ...CLAUSULAS }, recebimentos: [], criado: d(-8) });
+  v1.aplicacoes.push({ id: 'h8', contratoId: 'ct23', talhaoId: 't4', receitaId: 'r148', dia: d(-2), status: 'concluida', ini: '06:40', fim: '09:25',
+    voos: [{ id: 'hv8', droneId: 'dr3', pilotoId: 'p5', ini: '06:40', fim: '09:25', minutos: 68, linha: [], largura: 9, caldaL: 1182, areaHa: 98.5, origem: 'manual' }],
+    clima: climaSerie('06:40', '09:25'), pausas: [], produtoL: 29.6, avisos: [], correcoes: [], lacrar: true, aceite: { nome: 'João Batista Rocha', em: d(-2) + 'T10:05', via: 'link' } });
+  // conta atrasada: a aplicação do T10 venceu e a Santa Helena ainda não pagou
+  const h7 = v1.aplicacoes.find((a) => a.id === 'h7'); h7.cobranca.pago = false; h7.cobranca.pagoEm = '';
+  v1.aplicacoes.forEach((a) => { delete a.faltando; }); // altura e clima medido entram mais abaixo: o mês passado fica pronto
+  // orçamento solto de um produtor novo, com preço apertado (a tela do orçamento mostra o preço mínimo)
+  Object.assign(v1.orcamentos[0], { cliente: 'Fazenda Pontal', tel: '(64) 99999-8888', areaHa: 140, precoHa: 62, km: 41 });
+
+  const db = montar(v1), fuso = db.empresa.fuso;
+  const ap = (id) => db.aplicacoes.find((a) => a.id === id), os = (id) => db.ordens.find((o) => o.id === id);
+  Object.assign(db.empresa, { chavePix: 'financeiro@exemplo.com', caixaInicial: 18500 });
+
+  // custos completos: km de cada OS e pilotos com salário fixo ("sem comissão": o custo da equipe está na diária).
+  // Com isso a tela Resultado fecha a conta. Nenhum custo novo entra aqui além dos de cfg.custos e dos drones.
+  db.pessoas.forEach((p) => { if (p.funcao === 'piloto') p.comissao = { regras: [{ tipo: 'nenhuma', valor: null }] }; });
+  const KM = { 'os-ct14': 38, 'os-ct17': 52, 'os-ct19': 27, 'os-ct20': 64, 'os-ct9': 45, 'os-ct21': 31, 'os-ct22': 58, 'os-ct23': 52 };
+  db.ordens.forEach((o) => { if (o.orcamento && KM[o.id] != null) o.orcamento.km = KM[o.id]; });
+  db.drones.forEach((dr) => { dr.ponta = 'atomizador centrífugo (disco rotativo)'; });
+  // orçamentos abertos já com o custo por hectare usado na conta (a tela mostra o preço mínimo e o deslocamento)
+  ['os-orc-o3', 'os-ct22'].forEach((id) => { const o = os(id); if (o && o.orcamento) Object.assign(o.orcamento, { custoHa: 29.5, precoMinimo: 31.39, margemPct: 20, kmPreco: 3.5, validade: d(7) }); });
+
+  // voos de hoje vieram do arquivo do drone (tela Importar voos), sem digitar de novo
+  const a1 = ap('a1'), importadoEm = localParaUTC(H, '16:41', fuso);
+  a1.voos.forEach((v, i) => {
+    const dr = db.drones.find((x) => x.id === v.droneId), pi = db.pessoas.find((x) => x.id === v.pilotoId), arq = `${dr.nome}_${H}.kml`;
+    Object.assign(v, { origem: 'importado', arquivo: arq, arquivoHash: hexDe(arq), altura: 3, velocidade: 6.5, edicoes: [],
+      importe: { chave: `${dr.sisant}|${localParaUTC(H, v.ini, fuso)}`, idx: 0, perfil: 'dji-agras-kml', em: importadoEm, por: 'Bruna Teixeira', confianca: 'alta', fracao: i ? 0.49 : 0.51,
+        inicioArquivo: localParaUTC(H, v.ini, fuso), fuso, dados: { drone: dr.nome, serie: '', piloto: pi.nome, baterias: [], areaHa: null, tarefa: 'T07', velocidade: 6.5 } } });
+  });
+  // histórico: altura de voo, clima medido no anemômetro e conferência da calda (o que a Portaria 298 pede)
+  db.aplicacoes.filter((a) => a.status === 'concluida').forEach((a, k) => {
+    a.voos.forEach((v) => { if (v.altura == null) v.altura = 3; });
+    const piloto = db.pessoas.find((p) => p.id === (a.voos[0] && a.voos[0].pilotoId)), rec = db.receitas.find((r) => r.id === a.receitaId);
+    const drone = db.drones.find((x) => x.id === (a.voos[0] && a.voos[0].droneId));
+    if (rec && drone) {
+      const esperado = +(drone.tanque / rec.calda * rec.dose).toFixed(2); // litros de produto por tanque cheio
+      a.conferencias = [{ em: localParaUTC(a.dia, hmMais(a.ini, -18), fuso), por: piloto ? piloto.nome : '', receitaId: rec.id, carga: 'cheia', ok: true, linhas: [{ produtoId: rec.produtoId, esperado, lido: esperado, ok: true }] }];
+    }
+    // a de hoje e uma do mês passado ficam só com a previsão: o Relatório MAPA aponta o campo que falta antes do dia 15
+    if (a.id === 'a1' || a.id === 'h2') return;
+    const dur = (() => { const [h0, m0] = a.ini.split(':').map(Number), [h1, m1] = a.fim.split(':').map(Number); return h1 * 60 + m1 - h0 * 60 - m0; })();
+    [0, Math.round(dur / 2), dur].forEach((min, j) => {
+      const h = hmMais(a.ini, min), temp = 23.5 + j * 1.8 + (k % 3) * 0.4, ur = 71 - j * 4 - (k % 2), vento = +(5.5 + j * 1.2 + (k % 4) * 0.3).toFixed(1);
+      a.clima.push({ h, emUTC: localParaUTC(a.dia, h, fuso), origem: 'medicao', vento, rajada: +(vento * 1.2).toFixed(1), dir: 45 + (k % 3) * 20, temp: +temp.toFixed(1), ur, dt: deltaT(temp, ur), chuva: false,
+        fonte: 'anemômetro do piloto', aparelho: 'anemômetro do piloto' });
+    });
+  });
+
+  // etapa Pedido: chegou ontem pelo link de pedido da empresa
+  aplicarPedido(db, { id: 'ex1', token: 'exemplo', acao: 'pedido', criado: localParaUTC(d(-1), '19:42', fuso),
+    dados: { nome: 'Sérgio Antunes', tel: '(64) 99999-9090', municipio: 'Catalão', uf: 'GO', cultura: 'Soja', area: '180', alvo: 'percevejo-marrom', data: d(4), obs: 'Soja em R3. Tem rede elétrica na divisa do fundo.' } });
+
+  // financeiro: sinal pago e o resto na colheita (Sítio Ipê, café), limite de crédito e despesas fixas
+  const o20 = os('os-ct20');
+  if (o20) {
+    o20.cobranca = { limite: null, parcelas: [
+      { valor: 3000, vence: d(-40), sinal: true, pagoEm: d(-40), forma: 'Pix' },
+      { valor: 7450, naColheita: true, colheitaEstimada: d(150), pagoEm: null, forma: '' }] };
+    o20.fiscal = { numero: 'NFS-e nº 0203', link: '', provedor: '' };
+  }
+  const c1 = db.clientes.find((c) => c.id === 'c1'); if (c1) c1.limiteCredito = 60000;
+  const fixa = (id, descricao, categoria, valor, dia, vezes) => ({ id, descricao, categoria, valor, data: d(-60).slice(0, 8) + String(dia).padStart(2, '0'),
+    recorrente: { cadaMeses: 1, dia, inicio: d(-60).slice(0, 8) + String(dia).padStart(2, '0'), fim: null, vezes: vezes || null, pagas: [] } });
+  db.despesas.push(
+    fixa('dsp-ex1', 'Parcela do T100-01', 'financiamento', 3450, 10, 24),
+    fixa('dsp-ex2', 'Galpão e internet', 'fixa', 1450, 5),
+    fixa('dsp-ex3', 'Contador', 'fixa', 380, 20),
+    { id: 'dsp-ex4', descricao: 'Revisão anual da caminhonete', categoria: 'veículo', valor: 1280, data: d(12) });
+  return db;
+}
 // a demonstração como o app antigo (modelo 1) gravava
 export function exemploV1() {
   const H = hoje(), d = (n) => diaMais(H, n);
@@ -146,16 +251,6 @@ export function exemploV1() {
   // ----- aplicações
   const ap = [];
   const tal = (id) => db.talhoes.find((t) => t.id === id);
-  const climaSerie = (ini, fim, pico) => {
-    const [h0, m0] = ini.split(':').map(Number), [h1, m1] = fim.split(':').map(Number), s = [];
-    for (let t = h0 * 60 + m0, k = 0; t <= h1 * 60 + m1; t += 6, k++) {
-      const hh = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-      let v = 7 + 1.6 * Math.sin(k / 2.3) + (k % 3) * 0.4; if (pico && t >= pico[0] && t <= pico[1]) v = 12.4 + 1.6 * Math.sin((t - pico[0]) / (pico[1] - pico[0]) * Math.PI);
-      const temp = 27 + 3 * Math.sin(k / 9), ur = Math.round(66 - 6 * Math.sin(k / 9));
-      s.push({ h: hh, vento: +v.toFixed(1), rajada: +(v * 1.25).toFixed(1), dir: 45, temp: +temp.toFixed(1), ur, dt: deltaT(temp, ur) });
-    }
-    return s;
-  };
   // hoje: Santa Helena T07 concluída por dois drones, com pausa por vento das 15:10 às 15:22
   const linhas7 = faixasDemo(t07, 7, 18);
   const meio = Math.floor(linhas7.length / 4) * 2;

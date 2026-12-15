@@ -1,0 +1,130 @@
+/* Hersa · página de venda (hersa.html). Celular primeiro (375 px). Cores do site (azul-marinho e creme) e da
+   marca Hersa (verde #1E4A2C, laranja #F07A1B). Tudo dentro de .hv para não mexer no resto do site. */
+.hv { --hv-verde: #1E4A2C; --hv-laranja: #F07A1B; --hv-creme: #F6F1E6; --hv-tinta: #14201a; --hv-linha: rgba(246, 241, 230, .2); display: block; background: #101b36; color: var(--hv-creme); }
+.hv *, .hv *::before, .hv *::after { box-sizing: border-box; }
+.hv-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.hv p { margin: 0; }
+.hv a { color: inherit; }
+.hv img { display: block; max-width: 100%; height: auto; }
+
+/* botões */
+.hv-bt { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border-radius: 8px; border: 2px solid transparent;
+  font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.15; letter-spacing: .01em; text-transform: none; text-decoration: none; text-align: center; cursor: pointer; }
+.hv-bt-1 { background: var(--hv-laranja); color: #14110a; border-color: var(--hv-laranja); }
+.hv-bt-1:hover { background: #ff8d33; border-color: #ff8d33; }
+.hv-bt-2 { background: transparent; color: var(--hv-creme); border-color: var(--hv-creme); }
+.hv-bt-2:hover { background: var(--hv-creme); color: #101b36; }
+.hv-claro .hv-bt-2 { color: var(--hv-verde); border-color: var(--hv-verde); }
+.hv-claro .hv-bt-2:hover { background: var(--hv-verde); color: var(--hv-creme); }
+.hv-bt:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hv-claro .hv-bt:focus-visible { outline-color: var(--hv-verde); }
+.hv-acoes { display: grid; gap: 12px; margin-top: 24px; }
+.hv-micro { margin-top: 14px !important; font-size: 14.5px; line-height: 1.5; opacity: .86; }
+
+/* topo */
+.hv-topo { padding: 28px 0 40px; }
+.hv-marca { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--hv-creme); }
+.hv-marca img { width: 44px; height: 44px; padding: 5px; border-radius: 8px; background: var(--hv-creme); object-fit: contain; }
+.hv h1 { margin: 20px 0 0; font-size: clamp(32px, 8.6vw, 58px); line-height: 1.06; font-weight: 500; color: var(--hv-creme); text-wrap: balance; }
+.hv-cena { margin-top: 20px !important; font-size: 18px; line-height: 1.55; color: var(--hv-creme); }
+.hv-resposta { margin-top: 14px !important; font-size: 17px; line-height: 1.55; color: var(--hv-creme); opacity: .9; }
+.hv-preco-linha { margin-top: 20px !important; padding-top: 16px; border-top: 1px solid var(--hv-linha); font-size: 16px; line-height: 1.5; color: var(--hv-creme); }
+.hv-preco-linha b { font-size: 20px; }
+.hv-foto { margin: 32px 0 0; }
+.hv-foto img, .hv-tela img { width: 100%; border-radius: 10px; border: 1px solid rgba(246, 241, 230, .28); background: var(--hv-creme); }
+.hv-foto figcaption, .hv-tela figcaption { margin-top: 8px; font-size: 13.5px; line-height: 1.45; opacity: .8; }
+/* no celular a captura é a do celular, cortada na parte de cima */
+.hv-foto img, .hv-tela img { aspect-ratio: 750 / 1020; object-fit: cover; object-position: top; }
+
+/* blocos */
+.hv-sec { padding: 48px 0; }
+.hv-claro { background: var(--hv-creme); color: var(--hv-tinta); }
+.hv h2 { margin: 0; font-size: clamp(28px, 7vw, 44px); line-height: 1.1; font-weight: 500; color: var(--hv-creme); text-wrap: balance; }
+.hv-claro h2 { color: var(--hv-verde); }
+.hv-intro { margin-top: 14px !important; font-size: 17px; line-height: 1.55; max-width: 62ch; }
+
+.hv-dor { padding: 36px 0; border-top: 1px solid var(--hv-linha); }
+.hv-claro .hv-dor { border-top-color: rgba(30, 74, 44, .22); }
+.hv-dor:first-of-type { margin-top: 28px; }
+.hv-n { display: block; font-size: 15px; font-weight: 700; letter-spacing: .1em; color: var(--hv-laranja); }
+.hv-claro .hv-n { color: #a94c00; }
+.hv h3 { margin: 8px 0 0; font-size: clamp(23px, 5.6vw, 30px); line-height: 1.18; font-weight: 600; color: var(--hv-creme); text-wrap: balance; }
+.hv-claro h3 { color: var(--hv-tinta); }
+.hv-dor p { margin-top: 12px; font-size: 16.5px; line-height: 1.6; max-width: 60ch; }
+.hv-dor ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 60ch; }
+.hv-dor li { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.5; }
+.hv-dor li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--hv-laranja); }
+.hv-tela { margin: 22px 0 0; }
+.hv-claro .hv-tela img { border-color: rgba(30, 74, 44, .35); }
+
+/* etapas da OS */
+.hv-etapas { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: e; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.hv-etapas li { counter-increment: e; padding: 12px 0; border-top: 1px solid rgba(30, 74, 44, .22); font-size: 16px; font-weight: 600; }
+.hv-etapas li::before { content: counter(e); display: inline-block; width: 26px; color: #a94c00; font-weight: 700; }
+
+/* um minuto */
+.hv-minuto { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: m; display: grid; gap: 0; }
+.hv-minuto li { counter-increment: m; display: grid; grid-template-columns: 44px 1fr; gap: 4px 0; padding: 16px 0; border-top: 1px solid var(--hv-linha); font-size: 16.5px; line-height: 1.5; }
+.hv-minuto li::before { content: counter(m); grid-row: span 2; font-size: 30px; line-height: 1; font-weight: 500; color: var(--hv-laranja); }
+.hv-minuto b { font-size: 17.5px; }
+.hv-minuto span { grid-column: 2; opacity: .88; }
+
+/* preço */
+.hv-plano { margin-top: 24px; padding: 24px 20px; border: 2px solid var(--hv-verde); border-radius: 10px; background: #fffdf7; }
+.hv-valor { font-size: 54px; line-height: 1; font-weight: 700; color: var(--hv-verde); letter-spacing: -.01em; }
+.hv-valor small { font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.hv-plano ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.hv-plano li { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.5; }
+.hv-plano li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--hv-verde); }
+
+/* bom saber e perguntas */
+.hv-saber { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 0; }
+.hv-saber li { padding: 14px 0; border-top: 1px solid var(--hv-linha); font-size: 16px; line-height: 1.55; }
+.hv-saber b { display: block; }
+.hv-faq { margin-top: 22px; }
+.hv-faq details { border-top: 1px solid rgba(30, 74, 44, .22); }
+.hv-faq summary { padding: 16px 28px 16px 0; font-size: 17px; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; position: relative; }
+.hv-faq summary::-webkit-details-marker { display: none; }
+.hv-faq summary::after { content: "+"; position: absolute; right: 2px; top: 12px; font-size: 24px; font-weight: 400; color: var(--hv-verde); }
+.hv-faq details[open] summary::after { content: "−"; }
+.hv-faq details p { padding: 0 0 18px; font-size: 16px; line-height: 1.6; max-width: 66ch; }
+.hv-guias { margin-top: 28px !important; font-size: 15px; line-height: 1.7; opacity: .9; }
+.hv-guias a { text-decoration: underline; text-underline-offset: 3px; }
+.hv-fim { text-align: left; }
+.hv-entrar { margin-top: 18px !important; font-size: 15px; }
+.hv-entrar a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* barra fixa no celular: aparece depois que os botões do topo saem da tela */
+.hv-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: #0c1429; border-top: 1px solid var(--hv-linha); transform: translateY(110%); transition: transform .2s ease; }
+.hv-barra.hv-on { transform: none; }
+.hv-barra .hv-bt { min-height: 48px; padding: 0 10px; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .hv-barra { transition: none; } }
+
+@media (min-width: 560px) {
+  .hv-acoes { display: flex; flex-wrap: wrap; }
+  .hv-acoes .hv-bt { min-width: 230px; }
+}
+@media (min-width: 860px) {
+  .hv-wrap { padding: 0 32px; }
+  .hv-topo { padding: 48px 0 72px; }
+  .hv-topo .hv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+  .hv-foto { margin: 0; }
+  .hv-foto img, .hv-tela img { aspect-ratio: 1280 / 800; }
+  .hv-sec { padding: 80px 0; }
+  .hv-dor { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 48px; align-items: start; padding: 56px 0; }
+  .hv-dor.hv-so { grid-template-columns: minmax(0, 1fr); }
+  .hv-dor:nth-of-type(even) .hv-txt { order: 2; }
+  .hv-tela { margin: 0; }
+  .hv-tela-cel { max-width: 320px; justify-self: center; }
+  .hv-tela-cel img { aspect-ratio: 750 / 1300; }
+  .hv-etapas { grid-template-columns: repeat(4, 1fr); }
+  .hv-minuto { grid-template-columns: 1fr 1fr; gap: 0 48px; }
+  .hv-preco-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .hv-plano { margin-top: 0; padding: 32px; }
+  .hv-saber { grid-template-columns: 1fr 1fr; gap: 0 48px; }
+  .hv-barra { display: none; }
+}
+
+/* espaço para a barra fixa do celular não cobrir o rodapé */
+@media (max-width: 859px) { .rodape-site { padding-bottom: 96px; } }

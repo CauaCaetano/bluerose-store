@@ -1,5 +1,5 @@
 // Hersa · núcleo: dados, gravação, contas da aplicação (área, calda, dose, cobertura), lacre e utilidades de tela.
-import { exemplo, vazio } from './dados.js';
+import { demonstracao, vazio } from './dados.js';
 import { cobertura, areaHa, areaGeomHa, centro, deltaT, comprimentoM } from './geo.js';
 import * as T from './tempo.js';
 import { migrar, validarCopia, compararCopia, fusoEmpresa, fusoDaFazenda, fusoDaAplicacao, docDe, tamanho, LIMITES_PADRAO, LOG_MAX, TAMANHO_ALERTA } from './modelo.js';
@@ -18,7 +18,7 @@ export let db;
 const novo = new URLSearchParams(location.search).has('novo');
 try { db = novo && !window.veltriaConta ? null : JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { db = null; }
 if (window.veltriaConta) window.veltriaComecaVazio = true;
-if (!db || !Array.isArray(db.talhoes)) db = window.veltriaConta ? vazio(window.veltriaConta.empresa) : exemplo();
+if (!db || !Array.isArray(db.talhoes)) db = window.veltriaConta ? vazio(window.veltriaConta.empresa) : demonstracao();
 // ?novo=1 vale uma vez: grava o exemplo novo e tira o parâmetro do endereço (recarregar depois não zera de novo)
 if (novo) {
   if (!window.veltriaConta) { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { /* o aviso de espaço aparece no próximo salvar */ } }
