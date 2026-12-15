@@ -2,9 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- CSP: nenhum script embutido (script-src só 'self'). Em style-src o 'unsafe-inline' fica só por causa dos scripts comuns de base/
+     (conta-nuvem, sem-link, demo-reparo, marca-parceiro), que ainda criam estilo pela página; o código do Hersa não usa estilo embutido. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com; connect-src 'self' https://api.open-meteo.com https://yihnfzwtkqdfnwziutqa.supabase.co wss://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="../base/demo-reparo.js?v=64" data-chave="hersa-v1"></script>
 <script src="../base/sem-link.js?v=1"></script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com; connect-src 'self' https://api.open-meteo.com https://yihnfzwtkqdfnwziutqa.supabase.co wss://yihnfzwtkqdfnwziutqa.supabase.co https://api.pwnedpasswords.com; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hersa · gestão de pulverização com drone</title>
 <meta name="description" content="Hersa: talhões pelo CAR ou KML, trajeto do drone, clima e Delta T de cada voo, registro lacrado, contratos, relatório MAPA e relatório para o produtor.">
@@ -19,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="hersa.css?v=3">
+<link rel="stylesheet" href="hersa.css?v=4">
 <link rel="stylesheet" href="../base/assinatura.css?v=1">
 <script src="../base/versoes.js?v=65"></script>
 <script src="../../../js/marca-parceiro.js?v=1" defer></script>
@@ -28,7 +30,7 @@
 <script src="leaflet/leaflet.js"></script>
 </head>
 <body>
-<div class="demo-topo"><a target="_top" href="../../../hersa.html">Voltar ao site</a><span>Demonstração com a Cerrado Alto Drones (dados fictícios)</span><button type="button" id="recomecar">Recomeçar</button><a target="_top" href="../../../hersa.html#testar" style="background:#1E4A2C;color:#fff;border-radius:999px;padding:3px 12px;font-weight:600;text-decoration:none;white-space:nowrap">Testar 7 dias grátis</a></div>
+<div class="demo-topo"><a target="_top" href="../../../hersa.html">Voltar ao site</a><span>Demonstração com a Cerrado Alto Drones (dados fictícios)</span><button type="button" id="recomecar">Recomeçar</button><a class="demo-testar" target="_top" href="../../../hersa.html#testar">Testar 7 dias grátis</a></div>
 <div class="casca">
   <aside class="lateral" aria-label="Menu do sistema">
     <a class="marca" href="#hoje" aria-label="Hersa, início"><img src="simbolo.png" alt="" width="46" height="46"><span><b>HERSA</b><small>Gestão de pulverização com drone</small></span></a>
@@ -61,6 +63,6 @@
 </nav>
 <div id="camada" hidden></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

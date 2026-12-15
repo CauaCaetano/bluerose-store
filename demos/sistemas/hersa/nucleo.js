@@ -1,13 +1,17 @@
 // Hersa · núcleo: dados, gravação, contas da aplicação (área, calda, dose, cobertura), lacre e utilidades de tela.
-import { exemplo, vazio, VERSAO, hoje, diaMais } from './dados.js';
+import { exemplo, vazio } from './dados.js';
 import { cobertura, areaHa, centro, deltaT, comprimentoM } from './geo.js';
+import * as T from './tempo.js';
+import { migrar, validarCopia, compararCopia, fusoEmpresa, fusoDaFazenda, fusoDaAplicacao, docDe, tamanho, LIMITES_PADRAO, LOG_MAX, TAMANHO_ALERTA } from './modelo.js';
+import * as L from './lacre.js';
 export const comprimentoLinha = comprimentoM;
+export { validarCopia, compararCopia, docDe };
 
 export const CHAVE = 'hersa-v1';
 export const $ = (s, el) => (el || document).querySelector(s);
 export const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 export const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export { hoje, diaMais };
+export const diaMais = T.diaMais;
 
 // ---------------------------------------------------------------- dados
 export let db;
@@ -20,16 +24,18 @@ if (novo) {
   if (!window.veltriaConta) { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { /* o aviso de espaço aparece no próximo salvar */ } }
   try { const u = new URL(location.href); u.searchParams.delete('novo'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* navegador antigo */ }
 }
-// campos que versões novas trouxeram
-(function completar() {
-  const b = vazio(); Object.keys(b).forEach((k) => { if (db[k] == null) db[k] = b[k]; });
-  Object.keys(b.cfg).forEach((k) => { if (db.cfg[k] == null) db.cfg[k] = b.cfg[k]; });
-  db.v = VERSAO;
-})();
-let gravando = 0;
+// leva os dados de qualquer versão anterior ao modelo atual (idempotente: rodar de novo não muda nada)
+db = migrarSeguro(db);
+function migrarSeguro(x) { try { return migrar(x); } catch (e) { console.error(e); return x; } }
+let gravando = 0, avisouTamanho = false;
 export function salvar() {
   clearTimeout(gravando);
-  try { localStorage.setItem(CHAVE, JSON.stringify(db)); return true; } catch (e) {
+  try {
+    const txt = JSON.stringify(db);
+    localStorage.setItem(CHAVE, txt);
+    if (txt.length > TAMANHO_ALERTA && !avisouTamanho) { avisouTamanho = true; console.warn(`Hersa: documento da empresa com ${Math.round(tamanho(db) / 1024)} KB (limite do servidor: 1 MB).`); }
+    return true;
+  } catch (e) {
     const cheio = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
     console.error(e);
     toast(cheio ? 'O aparelho ficou sem espaço para guardar. Exporte uma cópia em Configurações.' : 'Não consegui guardar neste aparelho. Exporte uma cópia em Configurações.', true);
@@ -37,11 +43,12 @@ export function salvar() {
   }
 }
 window.veltriaDados = () => db;
-export function trocarDados(novoDb) { db = novoDb; salvar(); }
+// troca todos os dados (restaurar cópia, conta em branco): sempre passa pelo migrador (MC-20)
+export function trocarDados(novoDb) { db = migrar(novoDb); salvar(); }
 
 export const uid = (p) => (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const quem = () => (window.veltriaConta && window.veltriaConta.nome) || (window.veltriaConta ? 'conta' : 'demonstração');
-export function registrar(acao) { db.log.unshift({ em: new Date().toISOString(), quem: quem(), acao }); db.log = db.log.slice(0, 400); }
+export function registrar(acao) { db.log.unshift({ em: new Date().toISOString(), quem: quem(), acao }); db.log = db.log.slice(0, LOG_MAX); }
 
 // ---------------------------------------------------------------- formatos
 const nf = (c) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
@@ -52,12 +59,23 @@ export const dataBr = (d) => (d ? esc(String(d).slice(0, 10).split('-').reverse(
 export const dataCurta = (d) => (d ? esc(String(d).slice(5, 10).split('-').reverse().join('/')) : '');
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 export const diaSemana = (d) => SEMANA[new Date(d + 'T12:00:00Z').getUTCDay()];
-export const agoraHM = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16);
+// fuso: o da aplicação/fazenda quando houver; senão o da empresa
+export const fuso = () => fusoEmpresa(db);
+export const fusoFazenda = (f) => fusoDaFazenda(db, f);
+export const fusoAp = (a) => fusoDaAplicacao(db, a);
+export const hoje = (fz) => T.hoje(fz || fuso());
+export const agoraHM = (fz) => T.agoraHM(fz || fuso());
+// 'AAAA-MM-DDTHH:MM' no horário do lugar (aceite, avisos); a hora exata vai em agoraUTC()
+export const agoraLocal = (fz) => T.agoraLocal(fz || fuso());
+export const agoraUTC = () => new Date().toISOString();
+export const rotuloFuso = (fz) => T.rotuloFuso(fz || fuso());
 export function quando(d) {
   const h = hoje(); if (d === h) return 'hoje'; if (d === diaMais(h, 1)) return 'amanhã'; if (d === diaMais(h, -1)) return 'ontem';
   return `${diaSemana(d)}, ${dataCurta(d)}`;
 }
-export const diasAte = (d) => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(hoje() + 'T12:00:00Z')) / 864e5);
+export const diasAte = (d, fz) => T.diasEntre(hoje(fz), d);
+const lim = (k) => { const l = db.cfg && db.cfg.limites; return l && l[k] != null && isFinite(+l[k]) ? +l[k] : LIMITES_PADRAO[k]; };
+export const limite = lim;
 
 // ---------------------------------------------------------------- buscas
 const acha = (lista, id) => (db[lista] || []).find((x) => x.id === id);
@@ -100,7 +118,8 @@ export function conferenciaDose(a) {
   // produto estimado pela receita (o piloto não anotou o total): não serve para conferir a dose
   const estimado = !!a.produtoEstimado;
   const prodHa = a.produtoL && !estimado ? a.produtoL / ar : null, difProd = prodHa != null && r.dose ? (prodHa / r.dose - 1) * 100 : null;
-  const ok = Math.abs(difCalda) <= 10 && (difProd == null || Math.abs(difProd) <= 10);
+  const tol = lim('toleranciaDose');
+  const ok = Math.abs(difCalda) <= tol && (difProd == null || Math.abs(difProd) <= tol);
   return { caldaHa, difCalda, prodHa, difProd, ok, r, estimado };
 }
 export const horaMin = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + b; };
@@ -114,7 +133,7 @@ export function resumoClima(a) {
 export function regraClima(c) {
   const f = db.cfg, m = [];
   if (c.vento > f.ventoMax) m.push(`vento de ${n1(c.vento)} km/h (limite ${f.ventoMax})`);
-  if (c.rajada && c.rajada > f.ventoMax + 4) m.push(`rajada de ${n1(c.rajada)} km/h`);
+  if (c.rajada && c.rajada > f.ventoMax + lim('rajadaExtra')) m.push(`rajada de ${n1(c.rajada)} km/h`);
   if (c.vento < f.ventoMin) m.push(`vento abaixo de ${f.ventoMin} km/h (risco de inversão térmica)`);
   const dt = c.dt != null ? c.dt : deltaT(c.temp, c.ur);
   if (dt > f.deltaMax) m.push(`Delta T ${n1(dt)} °C (acima de ${f.deltaMax})`);
@@ -144,82 +163,40 @@ export function regularidade() {
   const itens = [];
   db.docs.forEach((d) => itens.push({ nome: d.tipo, numero: d.numero, vence: d.vence }));
   db.pessoas.filter((p) => p.funcao === 'piloto').forEach((p) => itens.push({ nome: `CAAR · ${p.nome}`, numero: p.caar, vence: p.vence, obs: p.obs }));
-  itens.forEach((i) => { const n = i.vence ? diasAte(i.vence) : null; i.dias = n; i.estado = !i.numero ? 'falta' : n == null ? 'ok' : n < 0 ? 'vencido' : n <= 60 ? 'vence' : 'ok'; });
+  itens.forEach((i) => { const n = i.vence ? diasAte(i.vence) : null; i.dias = n; i.estado = !i.numero ? 'falta' : n == null ? 'ok' : n < 0 ? 'vencido' : n <= lim('avisoCaarDias') ? 'vence' : 'ok'; });
   const ruins = itens.filter((i) => i.estado === 'vencido' || i.estado === 'falta');
   return { itens, ok: !ruins.length && itens.length > 0, vencendo: itens.filter((i) => i.estado === 'vence'), ruins };
 }
 
-// ---------------------------------------------------------------- lacre (registro que não se edita sem deixar rastro)
-// O lacre guarda um retrato compacto feito na hora do encerramento: os dados da própria aplicação (com o trajeto
-// reduzido a uma impressão digital) e os nomes daquele momento, só para consulta. A conferência compara apenas os dados
-// da própria aplicação: renomear um drone, um piloto ou um talhão depois não acusa alteração.
-function canon(v) {
-  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-  if (v && typeof v === 'object') return '{' + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
-  return v === undefined ? 'null' : JSON.stringify(v);
-}
-async function sha256(txt) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-const nul = (x) => (x === undefined || x === '' ? null : x);
-// os campos da própria aplicação (área, voos, produto, clima, horários e ids)
-async function proprios(a) {
-  const voos = [];
-  for (const v of a.voos || []) {
-    const l = v.linha || [];
-    voos.push({ id: nul(v.id), droneId: nul(v.droneId), pilotoId: nul(v.pilotoId), ini: nul(v.ini), fim: nul(v.fim), minutos: nul(v.minutos), caldaL: nul(v.caldaL), largura: nul(v.largura), areaHa: nul(v.areaHa),
-      pontos: l.length, trajeto: l.length ? await sha256(canon(l)) : null });
+// ---------------------------------------------------------------- lacre (lacre.js; aqui só o embrulho com o db da tela)
+export const retrato = (a) => L.retrato(a, db);
+export const codigoCurto = L.codigoCurto;
+export const migrarLacre = (a) => L.migrarLacre(a);
+export const estadoLacre = (a) => L.estadoServidor(a);
+const espaco = () => (window.veltriaConta && window.veltriaConta.espaco) || null;
+// Lacra no aparelho e põe na fila do servidor. Se falhar, a aplicação não fica 'concluida' sem lacre (MC-4):
+// quem marcou 'concluida' antes de chamar (tela antiga) tem a marcação desfeita, e o erro aparece explicado.
+export async function lacrar(a, motivo) {
+  try {
+    return await L.lacrar(a, db, { por: quem(), motivo, espaco: espaco(), areaHa: a.areaHa == null ? areaCalculada(a) : undefined });
+  } catch (e) {
+    if (!a.lacre && a.status === 'concluida' && !a.lacrar) a.status = 'andamento';
+    toast(e && e.name === 'SemCripto' ? e.message : 'Não consegui lacrar agora. O talhão continua aberto; tente encerrar de novo.', true);
+    throw e;
   }
-  return { id: a.id, contratoId: nul(a.contratoId), talhaoId: nul(a.talhaoId), receitaId: nul(a.receitaId), dia: nul(a.dia), ini: nul(a.ini), fim: nul(a.fim),
-    areaHa: nul(a.areaHa), produtoL: nul(a.produtoL), produtoEstimado: !!a.produtoEstimado, voos, clima: a.clima || [], pausas: a.pausas || [] };
 }
-export async function retrato(a) {
-  const t = talhao(a.talhaoId) || {}, r = receita(a.receitaId) || {}, c = contrato(a.contratoId) || {};
-  return {
-    v: 2, proprios: await proprios(a),
-    // nomes como estavam no encerramento (consulta; não entram na conferência)
-    nomes: { contrato: c.numero || '', talhao: t.nome || '', poligono: (t.pol || []).length ? await sha256(canon(t.pol)) : null,
-      receita: { numero: r.numero || '', produto: (produto(r.produtoId) || {}).nome || '', dose: nul(r.dose), calda: nul(r.calda), alvo: r.alvo || '' },
-      voos: (a.voos || []).map((v) => ({ drone: (drone(v.droneId) || {}).nome || '', piloto: (pessoa(v.pilotoId) || {}).nome || '' })) },
-  };
-}
-export async function lacrar(a) {
-  if (a.areaHa == null) a.areaHa = areaCalculada(a); // a área fica guardada no registro lacrado
-  const r = await retrato(a);
-  a.lacre = { v: 2, hash: await sha256(canon(r)), em: new Date().toISOString(), por: quem(), retrato: r };
-  if (typeof window.hersaLacreNuvem === 'function') { try { a.lacre.servidor = await window.hersaLacreNuvem(a); } catch (e) { /* fica só no aparelho até a próxima tentativa */ } }
-  return a.lacre;
-}
-// lacre das versões antigas (guardava o trajeto inteiro e conferia os nomes): passa para o retrato compacto,
-// usando os valores guardados no lacre antigo (não os atuais), para não apagar uma alteração feita depois
-export async function migrarLacre(a) {
-  const L = a.lacre; if (!L || L.v === 2 || !L.retrato) return false;
-  const o = L.retrato, intacto = (await sha256(canon(o))) === L.hash;
-  const voosVivos = a.voos || [];
-  const voos = [];
-  for (let i = 0; i < (o.voos || []).length; i++) {
-    const v = o.voos[i], vivo = voosVivos[i] || {}, l = v.trajeto || [];
-    voos.push({ id: nul(vivo.id), droneId: nul(vivo.droneId), pilotoId: nul(vivo.pilotoId), ini: nul(v.ini), fim: nul(v.fim), minutos: nul(vivo.minutos), caldaL: nul(v.caldaL), largura: nul(v.largura), areaHa: nul(v.areaHa),
-      pontos: l.length, trajeto: l.length ? await sha256(canon(l)) : null });
+// encerrar o talhão: fim, pausas abertas, produto estimado, lacre e só então 'concluida'
+export async function encerrar(a) {
+  try {
+    return await L.encerrar(a, db, { fim: agoraHM(fusoAp(a)), por: quem(), espaco: espaco(), areaHa: areaCalculada });
+  } catch (e) {
+    toast(e && e.name === 'SemCripto' ? e.message : 'Não consegui lacrar agora. O talhão continua aberto; tente encerrar de novo.', true);
+    throw e;
   }
-  if (a.areaHa == null && o.areaAplicada != null) a.areaHa = o.areaAplicada;
-  const r = { v: 2, migrado: true, proprios: { id: a.id, contratoId: nul(a.contratoId), talhaoId: nul(a.talhaoId), receitaId: nul(a.receitaId), dia: nul(o.dia), ini: nul(o.ini), fim: nul(o.fim),
-    areaHa: nul(o.areaAplicada), produtoL: nul(o.produtoL), produtoEstimado: !!a.produtoEstimado, voos, clima: o.clima || [], pausas: o.pausas || [] },
-    nomes: { contrato: o.contrato || '', talhao: o.talhao || '', poligono: (o.poligono || []).length ? await sha256(canon(o.poligono)) : null, receita: o.receita || {}, voos: (o.voos || []).map((v) => ({ drone: v.drone || '', piloto: v.piloto || '' })) } };
-  a.lacre = { v: 2, hash: await sha256(canon(r)), hashAntigo: L.hash, antigoIntacto: intacto, em: L.em, por: L.por, retrato: r, servidor: L.servidor };
-  if (!a.lacre.servidor) delete a.lacre.servidor;
-  return true;
 }
-// confere se os dados da aplicação ainda são os que foram lacrados
-export async function conferirLacre(a) {
-  if (!a.lacre) return null;
-  const L = a.lacre, r = L.retrato || {};
-  const retratoIntacto = (await sha256(canon(r))) === L.hash && L.antigoIntacto !== false;
-  const igual = retratoIntacto && !!r.proprios && canon(await proprios(a)) === canon(r.proprios);
-  return { igual, retratoIntacto, correcoes: (a.correcoes || []).length };
-}
-export const codigoCurto = (h) => (h ? h.slice(0, 4).toUpperCase() + '-' + h.slice(4, 8).toUpperCase() + '-' + h.slice(-4).toUpperCase() : '');
+export const conferirLacre = (a) => L.conferir(a, db);
+// lacres que ficaram só no aparelho voltam para a fila (chamar depois que window.hersaFila existir)
+export const reenviarLacres = () => L.reenviarPendentes(db, espaco());
 
 // ---------------------------------------------------------------- MAPA (Portaria 298, registro de cada aplicação)
 // os campos que o sistema confere antes do relatório do mês
@@ -318,7 +295,7 @@ const P = {
 export const ic = (n, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${P[n] || ''}</svg>`;
 
 // a equipe salvou na nuvem: relê os dados do aparelho (conta-nuvem já juntou) sem recarregar a página
-export function recarregar() { try { const x = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (x && Array.isArray(x.talhoes)) db = x; } catch (e) { /* fica o que está na memória */ } }
+export function recarregar() { try { const x = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (x && Array.isArray(x.talhoes)) db = migrarSeguro(x); } catch (e) { /* fica o que está na memória */ } }
 
 // ---------------------------------------------------------------- casca da tela
 export const mapas = [];

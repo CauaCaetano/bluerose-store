@@ -1,0 +1,12 @@
+{
+  "atual": "hersa-20261215",
+  "chaves": [
+    {
+      "chave_id": "hersa-20261215",
+      "alg": "Ed25519",
+      "publica": "CFEUTPIR-MW-iW6RVCtN_Ol8tdbm7gBmb5pytCLO3ds",
+      "desde": "2026-12-15"
+    }
+  ],
+  "como_conferir": "publica = chave Ed25519 crua (32 bytes) em base64url. A assinatura do lacre (base64url) cobre canon({v:3, espaco, tipo, ref, versao, hash, anexos: sha256(canon(anexos)), anterior, recebido, cadeia, chave_id}) em UTF-8. hash = sha256(canon(retrato)); cadeia = sha256((anterior ou '') + hash + recebido). Conferidor independente: testes/hersa/servidor/verificar-lacre.mjs"
+}

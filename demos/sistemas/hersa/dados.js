@@ -1,10 +1,13 @@
-// Hersa · dados de exemplo da demonstração (empresa e pessoas fictícias) e a conta em branco.
+// Hersa · dados de exemplo da demonstração (empresa e pessoas fictícias). A conta em branco mora em modelo.js.
 import { projetor, areaHa, faixasDemo, deltaT, centro } from './geo.js';
+import { VERSAO_MODELO, vazio, migrar } from './modelo.js';
+import { FUSO_PADRAO, hoje as hojeEm, diaMais } from './tempo.js';
 
-export const VERSAO = 1;
+export const VERSAO = VERSAO_MODELO;
+export { vazio, diaMais };
 
-const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-export const diaMais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+// a empresa da demonstração fica em Catalão-GO (horário de Brasília)
+const hoje = () => hojeEm(FUSO_PADRAO);
 
 // polígono em metros (em volta de um ponto) virando graus, ajustado para a área pedida
 function forma(ref, pontosM, alvoHa) {
@@ -15,18 +18,23 @@ function forma(ref, pontosM, alvoHa) {
 }
 const desloca = (ref, dx, dy) => projetor(ref).g([dx, dy]);
 
-export function vazio(nome) {
+// conta em branco do modelo 1 (só para montar a demonstração antiga e testar a migração)
+function vazioV1(nome) {
   return {
-    v: VERSAO, comecouVazia: true,
+    v: 1, comecouVazia: true,
     empresa: { nome: nome || 'Minha empresa de aplicação', cnpj: '', cidade: '', uf: '', tel: '', email: '', regMapa: '', sipeagro: '', marcaCor: '' },
     cfg: { ventoMax: 12, ventoMin: 3, deltaMin: 2, deltaMax: 8, tempMax: 32, umidMin: 50, largura: 7, precoHa: 90, kmPreco: 3.5, letra: 1, pagamentoDias: 15, contestacaoH: 48 },
     docs: [], clientes: [], fazendas: [], talhoes: [], drones: [], pessoas: [], produtos: [], receitas: [], contratos: [], aplicacoes: [], orcamentos: [], log: [], seq: { ct: 1, rec: 1, ap: 1, orc: 1 },
   };
 }
 
-export function exemplo() {
+// demonstração no modelo atual
+export function exemplo() { return migrar(exemploV1()); }
+
+// a demonstração como o app antigo (modelo 1) gravava
+export function exemploV1() {
   const H = hoje(), d = (n) => diaMais(H, n);
-  const db = vazio('Cerrado Alto Drones');
+  const db = vazioV1('Cerrado Alto Drones');
   db.demo = true; delete db.comecouVazia;
   db.empresa = { nome: 'Cerrado Alto Drones', cnpj: '12.345.678/0001-90', cidade: 'Catalão', uf: 'GO', tel: '(64) 99999-0000', email: 'contato@exemplo.com', regMapa: 'GO-00123', sipeagro: 'PR-GO-00123-4', marcaCor: '' };
   db.docs = [

@@ -1,14 +1,96 @@
 // Hersa · o piloto abre o app no campo sem sinal; o que ele registra sobe quando a conexão voltar.
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
-const CACHE = 'hersa-v4';
-const ARQUIVOS = ['app.html', 'app.js?v=3', 'nucleo.js', 'dados.js', 'geo.js', 'mapa.js', 'clima.js', 'telas2.js', 'hersa.css?v=3', 'leaflet/leaflet.js', 'leaflet/leaflet.css', '../base/assinatura.css?v=1', '../base/assinatura.js?v=2', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'simbolo.png'];
+// A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
+/* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
+const CACHE = 'hersa-v5-de7c7107';
+const ARQUIVOS = [
+  'app.html',
+  'app.js?v=4',
+  'armazem.js',
+  'canon.js',
+  'clima.js',
+  'dados.js',
+  'geo.js',
+  'hersa.css?v=4',
+  'lacre.js',
+  'leaflet/leaflet.css',
+  'leaflet/leaflet.js',
+  'mapa.js',
+  'modelo.js',
+  'nucleo.js',
+  'nuvem-hersa.js',
+  'telas/_comum.js',
+  'telas/agenda.js',
+  'telas/aplicacoes.js',
+  'telas/config.js',
+  'telas/contrato-impresso.css',
+  'telas/contratos.js',
+  'telas/fazendas.js',
+  'telas/financeiro.js',
+  'telas/frota.js',
+  'telas/hoje.js',
+  'telas/indice.js',
+  'telas/mapa-mensal.js',
+  'telas/orcamentos.js',
+  'telas/piloto.js',
+  'telas/receitas.js',
+  'telas/relatorio.js',
+  'telas/roteador.js',
+  'tempo.js',
+  'icone-192.png',
+  'icone-512.png',
+  'leaflet/images/layers-2x.png',
+  'leaflet/images/layers.png',
+  'leaflet/images/marker-icon-2x.png',
+  'leaflet/images/marker-icon.png',
+  'leaflet/images/marker-shadow.png',
+  'manifest.webmanifest',
+  'simbolo.png',
+  '../../../app/config.js',
+  '../../../js/marca-parceiro.js?v=1',
+  '../base/assinatura.css?v=1',
+  '../base/assinatura.js?v=2',
+  '../base/conta-nuvem.js?v=70',
+  '../base/demo-reparo.js?v=64',
+  '../base/le-xlsx.js',
+  '../base/mesclar.js?v=1',
+  '../base/pix.js',
+  '../base/qr.js',
+  '../base/sem-link.js?v=1',
+  '../base/supabase.js',
+  '../base/versoes.js?v=65',
+  '../base/xlsx.js',
+];
+/* LISTA:FIM */
+// a letra (Barlow) vem do Google Fonts: fica num cache à parte, que não é apagado a cada versão
+const CACHE_LETRA = 'hersa-letra-v1';
+const LETRA_CSS = 'https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap';
+const ehLetra = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
+async function guardarLetra() {
+  const c = await caches.open(CACHE_LETRA);
+  if (await c.match(LETRA_CSS)) return;
+  const r = await fetch(LETRA_CSS); if (!r.ok) return;
+  const css = await r.clone().text();
+  // só o bloco "latin" (cobre o português); os outros alfabetos entram se um dia forem pedidos
+  const latin = css.split('/*').filter((b) => /^\s*latin\s*\*\//.test(b)).join(' ');
+  const arquivos = [...new Set([...(latin || css).matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]))];
+  await Promise.allSettled(arquivos.map((u) => fetch(u).then((x) => (x.ok ? c.put(u, x) : null))));
+  await c.put(LETRA_CSS, r);
+}
 // um arquivo que falte não derruba a instalação: guarda cada um separado
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(ARQUIVOS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? c.put(u, r) : null))))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(ARQUIVOS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? c.put(u, r) : null))).concat([guardarLetra()]))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== CACHE && k.startsWith('hersa-')).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== CACHE && k !== CACHE_LETRA && k.startsWith('hersa-')).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  // letra: a cópia guardada primeiro (não muda); sem cópia, busca e guarda
+  if (ehLetra(url)) {
+    e.respondWith(caches.open(CACHE_LETRA).then((c) => c.match(e.request.url).then((r) => r || fetch(e.request).then((x) => { if (x && (x.ok || x.type === 'opaque')) c.put(e.request.url, x.clone()).catch(() => {}); return x; }))).catch(() => new Response('', { status: 504, headers: { 'Content-Type': url.hostname === 'fonts.googleapis.com' ? 'text/css' : 'font/woff2' } })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
   const doCache = () => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('app.html') : undefined));
   const rede = fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)).catch(() => {}); } return r; });
   e.respondWith(new Promise((ok) => {

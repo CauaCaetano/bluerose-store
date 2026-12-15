@@ -1,0 +1,9 @@
+/* Hersa · folha do contrato para imprimir (janela aberta por telas/contratos.js) */
+body { font: 14px/1.55 Georgia, serif; max-width: 760px; margin: 40px auto; padding: 0 24px; color: #1d2a20; }
+h1 { font-size: 20px; }
+h2 { font-size: 15px; margin-top: 22px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+.ass { display: flex; gap: 40px; margin-top: 60px; }
+.ass div { flex: 1; border-top: 1px solid #333; padding-top: 6px; text-align: center; }
+.rodape { margin-top: 40px; font-size: 11px; color: #777; }
