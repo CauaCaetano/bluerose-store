@@ -133,6 +133,7 @@
     enviar('site_consentimentos', { vid: lerCookie('br_vid') || (est ? vid() : aleatorio()), versao: VERSAO, estatistica: !!est, marketing: !!mkt, pagina: location.pathname.slice(0, 160) });
     aplicar();
     if (est) medir('pagina');
+    try { document.dispatchEvent(new CustomEvent('br-consentimento')); } catch (e) { /* ok */ }
   }
   function el(tag, attrs, html) { var x = document.createElement(tag); for (var k in attrs) x.setAttribute(k, attrs[k]); if (html != null) x.innerHTML = html; return x; }
   function opcao(id, txt, ligado, travado) {

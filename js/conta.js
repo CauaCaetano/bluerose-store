@@ -282,7 +282,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
         e.preventDefault(); if (!f.reportValidity()) return;
         bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
         (direto ? assinarDireto(app, f.mp.value.trim(), produto)
-          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } location.href = j.link; })
+          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL', predicted_ltv: mensal * 6 }); } catch (x) { /* ok */ } setTimeout(function () { location.href = j.link; }, window.fbq ? 400 : 0); })
         ).catch(function (x) {
           bt.disabled = false; bt.textContent = direto ? 'Assinar agora' : 'Começar o teste grátis';
           if (x.dados && x.dados.sem_teste) {

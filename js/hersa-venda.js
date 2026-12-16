@@ -11,7 +11,11 @@
  */
 (function () {
   'use strict';
-  window.hersaConversao = window.hersaConversao || function (evento) { void evento; };
+  window.hersaConversao = window.hersaConversao || function (evento) {
+    if (!window.brPixel) return;
+    if (evento === 'assinar') window.brPixel('InitiateCheckout', { content_name: 'Hersa', value: 179, currency: 'BRL' });
+    else if (evento === 'demo') window.brPixel('ViewContent', { content_name: 'Hersa demonstração' });
+  };
 
   // todo botão com data-conv avisa o ponto único (fase de captura: roda antes de a página sair ou de a janela abrir)
   document.addEventListener('click', function (e) {
