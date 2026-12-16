@@ -7,7 +7,7 @@
 //   200 { url, expira (ISO), validadeSegundos: 600 }
 // Erro: { erro: mensagem para o produtor } com 400/403/404/410/429/500.
 // O token é validado no banco (hersa_portal_lacre / hersa_portal_arquivo): ativo, não vencido (dados.expira),
-// tipo hersarelatorio|hersavizinho, empresa Hersa com plano em dia, limite por token (120/h) e por IP (300/h).
+// tipo hersarelatorio (hersavizinho não abre lacre nem arquivo desde hersa_004), empresa Hersa com plano em dia, limite por token (120/h) e por IP (300/h).
 export const VALIDADE_URL = 600;
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 
