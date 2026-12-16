@@ -54,7 +54,7 @@ main#tela { padding: 18px 24px 60px; min-width: 0; max-width: 1500px; }
 /* botões */
 .bt { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1.5px solid var(--linha); background: var(--papel); color: var(--verde); padding: 9px 15px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; min-height: 42px; white-space: nowrap; }
 .bt:hover { border-color: var(--verde-3); }
-.bt-laranja { background: var(--laranja); border-color: var(--laranja); color: #fff; } .bt-laranja:hover { background: var(--laranja-2); border-color: var(--laranja-2); }
+.bt-laranja { background: var(--laranja-2); border-color: var(--laranja-2); color: #fff; } .bt-laranja:hover { background: #B4500A; border-color: #B4500A; }
 .bt-verde { background: var(--verde); border-color: var(--verde); color: #fff; } .bt-verde:hover { background: var(--verde-2); }
 .bt-claro { background: var(--papel); border: 2px solid var(--laranja); color: var(--laranja-2); }
 .bt-verm { color: var(--verm); border-color: #E9B8B1; margin-right: auto; }
@@ -404,3 +404,9 @@ p.caixa { flex-direction: row; align-items: center; }
   body[data-modo="piloto"] .baixo { display: none; }
   body[data-modo="piloto"] main#tela { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
+
+/* contraste: a cor do chip vence regras do tipo ".x span { color: suave }" */
+.chip.chip-verde, .chip.chip-escuro { color: #fff; }
+.chip.chip-laranja { background: #C2570A; color: #fff; }
+.chip.chip-ambar { color: #8A5A0E; } .chip.chip-azul { color: #1F4E78; } .chip.chip-cinza { color: #4A4A42; }
+.chip.chip-claro { color: var(--verde); } .chip.chip-verm { color: var(--verm); }
