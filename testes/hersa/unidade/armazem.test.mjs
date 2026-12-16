@@ -93,6 +93,12 @@ function criarSbFalso() {
       return { data: { id: 1, versao: 1, recebido: '2026-12-14T21:42:00Z', cadeia: 'c'.repeat(64), assinatura: 'sig', chave_id: 'k1' }, error: null };
     },
   };
+  s.rpc = async (nome, args) => {
+    if (s.caiu) return { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 };
+    s.chamadas.push({ tipo: 'rpc', nome, args });
+    if (nome === 'nexo_link_reativar') { const l = s.links.get(args.p_token); if (!l) return { data: { erro: 'Link não encontrado ou sem permissão.' }, error: null }; l.ativo = true; return { data: { ok: true }, error: null }; }
+    return { data: null, error: null };
+  };
   s.from = (tabela) => {
     const q = { tabela, filtros: {}, op: 'select', valor: null };
     const b = {
@@ -374,6 +380,22 @@ test('links do portal: token de 32 caracteres, publica e revoga pela fila', asyn
   assert.ok(velho.token);
   assert.equal(up.valor.tipo, 'hersapedido');
   assert.notEqual(tokenNovo(), tokenNovo());
+});
+
+test('link revogado: publicar de novo não reativa; só o republicar explícito chama nexo_link_reativar', async () => {
+  const m = montar();
+  const { token } = await m.nuvem.publicarLink({ tipo: 'hersarelatorio', ref: 'ap1', dados: { a: 1 } });
+  await m.nuvem.processar();
+  await m.nuvem.revogarLink(token); await m.nuvem.processar();
+  assert.equal(m.sb.links.get(token).ativo, false);
+  await m.nuvem.publicarLink({ tipo: 'hersarelatorio', ref: 'ap1', dados: { a: 2 }, token });
+  await m.nuvem.processar();
+  assert.equal(m.sb.chamadas.filter((c) => c.tipo === 'rpc').length, 0, 'publicação comum não chama a reativação');
+  await m.nuvem.publicarLink({ tipo: 'hersarelatorio', ref: 'ap1', dados: { a: 3 }, token, reativar: true });
+  await m.nuvem.processar();
+  const rpcs = m.sb.chamadas.filter((c) => c.tipo === 'rpc');
+  assert.equal(rpcs.length, 1); assert.equal(rpcs[0].nome, 'nexo_link_reativar'); assert.deepEqual(rpcs[0].args, { p_token: token });
+  assert.equal(m.sb.links.get(token).ativo, true);
 });
 
 test('classificarErro e textoFaixa', () => {

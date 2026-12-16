@@ -298,8 +298,9 @@ export async function publicarRelatorio(db, o, fila, opcoes) {
   if (!fila || typeof fila.publicarLink !== 'function') throw new Error('A fila de envio não está ligada.');
   // link revogado fica revogado: só a ação explícita da empresa ({ republicar: true }) reativa
   if (ehObj(o.portal) && o.portal.revogado === true && !(opcoes && opcoes.republicar === true)) throw new Error('O link deste relatório foi revogado. Para reativar, republique o link de propósito.');
+  const reativar = ehObj(o.portal) && o.portal.revogado === true && !!(opcoes && opcoes.republicar === true);
   const l = dadosRelatorio(db, o, opcoes);
-  const r = await fila.publicarLink({ tipo: l.tipo, ref: l.ref, dados: l.dados, token: l.token, expira: l.expira });
+  const r = await fila.publicarLink({ tipo: l.tipo, ref: l.ref, dados: l.dados, token: l.token, expira: l.expira, ...(reativar ? { reativar: true } : {}) });
   Object.assign(portalDe(o), { token: r.token, url: r.url, publicadoEm: l.dados.publicadoEm, contestacaoH: l.dados.contestacaoH, prazo: l.dados.prazo, expira: l.expira, revogado: false });
   return o.portal;
 }

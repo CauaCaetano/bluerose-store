@@ -57,6 +57,19 @@ test('link do relatório: só o retrato lacrado, prazo pelo cfg.contestacaoH, va
   const e = R.empresaDoLink(db); assert.equal(e.cor, ''); assert.equal(e.logo, '');
 });
 
+test('link revogado: publicar comum recusa; republicar explícito pede a reativação à fila', async () => {
+  const { db, o, fila } = await cenario();
+  await R.revogarRelatorio(db, o, fila);
+  assert.equal(o.portal.revogado, true);
+  await assert.rejects(R.publicarRelatorio(db, o, fila, { agora: PUBLICADO }), /revogado/);
+  assert.equal(fila.publicados.length, 1);
+  await R.publicarRelatorio(db, o, fila, { agora: PUBLICADO, republicar: true });
+  assert.equal(fila.publicados[1].reativar, true); assert.equal(fila.publicados[1].token, TOKEN);
+  assert.equal(o.portal.revogado, false);
+  await R.publicarRelatorio(db, o, fila, { agora: PUBLICADO });
+  assert.equal(fila.publicados[2].reativar, undefined, 'link já ativo não pede reativação');
+});
+
 test('critério 3: aceite grava com a hora do servidor, no fuso da fazenda; vale o primeiro; resposta repetida não muda nada', async () => {
   const { db, o } = await cenario();
   const r = R.aplicarAceite(db, resp(501, 'aceite', '2026-12-15T13:12:40.000Z', { nome: '  João   da Silva ', doc: '123.456.789-09', hash: 'x', versao: 1 }));

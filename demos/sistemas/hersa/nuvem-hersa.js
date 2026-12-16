@@ -212,14 +212,14 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
 
   // ------------------------------------------------ links do portal
   /** Publica (ou atualiza) o link. Sem sinal, sobe depois. Devolve {token, url}. */
-  async function publicarLink({ tipo, ref = '', dados = {}, token, expira }) {
+  async function publicarLink({ tipo, ref = '', dados = {}, token, expira, reativar = false }) {
     tipo = tipoLink(tipo);
     if (!TIPOS_LINK.includes(tipo)) throw new Error(`Tipo de link desconhecido: ${tipo}`);
     const t = token || tokenNovo();
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(t)) throw new Error('Token de link inválido.');
     const corpo = { ...dados, ...(expira ? { expira } : {}) };
     if (new TextEncoder().encode(JSON.stringify(corpo)).byteLength > LIMITE_LINK) throw new Error('Dados do link maiores que 200 KB.');
-    await enfileirar({ tipo: 'link', chave: t, dados: { token: t, tipo, ref: String(ref), dados: corpo, ativo: true } });
+    await enfileirar({ tipo: 'link', chave: t, dados: { token: t, tipo, ref: String(ref), dados: corpo, ativo: true, ...(reativar === true ? { reativar: true } : {}) } });
     return { token: t, url: `${raiz || raizSite()}c/#${t}` };
   }
   const revogarLink = (token) => enfileirar({ tipo: 'link', chave: token, dados: { token, ativo: false } });
@@ -310,6 +310,12 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
         : sb.from('nexo_links').upsert({ token: d.token, espaco: c.espaco, tipo: tipoLink(d.tipo), ref: d.ref, dados: d.dados, ativo: true, atualizado: agoraIso }, { onConflict: 'token' });
       const { error, status } = await q;
       if (error) { error.status = error.status || status; throw error; }
+      // link revogado: o upsert não reativa (gatilho no banco); só a ação explícita de republicar chama nexo_link_reativar
+      if (d.ativo !== false && d.reativar === true) {
+        const { data: rr, error: er, status: sr } = await sb.rpc('nexo_link_reativar', { p_token: d.token });
+        if (er) { er.status = er.status || sr; throw er; }
+        if (rr && rr.erro) { const e = new Error(rr.erro); e.status = 403; throw e; }
+      }
       return { ok: true };
     }
     if (x.tipo === 'resposta-aplicada') {
