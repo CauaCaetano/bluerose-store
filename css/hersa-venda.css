@@ -128,3 +128,8 @@
 
 /* espaço para a barra fixa do celular não cobrir o rodapé */
 @media (max-width: 859px) { .rodape-site { padding-bottom: 96px; } }
+/* topo mais curto: quem vem do anúncio vê a promessa, a lista e os botões na primeira tela */
+.hv h1 { font-size: clamp(28px, 7.2vw, 52px); }
+.hv-rapido { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.hv-rapido li { position: relative; padding-left: 24px; font-size: 16px; line-height: 1.45; color: var(--hv-creme); }
+.hv-rapido li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 10px; height: 10px; border-radius: 2px; background: var(--hv-creme); opacity: .85; }
