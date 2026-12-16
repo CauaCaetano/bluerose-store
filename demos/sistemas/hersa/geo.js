@@ -187,7 +187,7 @@ const emGraus = (l) => l.every((c) => isFinite(c[0]) && isFinite(c[1]) && Math.a
 const nomeDe = (o, i) => String((o && (o.nome || o.name || o.NOME || o.Name || o.TALHAO || o.talhao || o.cod_imovel || o.COD_IMOVEL)) || `Área ${i + 1}`).trim();
 
 function coordsKml(txt) {
-  return String(txt || '').trim().split(/\s+/).map((t) => t.split(',').map(Number)).filter((c) => c.length >= 2 && isFinite(c[0]) && isFinite(c[1])).map((c) => [c[1], c[0]]);
+  return String(txt || '').trim().replace(/\s*,\s*/g, ',').split(/\s+/).map((t) => t.split(',').map(Number)).filter((c) => c.length >= 2 && isFinite(c[0]) && isFinite(c[1])).map((c) => [c[1], c[0]]);
 }
 function abre(pol) { if (pol.length > 2) { const a = pol[0], b = pol[pol.length - 1]; if (a[0] === b[0] && a[1] === b[1]) pol = pol.slice(0, -1); } return pol; }
 

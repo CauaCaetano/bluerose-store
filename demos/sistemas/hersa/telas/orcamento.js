@@ -2,7 +2,7 @@
 // deslocamento de ida e volta, custo por hectare, preço mínimo e aviso vermelho quando o preço fica abaixo do custo.
 // O orçamento já é uma OS (etapa Orçamento); "cliente já aprovou" leva direto para Contrato.
 import * as N from '../nucleo.js';
-import { $, esc, ic, ha, brl, n1, topo, toast, lerForm, num, numIn, salvar, registrar, hoje, diaMais, dataBr } from '../nucleo.js';
+import { $, esc, ic, ha, brl, n1, topo, toast, confirmar, lerForm, num, numIn, salvar, registrar, hoje, diaMais, dataBr } from '../nucleo.js';
 import { areaHa, lerArquivo, centro, distM } from '../geo.js';
 import { registrarTela, ir } from './roteador.js';
 import * as OS from '../os.js';
@@ -68,7 +68,7 @@ function depoisOrcamento(id) {
     caixa.innerHTML = `<p class="orc2-total">Total para o cliente <b>${brl(c.total)}</b><small>${ha(c.areaHa)} × ${brl(c.precoHa)}/ha${c.deslocamento ? ` + ${n1(c.kmRodado)} km rodados (${brl(c.deslocamento)})` : ''}</small></p>
       ${c.faltaCusto ? `<p class="orc2-falta">${ic('alerta')}<span><b>Falta informar custo.</b> Sem o seu custo por hectare o sistema não sabe dizer se este preço dá lucro.</span></p>`
     : c.abaixoDoCusto ? `<p class="os-vermelho" role="alert" data-abaixo>${ic('alerta')}<span><b>Preço abaixo do custo.</b> Com ${brl(c.precoHa)}/ha você perde ${brl(c.perda)} nesta OS. Preço mínimo para não perder: <b data-minimo>${brl(c.precoMinimo)}/ha</b>.</span></p>`
-      : `<p class="os-verde">${ic('ok')}<span>Preço mínimo para não perder: <b data-minimo>${brl(c.precoMinimo)}/ha</b>. Com ${brl(c.precoHa)}/ha sobram ${brl(c.resultado)} nesta OS${c.descontosPct ? ` (já tirando ${n1(c.descontosPct)}% de imposto e taxa)` : ''}.</span></p>`}
+      : `<p class="os-verde">${ic('ok')}<span>Preço mínimo para não perder: <b data-minimo>${brl(c.precoMinimo)}/ha</b>. Com ${brl(c.precoHa)}/ha ${c.resultado < 0 ? `faltam ${brl(-c.resultado)}` : `sobram ${brl(c.resultado)}`} nesta OS${c.descontosPct ? ` (já tirando ${n1(c.descontosPct)}% de imposto e taxa)` : ''}.</span></p>`}
       ${c.sugerido != null && Math.abs(c.sugerido - c.precoHa) > 0.004 ? `<p class="orc2-sug">Preço mínimo com a sua margem: <b data-sugerido>${brl(c.sugerido)}/ha</b> <button type="button" class="bt bt-p" data-orc2-sug="${c.sugerido}">Usar</button></p>` : ''}`;
     return c;
   };
@@ -101,6 +101,12 @@ function depoisOrcamento(id) {
     if (!v.cliente) { toast('Informe o nome do produtor.', true); f.cliente.focus(); return; }
     if (!(en.areaHa > 0)) { toast('Informe a área em hectares.', true); f.areaHa.focus(); return; }
     if (!(en.precoHa > 0)) { toast('Informe o preço por hectare.', true); f.precoHa.focus(); return; }
+    // virar OS com preço abaixo do custo pede confirmação (antes passava direto)
+    if (aprovado) { const c0 = OS.calcularOrcamento(en); if (c0.abaixoDoCusto) { confirmar('Preço abaixo do custo', `Com ${brl(c0.precoHa)}/ha você perde ${brl(c0.perda)} nesta OS. Quer virar OS assim mesmo?`, 'Virar OS assim mesmo', () => gravar(true)); return; } }
+    gravar(aprovado);
+  });
+  function gravar(aprovado) {
+    const v = lerForm(f), en = entrada(), por = { por: N.quem() };
     let os = o;
     try {
       const conhecido = d.clientes.find((c) => c.nome.trim().toLowerCase() === v.cliente.toLowerCase());
@@ -113,7 +119,7 @@ function depoisOrcamento(id) {
     if (!salvar()) return;
     toast(aprovado ? `${os.num} aprovada. Agora é agendar.` : `Orçamento ${os.num} salvo${en.validade ? `, vale até ${dataBr(en.validade)}` : ''}.`);
     ir(`os/${os.id}`);
-  });
+  }
 }
 
 registrarTela('orcamento', telaOrcamento, { depois: depoisOrcamento, nav: 'os', css: 'css/os.css' });

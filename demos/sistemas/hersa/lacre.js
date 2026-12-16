@@ -134,9 +134,13 @@ export function enfileirar(a, espaco) {
   const L = a.lacre; if (!L || L.v !== VERSAO_LACRE || L.servidor) return false;
   if (!fila || typeof fila.enfileirar !== 'function') { L.naFila = false; return false; }
   const conta = globalThis.window.veltriaConta;
+  // sem conta carregada a fila devolve {demo:true}: não marca como na fila, senão o lacre nunca sobe
+  if (!conta) { L.naFila = false; return false; }
   try {
-    fila.enfileirar({ tipo: 'lacre', id: `lacre:${a.id}:${L.versao || 1}`, dados: corpoServidor(a, espaco || (conta && conta.espaco)) });
-    L.naFila = true; return true;
+    const p = fila.enfileirar({ tipo: 'lacre', id: `lacre:${a.id}:${L.versao || 1}`, dados: corpoServidor(a, espaco || (conta && conta.espaco)) });
+    L.naFila = true;
+    Promise.resolve(p).then((r) => { if (r && r.demo) L.naFila = false; }, () => { L.naFila = false; });
+    return true;
   } catch (e) { L.naFila = false; return false; } // fica no aparelho; a próxima abertura tenta de novo (reenviarPendentes)
 }
 // lacres v3 que ainda não subiram e não estão na fila (aparelho ficou sem a fila na hora do encerramento)
@@ -187,8 +191,16 @@ export async function conferir(a, db) {
   let atuais = null;
   if (r.proprios) atuais = L.v === VERSAO_LACRE ? await propriosV3(a, db) : await propriosV2(a);
   if (atuais && L.v === VERSAO_LACRE) await compativelV3(atuais, r.proprios, a);
-  const igual = retratoIntacto && !!atuais && canon(atuais) === canon(r.proprios);
-  return { igual, retratoIntacto, correcoes: (a.correcoes || []).length, versao: L.v, servidor: estadoServidor(a) };
+  let igual = retratoIntacto && !!atuais && canon(atuais) === canon(r.proprios);
+  // receita (dose, unidade, produto) e desenho do talhão: o relatório lê ao vivo, então mudar depois do lacre também conta
+  const mudou = [];
+  if (L.v === VERSAO_LACRE && r.nomes) {
+    const agora = (await retrato(a, db)).nomes;
+    if (r.nomes.poligono != null && agora.poligono !== r.nomes.poligono) mudou.push('talhão');
+    if (r.nomes.receita && canon(agora.receita) !== canon(r.nomes.receita)) mudou.push('receita');
+    if (mudou.length) igual = false;
+  }
+  return { igual, retratoIntacto, mudou, correcoes: (a.correcoes || []).length, versao: L.v, servidor: estadoServidor(a) };
 }
 
 // Encerrar o talhão: a aplicação só vira 'concluida' depois que o lacre local deu certo (MC-4).

@@ -6,6 +6,7 @@ import { db, stAp, drones, mesMapa } from './_comum.js';
 import * as F from '../frota.js';
 import { lembretesMapa } from '../relatorios.js';
 import { janelaParaAgenda } from '../clima.js';
+import { resumo as resumoFin } from '../financeiro.js';
 
 function linhaPrograma(a) {
   const t = N.talhao(a.talhaoId), c = N.contrato(a.contratoId), ar = N.areaAp(a), at = N.areaTalhao(t);
@@ -61,7 +62,7 @@ function telaHoje() {
       <article class="cartao">
         <header>${ic('dinheiro')}<div><h3>A receber</h3></div></header>
         ${aberto.slice(0, 2).map((a) => `<p class="receber ${a.cobranca ? 'liberado' : 'previsto'}"><b>${brl(N.valorAp(a))}</b><small>${esc(N.nomeTalhao(N.talhao(a.talhaoId)))} · ${a.cobranca ? `${esc(a.cobranca.nf || 'sem nota')} · vence ${dataBr(a.cobranca.vence)}` : 'cobra após o aceite do produtor'}</small></p>`).join('') || '<p class="vazio-p">Nada em aberto.</p>'}
-        ${aberto.length ? `<p class="total-aberto">Total em aberto: <b>${brl(aberto.reduce((s, a) => s + N.valorAp(a), 0))}</b> (${aberto.length} aplicações)</p>` : ''}
+        ${(() => { const r = resumoFin(d, { por: N.quem(), valorAp: (a) => N.valorAp(a) }); return r.aReceber || r.previsto ? `<p class="total-aberto">Total a receber: <b>${brl(r.aReceber)}</b>${r.previsto ? ` + ${brl(r.previsto)} ainda não faturado` : ''} <a href="#financeiro">ver</a></p>` : ''; })()}
       </article>
       ${F.painelAmanhaHtml(F.amanha(d, undefined, { janelaDe: janelaParaAgenda(d) }))}
     </div>

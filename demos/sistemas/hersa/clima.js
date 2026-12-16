@@ -133,7 +133,7 @@ export function urlPrevisao(lat, lon) {
 }
 export function urlReanalise(lat, lon, diaIni, diaFim) {
   return `${URL_REAN}?${new URLSearchParams({ latitude: (+lat).toFixed(4), longitude: (+lon).toFixed(4), timezone: 'GMT', timeformat: 'unixtime', wind_speed_unit: 'kmh',
-    start_date: diaIni, end_date: diaFim, hourly: 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation' })}`;
+    start_date: diaIni, end_date: diaFim > new Date().toISOString().slice(0, 10) ? new Date().toISOString().slice(0, 10) : diaFim, hourly: 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation' })}`;
 }
 
 // ---------------------------------------------------------------- busca com memória e cópia no aparelho

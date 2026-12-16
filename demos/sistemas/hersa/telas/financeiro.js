@@ -127,7 +127,8 @@ function fazer(acao, certo) {
   if (!salvar()) return false;
   fechar(); if (certo) toast(certo); mostra(); return true;
 }
-const alvo = (b) => ({ o: b.dataset.ordem ? ORD(b.dataset.ordem) : null, ap: b.dataset.ap ? N.aplicacao(b.dataset.ap) : null, i: +b.dataset.i });
+// cobrança por aplicação (contrato) traz a OS junto, mas a parcela é da aplicação: aí vale a aplicação
+const alvo = (b) => ({ o: b.dataset.ordem && !b.dataset.ap ? ORD(b.dataset.ordem) : null, ap: b.dataset.ap ? N.aplicacao(b.dataset.ap) : null, i: +b.dataset.i });
 
 function janelaBaixa(b) {
   const { o, ap, i } = alvo(b), hoje = F.hojeDe(db()), p = o ? F.parcelasDe(o)[i] : null, valor = o ? +p.valor : (ap.cobranca.valor || N.valorAp(ap));

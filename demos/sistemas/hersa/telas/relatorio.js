@@ -4,7 +4,7 @@ import { $, esc, ic, n0, n1, n2, ha, brl, dataBr, hoje, diaMais, topo, abrir, fe
 import { centro, rumo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa } from '../mapa.js';
 import { registrarTela, mostra } from './roteador.js';
-import { pdfRelatorio, pdfDossie } from '../relatorios.js';
+import { pdfRelatorio, pdfDossie, linhaMapa } from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
 import { reanalise } from '../clima.js';
 import { publicarRelatorio } from '../reaplicacao.js';
@@ -115,7 +115,7 @@ const depoisRelatorio = (id) => {
     const el2 = $('#conf-lacre'); if (!el2 || !r) return;
     el2.innerHTML = r.igual ? `<span class="mini-ok">${ic('ok')} Conferido agora: os dados batem com o lacre.</span>`
       : !r.retratoIntacto ? `<span class="aviso-r">${ic('alerta')} O próprio lacre foi mexido: o registro não confere.</span>`
-      : `<span class="aviso-a">${ic('alerta')} Dados diferentes do lacre${r.correcoes ? ` (${r.correcoes} correção registrada abaixo)` : ' e sem correção registrada'}.</span>`;
+      : `<span class="aviso-a">${ic('alerta')} Dados diferentes do lacre${r.mudou && r.mudou.length ? ` (mudou depois: ${r.mudou.join(' e ')})` : ''}${r.correcoes ? ` (${r.correcoes} correção registrada abaixo)` : ' e sem correção registrada'}.</span>`;
   }).catch(() => { const el2 = $('#conf-lacre'); if (el2) el2.textContent = 'Não deu para conferir o lacre neste navegador.'; });
   const c = N.contrato(a.contratoId), cl = c && N.cliente(c.clienteId);
   const resumo = () => `Relatório da aplicação · ${db().empresa.nome}\n${f ? f.nome : ''} · talhão ${t ? t.nome : ''} · ${dataBr(a.dia)} ${a.ini}–${a.fim}\nÁrea aplicada: ${ha(N.areaAp(a))} · calda ${n0(N.caldaAp(a))} L\nProduto: ${(N.produto((N.receita(a.receitaId) || {}).produtoId) || {}).nome || '—'} · receita nº ${(N.receita(a.receitaId) || {}).numero || '—'}\n${(a.pausas || []).length ? `Pausas por clima: ${a.pausas.map((p) => `${p.ini}–${p.fim}`).join(', ')}\n` : ''}${a.lacre ? `Código do documento: ${N.codigoCurto(a.lacre.hash)}\n` : ''}${a.portal && a.portal.url ? `Relatório completo e conferência do lacre: ${a.portal.url}` : ''}`;
@@ -225,13 +225,17 @@ function corrigir(a) {
   }));
 }
 function completarMapa(a) {
-  const m = N.camposMapa(a);
-  abrir(`${cab('Completar o registro', 'Os campos que faltam para o relatório do MAPA.')}<form class="form" id="f-cm">${m.faltam.map((x, i) => `<label>${esc(x)}<input name="c${i}" required></label>`).join('')}
+  // grava pela chave do campo (a mesma que o relatório do MAPA lê), igual à tela Relatório MAPA
+  const ps = linhaMapa(db(), a).pendencias.filter((p) => p.complementa);
+  if (!ps.length) { toast('O que falta aqui não se completa digitando: veja os avisos no relatório do MAPA.', true); return; }
+  const dica = { climaMedicao: 'ex.: vento 8 km/h de NE, 27 °C, umidade 62%, anemômetro Kestrel 3000', altura: 'ex.: 3', ponta: 'ex.: atomizador rotativo, gota média', aeronave: 'ex.: PR-123456789 (DJI Agras T50)' };
+  abrir(`${cab('Completar o registro', 'O que você digitar aqui sai no relatório marcado como “informado depois”, com data e quem preencheu. O lacre da aplicação não muda.')}
+    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)}<input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-verde">Salvar</button></div></form>`, (j) => $('#f-cm', j).addEventListener('submit', (e) => {
-    e.preventDefault(); const o = lerForm(e.target);
-    a.complementos = Object.assign(a.complementos || {}, Object.fromEntries(m.faltam.map((x, i) => [x, o['c' + i]])));
-    a.faltando = (a.faltando || []).filter((x) => !m.faltam.map((y) => y.toLowerCase()).includes(x.toLowerCase()));
-    registrar(`completou o registro MAPA de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Registro completo.'); mostra();
+    e.preventDefault(); const o = lerForm(e.target), em = new Date().toISOString(), por = N.quem();
+    a.complementos = a.complementos || {};
+    ps.forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
+    registrar(`completou o registro MAPA de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Registro completado.'); mostra();
   }));
 }
 

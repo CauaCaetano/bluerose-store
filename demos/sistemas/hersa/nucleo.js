@@ -16,7 +16,13 @@ export const diaMais = T.diaMais;
 // ---------------------------------------------------------------- dados
 export let db;
 const novo = new URLSearchParams(location.search).has('novo');
-try { db = novo && !window.veltriaConta ? null : JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { db = null; }
+let corrompido = false;
+try { db = novo && !window.veltriaConta ? null : JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {
+  // texto cortado (bateria acabou no meio da gravação): guarda uma cópia antes que o próximo salvar grave por cima
+  db = null; corrompido = true;
+  try { localStorage.setItem(CHAVE + '-corrompido-' + Date.now(), localStorage.getItem(CHAVE) || ''); } catch (e2) { /* sem espaço: segue */ }
+}
+if (corrompido) setTimeout(() => { try { toast('Os dados deste aparelho vieram danificados. Guardei uma cópia deles e abri o sistema de novo. Fale com o suporte antes de apagar o navegador.', true); } catch (e) { /* tela ainda não montou */ } }, 1500);
 if (window.veltriaConta) window.veltriaComecaVazio = true;
 if (!db || !Array.isArray(db.talhoes)) db = window.veltriaConta ? vazio(window.veltriaConta.empresa) : demonstracao();
 // ?novo=1 vale uma vez: grava o exemplo novo e tira o parâmetro do endereço (recarregar depois não zera de novo)

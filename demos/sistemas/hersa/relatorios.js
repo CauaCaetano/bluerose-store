@@ -168,6 +168,10 @@ export function validarMes(db, mes) {
   const e = db.empresa || {};
   if (vazio(e.nome)) emp.push({ chave: 'empresa', titulo: 'Nome da empresa', motivo: 'Preencha em Configurações.' });
   if (vazio(e.regMapa)) emp.push({ chave: 'regMapa', titulo: 'Registro da empresa no MAPA', motivo: 'O relatório vai com o número de registro da empresa. Preencha em Configurações.' });
+  // aplicação do mês que ficou aberta (piloto esqueceu de encerrar): sem isso o mês sairia como "nenhuma atividade"
+  lista(db.aplicacoes).filter((x) => x && String(x.dia || '').slice(0, 7) === mes && ['andamento', 'pausada', 'agendada'].includes(x.status)).forEach((x) => {
+    emp.push({ chave: 'aberta', titulo: `Aplicação de ${dataBr(x.dia)} ainda aberta`, motivo: x.status === 'agendada' ? 'Estava agendada e não foi encerrada. Encerre se voou, ou cancele se não voou.' : 'Encerre o talhão (ou cancele) antes de fechar o mês.' });
+  });
   const total = aps.reduce((s, x) => s + x.pendencias.length, 0) + emp.length;
   return { mes, semAtividade: !aps.length, aplicacoes: aps, empresa: emp, pendencias: total, ok: total === 0 };
 }
@@ -212,8 +216,8 @@ export function tabelasMapa(db, mes) {
 export function planilhaMapa(db, mes) { return gerarXlsx(tabelasMapa(db, mes).abas.map((a) => ({ nome: a.nome, linhas: a.linhas.map((l) => l.map((v) => ({ v, t: 'texto' }))) }))); }
 // texto que começa com = + - @ tab ou CR vira fórmula no Excel/Planilhas: ganha apóstrofo na frente. Número de verdade (typeof number) e
 // texto que é só número (-12,5) passam como estão.
-export const textoSeguro = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v);
-export const csv = (linhas) => '﻿' + linhas.map((l) => l.map((v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(textoSeguro(v)); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
+export const textoSeguro = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+([.,]\d+)?(,\s*[-+]?\d+([.,]\d+)?)?$/.test(v) ? `'${v}` : v);
+export const csv = (linhas) => '﻿' + linhas.map((l) => l.map((v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' ? String(v).replace('.', ',') : String(textoSeguro(v)); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
 export const csvMapa = (db, mes) => csv(tabelasMapa(db, mes).abas[1].linhas);
 
 // ---------------------------------------------------------------- MAPA: fechar o mês com lacre (tipo 'mapa_mes')
@@ -466,7 +470,7 @@ export async function pdfDossie(db, a, o) {
   if (L && L.servidor) D.campos([['Registro no servidor', `nº ${L.servidor.id} · versão ${L.servidor.versao || L.versao || 1}`], ['Recebido (hora do servidor)', quandoLocal(L.servidor.recebido, fz)], ['Chave', L.servidor.chave_id],
     ['Cadeia', L.servidor.cadeia], ['Assinatura Ed25519', L.servidor.assinatura]], { colunas: 1 });
   let conf = null; try { conf = L ? await conferir(a, db) : null; } catch (e) { conf = null; }
-  if (conf) D.paragrafo(`Conferência feita agora neste aparelho: ${conf.igual ? 'os dados atuais batem com o lacre.' : conf.retratoIntacto ? `os dados atuais diferem do lacre (${conf.correcoes} correção registrada).` : 'o próprio lacre foi mexido: não confere.'}`, { tam: 8.6, negrito: true });
+  if (conf) D.paragrafo(`Conferência feita agora neste aparelho: ${conf.igual ? 'os dados atuais batem com o lacre.' : conf.retratoIntacto ? `os dados atuais diferem do lacre${conf.mudou && conf.mudou.length ? ` (mudou depois: ${conf.mudou.join(' e ')})` : ''} (${conf.correcoes} correção registrada).` : 'o próprio lacre foi mexido: não confere.'}`, { tam: 8.6, negrito: true });
   D.paragrafo('Como conferir sem depender da empresa: (1) o código SHA-256 acima é o hash do retrato canônico da aplicação (JSON com as chaves em ordem alfabética); (2) o servidor guarda o registro só para inserção, encadeado com o anterior da empresa; (3) a assinatura Ed25519 confere com a chave pública publicada em hersa/lacre-chave.json. O portal do QR faz essas contas no navegador de quem abre.', { tam: 7.8 });
   D.secao('10. Histórico de correções');
   D.tabela({ colunas: [{ titulo: 'Quando', larg: 26 }, { titulo: 'Quem', larg: 34 }, { titulo: 'O quê', larg: 62 }, { titulo: 'Motivo' }],
