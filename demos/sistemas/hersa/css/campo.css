@@ -122,3 +122,6 @@ body.cp-mapa-aberto { overflow: hidden; }
   .cp-cl-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cp-feitas li { grid-template-columns: 1fr auto; } .cp-feitas li div { grid-column: 1 / -1; } .cp-feitas li .bt { grid-column: 1 / -1; min-height: 44px; }
 }
+.cp-med { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 8px 0 0; font-size: .9rem; color: var(--texto); background: #EEF5E6; border-radius: 8px; padding: 6px 10px; }
+.cp-med.ruim { background: var(--verm-claro); color: #7A2218; }
+.cp-med b { font-weight: 800; }

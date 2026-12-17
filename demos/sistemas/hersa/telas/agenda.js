@@ -7,7 +7,7 @@ import { registrarTela, ir, mostra } from './roteador.js';
 import { db, conta, stAp, opcoesReceita, receitaSugerida } from './_comum.js';
 import { centro, distM, rumo } from '../geo.js';
 import { localParaUTC, rotuloFuso } from '../tempo.js';
-import { previsao, previsaoExemplo, lembrar, calcularJanelas, avaliarHora, horaNoInstante, janelaNoInstante, sugestaoRemarcar, ordenarFila, limitesDe, SEM_PREVISAO } from '../clima.js';
+import { previsao, previsaoDemo, calcularJanelas, avaliarHora, horaNoInstante, janelaNoInstante, sugestaoRemarcar, ordenarFila, limitesDe, SEM_PREVISAO } from '../clima.js';
 import { riscos, usarBanco } from '../sensiveis.js';
 import { podeEscalar, escalarDrone } from '../frota.js';
 import { publicarAvisoVizinho, rotuloAviso } from '../reaplicacao.js';
@@ -53,7 +53,7 @@ function lugarDe(f) {
 }
 async function previsaoDe(f) {
   const l = lugarDe(f); if (!l) return { semPrevisao: true, texto: 'sem previsão (talhão sem contorno no mapa)', horas: [] };
-  return conta() ? previsao(l) : lembrar(previsaoExemplo(l)); // demonstração: exemplo marcado, sem ir à internet
+  return conta() ? previsao(l) : previsaoDemo(l); // demonstração: clima real do lugar; sem sinal, o exemplo marcado
 }
 async function carregarClima() {
   const aps = proximas(), fazs = [...new Map(aps.map(fazDaAp).filter(Boolean).map((f) => [f.id, f])).values()], porFaz = new Map();

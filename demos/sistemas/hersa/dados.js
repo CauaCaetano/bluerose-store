@@ -102,9 +102,9 @@ function equipesEmCampo(v1, H) {
 // (só a2 e a6–a8, que não têm lacre; a a1 lacrada fica como está). Limitado ao dia: entre 06:00 e 23:30.
 function aoVivo(v1, H) {
   const ref = 17 * 60 + 30, [hh, mm] = agoraHM(FUSO_PADRAO).split(':').map(Number);
-  const desl = Math.max(5 - 15 * 60 - 30, Math.min(23 * 60 + 55 - 18 * 60 - 10, hh * 60 + mm - ref)); // de 00:05 a 23:55: também quem abre de madrugada vê o exemplo no horário certo
+  const desl = hh * 60 + mm - ref; // qualquer hora do dia: o exemplo anda junto com o relógio (o que cairia antes de 00:00 ou depois de 23:59 fica na borda do dia)
   if (!desl) return;
-  const mv = (h) => { if (!/^\d{2}:\d{2}$/.test(h || '')) return h; const t = +h.slice(0, 2) * 60 + +h.slice(3) + desl; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  const mv = (h) => { if (!/^\d{2}:\d{2}$/.test(h || '')) return h; const t = Math.max(0, Math.min(23 * 60 + 59, +h.slice(0, 2) * 60 + +h.slice(3) + desl)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
   v1.aplicacoes.filter((a) => ['a2', 'a6', 'a7', 'a8'].includes(a.id) && a.dia === H).forEach((a) => {
     a.ini = mv(a.ini); a.fim = mv(a.fim);
     (a.voos || []).forEach((v) => { v.ini = mv(v.ini); v.fim = mv(v.fim); });

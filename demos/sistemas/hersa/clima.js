@@ -215,6 +215,13 @@ export function previsaoExemplo(lugar, agoraMs) {
   return { origem: 'previsao', fonte: FONTES.exemplo, fuso: lugar.fuso, baixadaEm: new Date(base).toISOString(), horas, atual: horas[1], exemplo: true, chave: chaveDe(lugar) };
 }
 
+// demonstração: o clima real do ponto do talhão (Open-Meteo, sem conta, de graça); sem sinal e sem nada guardado, o exemplo marcado
+export async function previsaoDemo(lugar, o) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return lembrar(previsaoExemplo(lugar)); // sem sinal: nem tenta (não deixa erro de rede)
+  let p; try { p = await previsao(lugar, o); } catch (e) { p = null; }
+  return p && !p.semPrevisao && (p.horas || []).length ? p : lembrar(previsaoExemplo(lugar));
+}
+
 // ---------------------------------------------------------------- compatível com as telas antigas
 // leitura "agora" da previsão (o piloto vê e grava com origem 'previsao'); erro quando não há previsão
 export async function climaAgora(lat, lon, fuso, o) {

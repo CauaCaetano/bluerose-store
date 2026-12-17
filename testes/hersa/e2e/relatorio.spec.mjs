@@ -9,7 +9,7 @@ const APP = `${BASE}/demos/sistemas/hersa/app.html`;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 function vigiar(page, erros) {
-  page.on('console', (m) => { if (m.type() === 'error') erros.push(`console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/open-meteo\.com/.test(m.location().url || '')) erros.push(`console: ${m.text()}`); }); // clima de fora bloqueado no teste
   page.on('pageerror', (e) => erros.push(`exceção: ${e.message}`));
   page.on('response', (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) erros.push(`HTTP ${r.status()}: ${r.url()}`); });
 }

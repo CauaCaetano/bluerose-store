@@ -4,13 +4,14 @@ import { test, expect } from '@playwright/test';
 
 const BASE = (process.env.HERSA_URL || 'http://localhost:8880').replace(/\/$/, '');
 const APP = `${BASE}/demos/sistemas/hersa/app.html`;
-const FORA = /server\.arcgisonline\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+const FORA = /server\.arcgisonline\.com|open-meteo\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 for (const [nome, opc] of [['computador', { viewport: { width: 1366, height: 900 } }], ['celular', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
   test(`Em campo abre com as equipes de hoje (${nome})`, async ({ browser }) => {
     const context = await browser.newContext({ ...opc, serviceWorkers: 'block', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
     await context.route(/server\.arcgisonline\.com/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+    await context.route(/open-meteo\.com/, (r) => r.abort()); // sem clima real no teste: fica o exemplo, igual em qualquer hora
     const page = await context.newPage(), erros = [];
     page.on('console', (m) => { if (m.type() === 'error' && !FORA.test(m.location().url || '')) erros.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => erros.push(`exceção: ${e.message}`));

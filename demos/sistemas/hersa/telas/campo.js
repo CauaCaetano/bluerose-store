@@ -8,7 +8,7 @@ import * as N from '../nucleo.js';
 import { $, $$, esc, ic, n0, n1, n2, ha, dataBr, topo, mapas, aoSair, wa } from '../nucleo.js';
 import { centro, rumo, deltaT } from '../geo.js';
 import { criarMapa, talhaoNoMapa, trajetosNoMapa, enquadrar } from '../mapa.js';
-import { previsao, previsaoExemplo, lembrar, horaNoInstante, limitesDe, SEM_PREVISAO } from '../clima.js';
+import { previsao, previsaoDemo, horaNoInstante, limitesDe, SEM_PREVISAO } from '../clima.js';
 import { localParaUTC } from '../tempo.js';
 import { registrarTela } from './roteador.js';
 import { db, conta, pl } from './_comum.js';
@@ -112,27 +112,32 @@ function grade(c) {
   const rg = completo ? N.regraClima({ vento: +c.vento, rajada: tem(c.rajada) ? +c.rajada : null, temp: +c.temp, ur: +c.ur, dt, chuva: !!c.chuva || (c.chuvaMm || 0) > 0 }) : null;
   return { html: `<div class="cp-cl-grade">${cel.join('')}</div>`, rg };
 }
+// linha da medição do anemômetro do piloto (fica junto da previsão real do ponto)
+function linhaMedicao(a, med) {
+  const idade = med.h ? agoraMin(a) - N.horaMin(med.h) : null, g = grade(med), dt = med.dt != null ? med.dt : null;
+  const partes = [med.vento != null ? `vento ${kmh(med.vento)}` : '', med.rajada != null ? `rajada ${kmh(med.rajada)}` : '', med.temp != null ? `${n0(med.temp)} °C` : '', med.ur != null ? `${n0(med.ur)}%` : '', dt != null ? `Delta T ${n1(dt)}` : ''].filter(Boolean);
+  const fora = g.rg && !g.rg.pode;
+  return `<p class="cp-med ${fora ? 'ruim' : ''}"><span class="cp-selo cp-selo-medido">Medido em campo</span> <span>anemômetro do piloto às ${esc(med.h || '—')}${idade != null && idade > 30 ? ` (há ${duracao(idade)})` : ''}: <b>${esc(partes.join(' · '))}</b>${fora ? ` · <b>fora do limite: ${esc(g.rg.motivos.join(' · '))}</b>` : g.rg ? ' · dentro dos limites' : ''}</span></p>`;
+}
 async function climaDe(a) {
-  const t = N.talhao(a.talhaoId), med = ultimaMedicao(a);
-  if (med && a.status !== 'agendada') {
-    const idade = med.h ? agoraMin(a) - N.horaMin(med.h) : null, g = grade(med);
-    const quando = `às ${esc(med.h || '—')}${idade != null && idade > 30 ? ` (há ${duracao(idade)})` : ''}`;
-    return `<p class="cp-cl-fonte"><span class="cp-selo cp-selo-medido">Medido em campo</span> ${quando}${med.aparelho ? ` · ${esc(med.aparelho)}` : ''}</p>${g.html}${linhaRegra(g.rg, false)}`;
-  }
+  const t = N.talhao(a.talhaoId), med = a.status !== 'agendada' ? ultimaMedicao(a) : null;
+  const linhaMed = med ? linhaMedicao(a, med) : '';
   const c = t && t.pol && t.pol.length > 2 ? centro(t.pol) : null;
-  if (!c) return `<p class="cp-cl-fonte">Sem previsão: o talhão não tem contorno no mapa.</p>`;
-  const fuso = N.fusoAp(a), lugar = { chave: t.fazendaId, lat: c[0], lon: c[1], fuso };
+  if (!c) return `${linhaMed}<p class="cp-cl-fonte">Sem previsão: o talhão não tem contorno no mapa.</p>`;
+  const fuso = N.fusoAp(a), lugar = { chave: t.id, lat: c[0], lon: c[1], fuso };
   let p;
-  try { p = conta() ? await previsao(lugar) : lembrar(previsaoExemplo(lugar)); } catch (e) { p = { semPrevisao: true }; }
-  if (!p || p.semPrevisao || !(p.horas || []).length) return `<p class="cp-cl-fonte cp-sem">${esc(SEM_PREVISAO)}</p>`;
-  // agendada para mais tarde: a previsão da hora marcada; senão a da hora de agora
+  try { p = conta() ? await previsao(lugar) : await previsaoDemo(lugar); } catch (e) { p = { semPrevisao: true }; }
+  if (!p || p.semPrevisao || !(p.horas || []).length) return `${linhaMed}<p class="cp-cl-fonte cp-sem">${esc(SEM_PREVISAO)}</p>`;
+  // agendada para mais tarde: a previsão da hora marcada; senão a de agora
   const marcada = a.status === 'agendada' && a.dia && a.ini ? localParaUTC(a.dia, a.ini, fuso) : null;
   const alvo = marcada && Date.parse(marcada) > Date.now() ? marcada : new Date().toISOString();
-  const x = (alvo === marcada ? null : !p.antiga && p.atual) || horaNoInstante(p.horas, alvo);
-  if (!x) return `<p class="cp-cl-fonte cp-sem">${esc(SEM_PREVISAO)}</p>`;
-  const g = grade(x);
-  const rot = p.exemplo ? 'exemplo da demonstração, não é previsão real' : p.antiga ? `última previsão guardada (sem sinal agora)` : 'Open-Meteo, para o ponto do talhão';
-  return `<p class="cp-cl-fonte"><span class="cp-selo">Previsão</span> ${alvo === marcada ? `para as ${esc(a.ini)}` : `da hora ${esc(x.h || '')}`} · ${esc(rot)}</p>${g.html}${linhaRegra(g.rg, true)}`;
+  const recente = p.atual && p.atual.emUTC && Math.abs(Date.parse(p.atual.emUTC) - Date.parse(alvo)) < 3600e3;
+  const x = (alvo === marcada ? null : !p.antiga && recente && p.atual) || horaNoInstante(p.horas, alvo);
+  if (!x) return `${linhaMed}<p class="cp-cl-fonte cp-sem">${esc(SEM_PREVISAO)}</p>`;
+  const g = grade(x), coord = `${c[0].toFixed(3).replace('.', ',')}, ${c[1].toFixed(3).replace('.', ',')}`;
+  const rot = p.exemplo ? 'exemplo da demonstração (sem sinal para buscar o clima real)' : p.antiga ? 'última previsão guardada (sem sinal agora)' : `Open-Meteo no ponto do talhão (${coord})`;
+  const quando = alvo === marcada ? `para as ${esc(a.ini)}` : p.atual && x === p.atual ? `agora${x.h ? ` (${esc(x.h)})` : ''}` : `da hora ${esc(x.h || '')}`;
+  return `<p class="cp-cl-fonte"><span class="cp-selo">Previsão</span> ${quando} · ${esc(rot)}</p>${g.html}${linhaRegra(g.rg, true)}${linhaMed}`;
 }
 function linhaRegra(rg, prev) {
   if (!rg) return '';
@@ -156,7 +161,7 @@ function encherClima(raiz) {
 // motivo da pausa em poucas palavras, pelo que o piloto escreveu
 function motivoCurto(m) {
   const s = String(m || '').toLowerCase();
-  return /rajada/.test(s) ? 'por rajada' : /vento/.test(s) ? 'por vento' : /chuva/.test(s) ? 'por chuva' : /delta|umidade|temperatura|calor/.test(s) ? 'por clima' : /bateria/.test(s) ? 'por bateria' : /calda|produto|tanque/.test(s) ? 'por calda' : '';
+  return /invers/.test(s) ? 'por inversão térmica' : /reabastec/.test(s) ? 'para reabastecer' : /rajada/.test(s) ? 'por rajada' : /vento/.test(s) ? 'por vento' : /chuva/.test(s) ? 'por chuva' : /delta|umidade|temperatura|calor/.test(s) ? 'por clima' : /bateria/.test(s) ? 'por bateria' : /calda|produto|tanque/.test(s) ? 'por calda' : '';
 }
 function resumo(dia) {
   const drs = new Set(), voando = new Set();

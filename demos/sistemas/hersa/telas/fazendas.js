@@ -5,7 +5,7 @@ import { $, $$, esc, ic, chip, n0, n1, ha, topo, abrir, fechar, cab, confirmar, 
 import { areaHa, lerArquivo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, sensiveisNoMapa, ventoNoMapa, enquadrar, perimetroNoMapa, modoDesenho, kml, shapefileZip, buscarLugar } from '../mapa.js';
 import { TIPOS, rotuloTipo, faixaDe, distancias, riscos, usarBanco, classificarCamada, sensivelDoCar, textoDistancia, AVISO_NORMA } from '../sensiveis.js';
-import { previsao, previsaoExemplo, lembrar, horaNoInstante, rotuloOrigem, SEM_PREVISAO } from '../clima.js';
+import { previsao, previsaoDemo, horaNoInstante, rotuloOrigem, SEM_PREVISAO } from '../clima.js';
 import { rumo, centro } from '../geo.js';
 import { registrarTela, ir, mostra } from './roteador.js';
 import { db, opt, conta, pl } from './_comum.js';
@@ -184,7 +184,7 @@ async function ventoDaFazenda(f, ts, m, aoAlertar) {
   const el = $('#faz-vento'), t = ts.find((x) => x.pol && x.pol.length > 2); if (!el) return;
   if (!t) { el.innerHTML = `${ic('vento')} Sem talhão no mapa: sem previsão de vento.`; return; }
   const c = centro(t.pol), lugar = { chave: f.id, lat: (c || t.pol[0])[0], lon: (c || t.pol[0])[1], fuso: N.fusoFazenda(f) };
-  let p; try { p = conta() ? await previsao(lugar) : lembrar(previsaoExemplo(lugar)); } catch (e) { p = null; }
+  let p; try { p = conta() ? await previsao(lugar) : await previsaoDemo(lugar); } catch (e) { p = null; }
   if (!el.isConnected) return;
   const h = p && !p.semPrevisao ? horaNoInstante(p.horas, new Date().toISOString()) || p.horas[0] : null;
   if (!h || h.dir == null) { el.innerHTML = `${ic('vento')} <b class="laranja">${esc((p && p.texto) || SEM_PREVISAO)}</b>: sem alerta de vento.`; return; }

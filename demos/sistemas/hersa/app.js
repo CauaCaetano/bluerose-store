@@ -8,6 +8,7 @@ import { ir, mostra } from './telas/roteador.js';
 import './telas/indice.js';
 import { registrarServidor } from './lacre.js';
 import { registrarServidorMes } from './relatorios.js';
+import { climaRealNaDemo } from './demo-clima.js';
 
 const db = () => N.db;
 
@@ -49,6 +50,8 @@ async function iniciar() {
   { const b = $('#demo-emp'); if (b && db().empresa && db().empresa.nome) b.textContent = db().empresa.nome; } // faixa da demonstração: o nome salvo
   if (!location.hash) history.replaceState(null, '', '#hoje');
   mostra();
+  // demonstração: as equipes de exemplo em campo ganham o clima real do ponto de cada talhão (sem sinal, fica o exemplo)
+  climaRealNaDemo().then((m) => { if (m) mostra(); }).catch((e) => console.warn('Hersa: clima real da demonstração', e));
   window.addEventListener('online', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   window.addEventListener('offline', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   if (document.readyState === 'complete') ligarSw(); else addEventListener('load', ligarSw, { once: true });
