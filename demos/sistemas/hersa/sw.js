@@ -28,7 +28,7 @@ const ARQUIVOS = [
   'financeiro.js',
   'frota.js',
   'geo.js',
-  'hersa.css?v=7',
+  'hersa.css?v=8',
   'importar-voos.js',
   'lacre.js',
   'leaflet/leaflet.css',
