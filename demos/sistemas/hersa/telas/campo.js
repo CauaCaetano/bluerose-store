@@ -187,7 +187,7 @@ function avisar(a, e, st) {
   const p = e.pessoas.find((x) => x.tel); if (!p) return '';
   const t = N.nomeTalhao(N.talhao(a.talhaoId)), nome = primeiro(p.nome);
   const txt = st.tipo === 'parada' ? `Olá, ${nome}. Não entrou voo novo no ${t} há ${duracao(st.min)}. Está tudo certo aí?`
-    : st.tipo === 'pausada' ? `Olá, ${nome}. Vi a pausa no ${t}${st.motivo ? ` (${st.motivo})` : ''}. Me avisa quando der para retomar.`
+    : st.tipo === 'pausada' ? `Olá, ${nome}. Vi a pausa no ${t}${st.motivo ? `: ${st.motivo}` : ''}. Me avisa quando der para retomar.`
       : st.tipo === 'agendada' ? `Olá, ${nome}. Confirmando o ${t} hoje às ${a.ini || '—'}.`
         : `Olá, ${nome}. Como está a aplicação no ${t}?`;
   return `<a class="bt bt-p cp-zap" target="_blank" rel="noopener" href="${esc(wa(p.tel, txt))}">${ic('zap')} Avisar ${esc(nome)}</a>`;
