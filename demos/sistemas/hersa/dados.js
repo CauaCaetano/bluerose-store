@@ -1,7 +1,7 @@
 // Hersa · dados de exemplo da demonstração (empresa e pessoas fictícias). A conta em branco mora em modelo.js.
 import { projetor, areaHa, faixasDemo, deltaT, centro } from './geo.js';
 import { VERSAO_MODELO, vazio, migrar } from './modelo.js';
-import { FUSO_PADRAO, hoje as hojeEm, diaMais, localParaUTC } from './tempo.js';
+import { FUSO_PADRAO, hoje as hojeEm, diaMais, localParaUTC, agoraHM } from './tempo.js';
 import { aplicarPedido } from './os.js';
 
 export const VERSAO = VERSAO_MODELO;
@@ -68,6 +68,51 @@ const CLAUSULAS = { ventoMax: 12, deltaMax: 8, pagamentoDias: 15, produto: 'por 
 const hexDe = (t) => { let h = 0x811c9dc5, o = ''; for (let k = 0; k < 8; k++) { for (const c of t + k) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } o += h.toString(16).padStart(8, '0'); } return o; };
 const hmMais = (hm, min) => { const [h, m] = hm.split(':').map(Number), t = h * 60 + m + min; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
+// tela Em campo: no fim da tarde de hoje, três drones trabalhando ao mesmo tempo e uma aplicação marcada para as 18:10.
+// O Rafael e o Lucas saem do T07 (encerrado às 16:27) para outros talhões; o Diego segue no T03 (a2).
+// Só ACRESCENTA (talhões t16 a t18, aplicações a6 a a8): as concluídas, os lacres e os ids dos testes não mudam.
+function equipesEmCampo(v1, H) {
+  const sh = [-17.9924, -47.7981], bv = [-17.9160, -47.7905];
+  const med = (h, vento, rajada, dir, temp, ur, antes) => ({ h, emUTC: localParaUTC(H, h, FUSO_PADRAO), origem: 'medicao', vento, rajada, dir, temp, ur, dt: deltaT(temp, ur), chuva: false,
+    fonte: 'anemômetro do piloto', aparelho: 'anemômetro do piloto', ...(antes ? { antesDoVoo: true } : {}) });
+  const t17 = { id: 't17', fazendaId: 'f1', nome: 'T11', cultura: 'Soja', origem: 'kml', pol: forma(sh, [[-620, -680], [560, -700], [880, -760], [860, -1000], [700, -1250], [-600, -1160]]) };
+  const t16 = { id: 't16', fazendaId: 'f2', nome: 'T05', cultura: 'Milho', origem: 'kml', pol: forma(desloca(bv, 0, -1500), [[-480, -360], [520, -400], [560, 380], [-440, 420]], 52) };
+  const t18 = { id: 't18', fazendaId: 'f2', nome: 'T06', cultura: 'Milho', origem: 'kml', pol: forma(desloca(bv, 1500, -1500), [[-560, -460], [600, -500], [640, 480], [-520, 540]], 96) };
+  v1.talhoes.push(t16, t17, t18);
+  v1.contratos.find((c) => c.id === 'ct14').talhaoIds.push('t17');
+  v1.contratos.find((c) => c.id === 'ct17').talhaoIds.push('t16', 't18');
+  v1.receitas.find((r) => r.id === 'r147').talhaoIds.push('t17');
+  v1.receitas.find((r) => r.id === 'r148').talhaoIds.push('t16', 't18');
+  const parte = (l, f) => l.slice(0, Math.max(2, Math.floor(l.length * f / 2) * 2));
+  // Lucas com o T50-02 no Boa Vista T05: começou 16:46, uns 20% feitos
+  v1.aplicacoes.push({ id: 'a6', contratoId: 'ct17', talhaoId: 't16', receitaId: 'r148', dia: H, status: 'andamento', ini: '16:46', fim: '', equipe: ['p2'], drones: ['dr2'],
+    voos: [{ id: 'v6', droneId: 'dr2', pilotoId: 'p2', ini: '16:46', fim: '', minutos: 30, linha: parte(faixasDemo(t16.pol, 7, 8), 0.26), largura: 7, caldaL: 139, origem: 'kml', arquivo: 'T50-02_parcial.kml' }],
+    clima: [med('16:42', 7.8, 9.6, 60, 29.4, 58, true)], pausas: [], avisos: [], correcoes: [] });
+  // Rafael com o T50-01 no Santa Helena T11: pausou às 17:06 com rajada acima do limite (medido no anemômetro)
+  v1.aplicacoes.push({ id: 'a7', contratoId: 'ct14', talhaoId: 't17', receitaId: 'r147', dia: H, status: 'pausada', ini: '16:40', fim: '', equipe: ['p1'], drones: ['dr1'],
+    voos: [{ id: 'v7', droneId: 'dr1', pilotoId: 'p1', ini: '16:40', fim: '17:06', minutos: 24, linha: parte(faixasDemo(t17.pol, 7, 4), 0.16), largura: 7, caldaL: 112, origem: 'kml', arquivo: 'T50-01_parcial.kml' }],
+    clima: [med('16:36', 8.4, 10.2, 70, 30.8, 54, true), med('17:05', 13.2, 16.4, 75, 31.6, 51)],
+    pausas: [{ ini: '17:06', fim: '', motivo: 'rajada de 16 km/h no anemômetro (limite 12 km/h)' }], avisos: [], correcoes: [] });
+  // Diego com o T100-01 no Boa Vista T06 depois do T03: marcada para as 18:10
+  v1.aplicacoes.push({ id: 'a8', contratoId: 'ct17', talhaoId: 't18', receitaId: 'r148', dia: H, status: 'agendada', ini: '18:10', fim: '', equipe: ['p5'], drones: ['dr3'],
+    voos: [], clima: [], pausas: [], avisos: [], correcoes: [] });
+}
+
+// O "em campo" da demonstração foi escrito para as 17:30. Quem abre em outra hora vê a mesma cena deslocada para agora
+// (só a2 e a6–a8, que não têm lacre; a a1 lacrada fica como está). Limitado ao dia: entre 06:00 e 23:30.
+function aoVivo(v1, H) {
+  const ref = 17 * 60 + 30, [hh, mm] = agoraHM(FUSO_PADRAO).split(':').map(Number);
+  const desl = Math.max(6 * 60 - 15 * 60 - 30, Math.min(23 * 60 + 30 - 18 * 60 - 10, hh * 60 + mm - ref));
+  if (!desl) return;
+  const mv = (h) => { if (!/^\d{2}:\d{2}$/.test(h || '')) return h; const t = +h.slice(0, 2) * 60 + +h.slice(3) + desl; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  v1.aplicacoes.filter((a) => ['a2', 'a6', 'a7', 'a8'].includes(a.id) && a.dia === H).forEach((a) => {
+    a.ini = mv(a.ini); a.fim = mv(a.fim);
+    (a.voos || []).forEach((v) => { v.ini = mv(v.ini); v.fim = mv(v.fim); });
+    (a.pausas || []).forEach((p) => { p.ini = mv(p.ini); p.fim = mv(p.fim); });
+    (a.clima || []).forEach((c) => { if (c.h) { c.h = mv(c.h); c.emUTC = localParaUTC(H, c.h, FUSO_PADRAO); } });
+  });
+}
+
 export function demonstracao() {
   const H = hoje(), d = (n) => diaMais(H, n);
   const v1 = exemploV1();
@@ -86,6 +131,8 @@ export function demonstracao() {
   v1.aplicacoes.forEach((a) => { delete a.faltando; }); // altura e clima medido entram mais abaixo: o mês passado fica pronto
   // orçamento solto de um produtor novo, com preço apertado (a tela do orçamento mostra o preço mínimo)
   Object.assign(v1.orcamentos[0], { cliente: 'Fazenda Pontal', tel: '(64) 99999-8888', areaHa: 140, precoHa: 62, km: 41 });
+  equipesEmCampo(v1, H);
+  aoVivo(v1, H);
 
   const db = montar(v1), fuso = db.empresa.fuso;
   const ap = (id) => db.aplicacoes.find((a) => a.id === id), os = (id) => db.ordens.find((o) => o.id === id);

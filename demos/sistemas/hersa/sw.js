@@ -2,7 +2,7 @@
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
 // A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
 /* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
-const CACHE = 'hersa-v12-plurais';
+const CACHE = 'hersa-v14-campo';
 const ARQUIVOS = [
   'app.html',
   'app.js?v=6',
@@ -11,6 +11,7 @@ const ARQUIVOS = [
   'canon.js',
   'clima.js',
   'css/agenda.css',
+  'css/campo.css',
   'css/config.css',
   'css/equipe.css',
   'css/fazendas.css',
@@ -47,6 +48,7 @@ const ARQUIVOS = [
   'telas/_regras.js',
   'telas/agenda.js',
   'telas/aplicacoes.js',
+  'telas/campo.js',
   'telas/comecar.js',
   'telas/config.js',
   'telas/contrato-impresso.css',

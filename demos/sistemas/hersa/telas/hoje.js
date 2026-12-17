@@ -36,7 +36,7 @@ function telaHoje() {
   <section class="kpis">
     <div class="kpi">${ic('talhao', 'kpi-ic')}<div><b>${ha(prog)}</b><span>programados hoje</span></div></div>
     <div class="kpi">${ic('drone', 'kpi-ic laranja')}<div><b class="laranja">${ha(feito)}</b><span>aplicados (${n0(prog ? feito / prog * 100 : 0)}%)</span></div></div>
-    <a class="kpi kpi-link" href="#frota"><div>${ic('equipe', 'kpi-ic')}</div><div><small>Frota em campo:</small><b class="medio">${emCampo.size} de ${d.drones.length} ${d.drones.length === 1 ? 'drone' : 'drones'} · ${pessoas.size} ${pessoas.size === 1 ? 'pessoa' : 'pessoas'}</b>${semSinal ? `<span class="laranja">${ic('sinal')} ${semSinal} sem sinal</span>` : '<span class="verde-t">todos com sinal</span>'}</div><span class="seta">›</span></a>
+    <a class="kpi kpi-link" href="#campo"><div>${ic('equipe', 'kpi-ic')}</div><div><small>Frota em campo:</small><b class="medio">${emCampo.size} de ${d.drones.length} ${d.drones.length === 1 ? 'drone' : 'drones'} · ${pessoas.size} ${pessoas.size === 1 ? 'pessoa' : 'pessoas'}</b>${semSinal ? `<span class="laranja">${ic('sinal')} ${semSinal} sem sinal</span>` : '<span class="verde-t">todos com sinal</span>'}</div><span class="seta">›</span></a>
   </section>
   <section class="bloco">
     <header class="bloco-cab">${ic('drone')}<h2>Aplicações de hoje</h2><a class="bt bt-p" href="#agenda">${ic('mais1')} Agendar</a></header>

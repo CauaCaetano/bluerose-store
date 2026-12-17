@@ -2,6 +2,7 @@
 // Cada arquivo registra a própria tela no roteador (veja telas/roteador.js).
 import './agenda.js';
 import './aplicacoes.js';
+import './campo.js';
 import './comecar.js';
 import './config.js';
 import './contratos.js';

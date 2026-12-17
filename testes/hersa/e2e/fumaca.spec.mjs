@@ -54,7 +54,7 @@ async function rotas(page) {
     return { feita: feita && feita.id, aberta: aberta && aberta.id, contrato: d.contratos[0].id, fazenda: d.fazendas[0].id };
   });
   expect(ids.feita, 'a demonstração tem aplicação concluída').toBeTruthy();
-  return ['hoje', 'agenda', 'aplicacoes', `aplicacao/${ids.feita}`, 'piloto', `piloto/${ids.aberta || ids.feita}`, `piloto/${ids.feita}`, 'contratos', `contratos/${ids.contrato}`,
+  return ['hoje', 'campo', 'agenda', 'aplicacoes', `aplicacao/${ids.feita}`, 'piloto', `piloto/${ids.aberta || ids.feita}`, `piloto/${ids.feita}`, 'contratos', `contratos/${ids.contrato}`,
     'fazendas', `fazenda/${ids.fazenda}`, 'frota', 'receitas', 'mapa', 'financeiro', 'orcamento', 'os', 'equipe', 'documentos', 'resultado', 'importar', 'comecar', 'config'];
 }
 async function visitar(page, rota) {
