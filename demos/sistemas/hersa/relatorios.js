@@ -26,6 +26,11 @@ const vazio = (v) => v == null || (typeof v === 'string' && !v.trim()) || (typeo
 const nf = (c) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 export const n0 = (v) => nf(0).format(+v || 0), n1 = (v) => nf(1).format(+v || 0), n2 = (v) => nf(2).format(+v || 0);
 const num = (v) => (v == null || v === '' || !isFinite(+v) ? null : +v);
+// rótulo com parêntese dentro de parêntese vira vírgula: "medição em campo (anemômetro)" -> "medição em campo, anemômetro"
+const semParenteses = (t) => String(t == null ? '' : t).replace(/\s*\(([^()]*)\)/g, ', $1');
+// registro de produto só com zeros ("MAPA nº 00000") é de exemplo: não mostra como se fosse número real
+const registroReal = (p) => { const r = String((p && (p.agrofitRegistro || p.registro)) || '').trim(); return r && /[1-9]/.test(r) ? r : ''; };
+const REG_VAZIO = 'não informado';
 export const dataBr = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 export const nomeMes = (mes) => { const [a, m] = String(mes).split('-'); return `${MESES[+m - 1] || '?'} de ${a}`; };
@@ -43,7 +48,7 @@ export function areaDe(db, a) {
   if (a.areaHa != null && isFinite(+a.areaHa) && (a.lacre || !lista(a.voos).some((v) => lista(v.linha).length > 1))) return +a.areaHa;
   const t = acha(db, 'talhoes', a.talhaoId), comLinha = lista(a.voos).filter((v) => lista(v.linha).length > 1);
   let c = 0;
-  if (t && t.pol && comLinha.length) { try { c = cobertura(t.pol, comLinha.map((v) => ({ linha: v.linha, largura: v.largura || (db.cfg && db.cfg.largura) || 7 }))).coberto; } catch (e) { c = 0; } }
+  if (t && ((t.geom && t.geom.coords && t.geom.coords.length) || t.pol) && comLinha.length) { try { c = cobertura((t.geom && t.geom.coords && t.geom.coords.length ? t.geom : t.pol), comLinha.map((v) => ({ linha: v.linha, largura: v.largura || (db.cfg && db.cfg.largura) || 7 }))).coberto; } catch (e) { c = 0; } }
   const manual = lista(a.voos).filter((v) => !(lista(v.linha).length > 1)).reduce((s, v) => s + (+v.areaHa || 0), 0);
   return Math.round((c + manual) * 10) / 10;
 }
@@ -95,11 +100,43 @@ export function resumoClimaDe(ls) {
 const ATIVIDADE = { fungicida: 'Aplicação de agrotóxico', herbicida: 'Aplicação de agrotóxico', inseticida: 'Aplicação de agrotóxico', acaricida: 'Aplicação de agrotóxico',
   nematicida: 'Aplicação de agrotóxico', agrotoxico: 'Aplicação de agrotóxico', fertilizante: 'Aplicação de fertilizante', foliar: 'Aplicação de fertilizante', inoculante: 'Aplicação de inoculante',
   corretivo: 'Aplicação de corretivo', semente: 'Semeadura', semeadura: 'Semeadura' };
+// tipo do produto → atividade. O tipo vem do cadastro ("fertilizante foliar") ou da classe do Agrofit
+// ("Inseticida/Acaricida", "Fungicida/Bactericida"): confere o nome exato e depois cada parte.
+const atividadeDe = (tipo) => {
+  const t = String(tipo || '').toLowerCase().trim(); if (ATIVIDADE[t]) return ATIVIDADE[t];
+  if (/fertiliz|foliar|nutri/.test(t)) return ATIVIDADE.fertilizante;
+  const partes = t.split(/[\/,;+]| e /).map((s) => s.trim()).filter(Boolean);
+  return partes.map((s) => ATIVIDADE[s]).find(Boolean) || (/icida\b/.test(t) ? ATIVIDADE.agrotoxico : undefined);
+};
 const climaMapa = (x) => { const g = climaPorOrigem(x.a); return g.medicao.length ? { ls: g.medicao, origem: 'medicao' } : g.previsao.length ? { ls: g.previsao, origem: 'previsao' } : { ls: [], origem: null }; };
-const comOrigem = (x, k, d, un) => { const c = climaMapa(x), v = faixaDeValores(c.ls, k, d); return v == null ? '' : `${v}${un} (${rotuloOrigem(c.origem)})`; };
-/** obrigatorio: falta = pendência. mensal: vai para a aba do relatório do mês (art. 11). complementa: dá para digitar depois. */
+const comOrigem = (x, k, d, un) => { const c = climaMapa(x), v = faixaDeValores(c.ls, k, d); return v == null ? '' : `${v}${un} (${semParenteses(rotuloOrigem(c.origem))})`; };
+// a atividade é agrotóxico? Só então a Portaria pede o receituário agronômico (fertilizante, inoculante, corretivo e semeadura não têm)
+const ehAgrotoxico = (x) => {
+  const ativ = x.a.atividade || complemento(x.a, 'atividade');
+  if (ativ) return /agrot|defensiv|pesticid|praguicid/i.test(ativ);
+  return x.itens.some((i) => atividadeDe(i.p.tipo) === 'Aplicação de agrotóxico');
+};
+/**
+ * obrigatorio: exigido pela Portaria (art. 10 e 11). Falta = pendência que BLOQUEIA o fechamento. Pode ser função (x) => boolean.
+ * recomendado: boa prática que a Portaria não pede. Falta = só aviso amarelo, não bloqueia.
+ * mensal: vai para a aba do relatório do mês (art. 11). complementa: dá para digitar depois.
+ * num: valor numérico (a planilha Excel grava número de verdade, não texto). xl: valor próprio da planilha (ex.: data como data).
+ */
+// total de produto por unidade ("12,0 L + 80,1 kg"): litros do que o piloto anotou (ou estimado); kg pela conta área x dose
+export function totalProduto(a, itens, area) {
+  const por = {};
+  lista(itens).forEach((i) => {
+    if (i.dose == null || i.dose === '' || !(area > 0)) return;
+    let un = String(i.unidade || 'L/ha').split('/')[0].trim() || 'L', v = +i.dose * area;
+    if (un === 'mL' || un === 'ml') { un = 'L'; v /= 1000; } else if (un === 'g') { un = 'kg'; v /= 1000; }
+    por[un] = (por[un] || 0) + v;
+  });
+  if (a && +a.produtoL > 0 && (por.L != null || !Object.keys(por).length)) por.L = +a.produtoL;
+  return Object.keys(por).sort((p, q) => (p === 'L' ? -1 : q === 'L' ? 1 : p.localeCompare(q))).map((un) => ({ un, valor: por[un] }));
+}
+export const textoTotalProduto = (tot) => tot.map((t) => `${n1(t.valor)} ${t.un}`).join(' + ');
 export const COLUNAS_MAPA = [
-  { chave: 'data', titulo: 'Data', obrigatorio: true, mensal: true, valor: (x) => dataBr(x.a.dia) },
+  { chave: 'data', titulo: 'Data', obrigatorio: true, mensal: true, valor: (x) => dataBr(x.a.dia), xl: (x) => (x.a.dia ? String(x.a.dia).slice(0, 10) : '') },
   { chave: 'inicio', titulo: 'Hora de início', obrigatorio: true, valor: (x) => x.a.ini || '' },
   { chave: 'fim', titulo: 'Hora de término', obrigatorio: true, valor: (x) => x.a.fim || '' },
   { chave: 'fuso', titulo: 'Fuso dos horários', valor: (x) => rotuloFuso(x.fuso) },
@@ -109,51 +146,62 @@ export const COLUNAS_MAPA = [
   { chave: 'coordenadas', titulo: 'Coordenadas (lat, lon)', obrigatorio: true, complementa: true, valor: (x) => { const c = x.t && x.t.pol && centro(x.t.pol); return c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : ''; } },
   { chave: 'cultura', titulo: 'Cultura', obrigatorio: true, mensal: true, complementa: true, valor: (x) => (x.r && x.r.cultura) || (x.t && x.t.cultura) || '' },
   { chave: 'atividade', titulo: 'Tipo de atividade', obrigatorio: true, mensal: true, complementa: true,
-    valor: (x) => x.a.atividade || [...new Set(x.itens.map((i) => ATIVIDADE[String(i.p.tipo || '').toLowerCase()]).filter(Boolean))].join(' e ') },
-  { chave: 'area', titulo: 'Área tratada (ha)', obrigatorio: true, mensal: true, valor: (x) => (x.area ? n2(x.area) : '') },
-  { chave: 'horas', titulo: 'Horas de execução (h)', obrigatorio: true, mensal: true, valor: (x) => { const m = x.minutos || x.duracao; return m ? n2(m / 60) : ''; } },
+    valor: (x) => x.a.atividade || [...new Set(x.itens.map((i) => atividadeDe(i.p.tipo)).filter(Boolean))].join(' e ') },
+  { chave: 'area', titulo: 'Área tratada (ha)', obrigatorio: true, mensal: true, valor: (x) => (x.area ? n2(x.area) : ''), num: (x) => (x.area ? Math.round(x.area * 100) / 100 : null) },
+  { chave: 'horas', titulo: 'Horas de execução (h)', obrigatorio: true, mensal: true, valor: (x) => { const m = x.minutos || x.duracao; return m ? n2(m / 60) : ''; },
+    num: (x) => { const m = x.minutos || x.duracao; return m ? Math.round(m / 60 * 100) / 100 : null; } },
   { chave: 'produto', titulo: 'Marca comercial', obrigatorio: true, mensal: true, valor: (x) => x.itens.map((i) => i.p.nome).filter(Boolean).join(' + ') },
-  { chave: 'registroProduto', titulo: 'Registro do produto', valor: (x) => x.itens.map((i) => i.p.agrofitRegistro || i.p.registro).filter(Boolean).join(' + ') },
+  { chave: 'registroProduto', titulo: 'Registro do produto', valor: (x) => (x.itens.length ? x.itens.map((i) => registroReal(i.p) || REG_VAZIO).join(' + ') : '') },
   { chave: 'dose', titulo: 'Dosagem', obrigatorio: true, mensal: true, valor: (x) => x.itens.filter((i) => i.dose != null).map((i) => `${n2(i.dose)} ${i.unidade || 'L/ha'}`).join(' + ') },
-  { chave: 'volume', titulo: 'Volume de calda (L)', obrigatorio: true, mensal: true, valor: (x) => (x.calda ? n0(x.calda) : '') },
-  { chave: 'taxa', titulo: 'Taxa de aplicação (L/ha)', valor: (x) => (x.calda && x.area ? n1(x.calda / x.area) : '') },
+  { chave: 'volume', titulo: 'Volume de calda (L)', obrigatorio: true, mensal: true, valor: (x) => (x.calda ? n0(x.calda) : ''), num: (x) => (x.calda ? Math.round(x.calda * 10) / 10 : null) },
+  { chave: 'taxa', titulo: 'Taxa de aplicação (L/ha)', valor: (x) => (x.calda && x.area ? n1(x.calda / x.area) : ''), num: (x) => (x.calda && x.area ? Math.round(x.calda / x.area * 10) / 10 : null) },
   { chave: 'aeronave', titulo: 'Aeronave (identificação ANAC/SISANT)', obrigatorio: true, mensal: true, complementa: true,
     valor: (x) => (x.drones.length && x.drones.every((d) => docDe(d, 'sisant').numero) ? x.drones.map((d) => `${docDe(d, 'sisant').numero} (${d.modelo || d.nome || ''})`).join(' + ') : '') },
   { chave: 'altura', titulo: 'Altura de voo (m)', obrigatorio: true, complementa: true,
     valor: (x) => { const h = [...new Set(x.voos.map((v) => v.altura).filter((v) => v != null && v !== ''))]; return h.length ? h.map(n1).join(' / ') : x.a.alturaVoo != null ? n1(x.a.alturaVoo) : ''; } },
   { chave: 'ponta', titulo: 'Ponta de pulverização (tipo/modelo)', obrigatorio: true, complementa: true, valor: (x) => x.a.ponta || (x.voos.find((v) => v.ponta) || {}).ponta || (x.drones.find((d) => d.ponta) || {}).ponta || '' },
-  { chave: 'temperatura', titulo: 'Temperatura (°C)', obrigatorio: true, valor: (x) => comOrigem(x, 'temp', 0, ' °C') },
-  { chave: 'umidade', titulo: 'Umidade relativa (%)', obrigatorio: true, valor: (x) => comOrigem(x, 'ur', 0, '%') },
-  { chave: 'vento', titulo: 'Velocidade do vento (km/h)', obrigatorio: true, valor: (x) => comOrigem(x, 'vento', 0, ' km/h') },
-  { chave: 'direcao', titulo: 'Direção do vento', obrigatorio: true, valor: (x) => { const c = climaMapa(x), d = dirMedia(c.ls); return d == null ? '' : `de ${rumo(d)} (${d}°, ${rotuloOrigem(c.origem)})`; } },
+  // clima: a Portaria 298/2021 (art. 10 e 11) não pede; fica como recomendado (aviso, não bloqueia)
+  { chave: 'temperatura', titulo: 'Temperatura (°C)', recomendado: true, valor: (x) => comOrigem(x, 'temp', 0, ' °C') },
+  { chave: 'umidade', titulo: 'Umidade relativa (%)', recomendado: true, valor: (x) => comOrigem(x, 'ur', 0, '%') },
+  { chave: 'vento', titulo: 'Velocidade do vento (km/h)', recomendado: true, valor: (x) => comOrigem(x, 'vento', 0, ' km/h') },
+  { chave: 'direcao', titulo: 'Direção do vento', recomendado: true, valor: (x) => { const c = climaMapa(x), d = dirMedia(c.ls); return d == null ? '' : `de ${rumo(d)} (${d}°, ${semParenteses(rotuloOrigem(c.origem))})`; } },
   // a Portaria pede os dados meteorológicos DURANTE a aplicação: previsão de modelo não é medição; fica pendente até digitar
-  { chave: 'climaMedicao', titulo: 'Clima medido em campo', obrigatorio: true, complementa: true,
-    valor: (x) => { const m = climaPorOrigem(x.a).medicao; if (!m.length) return ''; const r = resumoClimaDe(m); return `vento ${r.vento} km/h, ${r.temp} °C, umidade ${r.ur}% (${rotuloOrigem(m[0])})`; } },
-  { chave: 'receita', titulo: 'Receituário agronômico', obrigatorio: true, complementa: true, valor: (x) => (x.r && x.r.numero ? `nº ${x.r.numero}${x.rt ? ` · ${x.rt.nome}` : ''}` : '') },
-  { chave: 'piloto', titulo: 'Piloto (CAAR)', obrigatorio: true, valor: (x) => (x.pilotos.length ? x.pilotos.map((p) => `${p.nome}${docDe(p, 'caar').numero ? ` (${docDe(p, 'caar').numero})` : ''}`).join(' + ') : '') },
+  { chave: 'climaMedicao', titulo: 'Clima medido em campo', recomendado: true, complementa: true,
+    valor: (x) => { const m = climaPorOrigem(x.a).medicao; if (!m.length) return ''; const r = resumoClimaDe(m); return `vento ${r.vento} km/h, ${r.temp} °C, umidade ${r.ur}% (${semParenteses(rotuloOrigem(m[0]))})`; } },
+  // receituário: a Portaria pede "se for o caso" = só quando a atividade é agrotóxico
+  { chave: 'receita', titulo: 'Receituário agronômico', obrigatorio: (x) => ehAgrotoxico(x), complementa: true, valor: (x) => (x.r && x.r.numero ? `nº ${x.r.numero}${x.rt ? ` · ${x.rt.nome}` : ''}` : '') },
+  { chave: 'piloto', titulo: 'Piloto (CAAR)', recomendado: true, valor: (x) => (x.pilotos.length ? x.pilotos.map((p) => `${p.nome}${docDe(p, 'caar').numero ? ` (${docDe(p, 'caar').numero})` : ''}`).join(' + ') : '') },
   { chave: 'lacre', titulo: 'Código do registro lacrado', valor: (x) => (x.a.lacre ? codigoCurto(x.a.lacre.hash) : '') },
 ];
 const COL = Object.fromEntries(COLUNAS_MAPA.map((c) => [c.chave, c]));
 
 // valores de uma aplicação e o que falta (cada campo, com o motivo)
 export function linhaMapa(db, a) {
-  const x = contextoAplicacao(db, a), valores = {}, pendencias = [], completados = [];
+  const x = contextoAplicacao(db, a), valores = {}, numeros = {}, pendencias = [], avisos = [], completados = [];
   COLUNAS_MAPA.forEach((c) => {
     let v = ''; try { v = c.valor(x) || ''; } catch (e) { v = ''; }
     const comp = complemento(a, c.chave);
-    if (vazio(v) && !vazio(comp)) { v = `${comp} (informado depois)`; completados.push(c.chave); }
+    const informado = vazio(v) && !vazio(comp);
+    if (informado) { v = `${comp} (informado depois)`; completados.push(c.chave); }
     valores[c.chave] = v;
-    if (c.obrigatorio && vazio(v)) pendencias.push({ chave: c.chave, titulo: c.titulo, complementa: !!c.complementa, motivo: MOTIVO[c.chave] || `Falta ${c.titulo.toLowerCase()}.` });
+    // valor para a planilha: número de verdade quando a coluna é numérica (e não foi digitado depois)
+    let n = null; if (!informado) { try { n = c.xl ? c.xl(x) : c.num ? c.num(x) : null; } catch (e) { n = null; } }
+    numeros[c.chave] = n == null || n === '' ? v : n;
+    let exigido = false; try { exigido = typeof c.obrigatorio === 'function' ? !!c.obrigatorio(x) : !!c.obrigatorio; } catch (e) { exigido = !!c.obrigatorio; }
+    if (!vazio(v)) return;
+    const p = { chave: c.chave, titulo: c.titulo, complementa: !!c.complementa, motivo: MOTIVO[c.chave] || `Falta ${c.titulo.toLowerCase()}.` };
+    if (exigido) pendencias.push(p); else if (c.recomendado) avisos.push({ ...p, aviso: true });
   });
-  if (!a.lacre) pendencias.push({ chave: 'lacre', titulo: 'Registro lacrado', complementa: false, motivo: 'A aplicação foi encerrada sem lacre: os dados não podem ser conferidos.' });
-  return { id: a.id, a, valores, pendencias, completados, rotulo: `${dataBr(a.dia)} · ${(x.f && x.f.nome) || 'fazenda?'} · ${(x.t && x.t.nome) || 'talhão?'}` };
+  // o lacre prova que o registro não mudou, mas a Portaria não o exige: aviso, não bloqueia
+  if (!a.lacre) avisos.push({ chave: 'lacre', titulo: 'Registro lacrado', complementa: false, aviso: true, motivo: 'A aplicação foi encerrada sem lacre: os dados não podem ser conferidos depois.' });
+  return { id: a.id, a, valores, numeros, pendencias, avisos, completados, rotulo: `${dataBr(a.dia)} · ${(x.f && x.f.nome) || 'fazenda?'} · ${(x.t && x.t.nome) || 'talhão?'}` };
 }
 const MOTIVO = {
   aeronave: 'Falta o número SISANT (ANAC) do drone usado. Cadastre em Frota.',
   altura: 'A Portaria pede a altura de voo. Não veio no arquivo do voo nem foi digitada.',
   ponta: 'A Portaria pede o tipo/modelo da ponta de pulverização.',
-  climaMedicao: 'Só há previsão do modelo para essa hora. A Portaria pede o clima durante a aplicação: digite a leitura do anemômetro/estação.',
-  receita: 'Sem receituário agronômico vinculado.',
+  climaMedicao: 'Só há previsão do modelo para essa hora. A Portaria não exige clima, mas a leitura do anemômetro protege você em caso de deriva: digite se tiver.',
+  receita: 'Aplicação de agrotóxico precisa de receituário agronômico vinculado.',
   piloto: 'Nenhum piloto registrado nos voos.',
   atividade: 'Tipo de atividade não identificado pelo produto (agrotóxico, fertilizante, inoculante, corretivo, semeadura).',
   temperatura: 'Sem leitura de temperatura.', umidade: 'Sem leitura de umidade.', vento: 'Sem leitura de vento.', direcao: 'Sem direção do vento.',
@@ -164,6 +212,7 @@ export const aplicacoesDoMes = (db, mes) => lista(db.aplicacoes).filter((a) => a
 // validação campo a campo antes de gerar: { mes, semAtividade, aplicacoes: [linhaMapa], pendencias (total), ok }
 export function validarMes(db, mes) {
   const aps = aplicacoesDoMes(db, mes).map((a) => linhaMapa(db, a));
+  const recomendados = aps.reduce((s, x) => s + x.avisos.length, 0);
   const emp = [];
   const e = db.empresa || {};
   if (vazio(e.nome)) emp.push({ chave: 'empresa', titulo: 'Nome da empresa', motivo: 'Preencha em Configurações.' });
@@ -173,7 +222,7 @@ export function validarMes(db, mes) {
     emp.push({ chave: 'aberta', titulo: `Aplicação de ${dataBr(x.dia)} ainda aberta`, motivo: x.status === 'agendada' ? 'Estava agendada e não foi encerrada. Encerre se voou, ou cancele se não voou.' : 'Encerre o talhão (ou cancele) antes de fechar o mês.' });
   });
   const total = aps.reduce((s, x) => s + x.pendencias.length, 0) + emp.length;
-  return { mes, semAtividade: !aps.length, aplicacoes: aps, empresa: emp, pendencias: total, ok: total === 0 };
+  return { mes, semAtividade: !aps.length, aplicacoes: aps, empresa: emp, pendencias: total, recomendados, ok: total === 0 };
 }
 export function prazoMes(mes) { const [a, m] = mes.split('-').map(Number); const d = new Date(Date.UTC(a, m, 15)); return d.toISOString().slice(0, 10); }
 export const mesAnterior = (dia) => { const [a, m] = dia.split('-').map(Number); return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`; };
@@ -186,15 +235,26 @@ export function mesesDisponiveis(db, hoje) {
 }
 export function estadoMes(db, mes) { const r = (db.mapaMeses || {})[mes]; return (r && r.status) || 'aberto'; }
 // lembretes dos dias 5, 10 e 15 (no fuso da empresa): o mês anterior ainda não fechado
+// Também avisa os meses mais antigos (até 6 para trás) que tiveram aplicação e não foram fechados: esses já venceram.
 export function lembretesMapa(db, hoje) {
-  const dia = +hoje.slice(8, 10), mes = mesAnterior(hoje);
-  if (dia < 5 || estadoMes(db, mes) === 'fechado') return [];
-  const vence = prazoMes(mes), faltam = Math.round((Date.parse(vence) - Date.parse(hoje)) / 864e5);
-  const nivel = dia > 15 ? 'atrasado' : dia >= 15 ? 'hoje' : dia >= 10 ? 'perto' : 'aviso';
-  const texto = nivel === 'atrasado' ? `O relatório MAPA de ${nomeMes(mes)} venceu em ${dataBr(vence)}. Envie pelo SEI o quanto antes.`
-    : nivel === 'hoje' ? `Hoje é o último dia para enviar o relatório MAPA de ${nomeMes(mes)} pelo SEI.`
-      : `Relatório MAPA de ${nomeMes(mes)}: entrega até ${dataBr(vence)} (faltam ${faltam} dias).`;
-  return [{ mes, vence, faltam, nivel, texto, rota: 'mapa' }];
+  const dia = +hoje.slice(8, 10), mes = mesAnterior(hoje), out = [];
+  if (dia >= 5 && estadoMes(db, mes) !== 'fechado') {
+    const vence = prazoMes(mes), faltam = Math.round((Date.parse(vence) - Date.parse(hoje)) / 864e5);
+    const nivel = dia > 15 ? 'atrasado' : dia >= 15 ? 'hoje' : dia >= 10 ? 'perto' : 'aviso';
+    const texto = nivel === 'atrasado' ? `O relatório MAPA de ${nomeMes(mes)} venceu em ${dataBr(vence)}. Envie pelo SEI o quanto antes.`
+      : nivel === 'hoje' ? `Hoje é o último dia para enviar o relatório MAPA de ${nomeMes(mes)} pelo SEI.`
+        : `Relatório MAPA de ${nomeMes(mes)}: entrega até ${dataBr(vence)} (faltam ${faltam} dias).`;
+    out.push({ mes, vence, faltam, nivel, texto, rota: 'mapa' });
+  }
+  const comAtividade = new Set(lista(db.aplicacoes).filter((a) => a && a.status === 'concluida' && a.dia).map((a) => String(a.dia).slice(0, 7)));
+  let m = mes;
+  for (let i = 0; i < 5; i++) {
+    m = mesAnterior(`${m}-01`);
+    if (estadoMes(db, m) === 'fechado' || !(comAtividade.has(m) || (db.mapaMeses || {})[m])) continue;
+    const vence = prazoMes(m), faltam = Math.round((Date.parse(vence) - Date.parse(hoje)) / 864e5);
+    out.push({ mes: m, vence, faltam, nivel: 'atrasado', texto: `O relatório MAPA de ${nomeMes(m)} venceu em ${dataBr(vence)} e ainda não foi fechado. Envie pelo SEI o quanto antes.`, rota: 'mapa' });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- MAPA: planilha
@@ -203,17 +263,29 @@ export function tabelasMapa(db, mes) {
   const v = validarMes(db, mes), e = db.empresa || {};
   const mensal = COLUNAS_MAPA.filter((c) => c.mensal), todas = COLUNAS_MAPA;
   const linhasMensal = [mensal.map((c) => c.titulo)], linhasReg = [todas.map((c) => c.titulo)];
+  const xlMensal = [linhasMensal[0]], xlReg = [linhasReg[0]]; // iguais às de cima, mas com número e data de verdade (só para a planilha Excel)
   if (v.semAtividade) {
     linhasMensal.push([NENHUMA].concat(mensal.slice(1).map(() => '')));
     linhasReg.push([NENHUMA].concat(todas.slice(1).map(() => '')));
-  } else v.aplicacoes.forEach((x) => { linhasMensal.push(mensal.map((c) => x.valores[c.chave] || '')); linhasReg.push(todas.map((c) => x.valores[c.chave] || '')); });
+    xlMensal.push([NENHUMA].concat(mensal.slice(1).map(() => ''))); xlReg.push([NENHUMA].concat(todas.slice(1).map(() => '')));
+  } else v.aplicacoes.forEach((x) => {
+    linhasMensal.push(mensal.map((c) => x.valores[c.chave] || '')); linhasReg.push(todas.map((c) => x.valores[c.chave] || ''));
+    xlMensal.push(mensal.map((c) => (x.numeros[c.chave] == null ? '' : x.numeros[c.chave]))); xlReg.push(todas.map((c) => (x.numeros[c.chave] == null ? '' : x.numeros[c.chave])));
+  });
   const cab = [['Campo', 'Valor'], ['Empresa', e.nome || ''], ['CNPJ', e.cnpj || ''], ['Registro no MAPA', e.regMapa || ''], ['Mês de referência', nomeMes(mes)], ['Prazo de entrega', dataBr(prazoMes(mes))],
     ['Situação', v.semAtividade ? NENHUMA : v.ok ? 'conferido, sem pendência' : `RASCUNHO: ${v.pendencias} pendência(s)`], ['Aplicações', String(v.aplicacoes.length)],
     ['Área total (ha)', n2(v.aplicacoes.reduce((s, x) => s + (areaDe(db, x.a) || 0), 0))], ['Modelo', 'campos da Portaria MAPA 298/2021 (art. 10 e 11); confira com a planilha oficial vigente']];
-  const pend = [['Aplicação', 'Campo', 'O que fazer']].concat(v.empresa.map((p) => ['empresa', p.titulo, p.motivo]), ...v.aplicacoes.map((x) => x.pendencias.map((p) => [x.rotulo, p.titulo, p.motivo])));
-  return { validacao: v, abas: [{ nome: 'Relatório do mês', linhas: linhasMensal }, { nome: 'Registro das aplicações', linhas: linhasReg }, { nome: 'Empresa', linhas: cab }].concat(pend.length > 1 ? [{ nome: 'Pendências', linhas: pend }] : []) };
+  // 'Falta' = exigido pela Portaria (bloqueia o fechamento). 'Recomendado' = boa prática (só aviso).
+  const pend = [['Tipo', 'Aplicação', 'Campo', 'O que fazer']].concat(v.empresa.map((p) => ['Falta', 'empresa', p.titulo, p.motivo]),
+    ...v.aplicacoes.map((x) => x.pendencias.map((p) => ['Falta', x.rotulo, p.titulo, p.motivo]).concat(x.avisos.map((p) => ['Recomendado', x.rotulo, p.titulo, p.motivo]))));
+  const abas = [{ nome: 'Relatório do mês', linhas: linhasMensal }, { nome: 'Registro das aplicações', linhas: linhasReg }, { nome: 'Empresa', linhas: cab }].concat(pend.length > 1 ? [{ nome: 'Pendências', linhas: pend }] : []);
+  // mesmas abas para o Excel, com número e data de verdade onde dá
+  const cabXl = cab.map((l) => (l[0] === 'Aplicações' ? [l[0], v.aplicacoes.length] : l[0] === 'Área total (ha)' ? [l[0], Math.round(v.aplicacoes.reduce((s, x) => s + (areaDe(db, x.a) || 0), 0) * 100) / 100] : l));
+  const abasXl = abas.map((a, i) => (i === 0 ? { ...a, linhas: xlMensal } : i === 1 ? { ...a, linhas: xlReg } : a.nome === 'Empresa' ? { ...a, linhas: cabXl } : a));
+  return { validacao: v, abas, abasXl };
 }
-export function planilhaMapa(db, mes) { return gerarXlsx(tabelasMapa(db, mes).abas.map((a) => ({ nome: a.nome, linhas: a.linhas.map((l) => l.map((v) => ({ v, t: 'texto' }))) }))); }
+// Excel: número e data gravados como número e data (somam e ordenam); o resto vai como texto
+export function planilhaMapa(db, mes) { return gerarXlsx(tabelasMapa(db, mes).abasXl.map((a) => ({ nome: a.nome, linhas: a.linhas.map((l, r) => l.map((v) => (r > 0 && typeof v === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? { v, t: 'texto' } : v))) }))); }
 // texto que começa com = + - @ tab ou CR vira fórmula no Excel/Planilhas: ganha apóstrofo na frente. Número de verdade (typeof number) e
 // texto que é só número (-12,5) passam como estão.
 export const textoSeguro = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+([.,]\d+)?(,\s*[-+]?\d+([.,]\d+)?)?$/.test(v) ? `'${v}` : v);
@@ -260,7 +332,8 @@ export function enfileirarMes(db, mes, fila) {
   fila = fila || (globalThis.window && globalThis.window.hersaFila);
   const reg = db.mapaMeses && db.mapaMeses[mes], L = reg && reg.lacre;
   if (!L || L.servidor || !fila || typeof fila.enfileirar !== 'function') return false;
-  try { const r = fila.enfileirar({ tipo: 'lacre', id: `lacre:mapa_mes:${mes}:${L.versao || 1}`, dados: corpoMes(db, mes) }); if (r && r.catch) r.catch(() => {}); L.naFila = true; return true; } catch (e) { return false; }
+  // a fila é assíncrona e devolve { demo: true } quando a conta ainda não carregou: só vale como "na fila" se não for demo, e uma falha desmarca
+  try { const r = fila.enfileirar({ tipo: 'lacre', id: `lacre:mapa_mes:${mes}:${L.versao || 1}`, dados: corpoMes(db, mes) }); L.naFila = true; Promise.resolve(r).then((x) => { if (x && x.demo) delete L.naFila; }, () => { delete L.naFila; }); return true; } catch (e) { return false; }
 }
 // recibo da fila (nuvem-hersa.js): { lacreTipo: 'mapa_mes', ref, hash, servidor: { id, versao, recebido, cadeia, assinatura, chave_id } }
 export function registrarServidorMes(db, r) {
@@ -297,12 +370,14 @@ export function camadasMapa(x, o) {
   polis.forEach((p, i) => { camadas.push({ tipo: 'poligono', aneis: p, preencher: clarear(laranja, 0.78), contorno: laranja, larg: 0.6, rotulo: i === 0 ? `Talhão ${x.t.nome}` : null }); p.forEach((r) => enq.push(...r)); });
   if (polis.length) legenda.push({ cor: laranja, preencher: clarear(laranja, 0.78), texto: `Talhão ${x.t.nome} (${n1(x.at)} ha)` });
   let nTraj = 0;
-  x.voos.forEach((v, i) => {
+  // uma cor e um item de legenda por drone (o mesmo drone faz vários voos)
+  const corDrone = new Map();
+  x.voos.forEach((v) => {
     const l = x.linhaDe(v); if (!l) return;
-    const c = COR_VOO[i % COR_VOO.length]; nTraj++;
-    camadas.push({ tipo: 'linha', pts: l, cor: c, larg: 0.12 }); enq.push(...l);
-    const d = acha(x.db, 'drones', v.droneId);
-    legenda.push({ cor: c, texto: `Trajeto ${d ? d.nome : 'drone'}`, forma: 'linha' });
+    const chave = v.droneId || '?', d = acha(x.db, 'drones', v.droneId);
+    if (!corDrone.has(chave)) { corDrone.set(chave, COR_VOO[corDrone.size % COR_VOO.length]); legenda.push({ cor: corDrone.get(chave), texto: `Trajeto ${d ? d.nome : 'drone'}`, forma: 'linha' }); }
+    nTraj++;
+    camadas.push({ tipo: 'linha', pts: l, cor: corDrone.get(chave), larg: 0.12 }); enq.push(...l);
   });
   if (nTraj) polis.forEach((p) => camadas.push({ tipo: 'poligono', aneis: p, preencher: null, contorno: laranja, larg: 0.7 }));
   const sens = lista(x.f && x.f.sensiveis);
@@ -334,7 +409,9 @@ const droneDoc = (d) => { const s = docDe(d, 'sisant'), r = docDe(d, 'reta'); re
 function textoLacre(x) {
   const L = x.a.lacre; if (!L) return { titulo: 'Sem registro lacrado', texto: 'Esta aplicação não tem lacre: os dados podem ter sido mudados depois do encerramento.', tipo: 'grave' };
   const est = estadoServidor(x.a), fz = fusoEmpresa(x.db);
-  const srv = est === 'servidor' ? `Registrado no servidor em ${quandoLocal(L.servidor.recebido, fz)}.` : est === 'aguardando' ? 'Lacrado no aparelho, aguardando o servidor (sobe sozinho quando houver sinal).' : 'Lacre antigo, só no aparelho.';
+  // se a fila sabe por que não subiu (lacre grande demais, trajeto acima de 5 MB, servidor recusou), o documento diz o motivo de verdade
+  const mot = lista(x.motivosFila);
+  const srv = est === 'servidor' ? `Registrado no servidor em ${quandoLocal(L.servidor.recebido, fz)}.` : est === 'aguardando' ? (mot.length ? `Lacrado no aparelho, mas ainda não foi para o servidor: ${mot.join(' ')}` : 'Lacrado no aparelho, aguardando o servidor (sobe sozinho quando houver sinal).') : 'Lacre antigo, só no aparelho.';
   return { titulo: `Código do registro: ${codigoCurto(L.hash)}`, tipo: est === 'servidor' ? 'ok' : 'aviso',
     texto: `Lacrado no aparelho em ${quandoLocal(L.em, fz)}${L.por ? ` por ${L.por}` : ''}. ${srv} O lacre prova que estes dados não foram alterados depois de chegar ao servidor; não prova que o dado de campo estava certo.` };
 }
@@ -356,7 +433,7 @@ function blocoQr(D, x, link) {
 /** o = { link: {url, demo}, trajetos: {vooId: linha}, agora, comprimir } -> { blob, bytes, nome, paginas } */
 export async function pdfRelatorio(db, a, o) {
   o = o || {};
-  const x = contextoAplicacao(db, a, o), agora = o.agora || Date.now();
+  const x = contextoAplicacao(db, a, o), agora = o.agora || Date.now(); x.motivosFila = o.motivosFila;
   const D = await novoDoc({ titulo: 'Relatório da aplicação', subtitulo: `${x.f ? x.f.nome : ''} · talhão ${x.t ? x.t.nome : ''} · ${dataBr(a.dia)}`, marca: marcaDe(db),
     rodape: { texto: rodapeDe(db, agora), codigo: a.lacre ? `registro ${codigoCurto(a.lacre.hash)}` : 'sem lacre' }, comprimir: o.comprimir, demo: ehDemo(db),
     propriedades: { subject: 'Relatório de aplicação com drone', keywords: 'aplicação, drone, relatório, Hersa' } });
@@ -374,8 +451,9 @@ export async function pdfRelatorio(db, a, o) {
       ['Alvo', x.r.alvo], ['Cultura e estádio', [x.r.cultura, x.r.estadio].filter(Boolean).join(' · ')], ['Taxa de aplicação', x.r.taxaLha != null || x.r.calda != null ? `${n0(x.r.taxaLha != null ? x.r.taxaLha : x.r.calda)} L/ha` : ''],
       ['Gota', x.r.gota], ['Reentrada e carência', [x.r.reentradaH != null ? `${x.r.reentradaH} h` : '', x.r.carenciaD != null ? `${x.r.carenciaD} dias` : ''].filter(Boolean).join(' · ')], ['Modalidade', x.r.modalidade]], { colunas: 2 });
     D.tabela({ colunas: [{ titulo: 'Produto', larg: 60 }, { titulo: 'Ingrediente ativo', larg: 50 }, { titulo: 'Registro', larg: 28 }, { titulo: 'Dose', alinhar: 'right' }],
-      linhas: x.itens.map((i) => [i.p.nome, i.p.ingrediente, i.p.agrofitRegistro || i.p.registro, i.dose != null ? `${n2(i.dose)} ${i.unidade || 'L/ha'}` : '']) });
-    if (a.produtoL) D.paragrafo(`Total de produto: ${n1(a.produtoL)} L${a.produtoEstimado ? ' (estimado pela receita: área x dose; o piloto não anotou o total gasto)' : ''}. Taxa real de calda: ${x.area ? `${n1(x.calda / x.area)} L/ha` : '—'}.`, { tam: 8.6 });
+      linhas: x.itens.map((i) => [i.p.nome, i.p.ingrediente, registroReal(i.p) || REG_VAZIO, i.dose != null ? `${n2(i.dose)} ${i.unidade || 'L/ha'}` : '']) });
+    const totP = totalProduto(a, x.itens, x.area);
+    if (totP.length) D.paragrafo(`Total de produto: ${textoTotalProduto(totP)}${a.produtoEstimado ? ' (estimado pela receita: área x dose; o piloto não anotou o total gasto)' : totP.some((t) => t.un !== 'L') ? ' (o que não é litro vem da conta área x dose)' : ''}. Taxa real de calda: ${x.area ? `${n1(x.calda / x.area)} L/ha` : '—'}.`, { tam: 8.6 });
   } else D.caixa('Nenhum receituário agronômico vinculado a esta aplicação.', { tipo: 'grave' });
   D.secao('Clima durante a aplicação', 'cada leitura com a origem do dado');
   const g = climaPorOrigem(a);
@@ -412,7 +490,7 @@ const ORIGEM_VOO = { 'dji-xlsx': 'arquivo DJI (planilha)', 'dji-kml': 'arquivo D
 /** o = { link, trajetos, agora, comprimir, reanalise: {horas, baixadaEm, fonte} } */
 export async function pdfDossie(db, a, o) {
   o = o || {};
-  const x = contextoAplicacao(db, a, o), agora = o.agora || Date.now(), fz = x.fuso;
+  const x = contextoAplicacao(db, a, o), agora = o.agora || Date.now(), fz = x.fuso; x.motivosFila = o.motivosFila;
   const D = await novoDoc({ titulo: 'Dossiê da aplicação', subtitulo: `registro para defesa em caso de deriva · ${dataBr(a.dia)}`, marca: marcaDe(db),
     rodape: { texto: rodapeDe(db, agora, 'Reúne registros do sistema; não substitui laudo técnico.'), codigo: a.lacre ? `registro ${codigoCurto(a.lacre.hash)}` : 'sem lacre' }, comprimir: o.comprimir, demo: ehDemo(db),
     propriedades: { subject: 'Dossiê de defesa contra deriva', keywords: 'deriva, dossiê, aplicação, drone, Hersa' } });
@@ -486,7 +564,7 @@ export async function pdfMapaMes(db, mes, o) {
   o = o || {};
   const t = tabelasMapa(db, mes), v = t.validacao, agora = o.agora || Date.now(), reg = (db.mapaMeses || {})[mes] || {};
   const D = await novoDoc({ titulo: 'Relatório mensal de aplicação', subtitulo: `${nomeMes(mes)} · Portaria MAPA 298/2021`, marca: marcaDe(db), rodape: { texto: rodapeDe(db, agora), codigo: reg.lacre ? `mês ${codigoCurto(reg.lacre.hash)}` : '' },
-    comprimir: o.comprimir, demo: ehDemo(db), propriedades: { subject: `Relatório MAPA ${mes}`, keywords: 'MAPA, relatório mensal, aviação agrícola, drone' } });
+    comprimir: o.comprimir, demo: ehDemo(db), paisagem: true, propriedades: { subject: `Relatório MAPA ${mes}`, keywords: 'MAPA, relatório mensal, aviação agrícola, drone' } });
   const e = db.empresa || {};
   D.campos([['Empresa', e.nome], ['CNPJ', e.cnpj], ['Registro no MAPA', e.regMapa], ['Mês de referência', nomeMes(mes)], ['Prazo', dataBr(prazoMes(mes))], ['Protocolo SEI', reg.protocoloSei || 'ainda não informado']], { colunas: 3 });
   if (!v.ok && !v.semAtividade) D.caixa(`${v.pendencias} pendência(s) no mês. Este arquivo é RASCUNHO até tudo ser resolvido.`, { tipo: 'aviso', titulo: 'Rascunho' });
@@ -496,11 +574,16 @@ export async function pdfMapaMes(db, mes, o) {
     D.paragrafo(`Declaramos que a empresa ${e.nome || ''}${e.regMapa ? `, registro MAPA ${e.regMapa},` : ''} não realizou aplicação aérea com aeronave remotamente pilotada (drone) em ${nomeMes(mes)}.`, { tam: 10 });
   } else {
     D.secao('Aplicações do mês', `${v.aplicacoes.length} aplicação(ões) · ${n2(v.aplicacoes.reduce((s, z) => s + areaDe(db, z.a), 0))} ha`);
-    const cols = ['data', 'municipio', 'cultura', 'aeronave', 'atividade', 'area', 'horas', 'produto', 'dose', 'volume'];
-    const larg = [16, 24, 14, 28, 22, 14, 12, 22, 16];
+    // página deitada (paisagem): cabem contratante e propriedade além das 10 colunas de antes (a última pega o que sobra)
+    const cols = ['data', 'contratante', 'propriedade', 'municipio', 'cultura', 'aeronave', 'atividade', 'area', 'horas', 'produto', 'dose', 'volume'];
+    const larg = [17, 28, 28, 24, 17, 32, 24, 14, 18, 26, 22];
     D.tabela({ tam: 6.8, colunas: cols.map((k, i) => ({ titulo: COL[k].titulo, larg: larg[i], alinhar: ['area', 'horas', 'volume'].includes(k) ? 'right' : undefined })),
       linhas: v.aplicacoes.map((z) => ({ celulas: cols.map((k) => z.valores[k]), destaque: z.pendencias.length ? 'alerta' : null })) });
-    if (v.pendencias) { D.secao('Pendências'); D.tabela({ colunas: [{ titulo: 'Aplicação', larg: 60 }, { titulo: 'Campo', larg: 44 }, { titulo: 'O que fazer' }], linhas: t.abas[3] ? t.abas[3].linhas.slice(1) : [] }); }
+    const abaPend = t.abas.find((b) => b.nome === 'Pendências');
+    if (abaPend) {
+      D.secao('Pendências e recomendações', v.pendencias ? `${v.pendencias} exigida(s) pela Portaria` : 'nada exigido pela Portaria falta');
+      D.tabela({ tam: 7.4, colunas: [{ titulo: 'Tipo', larg: 24 }, { titulo: 'Aplicação', larg: 78 }, { titulo: 'Campo', larg: 52 }, { titulo: 'O que fazer' }], linhas: abaPend.linhas.slice(1).map((l) => ({ celulas: l, destaque: l[0] === 'Falta' ? 'alerta' : null })) });
+    }
   }
   if (reg.lacre) { D.secao('Mês fechado'); D.paragrafo(`Fechado em ${quandoLocal(reg.lacre.em, fusoEmpresa(db))}. Código ${codigoCurto(reg.lacre.hash)}. ${reg.lacre.servidor ? `Registrado no servidor em ${quandoLocal(reg.lacre.servidor.recebido, fusoEmpresa(db))}.` : 'Aguardando o servidor.'}`, { tam: 8.6 }); }
   D.paragrafo('Campos conforme a Portaria MAPA 298/2021 (art. 10 e 11). Confira com a planilha oficial vigente e com o seu responsável técnico.', { tam: 7.6, cor: [96, 104, 99] });

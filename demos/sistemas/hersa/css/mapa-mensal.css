@@ -2,21 +2,33 @@
 .mm-lembrete { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; font-weight: 700; display: flex; gap: 8px; align-items: center; background: var(--ambar-claro); color: #6b4510; border: 1.5px solid var(--ambar); }
 .mm-lembrete.mm-hoje, .mm-lembrete.mm-atrasado { background: var(--verm-claro); color: #7a1f15; border-color: var(--verm); }
 .mm-meses { overflow-x: auto; flex-wrap: nowrap; }
+.mm-meses .filtro { min-height: 44px; flex: 0 0 auto; }
 .mm-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; margin: 12px 0 16px; padding: 16px; background: var(--papel); border: 1.5px solid var(--linha); border-radius: 12px; }
-.mm-cab h2 { margin: 0 0 4px; color: var(--verde); text-transform: capitalize; }
+/* só a primeira letra maiúscula: "Novembro de 2026" (o capitalize do CSS deixava "De" maiúsculo) */
+.mm-cab h2 { margin: 0 0 4px; color: var(--verde); }
+.mm-cab h2::first-letter { text-transform: uppercase; }
 .mm-cab p { margin: 0; color: var(--suave); }
 .mm-kpis { display: grid; grid-template-columns: repeat(4, minmax(70px, 1fr)); gap: 10px; }
 .mm-kpis div { display: flex; flex-direction: column; } .mm-kpis small { color: var(--suave); } .mm-kpis b { font-size: 1.35rem; }
 .mm-nenhuma { padding: 14px; border-radius: 10px; background: var(--azul-claro); border: 1.5px solid var(--azul); color: #173f63; margin: 0 0 16px; }
+.mm-legenda { margin: 0 0 12px; color: var(--suave); line-height: 1.9; }
+.mm-sel { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 700; font-size: .88rem; line-height: 1.5; }
+.mm-sel-exige { background: var(--verm-claro); color: #7a1f15; border: 1.5px solid var(--verm); }
+.mm-sel-rec { background: var(--ambar-claro); color: #6b4510; border: 1.5px solid var(--ambar); }
 .mm-aps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.mm-ap { padding: 12px; border: 1.5px solid var(--linha); border-radius: 10px; background: var(--papel); }
+.mm-ap { padding: 12px; border: 1.5px solid var(--linha); border-radius: 10px; background: var(--papel); min-width: 0; }
 .mm-ap.mm-falta { border-left: 5px solid var(--laranja); } .mm-ap.mm-ok { border-left: 5px solid var(--verde); }
-.mm-ap-cab { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; } .mm-ap-cab span { color: var(--suave); }
-.mm-campos { margin: 10px 0; padding-left: 18px; } .mm-campos li { margin: 4px 0; } .mm-campos span { color: var(--suave); }
+.mm-ap-cab { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; } .mm-ap-cab span { color: var(--suave); overflow-wrap: anywhere; min-width: 0; }
+.mm-ap-cab a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.mm-sub { margin: 10px 0 0; font-weight: 700; font-size: .92rem; }
+.mm-campos { margin: 6px 0 10px; padding-left: 18px; } .mm-campos li { margin: 4px 0; overflow-wrap: anywhere; } .mm-campos span { color: var(--suave); }
+.mm-recom li::marker { color: var(--ambar); }
 .mm-bts { display: flex; flex-wrap: wrap; gap: 10px; }
 .mm-bts .bt, .mm-ap .bt, .mm-fechar .bt { min-height: 48px; }
 .mm-pend ul { margin: 0; padding-left: 18px; }
 @media (max-width: 600px) {
   .mm-kpis { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  .mm-ap-cab a { flex: 1 1 100%; }
+  .mm-ap-cab > span:nth-child(2) { flex: 1 1 100%; }
   .mm-bts .bt, .mm-ap .bt, .mm-fechar .bt { flex: 1 1 100%; width: 100%; min-height: 56px; }
 }

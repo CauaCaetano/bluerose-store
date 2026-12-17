@@ -11,6 +11,7 @@
 import { canon, sha256, temCripto, SemCripto } from './canon.js';
 import { fusoDaAplicacao } from './modelo.js';
 import { localParaUTC } from './tempo.js';
+import { doseLiquidaHa } from './calda.js';
 
 export const VERSAO_LACRE = 3;
 const nul = (x) => (x === undefined || x === '' ? null : x);
@@ -219,7 +220,9 @@ export async function encerrar(a, db, opts) {
     if (a.areaHa == null && typeof opts.areaHa === 'function') a.areaHa = opts.areaHa(a);
     // sem o total de produto anotado, fica a estimativa pela receita, marcada como estimada (não confere a dose)
     const r = acha(db, 'receitas', a.receitaId);
-    if (opts.estimarProduto !== false && r && !a.produtoL && r.dose) { a.produtoL = Math.round((+a.areaHa || 0) * r.dose * 10) / 10; a.produtoEstimado = true; }
+    // (soma dos produtos líquidos da receita, em L/ha; item em kg/ha fica de fora)
+    const dl = r ? doseLiquidaHa(r) : null;
+    if (opts.estimarProduto !== false && dl && !a.produtoL && dl.temItens && !dl.semDose && dl.total > 0) { a.produtoL = Math.round((+a.areaHa || 0) * dl.total * 10) / 10; a.produtoEstimado = true; }
     await lacrar(a, db, { por: opts.por, agora: opts.agora, espaco: opts.espaco });
     a.status = 'concluida';
     return a.lacre;

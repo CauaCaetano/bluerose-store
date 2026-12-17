@@ -4,16 +4,19 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, ha, n0, dataBr, dataCurta, quando, hoje, diaMais, topo, abrir, fechar, cab, toast, lerForm, wa, uid, salvar, registrar } from '../nucleo.js';
 import { registrarTela, ir, mostra } from './roteador.js';
-import { db, conta, avisadosDe, stAp } from './_comum.js';
+import { db, conta, stAp, opcoesReceita } from './_comum.js';
 import { centro, distM, rumo } from '../geo.js';
 import { localParaUTC, rotuloFuso } from '../tempo.js';
 import { previsao, previsaoExemplo, lembrar, calcularJanelas, avaliarHora, horaNoInstante, janelaNoInstante, sugestaoRemarcar, ordenarFila, limitesDe, SEM_PREVISAO } from '../clima.js';
 import { riscos, usarBanco } from '../sensiveis.js';
 import { podeEscalar, escalarDrone } from '../frota.js';
 import { publicarAvisoVizinho, rotuloAviso } from '../reaplicacao.js';
+import { agrotoxicoSemReceita } from '../regras.js';
 
 usarBanco(() => N.db);
 
+// vizinho avisado: o aviso foi gerado ou enviado (mesma regra do relatório); "link aberto" é só informação a mais
+export const avisadosAp = (a, viz) => { const ids = new Set(((a && a.avisos) || []).filter(Boolean).map((x) => x.vizinhoId)); return (viz || []).filter((v) => ids.has(v.id)).length; };
 const ATIVAS = ['agendada', 'andamento', 'pausada'];
 const proximas = () => { const h = hoje(); return db().aplicacoes.filter((a) => a.dia >= diaMais(h, -1) && ATIVAS.includes(a.status)).sort((a, b) => (a.dia + a.ini).localeCompare(b.dia + b.ini)); };
 const fazDaAp = (a) => { const t = N.talhao(a.talhaoId); return t && N.fazenda(t.fazendaId); };
@@ -118,12 +121,12 @@ function riscosHtml(t, dir, h) {
 }
 
 function cartaoAgenda(a) {
-  const t = N.talhao(a.talhaoId), c = N.contrato(a.contratoId), r = N.receita(a.receitaId), f = t && N.fazenda(t.fazendaId), p = r && N.produto(r.produtoId);
-  const viz = (f && f.vizinhos) || [], avisados = avisadosDe(a, viz);
+  const t = N.talhao(a.talhaoId), c = N.contrato(a.contratoId), r = N.receita(a.receitaId), f = t && N.fazenda(t.fazendaId), p = r ? N.produto(r.produtoId) : N.produto(a.produtoId);
+  const viz = (f && f.vizinhos) || [], avisados = avisadosAp(a, viz), os = a.ordemId && (db().ordens || []).find((x) => x && x.id === a.ordemId);
   const lib = (a.liberacoes || []).filter((l) => l.regra === 'drone-manutencao');
   return `<article class="ag-item">
     <div class="ag-hora">${esc(a.ini || '—')}</div>
-    <div class="ag-corpo"><b>${esc(N.nomeTalhao(t))}</b> ${stAp(a)}<span>${esc(t ? t.cultura : '')} · ${ha(N.areaTalhao(t))} · ${esc(c ? c.numero : 'sem contrato')} · ${r ? `receita nº ${esc(r.numero)} (${esc(p ? p.nome : '')})` : '<b class="verm">sem receita: OS travada</b>'}</span>
+    <div class="ag-corpo"><b>${esc(N.nomeTalhao(t))}</b> ${stAp(a)}<span>${esc(t ? t.cultura : '')} · ${ha(N.areaTalhao(t))} · ${esc(c ? c.numero : os && os.num ? os.num : 'sem contrato')} · ${r ? `receita nº ${esc(r.numero)} (${esc(p ? p.nome : '')})` : p && !agrotoxicoSemReceita(db(), a).agro ? `sem receita (${esc(p.nome)}: não exige)` : '<b class="verm">sem receita: OS travada</b>'}</span>
     <span class="ag-janela" data-janela="${esc(a.id)}">…</span>
     <span class="ag-riscos" data-riscos="${esc(a.id)}"></span>
     ${p && p.abelhas && viz.some((v) => v.tipo === 'apiario') ? `<span class="aviso-a">${ic('abelha')} Produto tóxico para abelhas e apiário vizinho: aplicar no fim da tarde e avisar o apicultor.</span>` : ''}
@@ -156,11 +159,12 @@ export function novaAplicacao(pre) {
     <label>Contrato<select name="contratoId" required>${cts.map((c) => `<option value="${esc(c.id)}" ${pre.contratoId === c.id ? 'selected' : ''}>${esc(c.numero)} · ${esc((N.cliente(c.clienteId) || {}).nome)}</option>`).join('')}</select></label>
     <label>Talhão<select name="talhaoId" required></select></label>
     <label>Receita agronômica<select name="receitaId"></select></label>
-    <p class="aviso-a" id="sem-rec" hidden>${ic('alerta')} Esse talhão não tem receita. Cadastre em <a href="#receitas">Receitas</a> antes de liberar o voo.</p>
+    <label id="ap-prod-l" hidden>Produto (sem receita)<select name="produtoId"><option value="">— escolher —</option>${d.produtos.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)}${x.tipo ? ` · ${esc(x.tipo)}` : ''}</option>`).join('')}</select></label>
+    <p class="aviso-a" id="sem-rec" hidden>${ic('alerta')} Esse talhão não tem receita. Para agrotóxico (fungicida, inseticida, herbicida) cadastre em <a href="#receitas">Receitas</a> antes de liberar o voo. Fertilizante, inoculante, corretivo e semeadura não precisam de receita: escolha o produto.</p>
     <div class="duas"><label>Dia<input type="date" name="dia" required value="${diaMais(hoje(), 1)}"></label><label>Hora <small>(da fazenda)</small><input type="time" name="ini" value="06:00"></label></div>
     <p class="dica" id="ap-janela"></p>
-    <fieldset><legend>Pilotos</legend>${d.pessoas.filter((p) => p.funcao === 'piloto').map((p) => `<label class="ck"><input type="checkbox" name="eq_${esc(p.id)}"> ${esc(p.nome)}</label>`).join('') || '<small>Cadastre os pilotos em Frota e equipe.</small>'}</fieldset>
-    <fieldset><legend>Drones</legend>${d.drones.map(opcaoDrone).join('') || '<small>Cadastre os drones em Frota e equipe.</small>'}</fieldset>
+    <fieldset><legend>Pilotos</legend>${d.pessoas.filter((p) => p.funcao === 'piloto').map((p) => `<label class="ck"><input type="checkbox" name="eq_${esc(p.id)}"> ${esc(p.nome)}</label>`).join('') || '<small>Cadastre os pilotos em Equipe.</small>'}</fieldset>
+    <fieldset><legend>Drones</legend>${d.drones.map(opcaoDrone).join('') || '<small>Cadastre os drones em Frota.</small>'}</fieldset>
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Agendar</button></div>
   </form>`, (j) => {
     const f = $('#f-ap', j);
@@ -169,10 +173,11 @@ export function novaAplicacao(pre) {
       f.talhaoId.innerHTML = ts.map((t) => `<option value="${esc(t.id)}" ${pre.talhaoId === t.id ? 'selected' : ''}>${esc(t.nome)} · ${ha(N.areaTalhao(t))}</option>`).join('');
       encheRec(); dicaJanela();
     };
+    const semRec = () => { const sem = !f.receitaId.value; $('#ap-prod-l', j).hidden = !sem; };
     const encheRec = () => {
       const c = N.contrato(f.contratoId.value), rs = d.receitas.filter((r) => r.clienteId === c.clienteId && (!r.talhaoIds || !r.talhaoIds.length || r.talhaoIds.includes(f.talhaoId.value)));
-      f.receitaId.innerHTML = rs.map((r) => `<option value="${esc(r.id)}">nº ${esc(r.numero)} · ${esc((N.produto(r.produtoId) || {}).nome)} · ${dataBr(r.emitida)}</option>`).join('') || '<option value="">— sem receita —</option>';
-      $('#sem-rec', j).hidden = !!rs.length;
+      f.receitaId.innerHTML = opcoesReceita(rs, (N.talhao(f.talhaoId.value) || {}).cultura, '', (r) => `nº ${r.numero} · ${(N.produto(r.produtoId) || {}).nome} · ${dataBr(r.emitida)}`) + '<option value="">— sem receita (só fertilizante, inoculante, corretivo, semeadura) —</option>';
+      $('#sem-rec', j).hidden = !!rs.length; semRec();
     };
     // janela boa do dia escolhido (previsão da fazenda), para quem agenda decidir a hora
     const dicaJanela = async () => {
@@ -185,11 +190,14 @@ export function novaAplicacao(pre) {
       el.innerHTML = !p.horas.some((x) => x.dia === f.dia.value) ? 'A previsão ainda não chega a esse dia.'
         : js.length ? `${ic('ok')} Janela boa (${p.exemplo ? 'previsão de exemplo' : 'previsão'}): ${js.map((w) => `${esc(w.ini)}–${esc(w.fim)}`).join(' e ')}` : `${ic('alerta')} Sem janela boa nesse dia (${p.exemplo ? 'previsão de exemplo' : 'previsão'}).`;
     };
-    $$('[data-lib]', j).forEach((cx) => cx.addEventListener('change', () => { const campo = $(`[data-lib-campo="${CSS.escape(cx.dataset.lib)}"]`, j); campo.hidden = !cx.checked; $('textarea', campo).required = cx.checked; }));
-    f.contratoId.addEventListener('change', enche); f.talhaoId.addEventListener('change', () => { encheRec(); dicaJanela(); }); f.dia.addEventListener('change', dicaJanela); enche();
+    // mensagem própria (em vez da do navegador) quando a justificativa é curta
+    const msgLib = (ta) => ta.setCustomValidity(ta.required && ta.value.trim().length < 10 ? 'Escreva pelo menos 10 letras: por que é seguro usar este drone?' : '');
+    $$('[data-lib]', j).forEach((cx) => cx.addEventListener('change', () => { const campo = $(`[data-lib-campo="${CSS.escape(cx.dataset.lib)}"]`, j); campo.hidden = !cx.checked; const ta = $('textarea', campo); ta.required = cx.checked; msgLib(ta); }));
+    $$('[data-lib-campo] textarea', j).forEach((ta) => ta.addEventListener('input', () => msgLib(ta)));
+    f.receitaId.addEventListener('change', semRec); f.contratoId.addEventListener('change', enche); f.talhaoId.addEventListener('change', () => { encheRec(); dicaJanela(); }); f.dia.addEventListener('change', dicaJanela); enche();
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const o = lerForm(f);
-      const a = { id: uid('a'), contratoId: o.contratoId, talhaoId: o.talhaoId, receitaId: o.receitaId || '', dia: o.dia, ini: o.ini, fim: '', status: 'agendada', voos: [], clima: [], pausas: [], avisos: [], correcoes: [], liberacoes: [],
+      const a = { id: uid('a'), contratoId: o.contratoId, talhaoId: o.talhaoId, receitaId: o.receitaId || '', produtoId: o.receitaId ? '' : (o.produtoId || ''), dia: o.dia, ini: o.ini, fim: '', status: 'agendada', voos: [], clima: [], pausas: [], avisos: [], correcoes: [], liberacoes: [],
         equipe: Object.keys(o).filter((k) => k.startsWith('eq_')).map((k) => k.slice(3)), drones: [] };
       a.fuso = N.fusoAp(a); a.iniUTC = localParaUTC(a.dia, a.ini || '00:00', a.fuso); a.fimUTC = null;
       for (const id of Object.keys(o).filter((k) => k.startsWith('dr_')).map((k) => k.slice(3))) {
@@ -198,7 +206,7 @@ export function novaAplicacao(pre) {
       }
       d.aplicacoes.push(a); const c = N.contrato(o.contratoId); if (c.status === 'assinado') c.status = 'andamento';
       if (a.liberacoes.length) registrar(`liberou drone em manutenção para ${N.nomeTalhao(N.talhao(a.talhaoId))}: ${a.liberacoes.map((l) => l.motivo).join('; ')}`);
-      registrar(`agendou ${N.nomeTalhao(N.talhao(a.talhaoId))} para ${dataBr(a.dia)}`); salvar(); fechar(); toast(a.receitaId ? 'Aplicação agendada.' : 'Agendada, mas travada até ter a receita.'); ir('agenda');
+      registrar(`agendou ${N.nomeTalhao(N.talhao(a.talhaoId))} para ${dataBr(a.dia)}`); salvar(); fechar(); toast(a.receitaId ? 'Aplicação agendada.' : agrotoxicoSemReceita(d, a).agro ? 'Agendada, mas travada até ter a receita.' : 'Agendada sem receita: o produto não exige.'); ir('agenda');
     });
   });
 }

@@ -1,6 +1,6 @@
 // Hersa · Configurações (#config): empresa, regras de clima, conta, cópia e restauração, importação de clientes e histórico.
 import * as N from '../nucleo.js';
-import { $, $$, esc, ic, dataBr, hoje, topo, confirmar, toast, lerForm, num, numIn, uid, salvar, registrar } from '../nucleo.js';
+import { optUf, $, $$, esc, ic, dataBr, hoje, topo, confirmar, toast, lerForm, num, numIn, uid, salvar, registrar } from '../nucleo.js';
 import { vazio } from '../dados.js';
 import { TIPOS, AVISO_NORMA } from '../sensiveis.js';
 import { registrarTela, mostra } from './roteador.js';
@@ -15,7 +15,7 @@ function telaConfig() {
   <div class="cfg-grade">
   <section class="bloco"><header class="bloco-cab">${ic('casa')}<h2>Empresa (aparece no relatório e no contrato)</h2></header><form class="form" id="f-emp">
     <label>Nome<input name="nome" required value="${esc(e.nome)}"></label><div class="duas"><label>CNPJ<input name="cnpj" value="${esc(e.cnpj)}"></label><label>WhatsApp<input name="tel" value="${esc(e.tel)}"></label></div>
-    <div class="duas"><label>Cidade<input name="cidade" value="${esc(e.cidade)}"></label><label>UF<input name="uf" maxlength="2" value="${esc(e.uf)}"></label></div>
+    <div class="duas"><label>Cidade<input name="cidade" value="${esc(e.cidade)}"></label><label>UF<select name="uf">${optUf(e.uf)}</select></label></div>
     <div class="duas"><label>Registro MAPA<input name="regMapa" value="${esc(e.regMapa)}"></label><label>SIPEAGRO<input name="sipeagro" value="${esc(e.sipeagro)}"></label></div>
     <div class="j-acoes"><button class="bt bt-laranja">Salvar</button></div></form></section>
   <section class="bloco"><header class="bloco-cab">${ic('vento')}<h2>Regras de clima (liberam ou travam o voo)</h2></header><form class="form" id="f-cl">
@@ -47,7 +47,7 @@ function telaConfig() {
 }
 const depoisConfig = () => {
   const d = db();
-  $('#f-emp').addEventListener('submit', (e) => { e.preventDefault(); Object.assign(d.empresa, lerForm(e.target)); d.empresa.uf = (d.empresa.uf || '').toUpperCase(); registrar('alterou os dados da empresa'); salvar(); toast('Empresa salva.'); });
+  $('#f-emp').addEventListener('submit', (e) => { e.preventDefault(); Object.assign(d.empresa, lerForm(e.target)); d.empresa.uf = (d.empresa.uf || '').toUpperCase(); registrar('alterou os dados da empresa'); salvar(); { const b = $('#demo-emp'); if (b && d.empresa.nome) b.textContent = d.empresa.nome; } toast('Empresa salva.'); });
   $('#f-cl').addEventListener('submit', (e) => { e.preventDefault(); const o = lerForm(e.target); Object.keys(o).forEach((k) => { d.cfg[k] = num(o[k]); }); registrar('alterou as regras de clima'); salvar(); toast('Regras salvas.'); });
   $('#f-fx').addEventListener('submit', (e) => { e.preventDefault(); const o = lerForm(e.target); d.cfg.faixas = d.cfg.faixas || {}; Object.keys(TIPOS).forEach((k) => { const v = num(o[k]); d.cfg.faixas[k] = v != null && v > 0 ? v : null; }); if (d.cfg.exemplo) d.cfg.exemplo.faixas = false; registrar('alterou as faixas de segurança'); salvar(); toast('Faixas salvas.'); mostra(); });
   $$('[data-conta]').forEach((b) => b.addEventListener('click', () => { const f = window.veltriaAbrir && window.veltriaAbrir[b.dataset.conta]; if (f) f(); }));
@@ -63,7 +63,7 @@ const depoisConfig = () => {
       N.trocarDados(r.db);
       const f = window.hersaFila; let tj = 0;
       if (f && f.guardarTrajeto) for (const t of r.trajetos || []) { try { await f.guardarTrajeto(t.vooId, t.linha); tj++; } catch (x) { /* segue */ } }
-      toast(`Cópia restaurada.${tj ? ` ${tj} trajeto(s) de volta.` : ''}`); mostra();
+      toast(`Cópia restaurada.${tj ? ` ${tj} ${tj === 1 ? 'trajeto de volta' : 'trajetos de volta'}.` : ''}`); mostra();
     });
   });
   $('#cli-csv').addEventListener('change', async (e) => {

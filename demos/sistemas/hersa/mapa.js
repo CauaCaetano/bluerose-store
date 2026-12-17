@@ -176,4 +176,17 @@ export function zipArquivos(arqs) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, arqs.length, true); e.setUint16(10, arqs.length, true); e.setUint32(12, tamC, true); e.setUint32(16, off, true);
   return new Blob([...partes, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
 }
+// procura um lugar (cidade, fazenda, endereço) no OpenStreetMap; devolve { lat, lon, nome, caixa } ou null. Sem internet: null, sem barulho.
+export async function buscarLugar(q) {
+  q = String(q || '').trim(); if (!q || typeof fetch !== 'function') return null;
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=pt-BR&q=${encodeURIComponent(q)}`, ctl ? { signal: ctl.signal } : {});
+    if (t) clearTimeout(t); if (!r.ok) return null;
+    const j = await r.json(), x = Array.isArray(j) && j[0]; if (!x) return null;
+    const lat = +x.lat, lon = +x.lon, bb = Array.isArray(x.boundingbox) ? x.boundingbox.map(Number) : null;
+    if (!isFinite(lat) || !isFinite(lon)) return null;
+    return { lat, lon, nome: x.display_name || q, caixa: bb && bb.every(isFinite) ? [[bb[0], bb[2]], [bb[1], bb[3]]] : null };
+  } catch (e) { return null; }
+}
 export { centro };

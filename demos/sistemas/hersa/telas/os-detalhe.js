@@ -8,6 +8,7 @@ import { utcParaLocal } from '../tempo.js';
 import { escalarDrone, podeEscalar, STATUS_DRONE } from '../frota.js';
 import { painelRegras } from './_regras.js';
 import { avisoDaOS } from '../financeiro.js';
+import { opcoesReceita } from './_comum.js';
 
 const db = () => N.db;
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
@@ -95,7 +96,7 @@ function blocoPendencias(o) {
     <p class="dica">Nada disso impede de orçar nem de agendar: só trava na hora de voar. Receita, piloto e drone entram pelo botão Escalar, na aplicação. A decisão de aplicar é do responsável técnico e do piloto.</p></section>`;
 }
 function blocoPedido(o) {
-  const p = o.pedido && o.pedido.dados; if (!p) return '';
+  const p = o.pedido && o.pedido.dados; if (!p || o.origem !== 'pedido') return ''; // OS do escritório também guarda o município aqui (para o fuso): não é pedido do produtor
   const linha = (rot, v) => (v ? `<div><dt>${rot}</dt><dd>${esc(v)}</dd></div>` : '');
   return `<section class="bloco"><header class="bloco-cab">${ic('receita')}<h2>Pedido do produtor</h2>${p.tel ? `<a class="bt bt-p" target="_blank" rel="noopener" href="${esc(wa(p.tel, `Olá${p.nome ? `, ${p.nome}` : ''}! Recebemos o seu pedido de aplicação.`))}">${ic('zap')} Chamar</a>` : ''}</header>
     <dl class="os-dados">${linha('Nome', p.nome)}${linha('Telefone', p.tel)}${linha('Município', [p.municipio, p.uf].filter(Boolean).join('-'))}${linha('Cultura', p.cultura)}${linha('Área aproximada', p.areaHa ? ha(p.areaHa) : '')}${linha('Produto ou alvo', p.alvo)}${linha('Data desejada', p.data ? dataBr(p.data) : '')}${linha('Ponto marcado', p.ponto ? `${p.ponto.lat}, ${p.ponto.lon}` : '')}${linha('Recado', p.obs)}</dl>
@@ -129,13 +130,15 @@ const escalaDe = (a) => {
   const ps = (a.equipe || []).map((id) => (N.pessoa(id) || {}).nome).filter(Boolean), ds = (a.drones || []).map((id) => (N.drone(id) || {}).nome).filter(Boolean);
   return `${ps.length ? ps.join(' e ') : 'sem piloto'} · ${ds.length ? ds.join(' e ') : 'sem drone'}${a.separado === false ? ' · produto não separado' : a.separado === true ? ' · produto separado' : ''}`;
 };
+// deslocamento combinado no orçamento (ida e volta × R$/km): entra na cobrança junto com a área aplicada
+const deslocamentoOS = (o) => { const orc = o.orcamento || {}; return OS.calcularOrcamento({ km: orc.km, kmPreco: orc.kmPreco }).deslocamento || 0; };
 function blocoCobranca(o) {
   const d = db(); if (OS.ETAPAS.indexOf(o.etapa) < OS.ETAPAS.indexOf('concluida') && !o.cobranca) return '';
   const ps = (o.cobranca && o.cobranca.parcelas) || [], valor = OS.valorDaOrdem(d, o), aps = OS.aplicacoesDaOrdem(d, o).filter((a) => a.status === 'concluida');
-  const aplicado = aps.reduce((s, a) => s + N.valorAp(a), 0);
+  const desl = aps.length ? deslocamentoOS(o) : 0, aplicado = aps.reduce((s, a) => s + N.valorAp(a), 0) + desl;
   return `<section class="bloco"><header class="bloco-cab">${ic('dinheiro')}<h2>Cobrança</h2></header>
     ${ps.length ? `<ul class="os-aps">${ps.map((p) => `<li><div><b>${p.valor == null ? 'Valor a definir' : brl(p.valor)}</b><small>${p.pagoEm ? `recebido em ${dataBr(p.pagoEm)}${p.forma ? ` · ${esc(p.forma)}` : ''}` : p.naColheita ? 'vence na colheita' : p.vence ? `vence em ${dataBr(p.vence)}` : 'sem vencimento'}</small></div>${chip(p.pagoEm ? 'Recebida' : 'Em aberto', p.pagoEm ? 'verde' : 'ambar')}</li>`).join('')}</ul>`
-    : `<p class="vazio-p">${valor != null ? `Combinado: <b>${brl(valor)}</b>.` : ''}${aplicado ? ` Pela área aplicada: <b>${brl(aplicado)}</b>.` : ''} Ainda não faturada.</p>`}
+    : `<p class="vazio-p">${valor != null ? `Combinado: <b>${brl(valor)}</b>.` : ''}${aplicado ? ` Pela área aplicada${desl ? ' (com o deslocamento)' : ''}: <b>${brl(aplicado)}</b>.` : ''} Ainda não faturada.</p>`}
     ${o.fiscal && o.fiscal.numero ? `<p class="dica">Nota fiscal nº ${esc(o.fiscal.numero)}</p>` : ''}</section>`;
 }
 function blocoHistorico(o) {
@@ -188,7 +191,10 @@ function janelaLigar(o) {
     const troca = () => {
       $('[data-novo]', f).hidden = !!(sel && sel.value);
       const t = sel && sel.value && N.talhao(sel.value), fa = t && N.fazenda(t.fazendaId), dono = fa && N.cliente(fa.clienteId), msgs = [];
+      // município e UF vêm da fazenda do talhão escolhido
+      if (fa) { f.municipio.value = fa.municipio || ''; f.uf.value = fa.uf || ''; if (dono && dono.nome) f.cliente.value = dono.nome; }
       if (t) {
+        msgs.push(`${esc(fa ? fa.nome : '')}${fa && fa.municipio ? ` · ${esc(fa.municipio)}${fa.uf ? '/' + esc(fa.uf) : ''}` : ''}`);
         const at = N.areaTalhao(t), oh = +orc.areaHa || 0;
         if (dono && !o.clienteId && k.nome && dono.nome && dono.nome.trim().toLowerCase() !== k.nome.trim().toLowerCase()) msgs.push(`Este talhão é de <b>${esc(dono.nome)}</b>. A OS vai passar para esse cliente no lugar de “${esc(k.nome)}”.`);
         if (oh > 0 && at > 0 && Math.abs(at - oh) / oh > 0.05) msgs.push(`O orçamento é de <b>${ha(oh)}</b> e o talhão tem <b>${ha(at)}</b>. O valor combinado continua pelo orçamento.`);
@@ -199,7 +205,7 @@ function janelaLigar(o) {
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const v = lerForm(f);
       fazer(() => {
-        if (v.talhaoId) { const t = N.talhao(v.talhaoId), fa = N.fazenda(t.fazendaId); o.talhaoIds = [t.id]; o.fazendaId = t.fazendaId; if (fa && fa.clienteId) o.clienteId = fa.clienteId; if (!o.cultura) o.cultura = t.cultura || ''; return; }
+        if (v.talhaoId) { const t = N.talhao(v.talhaoId), fa = N.fazenda(t.fazendaId); o.talhaoIds = [t.id]; o.fazendaId = t.fazendaId; if (fa && fa.clienteId) o.clienteId = fa.clienteId; if (!o.cultura) o.cultura = t.cultura || ''; if (fa && fa.municipio) { o.pedido = o.pedido || {}; o.pedido.dados = o.pedido.dados || {}; if (!o.pedido.dados.municipio) o.pedido.dados.municipio = fa.municipio; if (!o.pedido.dados.uf && fa.uf) o.pedido.dados.uf = fa.uf; } return; }
         const r = OS.cadastroMinimo(d, { clienteId: o.clienteId, cliente: v.cliente, tel: v.tel, municipio: v.municipio, uf: v.uf, areaHa: num(v.areaHa), cultura: o.cultura, ponto: p.ponto });
         o.clienteId = r.cliente.id; o.fazendaId = r.fazenda.id; o.talhaoIds = [r.talhao.id];
         registrar(`${o.num}: fazenda e área cadastradas`);
@@ -208,7 +214,8 @@ function janelaLigar(o) {
   });
 }
 function janelaFaturar(o) {
-  const d = db(), valor = OS.valorDaOrdem(d, o), aplicado = OS.aplicacoesDaOrdem(d, o).filter((a) => a.status === 'concluida').reduce((s, a) => s + N.valorAp(a), 0);
+  const d = db(), valor = OS.valorDaOrdem(d, o), feitas = OS.aplicacoesDaOrdem(d, o).filter((a) => a.status === 'concluida');
+  const aplicado = feitas.reduce((s, a) => s + N.valorAp(a), 0) + (feitas.length ? deslocamentoOS(o) : 0);
   abrir(`${cab(`Faturar ${o.num}`, 'A cobrança é pela área aplicada de verdade.')}<form class="form" id="f-os-ft">
     <label>Valor (R$)<input name="valor" inputmode="decimal" required value="${esc(numIn((aplicado || valor || 0).toFixed(2)))}"></label>
     <div class="duas"><label>Vencimento<input type="date" name="vence" value="${esc(diaMais(hoje(), +d.cfg.pagamentoDias || 15))}"></label><label>Nota fiscal nº (se tiver)<input name="numero" maxlength="40"></label></div>
@@ -233,13 +240,14 @@ function janelaEscalar(o, a) {
   const d = db(), pilotos = d.pessoas.filter((p) => p.papel === 'piloto' || p.funcao === 'piloto'), ds = d.drones.filter((x) => x.status !== 'baixado');
   const pAtual = (a.equipe || []).find((id) => pilotos.some((p) => p.id === id)) || '', dAtual = (a.drones || [])[0] || '';
   abrir(`${cab(`Escalar ${N.nomeTalhao(N.talhao(a.talhaoId))}`, `${o.num}${a.dia ? ` · ${dataBr(a.dia)}` : ''}`)}<form class="form" id="f-os-esc">
-    <label>Receita agronômica<select name="receitaId"><option value="">Escolher depois</option>${d.receitas.map((r) => `<option value="${esc(r.id)}"${r.id === a.receitaId ? ' selected' : ''}>nº ${esc(r.numero || r.id)}${r.cultura ? ` · ${esc(r.cultura)}` : ''}</option>`).join('')}</select></label>
+    <label>Receita agronômica<select name="receitaId"><option value="">Escolher depois</option>${opcoesReceita(d.receitas, (N.talhao(a.talhaoId) || {}).cultura || o.cultura, a.receitaId, (r) => `nº ${r.numero || r.id}${r.cultura ? ` · ${r.cultura}` : ''}`)}</select></label>
+    <label id="os-esc-prod" hidden>Produto (sem receita)<select name="produtoId"><option value="">Escolher depois</option>${d.produtos.map((x) => `<option value="${esc(x.id)}"${x.id === a.produtoId ? ' selected' : ''}>${esc(x.nome)}${x.tipo ? ` · ${esc(x.tipo)}` : ''}</option>`).join('')}</select><small>Fertilizante, inoculante, corretivo e semeadura não precisam de receita. Agrotóxico precisa.</small></label>
     <label>Piloto<select name="pilotoId"><option value="">Escolher depois</option>${pilotos.map((p) => `<option value="${esc(p.id)}"${p.id === pAtual ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
     <label>Drone<select name="droneId"><option value="">Escolher depois</option>${ds.map((x) => `<option value="${esc(x.id)}"${x.id === dAtual ? ' selected' : ''}>${esc(x.nome)}${x.status && x.status !== 'disponivel' ? ` (${esc((STATUS_DRONE[x.status] || x.status).toLowerCase())})` : ''}</option>`).join('')}</select></label>
     <p class="os-vermelho" id="os-esc-aviso" role="alert" hidden></p>
     <label id="os-esc-just" hidden>Justificativa da liberação (pelo menos 10 letras)<textarea name="motivo" rows="2" maxlength="300"></textarea></label>
     <label class="ck"><input type="checkbox" name="separado"${a.separado ? ' checked' : ''}> Produto já separado para a carga</label>
-    ${!pilotos.length || !ds.length || !d.receitas.length ? '<p class="dica">Cadastre pilotos e drones em <a href="#frota">Frota e equipe</a> e a receita em <a href="#receitas">Receitas</a>.</p>' : ''}
+    ${!pilotos.length || !ds.length || !d.receitas.length ? '<p class="dica">Cadastre os pilotos em <a href="#equipe">Equipe</a>, os drones em <a href="#frota">Frota</a> e a receita em <a href="#receitas">Receitas</a>.</p>' : ''}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar escala</button></div></form>`,
   (j) => {
     const f = $('#f-os-esc', j), aviso = $('#os-esc-aviso', j), just = $('#os-esc-just', j);
@@ -249,6 +257,8 @@ function janelaEscalar(o, a) {
       if (!p.ok) aviso.textContent = `${p.motivo} ${p.comoResolver || ''}`;
     };
     f.droneId.addEventListener('change', confere); confere();
+    const semRec = () => { $('#os-esc-prod', j).hidden = !!f.receitaId.value; };
+    f.receitaId.addEventListener('change', semRec); semRec();
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const v = lerForm(f);
       if (v.droneId && !(a.drones || []).includes(v.droneId)) {
@@ -258,7 +268,7 @@ function janelaEscalar(o, a) {
       } else if (!v.droneId) a.drones = [];
       const outros = (a.equipe || []).filter((id) => !pilotos.some((p) => p.id === id));
       a.equipe = (v.pilotoId ? [v.pilotoId] : []).concat(outros);
-      a.receitaId = v.receitaId || '';
+      a.receitaId = v.receitaId || ''; a.produtoId = v.receitaId ? '' : (v.produtoId || '');
       a.separado = f.separado.checked;
       fazer(() => registrar(`${o.num}: escala de ${N.nomeTalhao(N.talhao(a.talhaoId))}`), 'Escala salva.');
     });

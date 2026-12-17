@@ -1,6 +1,8 @@
 // Hersa · núcleo: dados, gravação, contas da aplicação (área, calda, dose, cobertura), lacre e utilidades de tela.
 import { demonstracao, vazio } from './dados.js';
-import { cobertura, areaHa, areaGeomHa, centro, deltaT, comprimentoM } from './geo.js';
+import { cobertura, areaHa, areaGeomHa, centro, deltaT, comprimentoM, hashGeom, simplificar } from './geo.js';
+import { doseLiquidaHa } from './calda.js';
+import { canon, sha256 } from './canon.js';
 import * as T from './tempo.js';
 import { migrar, validarCopia, compararCopia, fusoEmpresa, fusoDaFazenda, fusoDaAplicacao, docDe, tamanho, LIMITES_PADRAO, LOG_MAX, TAMANHO_ALERTA } from './modelo.js';
 import * as L from './lacre.js';
@@ -34,20 +36,50 @@ if (novo) {
 // leva os dados de qualquer versão anterior ao modelo atual (idempotente: rodar de novo não muda nada)
 db = migrarSeguro(db);
 function migrarSeguro(x) { try { return migrar(x); } catch (e) { console.error(e); return x; } }
-let gravando = 0, avisouTamanho = false;
+let gravando = 0, avisouTamanho = false, avisouEspaco = false, aliviando = false;
+// o navegador guarda uns 5 milhões de caracteres por endereço (cerca de 10 MB); tudo do Hersa vai num item só
+const LIMITE_LOCAL = 5000000;
 export function salvar() {
   clearTimeout(gravando);
   try {
     const txt = JSON.stringify(db);
     localStorage.setItem(CHAVE, txt);
     if (txt.length > TAMANHO_ALERTA && !avisouTamanho) { avisouTamanho = true; console.warn(`Hersa: documento da empresa com ${Math.round(tamanho(db) / 1024)} KB (limite do servidor: 1 MB).`); }
+    if (txt.length > LIMITE_LOCAL * 0.7) {
+      if (!avisouEspaco) { avisouEspaco = true; setTimeout(() => { try { toast(`A memória deste aparelho está em ${Math.round(txt.length / LIMITE_LOCAL * 100)}%. Exporte uma cópia em Configurações e apague o que não usa mais.`, true); } catch (e) { /* tela ainda não montou */ } }, 800); }
+      aliviarTrajetos();
+    } else if (txt.length < LIMITE_LOCAL * 0.6) avisouEspaco = false;
     return true;
   } catch (e) {
     const cheio = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
     console.error(e);
-    toast(cheio ? 'O aparelho ficou sem espaço para guardar. Exporte uma cópia em Configurações.' : 'Não consegui guardar neste aparelho. Exporte uma cópia em Configurações.', true);
+    toast(cheio ? 'Não consegui salvar neste aparelho: memória cheia. O que você fez agora pode se perder. Exporte uma cópia em Configurações e libere espaço.' : 'Não consegui guardar neste aparelho. Exporte uma cópia em Configurações.', true);
+    if (cheio) aliviarTrajetos();
     return false;
   }
+}
+// Com o documento grande, o trajeto de voo já guardado no armazém sai do estado e fica só uma versão leve (até 300 pontos).
+// Só mexe em aplicação já lacrada e em voo que o armazém guarda inteiro (v.trajeto.hash): confere que o hash do desenho de
+// agora é o do armazém, então o lacre continua batendo (voo sem linha usa o hash e a contagem de pontos do armazém).
+async function aliviarTrajetos() {
+  if (aliviando) return; aliviando = true;
+  try {
+    let n = 0;
+    for (const a of db.aplicacoes || []) {
+      if (!a.lacre) continue; // sem lacre a área ainda sai da linha: não reduzir
+      for (const v of a.voos || []) {
+        const t = v.trajeto, l = v.linha;
+        if (v.linhaSimplificada || !t || typeof t !== 'object' || !t.hash || t.pontos !== (l || []).length || !Array.isArray(l) || l.length <= 300) continue;
+        if ((await sha256(canon(l))) !== t.hash || v.linha !== l) continue;
+        let tol = 2, s = simplificar(l, tol);
+        while (s.length > 300 && tol < 5000) { tol *= 2; s = simplificar(l, tol); }
+        if (s.length > 300) continue;
+        v.linha = s; v.linhaSimplificada = true; v.pontosArquivo = t.pontos; n++;
+      }
+    }
+    if (n) { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { /* segue com o que tinha */ } }
+  } catch (e) { console.warn('Hersa: não consegui aliviar os trajetos.', e); }
+  aliviando = false;
 }
 window.veltriaDados = () => db;
 // troca todos os dados (restaurar cópia, conta em branco): sempre passa pelo migrador (MC-20)
@@ -71,6 +103,9 @@ export const fuso = () => fusoEmpresa(db);
 export const fusoFazenda = (f) => fusoDaFazenda(db, f);
 export const fusoAp = (a) => fusoDaAplicacao(db, a);
 export const hoje = (fz) => T.hoje(fz || fuso());
+// as 27 UFs: a mesma lista em todo select de UF
+export const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+export const optUf = (sel) => `<option value="">UF</option>${UFS.map((u) => `<option${u === sel ? ' selected' : ''}>${u}</option>`).join('')}`;
 export const agoraHM = (fz) => T.agoraHM(fz || fuso());
 // 'AAAA-MM-DDTHH:MM' no horário do lugar (aceite, avisos); a hora exata vai em agoraUTC()
 export const agoraLocal = (fz) => T.agoraLocal(fz || fuso());
@@ -99,8 +134,12 @@ export function coberturaAp(a) {
   const t = talhao(a.talhaoId); if (!t) return null;
   const voos = (a.voos || []).filter((v) => v.linha && v.linha.length > 1); if (!voos.length) return null;
   const larg = (v) => v.largura || db.cfg.largura;
-  const k = a.id + ':' + voos.map((v) => v.id + ':' + v.linha.length + ':' + larg(v)).join(',') + ':' + t.pol.length + ':' + t.pol[0];
-  if (!cobCache.has(k)) cobCache.set(k, cobertura(t.pol, voos.map((v) => ({ linha: v.linha, largura: larg(v) }))));
+  // desenho completo do talhão (todas as glebas, menos os buracos); talhão antigo só tem t.pol
+  const forma = t.geom && Array.isArray(t.geom.coords) && t.geom.coords.length ? t.geom : t.pol;
+  if (!forma || !forma.length && !(forma.coords || []).length) return null;
+  const k = a.id + ':' + voos.map((v) => v.id + ':' + v.linha.length + ':' + larg(v) + ':' + v.linha[0] + ':' + v.linha[v.linha.length - 1]).join(',') + ':' + hashGeom(forma);
+  if (cobCache.size > 300) cobCache.clear();
+  if (!cobCache.has(k)) cobCache.set(k, cobertura(forma, voos.map((v) => ({ linha: v.linha, largura: larg(v) }))));
   return cobCache.get(k);
 }
 // área aplicada: pela cobertura do trajeto nos voos que têm trajeto, mais a área que o piloto anotou nos voos sem trajeto.
@@ -116,19 +155,26 @@ function areaCalculada(a) {
 }
 export const caldaAp = (a) => (a.voos || []).reduce((s, v) => s + (+v.caldaL || 0), 0);
 export const minutosAp = (a) => (a.voos || []).reduce((s, v) => s + (+v.minutos || 0), 0);
-export const precoAp = (a) => { const c = contrato(a.contratoId); return c ? c.precoHa : db.cfg.precoHa; };
+// preço por ha: o do contrato; sem contrato, o do orçamento da OS (o que o produtor aprovou); por último o padrão da empresa
+export const precoAp = (a) => {
+  const c = contrato(a.contratoId); if (c) return c.precoHa;
+  const o = a.ordemId && (db.ordens || []).find((x) => x && x.id === a.ordemId), p = o && o.orcamento ? +o.orcamento.precoHa : 0;
+  return p > 0 ? p : db.cfg.precoHa;
+};
 export const valorAp = (a) => (a.cobranca && a.cobranca.valor) || Math.round(areaAp(a) * precoAp(a) * 100) / 100;
 // dose real (L/ha de calda e de produto) contra a receita; diferença em %
 export function conferenciaDose(a) {
   const r = receita(a.receitaId), ar = areaAp(a), cal = caldaAp(a);
   if (!r || !ar) return null;
-  const caldaHa = cal / ar, difCalda = (caldaHa / r.calda - 1) * 100;
+  const caldaHa = cal / ar, difCalda = r.calda ? (caldaHa / r.calda - 1) * 100 : 0;
   // produto estimado pela receita (o piloto não anotou o total): não serve para conferir a dose
   const estimado = !!a.produtoEstimado;
-  const prodHa = a.produtoL && !estimado ? a.produtoL / ar : null, difProd = prodHa != null && r.dose ? (prodHa / r.dose - 1) * 100 : null;
+  // dose esperada = soma dos produtos líquidos da receita (L/ha); kg/ha não entra na conta de litros
+  const dl = doseLiquidaHa(r), doseEsp = dl.temItens && !dl.semDose && dl.total > 0 ? dl.total : null;
+  const prodHa = a.produtoL && !estimado ? a.produtoL / ar : null, difProd = prodHa != null && doseEsp ? (prodHa / doseEsp - 1) * 100 : null;
   const tol = lim('toleranciaDose');
   const ok = Math.abs(difCalda) <= tol && (difProd == null || Math.abs(difProd) <= tol);
-  return { caldaHa, difCalda, prodHa, difProd, ok, r, estimado };
+  return { caldaHa, difCalda, prodHa, difProd, ok, r, estimado, doseEsp };
 }
 export const horaMin = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + b; };
 export const minHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
@@ -209,6 +255,8 @@ export const conferirLacre = (a) => L.conferir(a, db);
 // lacres que ficaram só no aparelho voltam para a fila (chamar depois que window.hersaFila existir)
 export const reenviarLacres = () => L.reenviarPendentes(db, espaco());
 
+// todos os produtos da receita (a receita antiga de um produto só vira um item)
+export const itensRec = (r) => (!r ? [] : Array.isArray(r.itens) && r.itens.length ? r.itens : r.produtoId ? [{ produtoId: r.produtoId, dose: r.dose, unidade: 'L/ha' }] : []);
 // ---------------------------------------------------------------- MAPA (Portaria 298, registro de cada aplicação)
 // os campos que o sistema confere antes do relatório do mês
 export function camposMapa(a) {
@@ -218,7 +266,7 @@ export function camposMapa(a) {
     ['Contratante', cl && cl.nome], ['Propriedade e município', f && `${f.nome} · ${f.municipio}-${f.uf}`],
     ['Coordenadas', t && centro(t.pol) ? centro(t.pol).map((x) => x.toFixed(5)).join(', ') : ''], ['Cultura', (r && r.cultura) || (t && t.cultura)],
     ['Área tratada (ha)', areaAp(a) ? n1(areaAp(a)) : ''], ['Data e horário', a.dia && a.ini ? `${dataBr(a.dia)} ${a.ini}–${a.fim || ''}` : ''],
-    ['Produto e dose', p && r ? `${p.nome} · ${n2(r.dose)} L/ha` : ''], ['Volume de calda', caldaAp(a) ? `${n0(caldaAp(a))} L` : ''],
+    ['Produto e dose', itensRec(r).map((i) => `${(produto(i.produtoId) || {}).nome || 'produto sem nome'} · ${n2(i.dose)} ${i.unidade || 'L/ha'}`).join('; ') || (p && r ? `${p.nome} · ${n2(r.dose)} L/ha` : '')], ['Volume de calda', caldaAp(a) ? `${n0(caldaAp(a))} L` : ''],
     ['Clima (vento, temp., umidade)', rc ? `${n1(rc.vento[0])}–${n1(rc.vento[1])} km/h · ${n0(rc.temp[0])}–${n0(rc.temp[1])} °C · ${rc.ur[0]}–${rc.ur[1]}%` : ''],
     ['Receituário agronômico', r ? `nº ${r.numero}` : ''], ['Piloto e drone', v.pilotoId && v.droneId ? `${(pessoa(v.pilotoId) || {}).nome} · ${(drone(v.droneId) || {}).nome}` : ''],
   ];

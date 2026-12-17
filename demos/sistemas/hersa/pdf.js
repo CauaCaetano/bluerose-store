@@ -81,8 +81,8 @@ const PT = 0.3528; // mm por ponto
 export async function novoDoc(o) {
   o = o || {};
   const J = await carregarJsPDF();
-  const doc = new J({ unit: 'mm', format: 'a4', compress: o.comprimir !== false, putOnlyUsedFonts: true });
-  const W = 210, H = 297, M = 14, LARG = W - 2 * M, TOPO_PAG = 26, FUNDO_PAG = H - 16;
+  const doc = new J({ unit: 'mm', format: 'a4', orientation: o.paisagem ? 'landscape' : 'portrait', compress: o.comprimir !== false, putOnlyUsedFonts: true });
+  const W = o.paisagem ? 297 : 210, H = o.paisagem ? 210 : 297, M = 14, LARG = W - 2 * M, TOPO_PAG = 26, FUNDO_PAG = H - 16;
   const marca = o.marca || {};
   const cor = corHex(marca.cor, HERSA.verde), corT = corDeTexto(cor);
   let y = M;
@@ -170,6 +170,18 @@ export async function novoDoc(o) {
     tabela(t) {
       const cols = t.colunas || [], tam = t.tam || 8.2, lh = alturaLinha(tam), pad = 1.6;
       let soma = 0; const larg = cols.map((c, i) => { const w = i === cols.length - 1 ? Math.max(12, LARG - soma) : c.larg || 25; soma += w; return w; });
+      // palavra nunca quebra no meio ("exe cução"): se a maior palavra do título ou de uma célula não cabe, a coluna ganha
+      // largura tirada das colunas com sobra (palavra comprida demais, como código, continua quebrando)
+      {
+        const maior = (txt, tamF, estilo) => { fonte(tamF, estilo); return Math.min(46, Math.max(0, ...String(limpo(txt)).split(/\s+/).map((p) => doc.getTextWidth(p)))); };
+        const need = cols.map((c, i) => Math.max(maior(c.titulo, 7.3, 'bold'), ...(t.linhas || []).map((l) => { const cel = (l && l.celulas) || l; const v = cel[i]; return v == null || v === '' ? 0 : maior(v, tam, 'normal'); })) + 2 * pad + 0.4);
+        let falta = 0; larg.forEach((w, i) => { if (need[i] > w) { falta += need[i] - w; larg[i] = need[i]; } });
+        for (let volta = 0; falta > 0.01 && volta < 4; volta++) {
+          const sobra = larg.map((w, i) => Math.max(0, w - need[i])), total = sobra.reduce((s, v) => s + v, 0);
+          if (total <= 0.01) break;
+          const tira = Math.min(falta, total); larg.forEach((w, i) => { larg[i] = w - tira * sobra[i] / total; }); falta -= tira;
+        }
+      }
       const cab = () => {
         fonte(7.3, 'bold', [255, 255, 255]);
         const linhasCab = cols.map((c, i) => quebra(c.titulo, larg[i] - 2 * pad));

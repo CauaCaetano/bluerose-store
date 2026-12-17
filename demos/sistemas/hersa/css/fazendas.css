@@ -7,3 +7,6 @@
 .faz-s-vento b { display: inline-flex; gap: 4px; align-items: center; }
 #f-fx label { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; }
 @media (max-width: 520px) { #f-fx label { grid-template-columns: 1fr 96px; } }
+.faz-busca { display: flex; gap: 6px; margin: 0 0 8px; }
+.faz-busca input { flex: 1; min-width: 0; }
+.faz-busca input { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font: inherit; background: #fff; }

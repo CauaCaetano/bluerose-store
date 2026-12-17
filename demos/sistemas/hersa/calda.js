@@ -42,6 +42,19 @@ export function itensDaReceita(rc) {
   return [];
 }
 
+// dose de produto LÍQUIDO da receita em L/ha (soma dos itens em L/ha e mL/ha; kg/ha e g/ha não entram).
+// { total, temItens, semDose }: semDose = algum item líquido sem dose digitada (aí a soma não vale para estimar nem conferir).
+export function doseLiquidaHa(rc) {
+  const itens = itensDaReceita(rc); let total = 0, semDose = false, liquidos = 0;
+  itens.forEach((x) => {
+    const u = UNIDADES[x.unidade || 'L/ha']; if (!u || !u.liquido) return;
+    liquidos++;
+    if (ehNum(x.dose) && +x.dose > 0) total += +x.dose * u.k; else semDose = true;
+  });
+  if (!liquidos && rc && ehNum(rc.dose) && +rc.dose > 0 && !itens.length) { total = +rc.dose; liquidos = 1; }
+  return { total: r(total, 6), temItens: liquidos > 0, semDose };
+}
+
 // conta principal. itens: [{ produtoId, nome?, dose, unidade, ordem }]; produtos (opcional): lista do cadastro para o nome
 export function calcularCalda(e) {
   const o = e || {}, erros = [], avisos = [];
@@ -78,16 +91,27 @@ export function calcularCalda(e) {
     const aguaL = r(cal - produtos.reduce((s, p, i) => s + (itens[i].liquido ? p.qtd : 0), 0));
     return { n, caldaL: r(cal), ha: r(ha, 4), produtos, aguaL, parcial: cal < tanque };
   };
+  // última carga minúscula (menos de 15% do tanque): divide a calda em cargas iguais, em vez de uma carga cheia e uma de sobra
+  const igualadas = ultimaL > 0 && cargasCheias >= 1 && ultimaL < tanque * 0.15;
   const cargas = [];
-  for (let i = 1; i <= cargasCheias; i++) cargas.push(umaCarga(i, haPorCarga, tanque));
-  if (ultimaL > 0) cargas.push(umaCarga(nCargas, haUltima, ultimaL));
+  if (igualadas) { const cada = r(caldaL / nCargas), haCada = r(area / nCargas, 4); for (let i = 1; i <= nCargas; i++) cargas.push(umaCarga(i, haCada, cada)); cargas.forEach((c) => { c.parcial = false; }); }
+  else {
+    for (let i = 1; i <= cargasCheias; i++) cargas.push(umaCarga(i, haPorCarga, tanque));
+    if (ultimaL > 0) cargas.push(umaCarga(nCargas, haUltima, ultimaL));
+  }
   const totais = itens.map((x) => ({ produtoId: x.produtoId, nome: x.nome, dose: x.dose, unidade: x.unidade, ordem: x.ordem, base: x.base, total: r(x.dose * x.k * area) }));
   const aguaTotalL = r(cargas.reduce((s, c) => s + c.aguaL, 0));
   // se o auxiliar encher a última carga como as outras, sobra isto no tanque (calda que não tem onde ir)
+  if (igualadas) {
+    const cada = cargas[0].caldaL;
+    avisos.push(`Sobrariam só ${fmtN(ultimaL)} L para a última carga. Por isso a calda foi dividida em ${nCargas} cargas iguais de ${fmtN(cada)} L.`);
+    if (cargas[0].ha < 0.5) avisos.push('Cada carga cobre menos de meio hectare: confira a taxa e o tanque.');
+    return { ok: true, erros, avisos, areaHa: area, taxaLha: taxa, tanqueL: tanque, caldaL, nCargas, cargasCheias: nCargas, ultimaL: 0, haPorCarga: cargas[0].ha, haUltima: 0, cargas, itens: totais, aguaTotalL, sobraSeEncherL: 0, igualadas: true, cargaL: cada };
+  }
   const sobraSeEncherL = ultimaL > 0 ? r(tanque - ultimaL) : 0;
   if (sobraSeEncherL > 0) avisos.push(`Na última carga prepare só ${fmtN(ultimaL)} L de calda. Encher o tanque inteiro deixaria ${fmtN(sobraSeEncherL)} L de sobra.`);
   if (haPorCarga < 0.5) avisos.push('Cada carga cobre menos de meio hectare: confira a taxa e o tanque.');
-  return { ok: true, erros, avisos, areaHa: area, taxaLha: taxa, tanqueL: tanque, caldaL, nCargas, cargasCheias, ultimaL, haPorCarga, haUltima, cargas, itens: totais, aguaTotalL, sobraSeEncherL };
+  return { ok: true, erros, avisos, areaHa: area, taxaLha: taxa, tanqueL: tanque, caldaL, nCargas, cargasCheias, ultimaL, haPorCarga, haUltima, cargas, itens: totais, aguaTotalL, sobraSeEncherL, igualadas: false };
 }
 
 // número no formato brasileiro (até 3 casas, sem zeros sobrando)

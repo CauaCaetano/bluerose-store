@@ -6,6 +6,7 @@
 import { ETAPAS, DESVIOS, fusoEmpresa, fusoDaFazenda } from './modelo.js';
 import * as T from './tempo.js';
 import { areaHa } from './geo.js';
+import { agrotoxicoSemReceita } from './regras.js';
 
 export { ETAPAS, DESVIOS };
 
@@ -96,7 +97,7 @@ export function novaOrdem(db, base, opcoes) {
 export function pendenciasCampo(db, o) {
   const p = [], aps = aplicacoesDaOrdem(db, o).filter((a) => a.status !== 'cancelada');
   if (!lista(o.talhaoIds).length) p.push({ regra: 'talhao', texto: 'A OS não está ligada a uma fazenda e talhão.', resolver: 'Cadastre a fazenda do cliente e ligue o talhão.', rota: 'fazendas' });
-  if (aps.some((a) => !a.receitaId)) p.push({ regra: 'receita', texto: 'Falta a receita agronômica.', resolver: 'Anexe a receita do agrônomo responsável.', rota: 'receitas' });
+  if (aps.some((a) => !a.receitaId && agrotoxicoSemReceita(db, a).agro)) p.push({ regra: 'receita', texto: 'Falta a receita agronômica.', resolver: 'Anexe a receita do agrônomo responsável. Se o produto não é agrotóxico (fertilizante, inoculante, corretivo, semeadura), escolha o produto em Escalar.', rota: 'receitas' });
   if (aps.some((a) => !lista(a.equipe).length)) p.push({ regra: 'piloto', texto: 'Falta escalar o piloto.', resolver: 'Toque em Escalar na aplicação, logo abaixo.', rota: '' });
   if (aps.some((a) => !lista(a.drones).length)) p.push({ regra: 'drone', texto: 'Falta escolher o drone.', resolver: 'Toque em Escalar na aplicação, logo abaixo.', rota: '' });
   if (aps.some((a) => a.separado === false)) p.push({ regra: 'produto', texto: 'O produto ainda não foi separado para a carga.', resolver: 'Separe o produto e marque em Escalar.', rota: '' });
@@ -173,12 +174,27 @@ export function mudarEtapa(db, o, para, opcoes) {
 }
 export const proximoPasso = (o) => PROXIMO[o && o.etapa] || null;
 
+// instante (ISO UTC) do primeiro voo das aplicações da OS; null se nenhum voo tem hora ou se ela está no futuro
+function primeiroVooUTC(db, o, aps) {
+  const fuso = fusoDaOrdem(db, o); let min = null;
+  aps.forEach((a) => lista(a.voos).forEach((v) => {
+    if (!ehObj(v)) return;
+    const u = v.iniUTC && isFinite(Date.parse(v.iniUTC)) ? v.iniUTC : v.ini && a.dia ? T.localParaUTC(a.dia, String(v.ini).slice(0, 5), a.fuso || fuso) : null;
+    if (u && isFinite(Date.parse(u)) && (min == null || Date.parse(u) < Date.parse(min))) min = u;
+  }));
+  return min && Date.parse(min) <= Date.now() ? min : null;
+}
 /** A OS acompanha as aplicações: talhão em andamento põe a OS "em campo"; todos encerrados, "concluída". Devolve quantas mudaram. */
 export function sincronizar(db, opcoes) {
   const op = Object.assign({}, opcoes, { por: POR_SISTEMA, livre: true });
   let n = 0;
   lista(db.ordens).forEach((o) => {
     if (!ehObj(o) || ehDesvio(o.etapa)) return;
+    // OS que nasceu de um contrato ainda em proposta: assinado o contrato, a OS passa para "contrato"
+    if (ETAPAS.indexOf(o.etapa) < ETAPAS.indexOf('contrato') && o.contratoId) {
+      const c = lista(db.contratos).find((x) => ehObj(x) && x.id === o.contratoId);
+      if (c && c.assinado) { mudarEtapa(db, o, 'contrato', op); n++; }
+    }
     const i = ETAPAS.indexOf(o.etapa);
     if (i < ETAPAS.indexOf('contrato') || i > ETAPAS.indexOf('campo')) return;
     const aps = aplicacoesDaOrdem(db, o).filter((a) => a.status !== 'cancelada');
@@ -191,8 +207,10 @@ export function sincronizar(db, opcoes) {
       return;
     }
     const antes = o.etapa;
-    if (i < ETAPAS.indexOf('agendada')) mudarEtapa(db, o, 'agendada', op);
-    if (o.etapa === 'agendada') mudarEtapa(db, o, 'campo', op);
+    // "em campo" leva a hora do primeiro voo (não a hora em que alguém abriu a OS ou pausou a aplicação)
+    const opCampo = Object.assign({}, op, { agora: primeiroVooUTC(db, o, aps) || op.agora });
+    if (i < ETAPAS.indexOf('agendada')) mudarEtapa(db, o, 'agendada', opCampo);
+    if (o.etapa === 'agendada') mudarEtapa(db, o, 'campo', opCampo);
     if (feitas) mudarEtapa(db, o, 'concluida', op);
     if (o.etapa !== antes) n++;
   });

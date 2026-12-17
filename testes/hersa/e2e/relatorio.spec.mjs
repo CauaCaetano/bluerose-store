@@ -70,12 +70,16 @@ for (const [nome, viewport] of [['celular', { width: 375, height: 812 }], ['comp
     test('relatório MAPA: validação por campo, mês sem voo e fechamento', async ({ page, context }) => {
       const erros = []; vigiar(page, erros); await preparar(context);
       await abrir(page, 'mapa');
+      // a demo de novembro está completa no que a Portaria exige: tira a altura de voo de uma aplicação para ter pendência
+      await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('hersa-v1')); const a = d.aplicacoes.find((x) => x.status === 'concluida' && x.dia.startsWith('2026-11'));
+        delete a.alturaVoo; (a.voos || []).forEach((v) => { delete v.altura; }); localStorage.setItem('hersa-v1', JSON.stringify(d)); });
+      await page.reload(); await page.waitForFunction(() => document.body.dataset.tela === 'mapa' && !document.querySelector('#tela .carregando'));
       await semVazar(page, 'mapa');
       // mês com aplicações: pendências apontadas campo a campo, fechar bloqueado
       const nov = page.locator('[data-mes="2026-11"]');
       if (await nov.count()) { await nov.click(); await page.waitForFunction(() => document.querySelector('[data-pendencias]')); }
       await expect(page.locator('.mm-campos li').first()).toBeVisible();
-      await expect(page.locator('[data-campo="climaMedicao"]').first()).toBeVisible();
+      await expect(page.locator('[data-campo]').first()).toBeVisible(); // clima medido virou recomendado (não trava); campos exigidos continuam apontados
       await expect(page.locator('#f-fechar button.bt-verde')).toBeDisabled();
       // completa uma aplicação
       await page.locator('[data-completar]').first().click();

@@ -194,6 +194,13 @@ test.describe('modo piloto · jornada no campo sem sinal (375 px)', () => {
     await medidas(page, 'voos em pausa');
     a = await ap(page, id);
     expect(a.status).toBe('pausada'); expect(a.pausas.at(-1).fim).toBe('');
+    // retomar exige medição nova, feita depois do início da pausa
+    await expect(page.locator('[data-retomar]')).toHaveCount(0);
+    await page.locator('[data-seguir="vento"]').first().click(); await passo(page, 'vento');
+    const med2 = page.locator('#f-med');
+    await med2.locator('[name=vento]').fill('8'); await med2.locator('[name=temp]').fill('26'); await med2.locator('[name=ur]').fill('65');
+    await med2.locator('button').click();
+    await page.locator('[data-seguir="voos"]').first().click(); await passo(page, 'voos');
     await page.locator('[data-retomar]').click();
     await expect(page.locator('.pm-pausada')).toHaveCount(0);
     a = await ap(page, id);
@@ -213,6 +220,8 @@ test.describe('modo piloto · jornada no campo sem sinal (375 px)', () => {
     await expect(page.locator('.pm-resumo')).toContainText('Liberações com justificativa');
     await medidas(page, 'encerrar');
     await page.locator('[data-lacrar]').click();
+    // área aplicada abaixo de 80% do talhão: confirma antes de lacrar
+    const conf = page.locator('#j-ok'); if (await conf.isVisible().catch(() => false)) await conf.click();
     await passo(page, 'fim');
     await expect(page.locator('.pm-lacre')).toContainText('Lacrado no aparelho, aguardando servidor');
     await expect(page.locator('.pm-lacre')).toContainText('Sem sinal');

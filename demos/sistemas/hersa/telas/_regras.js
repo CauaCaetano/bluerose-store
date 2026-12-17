@@ -26,6 +26,8 @@ export async function painelRegras(el, ctx, opcoes) {
       <label>Quem libera<input name="por" required value="${esc(quem() === 'demonstração' ? '' : quem())}" placeholder="nome e função (RT ou piloto)"></label>
       <p class="dica">A justificativa entra no lacre e no relatório da aplicação. Não dá para apagar depois.</p>
       <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Liberar</button></div></form>`, (j) => {
+      const ta = $('#f-lib textarea[name=motivo]', j), msg = () => ta.setCustomValidity(ta.value.trim().length < MOTIVO_MIN ? `Escreva pelo menos ${MOTIVO_MIN} letras: por que é seguro seguir?` : '');
+      ta.addEventListener('input', msg); msg();
       $('#f-lib', j).addEventListener('submit', (e) => {
         e.preventDefault();
         const f = lerForm(e.target);

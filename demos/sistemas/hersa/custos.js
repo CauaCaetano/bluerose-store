@@ -27,7 +27,7 @@
 //   'diaria_min'   diária mínima: no dia em que voou, se a soma de 'ha', 'os' e 'pct_valor' ficar abaixo, paga a diária
 //   'nenhuma'      sem comissão (salário fixo; o custo da equipe entra na diária)
 // Dois pilotos na mesma aplicação dividem pela área de cada voo (voo.areaHa; sem isso, a cobertura do trajeto).
-import { cobertura } from './geo.js';
+import { cobertura, hashGeom } from './geo.js';
 import { diaMais } from './tempo.js';
 
 // ---------------------------------------------------------------- fonte dos dados
@@ -74,11 +74,15 @@ const noPeriodo = (dia, p) => !p || (!!dia && dia >= p.ini && dia <= p.fim);
 // ---------------------------------------------------------------- aplicação: área, partes por voo, receita
 // a cobertura do trajeto é a conta cara: guarda pelo desenho do talhão e pelos voos (mudou algo, a chave muda)
 const cobCache = new Map();
+// desenho completo do talhão (todas as glebas, menos os buracos); talhão antigo só tem t.pol
+const formaDe = (t) => (t.geom && Array.isArray(t.geom.coords) && t.geom.coords.length ? t.geom : t.pol);
+const temForma = (t) => !!t && (t.geom && Array.isArray(t.geom.coords) && t.geom.coords.length ? true : lista(t.pol).length >= 3);
 function cob(t, voos, larg) {
-  const k = `${t.id}:${t.pol.length}:${t.pol[0]}:${t.pol[t.pol.length - 1]}|` + voos.map((v) => `${v.id}:${v.linha.length}:${v.linha[0]}:${v.linha[v.linha.length - 1]}:${v.largura || larg}`).join(',');
+  const forma = formaDe(t);
+  const k = `${t.id}:${hashGeom(forma)}|` + voos.map((v) => `${v.id}:${v.linha.length}:${v.linha[0]}:${v.linha[v.linha.length - 1]}:${v.largura || larg}`).join(',');
   if (!cobCache.has(k)) {
     if (cobCache.size > 500) cobCache.clear();
-    let x = 0; try { x = cobertura(t.pol, voos.map((v) => ({ linha: v.linha, largura: v.largura || larg }))).coberto || 0; } catch (e) { x = 0; }
+    let x = 0; try { x = cobertura(forma, voos.map((v) => ({ linha: v.linha, largura: v.largura || larg }))).coberto || 0; } catch (e) { x = 0; }
     cobCache.set(k, x);
   }
   return cobCache.get(k);
@@ -90,7 +94,7 @@ function areaAplicacao(db, a) {
   const manual = soma(voos.filter((v) => !(lista(v.linha).length > 1)), (v) => +v.areaHa || 0);
   let cobT = 0;
   const t = acha(db, 'talhoes', a.talhaoId);
-  if (comLinha.length && t && lista(t.pol).length >= 3) {
+  if (comLinha.length && temForma(t)) {
     cobT = cob(t, comLinha, (db.cfg && db.cfg.largura) || 7);
   }
   const total = cobT + manual;
@@ -100,7 +104,7 @@ function areaAplicacao(db, a) {
 function areaVoo(db, a, v) {
   if (informado(v.areaHa)) return +v.areaHa;
   const t = acha(db, 'talhoes', a.talhaoId);
-  if (lista(v.linha).length > 1 && t && lista(t.pol).length >= 3) {
+  if (lista(v.linha).length > 1 && temForma(t)) {
     return cob(t, [v], (db.cfg && db.cfg.largura) || 7);
   }
   return 0;
@@ -129,8 +133,22 @@ function precoHaDe(db, a) {
 }
 function receitaDe(db, a, area) {
   if (a.cobranca && +a.cobranca.valor > 0) return +a.cobranca.valor;
+  // OS com mais de uma aplicação: o valor da OS se divide pela área de cada uma
+  const o = ordemDe(db, a);
+  let share = 1;
+  if (o) {
+    const irmas = lista(db.aplicacoes).filter((x) => x && x.ordemId === o.id && x.status === 'concluida' && x.id !== a.id);
+    const tot = soma(irmas, (x) => areaAplicacao(db, x)) + area;
+    if (irmas.length && tot > 0) share = area / tot;
+    // faturada: vale o que foi faturado (soma das parcelas), não a conta de área × preço
+    const ps = lista(o.cobranca && o.cobranca.parcelas);
+    if ((o.etapa === 'faturada' || o.etapa === 'recebida') && ps.length && ps.every((q) => q && +q.valor > 0)) return r2(soma(ps, (q) => +q.valor) * share);
+  }
   const p = precoHaDe(db, a);
-  return p == null ? 0 : r2(area * p);
+  if (p == null) return 0;
+  // ainda não faturada: área × preço + deslocamento (ida e volta) do orçamento
+  const orc = (o && o.orcamento) || {}, desloc = Math.max(0, +orc.km || 0) * 2 * Math.max(0, +orc.kmPreco || 0);
+  return r2(area * p + desloc * share);
 }
 function clienteDe(db, a, o) {
   if (o && o.clienteId) return o.clienteId;

@@ -64,7 +64,7 @@ test('validação aponta cada campo que falta em cada aplicação, e o complemen
   const h5 = R.linhaMapa(db, db.aplicacoes.find((x) => x.id === 'h5'));
   for (const x of v.aplicacoes) for (const p of x.pendencias) { assert.ok(R.COLUNAS_MAPA.some((c) => c.chave === p.chave) || p.chave === 'lacre'); assert.ok(p.motivo.length > 10); }
   assert.ok(h5.pendencias.some((p) => p.chave === 'altura'), 'h5 sem altura de voo');
-  assert.ok(h5.pendencias.some((p) => p.chave === 'climaMedicao'), 'previsão não conta como medição');
+  assert.ok(h5.avisos.some((p) => p.chave === 'climaMedicao') && !h5.pendencias.some((p) => p.chave === 'climaMedicao'), 'previsão não conta como medição (recomendado, não trava)');
   // sem SISANT no drone: a aeronave vira pendência
   const d0 = db.drones[0]; const sis = JSON.stringify(d0); delete d0.sisant; if (d0.docs) d0.docs = (d0.docs || []).filter((x) => x.tipo !== 'sisant');
   const semSis = R.linhaMapa(db, db.aplicacoes.find((x) => x.id === 'a1'));

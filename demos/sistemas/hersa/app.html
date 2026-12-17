@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- CSP: nenhum script embutido (script-src só 'self'). Em style-src o 'unsafe-inline' fica só por causa dos scripts comuns de base/
      (conta-nuvem, sem-link, demo-reparo, marca-parceiro), que ainda criam estilo pela página; o código do Hersa não usa estilo embutido. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com https://yihnfzwtkqdfnwziutqa.supabase.co wss://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com https://nominatim.openstreetmap.org https://yihnfzwtkqdfnwziutqa.supabase.co wss://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="../base/demo-reparo.js?v=64" data-chave="hersa-v1"></script>
 <script src="../base/sem-link.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="hersa.css?v=6">
+<link rel="stylesheet" href="hersa.css?v=7">
 <link rel="stylesheet" href="../base/assinatura.css?v=1">
 <script src="../base/versoes.js?v=65"></script>
 <script src="../../../js/marca-parceiro.js?v=1" defer></script>
@@ -30,7 +30,7 @@
 <script src="leaflet/leaflet.js"></script>
 </head>
 <body>
-<div class="demo-topo"><a target="_top" href="../../../hersa.html">Voltar ao site</a><span>Demonstração · empresa de exemplo: Cerrado Alto Drones (dados fictícios)</span><button type="button" id="recomecar">Recomeçar</button><a class="demo-testar" target="_top" href="../../../hersa.html#testar">Testar 7 dias grátis</a></div>
+<div class="demo-topo"><a target="_top" href="../../../hersa.html">Voltar ao site</a><span>Demonstração · empresa de exemplo: <b id="demo-emp">Cerrado Alto Drones</b> (dados fictícios)</span><button type="button" id="recomecar">Recomeçar</button><a class="demo-testar" target="_top" href="../../../hersa.html#testar">Testar 7 dias grátis</a></div>
 <div class="casca">
   <aside class="lateral" aria-label="Menu do sistema">
     <a class="marca" href="#hoje" aria-label="Hersa, início"><img src="simbolo.png" alt="" width="46" height="46"><span><b>HERSA</b><small>Gestão de pulverização com drone</small></span></a>
@@ -40,11 +40,11 @@
       <a href="#aplicacoes" data-nav="aplicacoes"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="6" r="2.4"/><path d="M7 7l3 3h4l3-3"/><rect x="9" y="10" width="6" height="4" rx="1"/><path d="M10 14l-2 4M14 14l2 4M12 14v5"/></svg>Aplicações</a>
       <a href="#contratos" data-nav="contratos"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h4"/></svg>Contratos</a>
       <a href="#fazendas" data-nav="fazendas"><svg viewBox="0 0 24 24"><path d="M3 17c4-2 7-2 9 0s5 2 9 0"/><path d="M3 12c4-2 7-2 9 0s5 2 9 0"/><path d="M3 7c4-2 7-2 9 0s5 2 9 0"/></svg>Fazendas e talhões</a>
-      <a href="#frota" data-nav="frota"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c3 0 6 2 6 5.5"/></svg>Frota e equipe</a>
+      <a href="#frota" data-nav="frota"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c3 0 6 2 6 5.5"/></svg>Frota</a>
       <a href="#receitas" data-nav="receitas"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h2"/></svg>Receitas</a>
       <a href="#mapa" data-nav="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>MAPA</a>
       <a href="#financeiro" data-nav="financeiro"><svg viewBox="0 0 24 24"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2"/></svg>Financeiro</a>
-      <a href="#orcamento" data-nav="orcamento"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orçamentos</a>
+      <a href="#orcamento" data-nav="orcamento"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Novo orçamento</a>
     </nav>
     <div class="lat-pe">
       <a href="#piloto" data-nav="piloto" class="lat-piloto"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Modo piloto</a>
@@ -63,6 +63,6 @@
 </nav>
 <div id="camada" hidden></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

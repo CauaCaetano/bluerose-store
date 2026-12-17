@@ -27,9 +27,9 @@ export const MOTIVO_MIN = 10; // caracteres mínimos da justificativa
 // texto e porque podem ser função dos dados (d) do item. rota: tela que resolve. liberavel: o RT/piloto pode liberar.
 export const REGRAS = {
   'sem-receita': { nivel: 'bloqueia', liberavel: false, rota: 'receitas', botao: 'Abrir receitas',
-    texto: () => 'Sem receita agronômica',
-    porque: () => 'A lei dos agrotóxicos (Lei 14.785/2023) exige receita de agrônomo para cada aplicação. Sem ela a OS não vai a campo.',
-    como: () => 'Cadastre a receita do talhão em Receitas e escolha a receita na OS.' },
+    texto: (d) => (d.naoAgro ? `Sem receita agronômica${d.produto ? ` (${d.produto})` : ''}` : 'Sem receita agronômica'),
+    porque: (d) => (d.naoAgro ? 'Para fertilizante, inoculante, corretivo e semeadura a Portaria não pede receita de agrônomo. Confira a dose na bula ou com o responsável.' : 'A lei dos agrotóxicos (Lei 14.785/2023) exige receita de agrônomo para cada aplicação. Sem ela a OS não vai a campo.'),
+    como: () => 'Cadastre a receita do talhão em Receitas e escolha a receita na OS. Se o produto não é agrotóxico (fertilizante, inoculante, corretivo, semeadura), escolha o produto na OS ou na agenda.' },
   'receita-sem-produto': { nivel: 'bloqueia', liberavel: false, rota: 'receitas', botao: 'Completar receita',
     texto: (d) => `Receita nº ${d.numero} sem produto ou sem dose`,
     porque: () => 'Sem produto e dose não há como preparar a calda nem conferir o que foi aplicado.',
@@ -72,7 +72,7 @@ export const REGRAS = {
     como: (d) => `Troque o drone da OS ou renove o seguro do ${d.nome} em Frota.` },
   'reta-vencendo': { nivel: 'avisa', liberavel: false, rota: 'frota', botao: 'Abrir frota',
     texto: (d) => `Seguro RETA do ${d.nome} vence em ${d.dias} dia${d.dias === 1 ? '' : 's'}`,
-    porque: () => 'Vencido, o drone não deve voar.', como: () => 'Renove antes da data.' },
+    porque: () => 'Depois que vencer, o drone não deve voar.', como: () => 'Renove antes da data.' },
   'sisant-falta': { nivel: 'avisa', liberavel: false, rota: 'frota', botao: 'Abrir frota',
     texto: (d) => (d.vence ? `SISANT do ${d.nome} venceu em ${dataBr(d.vence)}` : `${d.nome} sem número SISANT`),
     porque: () => 'O cadastro do drone na ANAC (SISANT) aparece no relatório da aplicação.',
@@ -223,6 +223,19 @@ function sensiveisNaFaixa(db, t, f, clima, sens) {
   return { achadas, semLimite };
 }
 
+// agrotóxico? (mesma ideia de relatorios.js: fungicida, inseticida, herbicida, acaricida, nematicida, "agrotóxico").
+// Sem receita, o produto vem de alvo.produtoId (escolhido ao agendar ou escalar) e a atividade de alvo.atividade.
+const RE_AGRO = /fungicid|inseticid|herbicid|acaricid|nematicid|bactericid|formicid|molusquicid|agrot[óo]xic|agrotoxic|defensiv|pesticid|praguicid/i;
+const RE_NAO_AGRO = /fertiliz|foliar|nutri|inoculant|corretiv|calc[áa]rio|gesso|semente|semead/i;
+export function agrotoxicoSemReceita(db, alvo) {
+  const p = acha(db, 'produtos', alvo && alvo.produtoId), ativ = alvo && alvo.atividade;
+  const texto = (x) => (RE_AGRO.test(x) ? true : RE_NAO_AGRO.test(x) ? false : null);
+  const nome = p ? p.nome : '';
+  if (ativ) { const v = texto(String(ativ)); if (v != null) return { agro: v, produto: nome }; }
+  if (p) { const v = texto(String(p.tipo || '')); if (v != null) return { agro: v, produto: nome }; }
+  return { agro: true, produto: nome };
+}
+
 // ---------------------------------------------------------------- avaliação
 export function avaliar(ctx) {
   const c = ctx || {}, db = c.db || {}, alvo = c.aplicacao || c.ordem || {};
@@ -240,8 +253,12 @@ export function avaliar(ctx) {
   const talhaoId = c.talhaoId || alvo.talhaoId || lista(alvo.talhaoIds)[0] || null;
   const t = acha(db, 'talhoes', talhaoId), f = t && acha(db, 'fazendas', t.fazendaId);
   const rec = acha(db, 'receitas', c.receitaId || alvo.receitaId);
-  if (!rec) poe('sem-receita');
-  else {
+  if (!rec) {
+    // só agrotóxico exige receita (Lei 14.785/2023); sem saber o produto nem a atividade, vale a trava
+    const ag = agrotoxicoSemReceita(db, alvo);
+    poe('sem-receita', { naoAgro: !ag.agro, produto: ag.produto });
+    if (!ag.agro) itens[itens.length - 1].nivel = 'avisa'; // fertilizante, inoculante, corretivo, semeadura: só aviso
+  } else {
     const num = rec.numero || rec.id;
     const its = itensDaReceita(rec);
     if (!its.length || its.some((x) => !ehNum(x.dose) || +x.dose <= 0 || !x.produtoId)) poe('receita-sem-produto', { numero: num });

@@ -4,15 +4,17 @@ import { $, esc, ic, n0, n1, n2, ha, brl, dataBr, hoje, diaMais, topo, abrir, fe
 import { centro, rumo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa } from '../mapa.js';
 import { registrarTela, mostra } from './roteador.js';
-import { pdfRelatorio, pdfDossie, linhaMapa } from '../relatorios.js';
+import { pdfRelatorio, pdfDossie, linhaMapa, totalProduto, textoTotalProduto } from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
-import { reanalise, leiturasDoVoo } from '../clima.js';
+import { reanalise, leiturasDoVoo, textoLeitura } from '../clima.js';
 import { publicarRelatorio } from '../reaplicacao.js';
 import { db, conta, drones } from './_comum.js';
 import { areaDaOrdem } from '../os.js';
 
 function grafico(a) {
-  const s = leiturasDoVoo(a.clima); if (s.length < 2) return '<p class="vazio-p">Sem série de clima registrada.</p>';
+  const s = leiturasDoVoo(a.clima); if (!s.length) return '<p class="vazio-p">Sem leitura de clima registrada.</p>';
+  // uma leitura só não faz linha no gráfico: mostra a leitura escrita
+  if (s.length < 2) return `<p class="vazio-p">Leitura: ${esc(textoLeitura(s[0]))}. Com só uma leitura não dá para desenhar o gráfico.</p>`;
   const W = 760, Hh = 184, x0 = 46, x1 = W - 54, y0 = 30, y1 = Hh - 30, ini = N.horaMin(s[0].h), fim = N.horaMin(s[s.length - 1].h) || ini + 1;
   const vMax = Math.max(16, Math.ceil(Math.max(...s.map((x) => x.vento)) + 2)), dMax = 10;
   const X = (h) => x0 + (N.horaMin(h) - ini) / (fim - ini) * (x1 - x0), Yv = (v) => y1 - v / vMax * (y1 - y0), Yd = (v) => y1 - v / dMax * (y1 - y0);
@@ -38,12 +40,12 @@ function telaRelatorio(id) {
   const minutos = N.minutosAp(a), parado = (a.pausas || []).reduce((s, x) => s + N.horaMin(x.fim) - N.horaMin(x.ini), 0);
   const voosPor = {}; (a.voos || []).forEach((v) => { const k = v.droneId; voosPor[k] = voosPor[k] || { min: 0, area: 0, calda: 0, piloto: v.pilotoId }; voosPor[k].min += +v.minutos || 0; voosPor[k].calda += +v.caldaL || 0; voosPor[k].area += v.areaHa || 0; });
   // área por drone, quando há trajeto: proporcional ao comprimento das passadas
-  if (cob) { const tot = (a.voos || []).reduce((s, v) => s + (v.linha || []).length, 0) || 1; (a.voos || []).forEach((v) => { voosPor[v.droneId].area = ar * (v.linha || []).length / tot; }); }
+  if (cob) { const tot = (a.voos || []).reduce((s, v) => s + (v.linha || []).length, 0) || 1; Object.values(voosPor).forEach((x) => { x.area = 0; }); (a.voos || []).forEach((v) => { voosPor[v.droneId].area += ar * (v.linha || []).length / tot; }); }
   const lacrada = !!a.lacre;
   return `<div class="rel">
   ${topo('Relatório da aplicação', `· ${esc(f ? f.nome : '')} · ${dataBr(a.dia)}`, `<a class="bt bt-p" href="#aplicacoes">‹ Aplicações</a>`)}
   <section class="rel-cab">
-    <div class="rel-faz">${ic('talhao', 'rel-ic')}<div><h2>${esc(f ? f.nome : '')}</h2><span>Talhão ${esc(t ? t.nome : '')} · ${esc(t ? t.cultura : '')} · ${esc(f ? `${f.municipio}-${f.uf}` : '')}</span></div></div>
+    <div class="rel-faz">${ic('talhao', 'rel-ic')}<div><h2>${esc(f ? f.nome : '')}</h2><span>${esc([t ? `Talhão ${t.nome}` : '', (t && t.cultura) || (r && r.cultura) || '', f ? `${f.municipio}-${f.uf}` : ''].filter(Boolean).join(' · '))}</span></div></div>
     <div class="rel-area"><b>${ha(ar)}</b><span>aplicados (${n0(at ? Math.min(100, ar / at * 100) : 0)}% do talhão)</span></div>
   </section>
   ${a.status !== 'concluida' ? `<p class="aviso-a">${ic('alerta')} Aplicação ${a.status === 'agendada' ? 'ainda não começou' : 'em andamento'}. O relatório fica completo e é lacrado quando o piloto encerra o talhão. <a href="#piloto/${esc(a.id)}">Abrir no modo piloto</a></p>` : ''}
@@ -66,8 +68,8 @@ function telaRelatorio(id) {
       ${oa && a.status === 'concluida' && Math.abs(difA) > 0.05 ? `<p class="aviso-a">${ic('alerta')} <span>Foram aplicados <b>${ha(ar)}</b>, mas a ${esc(oa.num || 'OS')} foi orçada com <b>${ha(ac)}</b> (${difA > 0 ? '+' : ''}${n0(difA * 100)}%). ${difA > 0 ? 'A área a mais não está no valor combinado: ajuste ao faturar a OS.' : 'Confira se o talhão ficou incompleto.'}</span></p>` : ''}
     </article>
     <article class="bloco"><header class="bloco-cab verde">${ic('gota')}<h2>Produto aplicado</h2></header>
-      ${r ? `<div class="prod"><div><b>${esc(p ? p.nome : '')}</b> <span>(${esc(p ? p.ingrediente : '')})</span><div class="prod-doses"><div><small>Dose</small><b>${n2(r.dose)} L/ha</b></div><div><small>Calda</small><b>${n0(r.calda)} L/ha</b></div></div></div>
-      <div class="prod-tot"><small>Total de produto</small><b>${a.produtoL ? `${n1(a.produtoL)} L${a.produtoEstimado ? ' <small>(estimado)</small>' : ''}` : '—'}</b><small>Total de calda</small><b>${n0(N.caldaAp(a))} L</b></div></div>
+      ${r ? `<div class="prod"><div>${N.itensRec(r).map((i) => { const pi = N.produto(i.produtoId) || {}; return `<b>${esc(pi.nome || '')}</b> <span>(${esc(pi.ingrediente || '')})</span><div class="prod-doses"><div><small>Dose</small><b>${n2(i.dose)} ${esc(i.unidade || 'L/ha')}</b></div></div>`; }).join('')}<div class="prod-doses"><div><small>Calda</small><b>${n0(r.calda)} L/ha</b></div></div></div>
+      <div class="prod-tot"><small>Total de produto</small><b>${(() => { const tp = totalProduto(a, N.itensRec(r), ar); return tp.length ? `${textoTotalProduto(tp)}${a.produtoEstimado || tp.some((t) => t.un !== 'L') ? ' <small>(estimado)</small>' : ''}` : '—'; })()}</b><small>Total de calda</small><b>${n0(N.caldaAp(a))} L</b></div></div>
       ${cd ? `<p class="${cd.ok ? 'conf-ok' : 'conf-alerta'}">${ic(cd.ok ? 'ok' : 'alerta')} Dose real: <b>${n1(cd.caldaHa)} L/ha</b> de calda${cd.prodHa != null ? ` e <b>${n2(cd.prodHa)} L/ha</b> de produto` : ''} — ${cd.ok ? (cd.estimado ? 'calda dentro da receita (±10%)' : 'dentro da receita (±10%)') : `fora da receita (${cd.difCalda > 0 ? '+' : ''}${n0(cd.difCalda)}% na calda)`}</p>${cd.estimado ? `<p class="aviso-a">${ic('alerta')} Total de produto <b>estimado</b> pela receita (área × dose): o piloto não anotou o total gasto, então a dose de produto não foi conferida. Use “Corrigir um dado” com o valor medido.</p>` : ''}` : ''}` : '<p class="aviso-r">Sem receita agronômica vinculada.</p>'}
     </article>
   </section>
@@ -89,10 +91,11 @@ function telaRelatorio(id) {
     <small class="contesta">Contestação: até ${esc(d.cfg.contestacaoH)} h, com laudo.</small></section>
   <details class="rel-det"><summary>Detalhes técnicos (registro lacrado, avisos aos vizinhos, correções, conferência MAPA)</summary>
     <div class="det-grade">
-      <div><h3>${ic('lacre')} Registro lacrado</h3>${lacrada ? `<p>Lacrado em ${dataBr(a.lacre.em)} às ${new Date(a.lacre.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(a.lacre.por)}.<br>Impressão digital (SHA-256):<code>${esc(a.lacre.hash)}</code></p><p id="conf-lacre">Conferindo…</p>${a.lacre.servidor ? `<p class="mini-ok">Também guardado no servidor em ${esc(guardadoEm(a.lacre.servidor))}.</p>` : ''}` : a.status === 'concluida' ? `<p class="aviso-a">${ic('alerta')} <b>Sem lacre.</b> A aplicação está encerrada, mas o registro lacrado não está neste aparelho: os dados não podem ser conferidos.</p>` : '<p>Ainda não lacrado: o lacre é feito quando o piloto encerra o talhão.</p>'}</div>
+      <div><h3>${ic('lacre')} Registro lacrado</h3>${lacrada ? `<p>Lacrado em ${dataBr(a.lacre.em)} às ${new Date(a.lacre.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(a.lacre.por)}.<br>Impressão digital (SHA-256):<code>${esc(a.lacre.hash)}</code></p><p id="conf-lacre">Conferindo…</p>${a.lacre.servidor ? `<p class="mini-ok">Também guardado no servidor em ${esc(guardadoEm(a.lacre.servidor))}.</p>` : '<p id="lacre-fila" class="aviso-a" role="status">Conferindo se já subiu para o servidor…</p>'}` : a.status === 'concluida' ? `<p class="aviso-a">${ic('alerta')} <b>Sem lacre.</b> A aplicação está encerrada, mas o registro lacrado não está neste aparelho: os dados não podem ser conferidos.</p>` : '<p>Ainda não lacrado: o lacre é feito quando o piloto encerra o talhão.</p>'}</div>
       <div><h3>${ic('zap')} Avisos aos vizinhos</h3>${(a.avisos || []).length ? `<ul>${a.avisos.map((x) => { const v = ((f && f.vizinhos) || []).find((y) => y.id === x.vizinhoId) || {}; return `<li>${esc(v.nome || 'vizinho')} · ${dataBr(x.em)} ${esc(x.em.slice(11, 16))} · ${esc(x.via)}</li>`; }).join('')}</ul>` : '<p>Nenhum aviso registrado.</p>'}</div>
       <div><h3>${ic('lapis')} Correções depois do lacre</h3>${(a.correcoes || []).length ? `<ul>${a.correcoes.map((x) => `<li>${dataBr(x.em)} · ${esc(x.quem)}: ${esc(x.campo)} de “${esc(x.de)}” para “${esc(x.para)}” — ${esc(x.motivo)}</li>`).join('')}</ul>` : '<p>Nenhuma. Qualquer correção fica listada aqui, com quem fez e o motivo.</p>'}${lacrada ? '<button type="button" class="bt bt-p" data-corrigir>Corrigir um dado (com motivo)</button>' : ''}</div>
-      <div><h3>${ic('receita')} Conferência MAPA</h3>${(() => { const m = N.camposMapa(a); return m.faltam.length ? `<p class="aviso-a">Falta: ${esc(m.faltam.join(', '))}</p><button type="button" class="bt bt-p" data-completar>Completar</button>` : '<p class="mini-ok">Todos os campos do registro conferidos.</p>'; })()}</div>
+      <div><h3>${ic('receita')} Conferência MAPA</h3>${(() => { const m = linhaMapa(d, a), f = m.pendencias.map((x) => x.titulo), r = m.avisos.map((x) => x.titulo), pode = m.pendencias.concat(m.avisos).some((x) => x.complementa);
+        return `${f.length ? `<p class="aviso-a"><b>Falta, e a Portaria exige:</b> ${esc(f.join(', '))}</p>` : '<p class="mini-ok">Tudo que a Portaria 298 exige está preenchido.</p>'}${r.length ? `<p class="dica"><b>Recomendado, não bloqueia o mês:</b> ${esc(r.join(', '))}</p>` : ''}${pode ? '<button type="button" class="bt bt-p" data-completar>Completar</button>' : ''}`; })()}</div>
     </div>
   </details>
   <section class="rel-saida" aria-label="Documentos">
@@ -119,6 +122,14 @@ const depoisRelatorio = (id) => {
       : !r.retratoIntacto ? `<span class="aviso-r">${ic('alerta')} O próprio lacre foi mexido: o registro não confere.</span>`
       : `<span class="aviso-a">${ic('alerta')} Dados diferentes do lacre${r.mudou && r.mudou.length ? ` (mudou depois: ${r.mudou.join(' e ')})` : ''}${r.correcoes ? ` (${r.correcoes} correção registrada abaixo)` : ' e sem correção registrada'}.</span>`;
   }).catch(() => { const el2 = $('#conf-lacre'); if (el2) el2.textContent = 'Não deu para conferir o lacre neste navegador.'; });
+  // por que o lacre ainda não está no servidor: o motivo real (lacre grande, trajeto grande, recusa), não só "aguardando"
+  const motivos = async () => { const f = window.hersaFila; try { return f && f.motivosAplicacao ? await f.motivosAplicacao(a.id, (a.voos || []).map((v) => v.id)) : []; } catch (e) { return []; } };
+  if (a.lacre && !a.lacre.servidor && $('#lacre-fila')) motivos().then((m) => {
+    const el3 = $('#lacre-fila'); if (!el3) return;
+    if (m.length) { el3.className = 'aviso-r'; el3.innerHTML = `${ic('alerta')} <span><b>Não subiu para o servidor.</b> ${m.map((x) => esc(x)).join(' ')}</span>`; }
+    else if (!conta()) { el3.className = 'dica'; el3.textContent = 'Demonstração: o lacre fica só neste aparelho.'; }
+    else { el3.className = 'aviso-a'; el3.textContent = 'Lacrado no aparelho, aguardando o servidor (sobe sozinho quando houver sinal).'; }
+  });
   const c = N.contrato(a.contratoId), cl = c && N.cliente(c.clienteId);
   const resumo = () => `Relatório da aplicação · ${db().empresa.nome}\n${f ? f.nome : ''} · talhão ${t ? t.nome : ''} · ${dataBr(a.dia)} ${a.ini}–${a.fim}\nÁrea aplicada: ${ha(N.areaAp(a))} · calda ${n0(N.caldaAp(a))} L\nProduto: ${(N.produto((N.receita(a.receitaId) || {}).produtoId) || {}).nome || '—'} · receita nº ${(N.receita(a.receitaId) || {}).numero || '—'}\n${(a.pausas || []).length ? `Pausas por clima: ${a.pausas.map((p) => `${p.ini}–${p.fim}`).join(', ')}\n` : ''}${a.lacre ? `Código do documento: ${N.codigoCurto(a.lacre.hash)}\n` : ''}${a.portal && a.portal.url ? `Relatório completo e conferência do lacre: ${a.portal.url}` : ''}`;
   carregarJsPDF().catch(() => {}); // deixa a biblioteca de PDF pronta enquanto há rede (sem sinal, o sw.js já a guardou)
@@ -127,7 +138,7 @@ const depoisRelatorio = (id) => {
     try {
       const link = await garantirLink(a);
       const trajetos = await trajetosDe(a);
-      const o = { link, trajetos };
+      const o = { link, trajetos, motivosFila: a.lacre && !a.lacre.servidor ? await motivos() : [] };
       if (qual === 'dossie') Object.assign(o, await reanaliseDe(a));
       const r = await (qual === 'dossie' ? pdfDossie : pdfRelatorio)(db(), a, o);
       if (qual === 'relatorio') guardarNoPortal(a, r).catch((x) => console.warn('Hersa: PDF não foi para o portal agora.', x));
@@ -228,15 +239,16 @@ function corrigir(a) {
 }
 function completarMapa(a) {
   // grava pela chave do campo (a mesma que o relatório do MAPA lê), igual à tela Relatório MAPA
-  const ps = linhaMapa(db(), a).pendencias.filter((p) => p.complementa);
-  if (!ps.length) { toast('O que falta aqui não se completa digitando: veja os avisos no relatório do MAPA.', true); return; }
+  const lm = linhaMapa(db(), a), ps = lm.pendencias.filter((p) => p.complementa), rec = lm.avisos.filter((p) => p.complementa);
+  if (!ps.length && !rec.length) { toast('O que falta aqui não se completa digitando: veja os avisos no relatório do MAPA.', true); return; }
   const dica = { climaMedicao: 'ex.: vento 8 km/h de NE, 27 °C, umidade 62%, anemômetro Kestrel 3000', altura: 'ex.: 3', ponta: 'ex.: atomizador rotativo, gota média', aeronave: 'ex.: PR-123456789 (DJI Agras T50)' };
   abrir(`${cab('Completar o registro', 'O que você digitar aqui sai no relatório marcado como “informado depois”, com data e quem preencheu. O lacre da aplicação não muda.')}
-    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)}<input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
+    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)} <small>(exigido pela Portaria)</small><input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
+    ${rec.map((p) => `<label>${esc(p.titulo)} <small>(recomendado, pode deixar em branco)</small><input name="${esc(p.chave)}" placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-verde">Salvar</button></div></form>`, (j) => $('#f-cm', j).addEventListener('submit', (e) => {
     e.preventDefault(); const o = lerForm(e.target), em = new Date().toISOString(), por = N.quem();
     a.complementos = a.complementos || {};
-    ps.forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
+    ps.concat(rec).forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
     registrar(`completou o registro MAPA de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Registro completado.'); mostra();
   }));
 }

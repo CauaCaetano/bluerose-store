@@ -2,10 +2,10 @@
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
 // A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
 /* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
-const CACHE = 'hersa-v8-importar';
+const CACHE = 'hersa-v9-revisao';
 const ARQUIVOS = [
   'app.html',
-  'app.js?v=5',
+  'app.js?v=6',
   'armazem.js',
   'calda.js',
   'canon.js',
@@ -28,7 +28,7 @@ const ARQUIVOS = [
   'financeiro.js',
   'frota.js',
   'geo.js',
-  'hersa.css?v=6',
+  'hersa.css?v=7',
   'importar-voos.js',
   'lacre.js',
   'leaflet/leaflet.css',
@@ -111,11 +111,17 @@ async function guardarLetra() {
   await Promise.allSettled(arquivos.map((u) => fetch(u).then((x) => (x.ok ? c.put(u, x) : null))));
   await c.put(LETRA_CSS, r);
 }
-// um arquivo que falte não derruba a instalação: guarda cada um separado
+// instala tudo ou nada: se um arquivo falhar, a instalação falha e o cache da versão anterior continua valendo
+// (a letra fica à parte e pode falhar sem derrubar nada). A versão nova espera a página pedir (SKIP_WAITING).
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(ARQUIVOS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? c.put(u, r) : null))).concat([guardarLetra()]))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await Promise.all(ARQUIVOS.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('Hersa: não baixou ' + u + ' (' + r.status + ')'); return c.put(u, r); })));
+    await guardarLetra().catch(() => {});
+  }).catch((err) => { caches.delete(CACHE); throw err; }));
 });
+// só depois de o cache novo estar completo (activate só roda depois do install) é que os caches antigos saem
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k !== CACHE && k !== CACHE_LETRA && k.startsWith('hersa-')).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);

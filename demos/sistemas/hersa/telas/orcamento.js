@@ -8,6 +8,19 @@ import { registrarTela, ir } from './roteador.js';
 import * as OS from '../os.js';
 
 const db = () => N.db;
+// limites para pegar digitação errada (zero a mais, vírgula no lugar errado)
+const LIM = { areaHa: 50000, km: 3000, precoHa: 2000 };
+const mil = (n) => n.toLocaleString('pt-BR');
+// confere o texto como foi digitado: número positivo, sem letra, dentro do limite. Devolve a mensagem ou ''.
+function erroNumero(campo, rotulo, max, unidade, obrigatorio) {
+  const t = campo.value.trim();
+  if (t === '') return obrigatorio ? `Informe ${rotulo}.` : '';
+  if (!/^\d[\d.,\s]*$/.test(t)) return `Confira ${rotulo}: digite só números, sem letra e sem sinal de menos.`;
+  const n = num(t);
+  if (obrigatorio && !(n > 0)) return `Informe ${rotulo} maior que zero.`;
+  if (n > max) return `${rotulo[0].toUpperCase() + rotulo.slice(1)} de ${mil(n)} ${unidade} passa do limite de ${mil(max)} ${unidade}. Confira o número.`;
+  return '';
+}
 const ponto = (x) => (Array.isArray(x) && x.length >= 2 ? [+x[0], +x[1]] : x && isFinite(+x.lat) && isFinite(+(x.lon == null ? x.lng : x.lon)) ? [+x.lat, +(x.lon == null ? x.lng : x.lon)] : null);
 
 // distância em linha reta da base da empresa até a fazenda da OS (km), ou null se faltar um dos dois pontos
@@ -99,8 +112,8 @@ function depoisOrcamento(id) {
     e.preventDefault();
     const v = lerForm(f), en = entrada(), aprovado = e.submitter && e.submitter.value === 'aprovado', por = { por: N.quem() };
     if (!v.cliente) { toast('Informe o nome do produtor.', true); f.cliente.focus(); return; }
-    if (!(en.areaHa > 0)) { toast('Informe a área em hectares.', true); f.areaHa.focus(); return; }
-    if (!(en.precoHa > 0)) { toast('Informe o preço por hectare.', true); f.precoHa.focus(); return; }
+    const erros = [[f.areaHa, erroNumero(f.areaHa, 'a área', LIM.areaHa, 'ha', true)], [f.km, erroNumero(f.km, 'o deslocamento', LIM.km, 'km', false)], [f.precoHa, erroNumero(f.precoHa, 'o preço por hectare', LIM.precoHa, 'reais por hectare', true)]].find((x) => x[1]);
+    if (erros) { toast(erros[1], true); erros[0].focus(); return; }
     // virar OS com preço abaixo do custo pede confirmação (antes passava direto)
     if (aprovado) { const c0 = OS.calcularOrcamento(en); if (c0.abaixoDoCusto) { confirmar('Preço abaixo do custo', `Com ${brl(c0.precoHa)}/ha você perde ${brl(c0.perda)} nesta OS. Quer virar OS assim mesmo?`, 'Virar OS assim mesmo', () => gravar(true)); return; } }
     gravar(aprovado);

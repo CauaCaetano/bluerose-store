@@ -6,4 +6,6 @@
 @media (max-width: 600px) {
   .rel-saida .rel-botoes .bt { flex: 1 1 100%; min-height: 56px; font-size: 1.02rem; }
 }
+.rel-trajeto .link { min-height: 44px; padding: 0 6px; }
+#lacre-fila { overflow-wrap: anywhere; }
 @media print { .rel-saida { display: none; } }

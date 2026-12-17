@@ -62,7 +62,7 @@ export function faixaAlerta(dias, faixas) {
 }
 
 const TIPOS_DOC = {
-  mapa: { rotulo: 'Registro no MAPA', onde: 'Frota e equipe > Documentos', resolver: 'Renove o registro no MAPA e anote a nova validade.' },
+  mapa: { rotulo: 'Registro no MAPA', onde: 'Frota > Documentos', resolver: 'Renove o registro no MAPA e anote a nova validade.' },
   sisant: { rotulo: 'SISANT', resolver: 'Renove o cadastro do drone no SISANT/ANAC e anote a nova validade.' },
   reta: { rotulo: 'RETA', resolver: 'Renove o RETA do drone e anote a nova validade.' },
   casco: { rotulo: 'Seguro casco', resolver: 'Renove a apólice do casco e anote o número e a validade.' },
@@ -98,7 +98,7 @@ export function vencimentos(db, instante, ate) {
   docs.forEach((x) => { const t = tipoDocEmpresa(x.tipo); add({ id: 'doc:' + x.id, dono: 'empresa', donoId: null, tipo: t, rotulo: x.tipo || TIPOS_DOC[t].rotulo, donoNome: 'Empresa', numero: x.numero, vence: x.vence, resolver: TIPOS_DOC[t].resolver, rota: 'documentos' }); });
   if (!docs.some((x) => tipoDocEmpresa(x.tipo) === 'mapa')) {
     const e = db.empresa || {};
-    add({ id: 'doc:mapa', dono: 'empresa', donoId: null, tipo: 'mapa', rotulo: TIPOS_DOC.mapa.rotulo, donoNome: 'Empresa', numero: e.regMapa || '', vence: '', resolver: 'Cadastre o registro da empresa no MAPA (Frota e equipe > Documentos).', rota: 'documentos' });
+    add({ id: 'doc:mapa', dono: 'empresa', donoId: null, tipo: 'mapa', rotulo: TIPOS_DOC.mapa.rotulo, donoNome: 'Empresa', numero: e.regMapa || '', vence: '', resolver: 'Cadastre o registro da empresa no MAPA (Frota > Documentos).', rota: 'documentos' });
   }
   lista(db.drones).filter((d) => d.status !== 'baixado').forEach((d) => {
     ['sisant', 'reta', 'casco'].forEach((t) => {
@@ -227,7 +227,7 @@ export function custosAtivo(id, periodo, db) {
   if (!drone && !bat) return { id, manutencao: 0, depreciacao: null, total: null, horas: 0, ha: 0, porHora: null, porHa: null, falta: ['ativo não encontrado'], incompleto: true };
   const manut = lista(D.manutencoes).filter((m) => m.ativoId === id && noPeriodo(String(m.data || ''), per));
   const semCusto = manut.filter((m) => num(m.custo) == null).length;
-  if (semCusto) falta.push(`${semCusto} manutenção(ões) sem custo informado`);
+  if (semCusto) falta.push(`${semCusto} ${semCusto === 1 ? 'manutenção sem custo informado' : 'manutenções sem custo informado'}`);
   const manutencao = arred(manut.reduce((s, m) => s + (num(m.custo) || 0), 0), 2);
   let uso = { horas: 0, ha: 0, ciclos: 0 }, depreciacao = null;
   if (drone) {
@@ -345,7 +345,7 @@ export function amanha(db, data, opc) {
   // documentos que vencem logo depois do voo: informação para renovar já
   docs.filter((x) => x.nivel && x.nivel > 1 && x.dono !== 'receita' && (x.dono !== 'piloto' || pilotoIds.includes(x.donoId)) && (x.dono !== 'drone' || droneIds.includes(x.donoId)) && (x.dono !== 'operacao' || agenda.some((a) => a.id === x.donoId))).forEach((x) => {
     if (!agenda.length || (x.faixa != null && x.faixa > 30)) return;
-    add({ id: `doc:${x.id}`, nivel: 3, tipo: 'documento-vence', titulo: `${x.rotulo}${x.dono === 'empresa' ? '' : ' de ' + x.donoNome} ${x.estado === 'falta' ? 'sem número' : x.dias < 0 ? 'vencido' : x.dias === 0 ? 'vence hoje' : `vence em ${x.dias} dia(s)`}`, motivo: x.estado === 'falta' ? 'Documento não cadastrado.' : `${x.dias < 0 ? 'Venceu' : 'Vence'} em ${x.vence.split('-').reverse().join('/')}.`, resolver: x.resolver });
+    add({ id: `doc:${x.id}`, nivel: 3, tipo: 'documento-vence', titulo: `${x.rotulo}${x.dono === 'empresa' ? '' : ' de ' + x.donoNome} ${x.estado === 'falta' ? 'sem número' : x.dias < 0 ? 'vencido' : x.dias === 0 ? 'vence hoje' : `vence em ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`}`, motivo: x.estado === 'falta' ? 'Documento não cadastrado.' : `${x.dias < 0 ? 'Venceu' : 'Vence'} em ${x.vence.split('-').reverse().join('/')}.`, resolver: x.resolver });
   });
   agenda.forEach((a) => {
     const nome = nomeAp(db, a);

@@ -31,3 +31,14 @@ export async function janelaDe(a, el) {
     el.innerHTML = w.length ? `${ic('ok')} Janela boa: ${w.map((x) => `${x.ini} – ${x.fim}`).join(' e ')}` : `<span class="laranja">${ic('alerta')} Sem janela boa nesse dia: pense em reagendar</span>`;
   } catch (e) { el.textContent = 'Previsão indisponível agora.'; }
 }
+
+// receitas para um <select>: as da mesma cultura primeiro; as de outra cultura num grupo à parte
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export const mesmaCultura = (a, b) => { const x = semAcento(a), y = semAcento(b); return !x || !y || x.startsWith(y) || y.startsWith(x); };
+export function opcoesReceita(receitas, cultura, selId, rotulo) {
+  const op = (r) => `<option value="${esc(r.id)}"${r.id === selId ? ' selected' : ''}>${esc(rotulo(r))}</option>`;
+  const certas = receitas.filter((r) => mesmaCultura(r.cultura, cultura)), outras = receitas.filter((r) => !mesmaCultura(r.cultura, cultura));
+  return certas.map(op).join('') + (outras.length ? `<optgroup label="Outras culturas (não recomendado)">${outras.map(op).join('')}</optgroup>` : '');
+}
+// "1 talhão", "2 talhões": plural certo para o número
+export const pl = (n, um, varios) => `${n} ${n === 1 ? um : (varios || um + 's')}`;

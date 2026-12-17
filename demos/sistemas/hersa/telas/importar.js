@@ -3,13 +3,15 @@
 // duplica. Voo importado pode ser editado depois, com a edição registrada. Lógica em importar-voos.js (sem DOM).
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, dataBr, topo, abrir, fechar, cab, toast, lerForm, numIn, uid, salvar, confirmar } from '../nucleo.js';
-import { registrarTela, mostra } from './roteador.js';
+import { registrarTela, mostra, ir } from './roteador.js';
 import { db } from './_comum.js';
 import * as I from '../importar-voos.js';
 
 let atual = null; // { lido, cands: [[...]], repetido, arquivo (File), mapaAberto }
 const CONF = { alta: ['confere', 'verde'], media: ['confira', 'ambar'], baixa: ['incerto', 'verm'], manual: ['escolhido à mão', 'cinza'] };
 const fila = () => window.hersaFila || null;
+const q2 = (x) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(x);
+const nL = (x) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: Number.isInteger(+x) ? 0 : 1 }).format(x);
 const dm = (dia) => (dia ? dia.slice(8, 10) + '/' + dia.slice(5, 7) : '');
 
 function rotuloAp(a) {
@@ -23,6 +25,7 @@ function telaImportar(alvo) {
   const importados = I.todosVoos(d).filter((x) => x.v.origem === 'importado').sort((x, y) => String((y.v.importe || {}).em).localeCompare(String((x.v.importe || {}).em))).slice(0, 30);
   const ap = alvo && N.aplicacao(alvo);
   return `${topo('Importar voos', ap ? esc(rotuloAp(ap)) : 'Arquivo do drone direto para a OS, sem redigitar')}
+  ${ap ? `<p><a class="bt" href="#piloto/${esc(ap.id)}" data-voltar-piloto>‹ Voltar ao modo piloto</a></p>` : ''}
   <div class="iv">
   <section class="bloco iv-envio">
     <h2>Arquivo do drone</h2>
@@ -31,7 +34,7 @@ function telaImportar(alvo) {
   </section>
   <div id="iv-res" aria-live="polite"></div>
   <section class="bloco"><h2>Voos importados</h2>
-    ${importados.length ? `<ul class="iv-lista">${importados.map(({ a, v }) => `<li><div><b>${esc(dm(a.dia))} ${esc(v.ini || '')}</b> · ${esc(N.nomeTalhao(N.talhao(a.talhaoId)))}<small>${esc((N.drone(v.droneId) || {}).nome || (v.importe && v.importe.dados && v.importe.dados.drone) || 'drone não cadastrado')} · ${v.caldaL != null ? n0(v.caldaL) + ' L' : 'calda não informada'} · ${esc(v.arquivo)}${(v.edicoes || []).length ? ` · editado ${v.edicoes.length}×` : ''}</small></div><button type="button" class="bt iv-bt" data-editar="${esc(a.id)}|${esc(v.id)}">${ic('lapis')} Editar</button></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum voo importado ainda.</p>'}
+    ${importados.length ? `<ul class="iv-lista">${importados.map(({ a, v }) => `<li><div><b>${esc(dm(a.dia))} ${esc(v.ini || '')}</b> · ${esc(N.nomeTalhao(N.talhao(a.talhaoId)))}<small>${esc((N.drone(v.droneId) || {}).nome || (v.importe && v.importe.dados && v.importe.dados.drone) || 'drone não cadastrado')} · ${v.caldaL != null ? nL(v.caldaL) + ' L' : 'calda não informada'} · ${esc(v.arquivo)}${(v.edicoes || []).length ? ` · editado ${v.edicoes.length}×` : ''}</small></div><button type="button" class="bt iv-bt" data-editar="${esc(a.id)}|${esc(v.id)}">${ic('lapis')} Editar</button></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum voo importado ainda.</p>'}
   </section>
   <section class="bloco"><h2>Arquivos lidos</h2>
     ${c.arquivos.length ? `<ul class="iv-lista iv-arqs">${c.arquivos.slice(0, 20).map((x) => `<li><div><b>${esc(x.nome)}</b><small>${dataBr(x.em)} · ${esc(x.por)} · ${n0(x.voos)} voo(s)${x.pulados ? ` · ${n0(x.pulados)} pulado(s)` : ''}${x.perfil ? ' · ' + esc(x.perfil) : ''}</small></div></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum arquivo ainda.</p>'}
@@ -70,7 +73,17 @@ function casarTodos() {
     const auto = I.escolhaAutomatica(abertas) || abertas[0];
     return auto ? { aplicacaoId: auto.aplicacaoId, confianca: auto.confianca, fracao: auto.fracao } : { aplicacaoId: '', confianca: 'manual', fracao: null };
   });
-  atual.marcado = lido.voos.map((v) => !v.repetido);
+  atual.marcado = lido.voos.map((v) => !v.repetido && !v.parecido);
+  atual.conv = lido.voos.map(() => ({ mu: false, ml: false }));
+  atual.unid = lido.voos.map((v, i) => I.conferirUnidades(d, v, atual.escolha[i].aplicacaoId));
+}
+// voo com a unidade que a pessoa confirmou trocar: área em mu ÷ 15, calda em mL ÷ 1000 (o original fica no registro do voo)
+function comUnidade(v, cv) {
+  const conv = [], x = { ...v };
+  if (cv && cv.mu && v.areaHa != null) { x.areaHa = Math.round(v.areaHa / 15 * 100) / 100; conv.push({ campo: 'areaHa', de: v.areaHa, para: x.areaHa, regra: 'mu ÷ 15' }); }
+  if (cv && cv.ml && v.caldaL != null) { x.caldaL = Math.round(v.caldaL / 1000 * 1000) / 1000; conv.push({ campo: 'caldaL', de: v.caldaL, para: x.caldaL, regra: 'mL ÷ 1000' }); }
+  if (conv.length) x.unidadeConvertida = conv;
+  return x;
 }
 
 function desenhar() {
@@ -78,7 +91,9 @@ function desenhar() {
   const { lido, repetido } = atual;
   let h = '';
   if (repetido) h += `<p class="iv-aviso iv-rep">${ic('alerta')} Este arquivo já foi importado${repetido.em ? ` em ${dataBr(repetido.em)}` : ''}${repetido.por ? ` por ${esc(repetido.por)}` : ''}. Os voos que já estão no sistema não entram de novo.</p>`;
-  if (!lido.reconhecido) {
+  if (lido.listaTalhoes) {
+    h += `<section class="bloco iv-nao"><h2>Isto não é um arquivo de voo</h2><p>Esse arquivo parece uma lista de talhões. Para cadastrar talhões, use <a href="#fazendas">Fazendas e talhões</a>.</p></section>`;
+  } else if (!lido.reconhecido) {
     h += `<section class="bloco iv-nao"><h2>Não reconheci este arquivo</h2><p>${esc(lido.avisos[0] || '')}</p>
       <p>Mande o arquivo como exemplo: a Hersa usa para ensinar o sistema a ler esse formato. ${lido.tabela ? 'Ou diga abaixo qual coluna é o quê.' : ''}</p>
       <button type="button" class="bt bt-laranja bt-g" data-exemplo>${ic('baixar')} Mandar como exemplo</button></section>`;
@@ -104,13 +119,24 @@ function cartaoVoo(v, i) {
   return `<li class="iv-voo ${v.repetido ? 'iv-ja' : ''}">
     <label class="ck iv-marca"><input type="checkbox" data-marca="${i}" ${atual.marcado[i] ? 'checked' : ''} ${v.repetido ? 'disabled' : ''}> <b>Voo ${i + 1}</b> · ${esc(hora)}${v.repetido ? ' ' + chip('já importado', 'cinza') : ''}</label>
     <p class="iv-dados">${esc(dr ? dr.nome : v.drone || 'drone ?')}${!dr && (v.drone || v.serie) ? ' <small>(não cadastrado)</small>' : ''} · ${esc(pi ? pi.nome : v.piloto || 'piloto ?')} · ${v.duracaoMin != null ? n1(v.duracaoMin) + ' min' : 'duração ?'}
-      ${v.linha.length ? ` · ${n0(v.linha.length)} pontos` : ''}${v.caldaL != null ? ` · ${n0(v.caldaL)} L` : ''}${v.areaHa != null ? ` · ${n1(v.areaHa)} ha` : ''}${v.baterias.length ? ` · bateria ${esc(v.baterias.join(', '))}` : ''}</p>
+      ${v.linha.length ? ` · ${n0(v.linha.length)} pontos` : ''}${v.caldaL != null ? ` · calda ${q2(v.caldaL)} L` : ''}${v.areaHa != null ? ` · área ${q2(v.areaHa)} ha` : ''}${v.baterias.length ? ` · bateria ${esc(v.baterias.join(', '))}` : ''}</p>
     <label class="iv-os">OS / talhão <span class="iv-conf iv-${esc(c ? c.confianca : 'manual')}">${esc(conf[0])}</span>
       <select data-os="${i}" ${v.repetido ? 'disabled' : ''}><option value="">— escolher —</option>
       ${cs.length ? `<optgroup label="Mais prováveis">${cs.slice(0, 6).map((x) => `<option value="${esc(x.aplicacaoId)}" ${x.aplicacaoId === e.aplicacaoId ? 'selected' : ''}>${esc(rotuloAp(N.aplicacao(x.aplicacaoId)))}</option>`).join('')}</optgroup>` : ''}
       <optgroup label="Outras">${outras.map((a) => `<option value="${esc(a.id)}" ${a.id === e.aplicacaoId ? 'selected' : ''}>${esc(rotuloAp(a))}</option>`).join('')}</optgroup></select></label>
+    ${v.parecido ? `<p class="iv-aviso">${ic('alerta')} ${esc(v.parecido)}</p>` : ''}
+    ${(v.milhar || []).length ? `<p class="iv-aviso">${ic('alerta')} Lido com ponto de milhar: ${v.milhar.includes('caldaL') ? `calda ${q2(v.caldaL)} L` : ''}${v.milhar.length > 1 ? ' e ' : ''}${v.milhar.includes('areaHa') ? `área ${q2(v.areaHa)} ha` : ''}. Se o arquivo quis dizer decimal (1,25), corrija em Editar depois de gravar.</p>` : ''}
+    ${unidadeAvisos(v, i)}
     <p class="iv-motivo">${c ? esc(c.motivo) : e.aplicacaoId ? 'Escolhido à mão.' : 'Não achei OS que bata com o lugar e o horário. Escolha à mão ou crie a OS antes.'}${c && N.aplicacao(c.aplicacaoId) && N.aplicacao(c.aplicacaoId).lacre ? ' · aplicação já lacrada: o voo entra como correção' : ''}</p>
   </li>`;
+}
+
+function unidadeAvisos(v, i) {
+  const u = (atual.unid || [])[i]; if (!u || !u.avisos.length || v.repetido) return '';
+  const cv = atual.conv[i];
+  return `<div class="iv-aviso iv-col">${u.avisos.map((x) => `<p>${ic('alerta')} ${esc(x)}</p>`).join('')}
+    ${u.mu ? `<label class="ck"><input type="checkbox" data-conv="${i}|mu" ${cv.mu ? 'checked' : ''}> A área está em mu: dividir por 15</label>` : ''}
+    ${u.ml ? `<label class="ck"><input type="checkbox" data-conv="${i}|ml" ${cv.ml ? 'checked' : ''}> A calda está em mL: dividir por 1000</label>` : ''}</div>`;
 }
 
 function mapeador() {
@@ -134,8 +160,10 @@ function ligar() {
   $$('[data-marca]', el).forEach((x) => x.addEventListener('change', () => { atual.marcado[+x.dataset.marca] = x.checked; }));
   $$('[data-os]', el).forEach((s) => s.addEventListener('change', () => {
     const i = +s.dataset.os, c = atual.cands[i].find((x) => x.aplicacaoId === s.value);
-    atual.escolha[i] = { aplicacaoId: s.value, confianca: c ? c.confianca : 'manual', fracao: c ? c.fracao : null }; desenhar();
+    atual.escolha[i] = { aplicacaoId: s.value, confianca: c ? c.confianca : 'manual', fracao: c ? c.fracao : null };
+    atual.conv[i] = { mu: false, ml: false }; atual.unid[i] = I.conferirUnidades(db(), atual.lido.voos[i], s.value); desenhar();
   }));
+  $$('[data-conv]', el).forEach((x) => x.addEventListener('change', () => { const [i, k] = x.dataset.conv.split('|'); atual.conv[+i][k] = x.checked; }));
   const col = $('[data-colunas]', el); if (col) col.addEventListener('click', () => { atual.mapaAberto = true; desenhar(); });
   const vol = $('[data-fechar-mapa]', el); if (vol) vol.addEventListener('click', () => { atual.mapaAberto = false; desenhar(); });
   const fm = $('#iv-fm', el); if (fm) fm.addEventListener('submit', (e) => { e.preventDefault(); confirmarColunas(lerForm(fm)); });
@@ -175,7 +203,7 @@ async function mandarExemplo(bt) {
 async function gravarVoos(bt, ok) {
   const d = db(), { lido } = atual;
   const itens = lido.voos.map((v, i) => ({ v, i })).filter(({ v, i }) => atual.marcado[i] && !v.repetido)
-    .map(({ v, i }) => ({ lido: v, aplicacaoId: atual.escolha[i].aplicacaoId, confianca: atual.escolha[i].confianca, fracao: atual.escolha[i].fracao }));
+    .map(({ v, i }) => ({ lido: comUnidade(v, atual.conv[i]), parecido: !!v.parecido, n: i + 1, aplicacaoId: atual.escolha[i].aplicacaoId, confianca: atual.escolha[i].confianca, fracao: atual.escolha[i].fracao }));
   if (!itens.length) { toast('Nenhum voo novo marcado.', true); return; }
   const sem = itens.filter((x) => !x.aplicacaoId).length;
   if (sem) { toast(`${sem} voo(s) sem OS escolhida. Escolha a OS ou desmarque.`, true); return; }
@@ -183,7 +211,15 @@ async function gravarVoos(bt, ok) {
     const d0 = db(), lac = itens.filter((x) => { const a = N.aplicacao(x.aplicacaoId); return a && a.lacre; }).length;
     const semDrone = itens.filter((x) => !I.acharDrone(d0, x.lido)).length, semCalda = itens.filter((x) => x.lido.caldaL == null).length;
     const p = [];
-    if (lac) p.push(`${lac} voo(s) vão para aplicação já lacrada e entram no relatório como correção.`);
+    // unidade de área e calda: o arquivo do DJI não diz; o que o trajeto e a receita contradizem precisa de confirmação
+    itens.forEach((x) => {
+      const un = I.conferirUnidades(d0, x.lido, x.aplicacaoId), n = x.n;
+      if (x.lido.unidadeConvertida) p.push(`Voo ${n}: ${x.lido.unidadeConvertida.map((c) => `${c.campo === 'areaHa' ? 'área' : 'calda'} ${q2(c.de)} → ${q2(c.para)} (${c.regra})`).join(', ')}.`);
+      un.avisos.forEach((t) => p.push(`Voo ${n}: ${t}`));
+    });
+    const par = itens.filter((x) => x.parecido).length;
+    if (par) p.push(`${par} voo(s) parecem voos já importados (mesmo horário, sem o drone no arquivo).`);
+    if (lac) p.push(`${lac} voo(s) vão para aplicação já lacrada: entram no relatório como correção e a área da aplicação é recalculada com eles.`);
     if (semDrone) p.push(`${semDrone} voo(s) sem drone cadastrado.`);
     if (semCalda) p.push(`${semCalda} voo(s) sem a calda usada.`);
     if (p.length) { confirmar('Conferir antes de gravar', `${p.join(' ')} Depois dá para completar em “Editar” no voo.`, 'Gravar assim mesmo', () => gravarVoos(bt, true)); return; }
@@ -202,7 +238,9 @@ async function gravarVoos(bt, ok) {
   }
   salvar();
   toast(`${r.gravados.length} voo(s) gravado(s)${r.pulados.length ? `; ${r.pulados.length} pulado(s) (${r.pulados[0].motivo})` : ''}.`);
-  atual = null; mostra();
+  const volta = atual && atual.alvo && N.aplicacao(atual.alvo) ? atual.alvo : null;
+  atual = null;
+  if (volta) ir('piloto/' + volta); else mostra(); // veio do modo piloto: volta para lá depois de gravar
 }
 
 function editar(apId, vooId) {

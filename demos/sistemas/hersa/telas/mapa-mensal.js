@@ -27,11 +27,14 @@ function telaMapa() {
   </section>
   ${v.semAtividade ? `<p class="mm-nenhuma" data-sem-atividade>${ic('receita')} Nenhuma aplicação concluída em ${esc(R.nomeMes(mes))}. O relatório é obrigatório mesmo assim: a planilha e o PDF saem com <b>${esc(R.NENHUMA)}</b>.</p>` : ''}
   ${v.empresa.length ? `<section class="bloco mm-pend"><header class="bloco-cab">${ic('alerta')}<h2>Dados da empresa</h2></header><ul>${v.empresa.map((p) => `<li><b>${esc(p.titulo)}</b>: ${esc(p.motivo)} <a href="#config">Configurações</a></li>`).join('')}</ul></section>` : ''}
-  ${v.aplicacoes.length ? `<section class="bloco"><header class="bloco-cab">${ic('ok')}<h2>Conferência campo a campo</h2><span class="cab-info">${v.pendencias ? `${v.pendencias} campo(s) faltando` : 'tudo conferido'}</span></header>
+  ${v.aplicacoes.length ? `<section class="bloco"><header class="bloco-cab">${ic('ok')}<h2>Conferência campo a campo</h2><span class="cab-info">${v.pendencias ? `${v.pendencias} exigido(s) faltando` : 'tudo que a Portaria exige está preenchido'}${v.recomendados ? ` · ${v.recomendados} recomendado(s)` : ''}</span></header>
+    <p class="mm-legenda"><span class="mm-sel mm-sel-exige">Exigido pela Portaria</span> falta = o mês não fecha. <span class="mm-sel mm-sel-rec">Recomendado</span> falta = só um aviso, o mês fecha do mesmo jeito.</p>
     <ul class="mm-aps">${v.aplicacoes.map((x) => `<li class="mm-ap ${x.pendencias.length ? 'mm-falta' : 'mm-ok'}" data-ap="${esc(x.id)}">
-      <div class="mm-ap-cab"><a href="#aplicacao/${esc(x.id)}"><b>${esc(x.rotulo)}</b></a><span>${esc(x.valores.area)} ha · ${esc(x.valores.produto || 'sem produto')}</span>${x.pendencias.length ? chip(`${x.pendencias.length} faltando`, 'laranja') : chip('pronta', 'verde')}</div>
-      ${x.pendencias.length ? `<ul class="mm-campos">${x.pendencias.map((p) => `<li data-campo="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>
-        ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${x.pendencias.filter((p) => p.complementa).length} campo(s)</button>` : ''}` : ''}
+      <div class="mm-ap-cab"><a href="#aplicacao/${esc(x.id)}"><b>${esc(x.rotulo)}</b></a><span>${esc(x.valores.area)} ha · ${esc(x.valores.produto || 'sem produto')}</span>${x.pendencias.length ? chip(`${x.pendencias.length} faltando`, 'laranja') : x.avisos.length ? chip(`pronta · ${x.avisos.length} aviso(s)`, 'ambar') : chip('pronta', 'verde')}</div>
+      ${x.pendencias.length ? `<p class="mm-sub">Exigido pela Portaria, falta:</p><ul class="mm-campos" data-exigidos>${x.pendencias.map((p) => `<li data-campo="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>` : ''}
+      ${x.avisos.length ? `<p class="mm-sub">Recomendado (não bloqueia):</p><ul class="mm-campos mm-recom" data-recomendados>${x.avisos.map((p) => `<li data-aviso="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>` : ''}
+      ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${x.pendencias.filter((p) => p.complementa).length} campo(s)</button>`
+        : x.avisos.some((p) => p.complementa) ? `<button type="button" class="bt" data-completar="${esc(x.id)}">Completar ${x.avisos.filter((p) => p.complementa).length} campo(s) recomendado(s)</button>` : ''}
     </li>`).join('')}</ul></section>` : ''}
   <section class="bloco mm-gerar"><header class="bloco-cab">${ic('baixar')}<h2>Gerar o relatório</h2>${rasc && !v.semAtividade ? '<span class="cab-info laranja">sai como RASCUNHO até zerar as pendências</span>' : ''}</header>
     <div class="mm-bts"><button type="button" class="bt bt-laranja" data-xlsx>${ic('baixar')} Planilha (Excel)</button><button type="button" class="bt" data-csv>CSV</button><button type="button" class="bt" data-pdf>${ic('receita')} PDF</button></div>
@@ -85,14 +88,15 @@ const depoisMapa = () => {
 
 function completar(id) {
   const a = N.aplicacao(id); if (!a) return;
-  const ps = R.linhaMapa(db(), a).pendencias.filter((p) => p.complementa);
+  const lm = R.linhaMapa(db(), a), ps = lm.pendencias.filter((p) => p.complementa), rec = lm.avisos.filter((p) => p.complementa);
   const dica = { climaMedicao: 'ex.: vento 8 km/h de NE, 27 °C, umidade 62%, anemômetro Kestrel 3000', altura: 'ex.: 3', ponta: 'ex.: atomizador rotativo, gota média', aeronave: 'ex.: PR-123456789 (DJI Agras T50)' };
   abrir(`${cab('Completar o registro', 'O que você digitar aqui sai no relatório marcado como “informado depois”, com data e quem preencheu. O lacre da aplicação não muda.')}
-    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)}<input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
+    <form class="form" id="f-cm">${ps.map((p) => `<label>${esc(p.titulo)} <small>(exigido pela Portaria)</small><input name="${esc(p.chave)}" required placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
+    ${rec.map((p) => `<label>${esc(p.titulo)} <small>(recomendado, pode deixar em branco)</small><input name="${esc(p.chave)}" placeholder="${esc(dica[p.chave] || '')}"><small>${esc(p.motivo)}</small></label>`).join('')}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-verde">Salvar</button></div></form>`, (j) => $('#f-cm', j).addEventListener('submit', (e) => {
     e.preventDefault(); const o = lerForm(e.target), em = new Date().toISOString(), por = N.quem();
     a.complementos = a.complementos || {};
-    ps.forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
+    ps.concat(rec).forEach((p) => { if (o[p.chave]) a.complementos[p.chave] = { valor: o[p.chave], em, por }; });
     registrar(`completou o registro MAPA de ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); fechar(); toast('Registro completado.'); mostra();
   }));
 }

@@ -15,12 +15,13 @@ import { centro, deltaT, rumo } from '../geo.js';
 import { criarMapa, talhaoNoMapa, trajetosNoMapa, enquadrar, distanciasSensiveis } from '../mapa.js';
 import { climaAgora, leituraClima, SEM_PREVISAO } from '../clima.js';
 import { calcularCalda, itensDaReceita, fmtN, fmtQtd } from '../calda.js';
-import { avaliar, carregarExtras } from '../regras.js';
+import { avaliar, carregarExtras, agrotoxicoSemReceita } from '../regras.js';
+import { localParaUTC } from '../tempo.js';
 import { sincronizar } from '../os.js';
 import { registrarTela, ir, mostra, aplicarMedidas } from './roteador.js';
-import { db, conta, avisadosDe } from './_comum.js';
+import { db, conta } from './_comum.js';
 import { painelRegras } from './_regras.js';
-import { avisarVizinhos } from './agenda.js';
+import { avisarVizinhos, avisadosAp } from './agenda.js';
 
 // ---------------------------------------------------------------- memória da jornada (só desta aba)
 const MEM = 'hersa-piloto-v1';
@@ -42,6 +43,18 @@ const emCampo = (a) => a.status === 'andamento' || a.status === 'pausada';
 const ehPiloto = (p) => p && (p.funcao === 'piloto' || p.papel === 'piloto');
 const dronesDe = (a) => [...new Set((a.drones || []).concat((a.voos || []).map((v) => v.droneId)))].map(N.drone).filter(Boolean);
 const agora = (a) => N.agoraHM(N.fusoAp(a));
+// litros e hectares: inteiro sem casa, quebrado com 1 casa (39,5 L não vira 40 L)
+const nL = (x) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: Number.isInteger(+x) ? 0 : 1 }).format(x || 0);
+// pausa por vento ou rajada: para retomar precisa de medição feita depois do início da pausa
+const pausaPorVento = (p) => !!p && /vento|rajada/i.test(p.motivo || '');
+const pausaIniUTC = (a, p) => p && (p.iniUTC || (a.dia && p.ini ? localParaUTC(a.dia, p.ini, N.fusoAp(a)) : null));
+function faltaMedirParaRetomar(a) {
+  const p = a.status === 'pausada' ? (a.pausas || []).slice(-1)[0] : null;
+  if (!p || p.fim || !pausaPorVento(p)) return false;
+  const ini = pausaIniUTC(a, p), t = ini ? Date.parse(ini) : NaN;
+  if (!isFinite(t)) return false;
+  return !(a.clima || []).some((c) => c && c.origem === 'medicao' && c.emUTC && Date.parse(c.emUTC) > t);
+}
 
 function passoDe(a) {
   if (a.status === 'concluida') return 'fim';
@@ -84,8 +97,10 @@ function ultimoRegistro(a) {
     if (r.t === 'voo' && voos.length && voos[voos.length - 1].id === r.id) return { ...r, rotulo: `voo das ${voos[voos.length - 1].ini || '—'}` };
     if (r.t === 'med' && (a.clima || []).some((c) => c && c.origem === 'medicao' && c.emUTC === r.emUTC)) return { ...r, rotulo: `medição das ${r.h || '—'}` };
     if (r.t === 'pausa' && a.status === 'pausada' && up && !up.fim) return { ...r, rotulo: `pausa das ${up.ini || '—'}` };
-    if (r.t === 'retomada' && a.status === 'andamento' && up && up.fim === r.fim) return { ...r, rotulo: `retomada das ${r.fim || '—'}` };
-    pilha.pop(); // o registro mudou por outro caminho (importação, outra tela): não é mais o último
+    if (r.t === 'retomada' && a.status === 'andamento' && up && up.fim === r.fim && !voos.some((v) => v && N.horaMin(v.ini) >= N.horaMin(r.fim))) return { ...r, rotulo: `retomada das ${r.fim || '—'}` };
+    // o registro mudou por outro caminho (importação, outra tela): não é mais o último, e o que está embaixo dele
+    // é ainda mais antigo (desfazer uma retomada depois de voos importados deixaria voo dentro da pausa)
+    pilha.length = 0;
   }
   guardaMem();
   return null;
@@ -107,6 +122,7 @@ const btDesfazer = (a) => { const r = ultimoRegistro(a); return r ? `<button typ
 // última medição do anemômetro desta aplicação, se tiver até 30 minutos
 function medicaoRecente(a) {
   const m = (a.clima || []).filter((x) => x && x.origem === 'medicao' && x.emUTC).slice(-1)[0];
+  if (m && faltaMedirParaRetomar(a)) return null; // leitura de antes da pausa não vale para retomar
   return m && Date.now() - Date.parse(m.emUTC) <= 30 * 60e3 ? m : null;
 }
 const comDt = (c) => Object.assign({}, c, { dt: c.dt != null ? c.dt : deltaT(c.temp, c.ur) });
@@ -134,7 +150,18 @@ async function climaAtual(a) {
 // a leitura no formato do motor de regras: a origem vai no texto da trava (anemômetro ou previsão)
 const climaRegra = (info) => (info && info.cl ? Object.assign({}, info.cl, { origem: /^medicao/.test(info.tipo) ? 'aparelho' : info.tipo === 'exemplo' ? undefined : 'previsao' }) : null);
 const selo = (info) => (/^medicao/.test(info.tipo) ? '<span class="mp-selo mp-selo-medido">Medido em campo</span>' : info.tipo === 'exemplo' ? '<span class="mp-selo mp-selo-previsao">Exemplo</span>' : '<span class="mp-selo mp-selo-previsao">Previsão Open-Meteo</span>');
-function pintaClima(info) {
+// diz, ao lado do botão, qual trava ainda falta resolver
+function textoFalta(r) {
+  const it = ((r && r.itens) || []).filter((i) => i.nivel === 'bloqueia' && !i.liberado);
+  if (!it.length) return 'Resolva ou libere com justificativa o que trava antes de começar.';
+  return `Falta resolver: ${it.slice(0, 2).map((i) => i.texto).join('; ')}${it.length > 2 ? ` (e mais ${it.length - 2})` : ''}. Libere com justificativa ou corrija.`;
+}
+function mostraFalta(r, pode) {
+  const tr = $('[data-pe-trava]'); if (!tr) return;
+  const s = $('span', tr); if (s && !pode) s.textContent = textoFalta(r);
+  tr.hidden = pode;
+}
+function pintaClima(info, pausada, faltaMedir) {
   const grade = $('#pl-cl-grade'), sinal = $('#pl-sinal'), fonte = $('#pl-fonte');
   if (!sinal || !fonte) return;
   if (!info.cl) {
@@ -148,6 +175,8 @@ function pintaClima(info) {
   if (grade) grade.innerHTML = cx('Vento', `${n0(cl.vento)} km/h`, `${cl.dir == null ? '' : `de ${rumo(cl.dir)} · `}faixa ${esc(f.ventoMin)}–${esc(f.ventoMax)}`, cl.vento <= f.ventoMax && cl.vento >= f.ventoMin) + cx('Umidade', `${n0(cl.ur)}%`, `mín. ${esc(f.umidMin)}%`, cl.ur >= f.umidMin)
     + cx('Temp.', `${n0(cl.temp)} °C`, `máx. ${esc(f.tempMax)} °C`, cl.temp <= f.tempMax) + cx('Delta T', `${n1(cl.dt)} °C`, `ideal ${esc(f.deltaMin)}–${esc(f.deltaMax)} °C`, cl.dt >= f.deltaMin && cl.dt <= f.deltaMax);
   const rg = N.regraClima(cl);
+  if (pausada && faltaMedir) { sinal.className = 'pl-sinal pm-sem'; sinal.innerHTML = '<small>Meça o vento de novo antes de retomar.</small>'; return; }
+  if (pausada && !/^medicao/.test(info.tipo)) { sinal.className = 'pl-sinal pm-sem'; sinal.innerHTML = '<small>Pausada: retomar quando o vento baixar.</small>'; return; }
   sinal.className = 'pl-sinal ' + (rg.pode ? 'pode' : 'nao');
   sinal.innerHTML = rg.pode ? `${ic('ok')} PODE VOAR` : `${ic('pausa')} NÃO VOE AGORA <small>${esc(rg.motivos.join(' · '))}</small>`;
 }
@@ -194,12 +223,12 @@ function telaLista(aviso) {
 
 // ---------------------------------------------------------------- passos da aplicação
 function passoCheck(a, t, r, p) {
-  const f = t && N.fazenda(t.fazendaId), reg = N.regularidade(), viz = (f && f.vizinhos) || [], nAvisados = avisadosDe(a, viz), avisosOk = !viz.length || nAvisados >= viz.length;
+  const f = t && N.fazenda(t.fazendaId), reg = N.regularidade(), viz = (f && f.vizinhos) || [], nAvisados = avisadosAp(a, viz), avisosOk = !viz.length || nAvisados >= viz.length;
   const o = ordemDe(a), pil = (a.equipe || []).map(N.pessoa).filter(Boolean), drs = dronesDe(a), marcas = a.checklist || {};
-  const faltam = CHECK.filter(([k]) => !marcas[k]).length, livre = emCampo(a) || !faltam;
+  const semRecOk = !r && !agrotoxicoSemReceita(db(), a).agro, faltam = CHECK.filter(([k]) => !marcas[k]).length, livre = emCampo(a) || !faltam;
   return `<section class="mp-cartao"><h2 class="mp-titulo">${o && o.num ? `${esc(o.num)} · ` : ''}${diaDe(a)}${a.ini ? ` às ${esc(a.ini)}` : ''}</h2>
     <ul class="mp-lista pm-auto">
-      <li class="${r ? 'ok' : 'nao'}">${ic(r ? 'ok' : 'alerta')}<span>Receita agronômica ${r ? `nº ${esc(r.numero)}` : 'faltando'}</span></li>
+      <li class="${r || semRecOk ? 'ok' : 'nao'}">${ic(r || semRecOk ? 'ok' : 'alerta')}<span>${r ? `Receita agronômica nº ${esc(r.numero)}` : semRecOk ? `Sem receita: ${esc(p ? p.nome : 'este produto')} não exige` : 'Receita agronômica faltando'}</span></li>
       <li class="${reg.ok ? 'ok' : 'nao'}">${ic(reg.ok ? 'ok' : 'alerta')}<span>Registros e CAAR ${reg.ok ? 'em dia' : 'com pendência'}</span></li>
       <li class="${pil.length && drs.length ? 'ok' : 'nao'}">${ic(pil.length && drs.length ? 'ok' : 'alerta')}<span>${pil.length ? esc(pil.map((x) => x.nome).join(' e ')) : 'Sem piloto escalado'} · ${drs.length ? esc(drs.map((x) => `${x.nome}${x.tanque ? ` (${x.tanque} L)` : ''}`).join(' e ')) : 'sem drone escalado'}</span></li>
       ${viz.length ? `<li class="${avisosOk ? 'ok' : 'nao'}">${ic(avisosOk ? 'ok' : 'alerta')}<span>Vizinhos avisados (${nAvisados} de ${viz.length})</span>${avisosOk ? '' : '<button type="button" class="bt pm-bt-lado" data-avisar-pl>Avisar agora</button>'}</li>` : ''}
@@ -207,8 +236,12 @@ function passoCheck(a, t, r, p) {
     </ul></section>
   <section class="mp-cartao"><h2 class="mp-titulo">Confira no talhão</h2><div class="pm-marcas">
     ${CHECK.map(([k, rot]) => `<button type="button" class="pm-marca" data-marca="${k}" aria-pressed="${marcas[k] ? 'true' : 'false'}"><span class="pm-cx">${ic('ok')}</span><span>${rot}</span></button>`).join('')}</div></section>
-  <div class="pm-pe"><p class="pm-apoio" data-falta ${livre ? 'hidden' : ''}>Marque os ${CHECK.length} itens para continuar.</p>
+  <div class="pm-pe"><p class="pm-apoio" data-falta ${livre ? 'hidden' : ''}>${esc(faltaCheck(marcas))}</p>
     <button type="button" class="mp-bt mp-bt-verde pm-principal" data-seguir="regras" ${livre ? '' : 'disabled'}>Ver as travas ›</button></div>`;
+}
+function faltaCheck(c) {
+  const f = CHECK.filter(([k]) => !c[k]).map(([, r]) => r);
+  return f.length ? `Falta marcar: ${f.join('; ')}.` : '';
 }
 function depoisCheck(a) {
   const b = $('[data-avisar-pl]'); if (b) b.addEventListener('click', () => avisarVizinhos(a));
@@ -217,7 +250,7 @@ function depoisCheck(a) {
     if (c[k]) delete c[k]; else c[k] = N.agoraUTC();
     m.setAttribute('aria-pressed', c[k] ? 'true' : 'false'); salvar();
     const livre = emCampo(a) || CHECK.every(([x]) => c[x]);
-    $('[data-seguir]').disabled = !livre; $('[data-falta]').hidden = livre;
+    $('[data-seguir]').disabled = !livre; const fl = $('[data-falta]'); fl.hidden = livre; fl.textContent = faltaCheck(c);
   }));
 }
 
@@ -237,7 +270,7 @@ async function depoisRegras(a, ficha) {
   if (ficha !== vez || !r) return;
   const pode = r.pode === true || emCampo(a), b = $('[data-seguir]'), tr = $('[data-pe-trava]');
   if (b) b.disabled = !pode;
-  if (tr) tr.hidden = pode;
+  mostraFalta(r, pode);
 }
 
 function passoCalda(a, t, r) {
@@ -255,16 +288,16 @@ function passoCalda(a, t, r) {
 function desenhaCalda(a) {
   const f = $('#f-cal'), saida = $('#pl-calda'); if (!f || !saida) return;
   const r = N.receita(a.receitaId);
-  if (!r) { saida.innerHTML = `<p class="mp-aviso mp-aviso-trava">${ic('alerta')}<span>Sem receita agronômica: a dose da calda vem sempre da receita.</span></p>`; return; }
+  if (!r) { saida.innerHTML = `<p class="mp-aviso mp-aviso-trava">${ic('alerta')}<span>Sem receita: a dose da calda vem da receita ou da bula, e o cálculo por tanque precisa dela. Confira a dose na bula.</span></p>`; return; }
   const c = calcularCalda({ areaHa: num(f.area.value), taxaLha: r.taxaLha != null ? r.taxaLha : r.calda, tanqueL: num(f.tanque.value), itens: itensDaReceita(r), produtos: db().produtos });
   if (!c.ok) { saida.innerHTML = `<section class="mp-cartao"><ul class="mp-lista">${c.erros.map((e) => `<li class="nao">${ic('alerta')}<span>${esc(e)}</span></li>`).join('')}</ul></section>`; return; }
   const ultima = c.ultimaL > 0 ? c.cargas[c.cargas.length - 1] : null;
   const carga = (cg, tit) => `<section class="mp-cartao"><h2 class="mp-titulo">${tit}</h2><p class="rc-sub">${esc(fmtN(cg.caldaL))} L de calda · ${esc(fmtN(cg.ha, 2))} ha</p>
     <ol class="rc-mistura"><li><span>Água (comece com metade)</span><b>${esc(fmtN(cg.aguaL))} L</b></li>${cg.produtos.map((x) => `<li><span>${esc(x.nome)}</span><b>${esc(fmtQtd(x.qtd, x.base))}</b></li>`).join('')}</ol></section>`;
   saida.innerHTML = `<section class="mp-cartao"><div class="mp-grade2"><div><span class="mp-rotulo">Cargas</span><span class="mp-num">${c.nCargas}</span></div><div><span class="mp-rotulo">Calda total</span><span class="mp-num">${esc(fmtN(c.caldaL))} L</span></div></div>
-      <p class="rc-sub">${c.cargasCheias ? `${c.cargasCheias} carga${c.cargasCheias === 1 ? '' : 's'} cheia${c.cargasCheias === 1 ? '' : 's'} de ${esc(fmtN(c.tanqueL))} L` : ''}${c.cargasCheias && ultima ? ' + ' : ''}${ultima ? `1 de ${esc(fmtN(c.ultimaL))} L` : ''}</p></section>
+      <p class="rc-sub">${c.igualadas ? `${c.nCargas} cargas iguais de ${esc(fmtN(c.cargaL))} L` : c.cargasCheias ? `${c.cargasCheias} carga${c.cargasCheias === 1 ? '' : 's'} cheia${c.cargasCheias === 1 ? '' : 's'} de ${esc(fmtN(c.tanqueL))} L` : ''}${c.cargasCheias && ultima ? ' + ' : ''}${ultima ? `1 de ${esc(fmtN(c.ultimaL))} L` : ''}</p></section>
     ${c.avisos.map((x) => `<p class="mp-aviso mp-aviso-atencao">${ic('alerta')}<span>${esc(x)}</span></p>`).join('')}
-    ${c.cargasCheias ? carga(c.cargas[0], `Cada carga cheia (${c.cargasCheias}×)`) : ''}
+    ${c.cargasCheias ? carga(c.cargas[0], c.igualadas ? `Cada carga (${c.nCargas}×, iguais)` : `Cada carga cheia (${c.cargasCheias}×)`) : ''}
     ${ultima ? carga(ultima, 'Última carga') : ''}`;
 }
 function depoisCalda(a) {
@@ -313,7 +346,7 @@ async function depoisVento(a, ficha) {
   const bp = $('[data-pausar-ja]'); if (bp) bp.addEventListener('click', () => pausar(a, bp.dataset.pausarJa));
   const info = await climaAtual(a);
   if (ficha !== vez) return;
-  pintaClima(info);
+  pintaClima(info, a.status === 'pausada', faltaMedirParaRetomar(a));
   const cd = (a.voos || []).length ? N.conferenciaDose(a) : null;
   const r = await painelRegras($('#pl-regras'), { aplicacao: a, clima: climaRegra(info), dose: cd ? { difProd: cd.difProd, difCalda: cd.difCalda } : undefined }, { aoMudar: mostra, liberar: true });
   if (ficha !== vez || !r) return;
@@ -321,25 +354,26 @@ async function depoisVento(a, ficha) {
   const el = $('#pl-regras'), some = new Set(r.itens.filter((i) => !DO_CLIMA.includes(i.regra) && !(i.nivel === 'bloqueia' && !i.liberado)).map((i) => i.id));
   $$('[data-regra]', el).forEach((li) => { if (some.has(li.dataset.regra)) li.remove(); });
   if (!$('[data-regra]', el)) el.innerHTML = info.cl ? '<p class="mp-aviso mp-aviso-certo">Clima sem trava e sem aviso.</p>' : '';
-  const pode = r.pode === true || emCampo(a), tr = $('[data-pe-trava]');
+  const pode = r.pode === true || emCampo(a);
   $$('[data-campo]').forEach((b) => { b.disabled = !pode; });
-  if (tr) tr.hidden = pode;
+  mostraFalta(r, pode);
 }
 
 function passoVoos(a, t) {
   const at = N.areaTalhao(t), ar = N.areaAp(a), cal = N.caldaAp(a), voos = a.voos || [], pct = at ? Math.min(100, ar / at * 100) : 0;
   const temMapa = t && t.pol && t.pol.length > 2, pausa = a.status === 'pausada' ? (a.pausas || []).slice(-1)[0] : null;
-  const temMedicao = (a.clima || []).some((c) => c && c.origem === 'medicao');
+  const temMedicao = (a.clima || []).some((c) => c && c.origem === 'medicao'), medirAntes = faltaMedirParaRetomar(a);
   const drs = dronesDe(a), outras = db().aplicacoes.filter((x) => x.id !== a.id && x.status !== 'concluida' && x.status !== 'cancelada' && (x.dia === N.hoje() || emCampo(x)));
-  const linhaDrone = (x) => { const vs = voos.filter((v) => v.droneId === x.id); return `<li><b>${esc(x.nome)}</b><span>${vs.length} voo${vs.length === 1 ? '' : 's'} · ${n0(vs.reduce((s, v) => s + (+v.caldaL || 0), 0))} L de calda · tanque ${esc(x.tanque)} L · ${esc(x.baterias)} baterias</span></li>`; };
-  const linhaVoo = (v, i) => `<li><b>${i + 1}º · ${esc(v.ini || '—')}–${esc(v.fim || '—')}</b><span>${esc((N.drone(v.droneId) || {}).nome || 'drone')} · ${n0(v.caldaL)} L${v.linha && v.linha.length > 1 ? ' · trajeto do drone' : v.areaHa != null ? ` · ${n1(v.areaHa)} ha` : ''}</span></li>`;
-  return `<section class="pl-prog pm-prog-ap ${temMapa ? '' : 'pm-sem-mapa'}">${temMapa ? '<div class="mapa mapa-pl" id="mapa-pl"></div>' : ''}<div><small>Progresso da aplicação</small><b class="pl-pct">${n0(pct)}%</b><span><b>${n1(ar)}</b> de ${ha(at)}</span><small>calda ${n0(cal)} L</small><div class="barra"><i data-larg="${pct}"></i></div></div></section>
+  const linhaDrone = (x) => { const vs = voos.filter((v) => v.droneId === x.id); return `<li><b>${esc(x.nome)}</b><span>${vs.length} voo${vs.length === 1 ? '' : 's'} · ${nL(vs.reduce((s, v) => s + (+v.caldaL || 0), 0))} L de calda · tanque ${esc(x.tanque)} L · ${esc(x.baterias)} baterias</span></li>`; };
+  const linhaVoo = (v, i) => `<li><b>${i + 1}º · ${esc(v.ini || '—')}–${esc(v.fim || '—')}</b><span>${esc((N.drone(v.droneId) || {}).nome || 'drone')} · ${nL(v.caldaL)} L${v.linha && v.linha.length > 1 ? ' · trajeto do drone' : v.areaHa != null ? ` · ${n1(v.areaHa)} ha` : ''}</span></li>`;
+  return `<section class="pl-prog pm-prog-ap ${temMapa ? '' : 'pm-sem-mapa'}">${temMapa ? '<div class="mapa mapa-pl" id="mapa-pl"></div>' : ''}<div><small>Progresso da aplicação</small><b class="pl-pct">${n0(pct)}%</b><span><b>${n1(ar)}</b> de ${ha(at)}</span><small>calda ${nL(cal)} L</small><div class="barra"><i data-larg="${pct}"></i></div></div></section>
   ${pausa ? `<p class="mp-aviso mp-aviso-atencao pm-pausada">${ic('pausa')}<span><b>Pausada desde ${esc(pausa.ini)}</b><br>${esc(pausa.motivo || '')}</span></p>` : ''}
   <section class="mp-cartao pm-clima"><p class="pm-fonte" id="pl-fonte"><span>carregando…</span></p><div class="pl-sinal" id="pl-sinal"></div>
     ${temMedicao ? '' : `<p class="pm-apoio">${ic('alerta')} Sem medição em campo nesta aplicação.</p>`}</section>
   <p class="trava" data-pe-trava hidden>${ic('lacre')} <span>Resolva ou libere com justificativa o que trava antes de começar.</span></p>
   <div class="pm-pe">
-    ${pausa ? `<button type="button" class="mp-bt mp-bt-verde pm-principal" data-retomar>${ic('ok')} Retomar</button>`
+    ${pausa && medirAntes ? `<p class="mp-aviso mp-aviso-atencao">${ic('vento')}<span>Meça o vento de novo antes de retomar.</span></p><button type="button" class="mp-bt mp-bt-laranja pm-principal" data-seguir="vento">${ic('vento')} Medir o vento</button>`
+    : pausa ? `<button type="button" class="mp-bt mp-bt-verde pm-principal" data-retomar>${ic('ok')} Retomar</button>`
     : `<button type="button" class="mp-bt mp-bt-verde pm-principal" data-seguir="voo" data-campo ${a.status === 'agendada' ? 'disabled' : ''}>${ic('mais1')} Registrar voo</button>`}
     <button type="button" class="mp-bt mp-bt-contorno" data-arquivo data-campo ${a.status === 'agendada' ? 'disabled' : ''}>${ic('baixar')} Trajeto do drone</button>
     <button type="button" class="mp-bt mp-bt-contorno" data-ver-travas hidden>${ic('lacre')} Ver as travas</button>
@@ -360,6 +394,7 @@ async function depoisVoos(a, ficha) {
   // o arquivo do drone (SmartFarm, KML, KMZ, CSV) entra pela tela de importação, já com esta aplicação escolhida
   const ba = $('[data-arquivo]'); if (ba) ba.addEventListener('click', () => ir('importar/' + a.id));
   const br = $('[data-retomar]'); if (br) br.addEventListener('click', () => {
+    if (faltaMedirParaRetomar(a)) { toast('Meça o vento de novo antes de retomar.', true); mostra(); return; }
     const p = (a.pausas || []).find((x) => !x.fim), h = agora(a);
     if (p) p.fim = h;
     a.status = 'andamento'; anota(a, { t: 'retomada', fim: h });
@@ -368,23 +403,25 @@ async function depoisVoos(a, ficha) {
   const bt = $('[data-ver-travas]'); if (bt) bt.addEventListener('click', () => vai(a, 'regras'));
   const info = await climaAtual(a);
   if (ficha !== vez) return;
-  pintaClima(info);
+  pintaClima(info, a.status === 'pausada', faltaMedirParaRetomar(a));
   // só começa a aplicação com as travas resolvidas ou liberadas; depois de começar, o sistema avisa e o piloto decide
   if (a.status !== 'agendada') return;
   const r = await travasDe(a, info).catch((e) => { console.warn('Hersa: travas do campo não carregaram.', e); return null; });
   if (ficha !== vez || !r) return;
   $$('[data-campo]').forEach((b) => { b.disabled = !r.pode; });
-  const tr = $('[data-pe-trava]'); if (tr) tr.hidden = r.pode;
+  mostraFalta(r, r.pode);
   if (bt) bt.hidden = r.pode;
 }
 
 function passoVoo(a, t, r) {
   const d = db(), pils = d.pessoas.filter(ehPiloto), esc0 = dronesDe(a), drs = esc0.concat(d.drones.filter((x) => !esc0.includes(x)));
-  const voos = a.voos || [], h = agora(a);
+  const voos = a.voos || [], h = agora(a), ult = voos[voos.length - 1];
+  // início = fim do último voo (ou a hora de início da aplicação); nunca depois de agora
+  let iniVoo = (ult && (ult.fim || ult.ini)) || a.ini || h; if (N.horaMin(iniVoo) > N.horaMin(h)) iniVoo = h;
   return `<form class="mp-cartao pm-form" id="f-voo" data-rascunho="voo"><h2 class="mp-titulo">Registrar voo</h2>
     <label class="mp-campo">Drone<select name="drone">${drs.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)}${x.tanque ? ` · ${esc(x.tanque)} L` : ''}</option>`).join('') || '<option value="">sem drone cadastrado</option>'}</select></label>
     <label class="mp-campo">Piloto<select name="piloto">${pils.map((p) => `<option value="${esc(p.id)}" ${(a.equipe || [])[0] === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('') || '<option value="">sem piloto cadastrado</option>'}</select></label>
-    <div class="mp-grade2"><label class="mp-campo">Início<input type="time" name="ini" value="${esc(voos.length ? h : a.ini || h)}"></label><label class="mp-campo">Fim<input type="time" name="fim" value="${esc(h)}"></label></div>
+    <div class="mp-grade2"><label class="mp-campo">Início<input type="time" name="ini" value="${esc(iniVoo)}"></label><label class="mp-campo">Fim<input type="time" name="fim" value="${esc(h)}"></label></div>
     <div class="mp-grade2"><label class="mp-campo">Calda usada (L)<input name="calda" inputmode="decimal" required></label><label class="mp-campo">Área (ha)<input name="area" inputmode="decimal" required></label></div>
     <div class="mp-grade2"><label class="mp-campo">Faixa (m)<input name="largura" inputmode="decimal" value="${esc(numIn(d.cfg.largura))}"></label><label class="mp-campo">Altura (m)<input name="altura" inputmode="decimal" value="3,5"></label></div>
     ${r ? `<p class="pm-apoio">Pela receita: ${n0(r.calda)} L/ha de calda.</p>` : ''}
@@ -398,6 +435,10 @@ function depoisVoo(a) {
   f.addEventListener('submit', (e) => {
     e.preventDefault(); const o = lerForm(e.target);
     if (!(num(o.calda) > 0) || !(num(o.area) > 0)) { toast('Informe a calda usada e a área do voo.', true); return; }
+    if (!o.ini || !o.fim) { toast('Informe o início e o fim do voo.', true); return; }
+    if (N.horaMin(o.fim) < N.horaMin(o.ini)) { toast('O fim do voo não pode ser antes do início.', true); return; }
+    const hjAp = N.hoje(N.fusoAp(a));
+    if ((!a.dia || a.dia >= hjAp) && N.horaMin(o.fim) > N.horaMin(agora(a))) { toast(`O fim do voo não pode ser depois de agora (${agora(a)}).`, true); return; }
     const v = { id: uid('v'), droneId: o.drone, pilotoId: o.piloto, ini: o.ini, fim: o.fim, minutos: Math.max(1, N.horaMin(o.fim) - N.horaMin(o.ini)), caldaL: num(o.calda), largura: num(o.largura) || d.cfg.largura, altura: num(o.altura), linha: [], areaHa: num(o.area), origem: 'manual', arquivo: '' };
     const eraAgendada = a.status === 'agendada', iniAntes = a.ini || '';
     (a.voos = a.voos || []).push(v);
@@ -421,7 +462,7 @@ function passoPausa(a) {
 }
 function pausar(a, motivo) {
   if (a.status !== 'andamento') { vai(a, 'voos'); return; }
-  (a.pausas = a.pausas || []).push({ ini: agora(a), fim: '', motivo: motivo || 'outro' }); a.status = 'pausada'; anota(a, { t: 'pausa' });
+  (a.pausas = a.pausas || []).push({ ini: agora(a), iniUTC: N.agoraUTC(), fim: '', motivo: motivo || 'outro' }); a.status = 'pausada'; anota(a, { t: 'pausa' });
   registrar(`pausou ${N.nomeTalhao(N.talhao(a.talhaoId))} por clima`); salvar(); toast('Pausa registrada com a hora.'); vai(a, 'voos');
 }
 
@@ -431,7 +472,7 @@ function passoEncerrar(a, t) {
   return `<section class="mp-cartao"><h2 class="mp-titulo">Conferir antes de lacrar</h2>
     <dl class="pm-resumo">
       <div><dt>Área aplicada</dt><dd>${n1(ar)} de ${ha(at)}</dd></div>
-      <div><dt>Calda</dt><dd>${n0(cal)} L</dd></div>
+      <div><dt>Calda</dt><dd>${nL(cal)} L</dd></div>
       <div><dt>Voos</dt><dd>${(a.voos || []).length}</dd></div>
       <div><dt>Medições em campo</dt><dd>${med}</dd></div>
       <div><dt>Pausas</dt><dd>${pa}</dd></div>
@@ -445,7 +486,7 @@ function passoEncerrar(a, t) {
 }
 function depoisEncerrar(a) {
   const b = $('[data-lacrar]'); if (!b) return;
-  b.addEventListener('click', async () => {
+  const lacrar = async () => {
     b.disabled = true; b.textContent = 'Lacrando…';
     // N.encerrar põe o fim, fecha as pausas, estima o produto e lacra; só depois marca como concluída.
     // Se o lacre falhar, o talhão continua aberto e o aviso (de N.encerrar) diz o que fazer.
@@ -454,6 +495,12 @@ function depoisEncerrar(a) {
     try { sincronizar(N.db); } catch (err) { console.warn('Hersa: a OS não acompanhou o encerramento.', err); }
     delete mem.desfazer[a.id]; delete mem.passo[a.id]; guardaMem();
     salvar(); toast('Talhão encerrado e lacrado.'); mostra();
+  };
+  b.addEventListener('click', () => {
+    const at = N.areaTalhao(N.talhao(a.talhaoId)), ar = N.areaAp(a);
+    // menos de 80% do talhão coberto: pede confirmação antes de lacrar (depois do lacre só dá para corrigir com motivo)
+    if (at > 0 && ar < at * 0.8) confirmar(`Foram aplicados ${n1(ar)} de ${n1(at)} ha. Encerrar assim mesmo?`, 'Depois do lacre, o que faltou só pode ser corrigido com motivo no relatório.', 'Encerrar e lacrar', lacrar);
+    else lacrar();
   });
 }
 
@@ -472,7 +519,7 @@ function passoFim(a, t) {
   <section class="mp-cartao"><h2 class="mp-titulo">Talhão encerrado às ${esc(a.fim || '—')}</h2>
     <dl class="pm-resumo">
       <div><dt>Área aplicada</dt><dd>${n1(N.areaAp(a))} de ${ha(N.areaTalhao(t))}</dd></div>
-      <div><dt>Calda</dt><dd>${n0(N.caldaAp(a))} L</dd></div>
+      <div><dt>Calda</dt><dd>${nL(N.caldaAp(a))} L</dd></div>
       <div><dt>Voos</dt><dd>${(a.voos || []).length}</dd></div>
       ${L ? `<div><dt>Código do lacre</dt><dd><code>${esc(N.codigoCurto(L.hash))}</code></dd></div>` : ''}
     </dl></section>
@@ -492,11 +539,13 @@ function telaPiloto(id) {
   const a = id && N.aplicacao(id);
   if (!a) return telaLista(id ? 'Essa aplicação não está neste aparelho. Escolha uma OS do dia.' : '');
   if (a.status === 'cancelada') return telaLista('Essa aplicação foi cancelada.');
-  const t = N.talhao(a.talhaoId), r = N.receita(a.receitaId), p = r && N.produto(r.produtoId), passo = passoDe(a);
+  const t = N.talhao(a.talhaoId), r = N.receita(a.receitaId), p = r ? N.produto(r.produtoId) : N.produto(a.produtoId), passo = passoDe(a);
+  const prods = r ? itensDaReceita(r).map((x) => { const pr = N.produto(x.produtoId); return pr ? `${pr.nome}${x.dose != null && x.dose !== '' ? ` ${fmtN(x.dose)} ${x.unidade || 'L/ha'}` : ''}` : ''; }).filter(Boolean) : [];
+  const prodTxt = prods.length ? prods.join(' + ') : p ? p.nome : 'sem produto';
   const corpo = passo === 'check' ? passoCheck(a, t, r, p) : passo === 'regras' ? passoRegras() : passo === 'calda' ? passoCalda(a, t, r) : passo === 'vento' ? passoVento(a, t)
     : passo === 'voo' ? passoVoo(a, t, r) : passo === 'pausa' ? passoPausa(a) : passo === 'encerrar' ? passoEncerrar(a, t) : passo === 'fim' ? passoFim(a, t) : passoVoos(a, t);
   return `<div class="piloto mp pm" data-passo="${passo}">
-  ${cabeca(esc(N.nomeTalhao(t)), `${esc((t && t.cultura) || '')} · ${esc(p ? p.nome : 'sem produto')}${r ? ` · ${n2(r.dose)} L/ha · calda ${n0(r.calda)} L/ha · receita ${esc(r.numero)}` : ''}`)}
+  ${cabeca(esc(N.nomeTalhao(t)), `${esc((t && t.cultura) || '')} · ${esc(prodTxt)}${r ? ` · calda ${n0(r.calda)} L/ha · receita ${esc(r.numero)}` : ''}`)}
   ${semSinal()}
   ${progresso(passo)}
   ${corpo}

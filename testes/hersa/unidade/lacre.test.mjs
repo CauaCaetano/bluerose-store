@@ -146,11 +146,11 @@ test('sem a fila (P4 ainda não carregou): lacre fica no aparelho e sobe depois'
   const db = exemplo(), a = db.aplicacoes.find((x) => x.id === 'a1');
   await L.lacrar(a, db, {});
   assert.equal(a.lacre.naFila, false);
-  const itens = []; globalThis.window = { hersaFila: { enfileirar: (x) => itens.push(x) } };
+  const itens = []; globalThis.window = { veltriaConta: {}, hersaFila: { enfileirar: (x) => itens.push(x) } };
   assert.equal(L.reenviarPendentes(db), 1); assert.equal(itens.length, 1);
   // fila com erro não derruba o lacre
   const db2 = exemplo(), b = db2.aplicacoes.find((x) => x.id === 'a1');
-  globalThis.window = { hersaFila: { enfileirar: () => { throw new Error('IndexedDB cheio'); } } };
+  globalThis.window = { veltriaConta: {}, hersaFila: { enfileirar: () => { throw new Error('IndexedDB cheio'); } } };
   await L.lacrar(b, db2, {}); assert.equal(b.lacre.v, 3); assert.equal(b.lacre.naFila, false);
 });
 

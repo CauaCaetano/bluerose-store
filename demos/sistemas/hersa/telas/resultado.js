@@ -22,6 +22,8 @@ function periodoDaRota(id) {
 const ganhou = (v, inc) => (inc ? `Parcial: ${v < 0 ? '−' : ''}${brl(Math.abs(v))}` : v < 0 ? `Perdeu ${brl(-v)}` : `Ganhou ${brl(v)}`);
 const cls = (v, inc) => (inc ? 'rs-parc' : v < 0 ? 'rs-neg' : 'rs-pos');
 const porHa = (v) => (v == null ? '' : `${v < 0 ? '−' : ''}${brl(Math.abs(v))}/ha`);
+// resultado por hectare: o que sobra (ou falta) depois do custo; não confundir com o custo por hectare
+const sobraHa = (v, inc) => (v == null ? '' : `${inc ? 'por ha' : v < 0 ? 'falta' : 'sobra'} ${v < 0 ? '−' : ''}${brl(Math.abs(v))}/ha`);
 const incompleto = (x) => (x.incompleto ? chip('incompleto', 'ambar') : '');
 
 function detalheOS(r) {
@@ -38,14 +40,14 @@ function blocoOS(lista) {
   if (!lista.length) return '<p class="vazio-p">Nenhuma aplicação concluída neste período.</p>';
   return lista.map(({ o, r }) => `<details class="rs-os" data-os="${esc(o.id)}"><summary>
     <span class="rs-os-nome"><b>${esc(o.num || o.id)}</b><small>${o.cliente ? `${esc(o.cliente)} · ` : ''}${n1(r.areaHa)} ha</small></span>
-    <span class="rs-os-val"><b class="${cls(r.resultado, r.incompleto)}">${ganhou(r.resultado, r.incompleto)}</b><small>${porHa(r.resultadoHa)} ${incompleto(r)}</small></span></summary>
+    <span class="rs-os-val"><b class="${cls(r.resultado, r.incompleto)}">${ganhou(r.resultado, r.incompleto)}</b><small>${sobraHa(r.resultadoHa, r.incompleto)} ${incompleto(r)}</small></span></summary>
     ${detalheOS(r)}</details>`).join('');
 }
 
 function blocoDim(tit, icone, lista, vazio) {
   return `<section class="bloco rs-dim"><header class="bloco-cab">${ic(icone)}<h2>${tit}</h2></header>
     ${lista.length ? `<ul class="rs-lista">${lista.map((x) => `<li><span class="rs-lista-nome"><b>${esc(x.nome)}</b><small>${n1(x.areaHa)} ha · valor ${brl(x.receita)} · custo ${brl(x.custo)}</small></span>
-      <span class="rs-lista-val"><b class="${cls(x.resultado, x.incompleto)}">${ganhou(x.resultado, x.incompleto)}</b><small>${porHa(x.resultadoHa)} ${incompleto(x)}</small></span></li>`).join('')}</ul>` : `<p class="vazio-p">${vazio}</p>`}</section>`;
+      <span class="rs-lista-val"><b class="${cls(x.resultado, x.incompleto)}">${ganhou(x.resultado, x.incompleto)}</b><small>${sobraHa(x.resultadoHa, x.incompleto)} ${incompleto(x)}</small></span></li>`).join('')}</ul>` : `<p class="vazio-p">${vazio}</p>`}</section>`;
 }
 
 function formCustos() {
@@ -80,7 +82,7 @@ function telaResultado(id) {
   <section class="bloco rs-total">
     <p class="rs-total-cab">${esc(P.rotulo.charAt(0).toUpperCase() + P.rotulo.slice(1))} · ${tot.n} ${tot.n === 1 ? 'aplicação' : 'aplicações'} · ${n1(tot.area)} ha</p>
     ${tot.n ? `<p class="rs-total-val ${cls(res, tot.inc)}">${ganhou(res, tot.inc)}</p>${tot.inc ? '<p class="rs-total-sub"><b>Só com os custos já informados: o resultado real é menor.</b></p>' : ''}
-    <p class="rs-total-sub">Valor dos serviços ${brl(tot.receita)} · custo ${brl(tot.custo)}${tot.area ? ` · ${porHa(res / tot.area)}` : ''}</p>` : '<p class="rs-total-sub">Nenhuma aplicação concluída neste período.</p>'}
+    <p class="rs-total-sub">Valor dos serviços ${brl(tot.receita)} · custo ${brl(tot.custo)}${tot.area ? ` · ${sobraHa(res / tot.area, tot.inc)}` : ''}</p>` : '<p class="rs-total-sub">Nenhuma aplicação concluída neste período.</p>'}
     ${tot.inc ? `<p class="rs-aviso">${ic('alerta')} <span><b>Conta incompleta.</b> Falta informar: ${esc(faltam.slice(0, 4).join('; '))}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ''}. <button type="button" class="rs-link" data-ir-custos>Informar custos</button></span></p>` : ''}
   </section>
   <section class="bloco"><header class="bloco-cab">${ic('orc')}<h2>Por OS</h2><span class="rs-dica">toque para ver cada custo</span></header>${blocoOS(ordens)}</section>

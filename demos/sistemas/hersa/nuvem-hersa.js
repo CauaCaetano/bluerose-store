@@ -104,7 +104,7 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
     const caminho = `hersa/trajetos/${id}.${hash.slice(0, 16)}.json${gz ? '.gz' : ''}`;
     const { pontos, bbox } = resumoLinha(linha);
     const grande = bytes.byteLength > LIMITE_ARQUIVO;
-    await armazem.guardar('trajetos', { vooId: id, bytes, gzip: !!gz, hash, pontos, bbox, caminho, sha256, enviado: false, guardadoEm: Date.now() });
+    await armazem.guardar('trajetos', { vooId: id, bytes, gzip: !!gz, hash, pontos, bbox, caminho, sha256, enviado: false, grande, tamanho: bytes.byteLength, guardadoEm: Date.now() });
     if (conta() && !grande) { await armazem.enfileirar({ tipo: 'trajeto', chave: caminho, dados: { vooId: id } }); pedirPersistencia(); agendar(); }
     return { hash, pontos, bbox, caminho, sha256, armazenado: true, grande };
   }
@@ -129,6 +129,30 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
     const txt = JSON.stringify(linha);
     await armazem.guardar('trajetos', { vooId: limparId(vooId), bytes, gzip, hash: await sha256Texto(txt), ...resumoLinha(linha), caminho: caminhoRelativo(caminho), sha256: await sha256Bytes(bytes), enviado: true, guardadoEm: Date.now() });
     return linha;
+  }
+
+  /**
+   * Por que esta aplicação ainda não chegou ao servidor? Devolve frases em português (lista vazia = nada de errado, só espera o sinal).
+   * Cobre: lacre acima de 200 KB (parado), trajeto acima de 5 MB (nunca sobe), item recusado pelo servidor e plano/acesso sem permissão.
+   * ref = id da aplicação (ref do lacre); vooIds = ids dos voos dela.
+   */
+  async function motivosAplicacao(ref, vooIds) {
+    const out = [], fila = await armazem.pendentes().catch(() => []);
+    const mb = (b) => `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
+    for (const id of vooIds || []) {
+      const t = await armazem.ler('trajetos', limparId(id)).catch(() => null);
+      if (t && !t.enviado && (t.grande || (t.bytes && t.bytes.byteLength > LIMITE_ARQUIVO))) out.push(`O trajeto de um voo tem ${mb(t.tamanho || t.bytes.byteLength)}, mais que o limite de 5 MB do servidor, e não sobe para a nuvem. Ele fica guardado neste aparelho.`);
+    }
+    const meus = fila.filter((x) => x.tipo === 'lacre' && x.dados && String(x.dados.ref) === String(ref));
+    for (const x of meus) {
+      if (/200 KB/.test(x.erro || '')) out.push('O registro lacrado passou de 200 KB e o servidor não aceita. Ele continua lacrado e válido neste aparelho, mas não sobe.');
+      else if (x.parado) out.push(`O servidor recusou o lacre${x.erro ? ` (${x.erro})` : ''}. Toque em "Tentar de novo" na faixa do topo, ou fale com o suporte.`);
+      else if (x.erroTipo === 'permissao') out.push('O plano da empresa não está ativo ou o seu acesso é só para ver. O lacre sobe quando regularizar.');
+      else if (x.erroTipo === 'servidor' && x.erro) out.push(`O servidor deu erro ao receber (${x.erro}). O sistema tenta de novo sozinho.`);
+    }
+    const arqs = fila.filter((x) => (x.tipo === 'trajeto' || x.tipo === 'anexo') && x.parado);
+    if (meus.length && arqs.length) out.push(`${arqs.length === 1 ? 'Um arquivo anexo' : `${arqs.length} arquivos anexos`} foi recusado${arqs.length === 1 ? '' : 's'} pelo servidor e o lacre espera por ${arqs.length === 1 ? 'ele' : 'eles'}.`);
+    return [...new Set(out)];
   }
 
   // ------------------------------------------------ anexos e arquivos brutos
@@ -384,7 +408,7 @@ export function criarNuvem({ armazem, cliente, conta, online = () => true, soLei
   }
 
   return {
-    armazem, enfileirar, guardarTrajeto, lerTrajeto, buscarTrajeto, guardarAnexo, guardarBruto, lerAnexo, listarAnexos,
+    armazem, enfileirar, motivosAplicacao, guardarTrajeto, lerTrajeto, buscarTrajeto, guardarAnexo, guardarBruto, lerAnexo, listarAnexos,
     publicarLink, revogarLink, trazerPedidos, ao, processar, agendar, pedirPersistencia,
     status: () => notificar(),
     aoMudar: (f) => { mudou.add(f); return () => mudou.delete(f); },

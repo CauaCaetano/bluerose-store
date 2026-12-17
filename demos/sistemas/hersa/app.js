@@ -46,6 +46,7 @@ async function iniciar() {
       Promise.resolve(N.reenviarLacres()).catch((e) => console.warn('Hersa: lacres pendentes não voltaram para a fila.', e));
     } catch (e) { console.warn('Hersa: a fila de envio não ligou.', e); }
   }
+  { const b = $('#demo-emp'); if (b && db().empresa && db().empresa.nome) b.textContent = db().empresa.nome; } // faixa da demonstração: o nome salvo
   if (!location.hash) history.replaceState(null, '', '#hoje');
   mostra();
   window.addEventListener('online', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
@@ -56,13 +57,33 @@ async function iniciar() {
 // (sem sinal, página recarregando no meio do registro, ou o servidor fechou a conexão). Por isso: registra só depois do
 // load, só com sinal, e quem já tem o sw.js ativo só confere se há versão nova (com sinal). updateViaCache 'none':
 // o navegador não usa a cópia HTTP do sw.js (o GitHub Pages guarda por 10 minutos), então a versão nova do cache entra logo.
+// versão nova baixada e esperando: o app não troca sozinho no meio do trabalho; mostra uma faixa e o usuário decide
+function faixaNovaVersao(reg) {
+  if (!reg || !reg.waiting || !navigator.serviceWorker.controller || $('#faixa-versao')) return;
+  const f = document.createElement('div'); f.id = 'faixa-versao'; f.setAttribute('role', 'status');
+  f.innerHTML = '<span>Nova versão do Hersa.</span><button type="button" class="bt bt-verde">Recarregar</button>';
+  f.querySelector('button').addEventListener('click', () => {
+    let recarregou = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recarregou) { recarregou = true; location.reload(); } });
+    reg.waiting.postMessage({ tipo: 'SKIP_WAITING' });
+  });
+  document.body.appendChild(f);
+}
+function vigiarVersao(reg) {
+  if (!reg) return;
+  faixaNovaVersao(reg);
+  reg.addEventListener('updatefound', () => {
+    const w = reg.installing; if (!w) return;
+    w.addEventListener('statechange', () => { if (w.state === 'installed') faixaNovaVersao(reg); });
+  });
+}
 async function ligarSw() {
   if (!podeSw()) return;
   try {
     const atual = await navigator.serviceWorker.getRegistration();
-    if (atual && (atual.active || atual.installing || atual.waiting)) { if (navigator.onLine) atual.update().catch(() => {}); return; }
+    if (atual && (atual.active || atual.installing || atual.waiting)) { vigiarVersao(atual); if (navigator.onLine) atual.update().catch(() => {}); return; }
     if (!navigator.onLine) return;
-    await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    vigiarVersao(await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }));
   } catch (e) { console.warn('Hersa: o modo sem sinal não ligou agora; tenta de novo na próxima abertura.', e && e.message); }
 }
 

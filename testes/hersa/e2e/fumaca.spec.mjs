@@ -178,13 +178,13 @@ test.describe('sem sinal', () => {
       const lista = await page.evaluate(async () => {
         const reg = await navigator.serviceWorker.ready;
         if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }));
-        const nomes = (await caches.keys()).filter((k) => k.startsWith('hersa-v5'));
+        const nomes = (await caches.keys()).filter((k) => k.startsWith('hersa-v'));
         const chaves = nomes.length ? (await (await caches.open(nomes[0])).keys()).map((r) => r.url) : [];
         const fonte = await (await fetch('sw.js', { cache: 'no-store' })).text();
         const pedidos = [...fonte.split('LISTA:FIM')[0].matchAll(/^\s*'([^']+)',$/gm)].map((x) => new URL(x[1], location.href).href);
         return { escopo: reg.scope, caches: nomes, faltam: pedidos.filter((u) => !chaves.includes(u)), total: pedidos.length };
       });
-      expect(lista.caches.length, 'um cache hersa-v5').toBe(1);
+      expect(lista.caches.length, 'um cache hersa-v*').toBe(1);
       expect(lista.total).toBeGreaterThan(40);
       expect(lista.faltam, 'arquivo da lista do sw.js que não foi guardado').toEqual([]);
 

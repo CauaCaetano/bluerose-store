@@ -3,7 +3,7 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, brl, dataBr, topo, abrir, fechar, cab, confirmar, lerForm, num, numIn, uid, salvar, registrar } from '../nucleo.js';
 import { registrarTela, mostra } from './roteador.js';
-import { db } from './_comum.js';
+import { db, pl } from './_comum.js';
 import * as F from '../frota.js';
 import { janelaParaAgenda } from '../clima.js';
 
@@ -17,9 +17,9 @@ const chipDoc = (x) => (!x.numero ? chip('sem número', 'verm') : !x.vence ? chi
 function cartaoDrone(d, venc) {
   const r = F.resumoDrone(db(), d), docs = venc.filter((x) => x.dono === 'drone' && x.donoId === d.id), c = r.custo;
   const plano = (p) => `<li>${chip({ ok: 'em dia', perto: 'perto', vencido: 'vencido', 'sem-registro': 'sem registro' }[p.estado], ESTADO_PLANO[p.estado])} <b>${esc(p.nome)}</b> <small>a cada ${esc(p.cada)} ${esc(F.TIPOS_PLANO[p.tipo] || '')}${p.restante != null ? ` · ${p.restante >= 0 ? `faltam ${n1(p.restante)}` : `passou ${n1(-p.restante)}`}` : ''}</small></li>`;
-  const bat = (b) => `<li>${chip(ESTADO_BAT[b.estado][0], ESTADO_BAT[b.estado][1])} <b>${esc(b.serie)}</b> <small>${n0(b.ciclos)} ciclos${b.limite != null ? ` de ${n0(b.limite)}` : ''}</small></li>`;
+  const bat = (b) => `<li>${chip(ESTADO_BAT[b.estado][0], ESTADO_BAT[b.estado][1])} <b>${esc(b.serie)}</b> <small>${n0(b.ciclos)} ${b.ciclos === 1 ? 'ciclo' : 'ciclos'}${b.limite != null ? ` de ${n0(b.limite)}` : ''}</small></li>`;
   return `<article class="fr-drone fr-st-${esc(d.status || 'disponivel')}">
-    <header><div><h3>${esc(d.nome)}</h3><small>${esc(d.modelo || '')}${d.serie ? ` · série ${esc(d.serie)}` : ''} · tanque ${esc(d.tanque || '—')} L</small></div>
+    <header><div><h3>${esc(d.nome)}</h3><small>${esc(d.modelo || '')}${d.serie ? ` · série ${esc(d.serie)}` : ''}${d.ponta ? ` · ponta ${esc(d.ponta)}` : ''} · tanque ${esc(d.tanque || '—')} L</small></div>
       <label class="fr-status">Situação<select data-status="${esc(d.id)}">${Object.entries(F.STATUS_DRONE).map(([k, v]) => `<option value="${k}" ${(d.status || 'disponivel') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></header>
     <dl class="fr-uso"><div><dt>Horas de voo</dt><dd>${n1(r.uso.horas)} h</dd></div><div><dt>Hectares</dt><dd>${n0(r.uso.ha)} ha</dd></div><div><dt>Ciclos</dt><dd>${n0(r.ciclos)}</dd></div>
       <div><dt>Custo por ha</dt><dd>${c.porHa != null ? brl(c.porHa) : '<small>falta informar</small>'}</dd></div></dl>
@@ -35,7 +35,7 @@ function telaFrota(id) {
   const d = db(), reg = N.regularidade(), venc = F.vencimentos(d), am = F.amanha(d, undefined, { janelaDe: janelaParaAgenda(d) });
   const alerta = venc.filter((x) => x.nivel != null && x.nivel <= 3).length, nome = (a) => { const x = N.drone(a) || N.db.baterias.find((b) => b.id === a); return x ? (x.nome || x.serie) : a; };
   const manut = d.manutencoes.slice().sort((a, b) => String(b.data).localeCompare(String(a.data))), gar = F.garantias(d);
-  return `${topo('Frota e equipe', `· ${d.drones.length} drones · ${d.pessoas.length} pessoas`, '')}
+  return `${topo('Frota', `· ${pl(d.drones.length, 'drone')} · ${pl(d.pessoas.length, 'pessoa')}`, '')}
   ${F.painelAmanhaHtml(am, { todos: id === 'amanha' })}
   <section class="selo-g ${reg.ok ? 'selo-ok' : 'selo-falta'}">${ic('escudo')}<div><b>${reg.ok ? 'Selo de regularidade ativo' : 'Selo incompleto'}</b><span>${reg.ok ? 'O produtor vê no relatório que a empresa e os pilotos estão regulares.' : `Falta: ${esc(reg.ruins.map((x) => x.nome).join(', ') || 'cadastrar os registros')}`}</span></div><a class="bt bt-p" href="#documentos">${alerta ? `${alerta} ${alerta === 1 ? 'documento pede' : 'documentos pedem'} atenção` : 'Documentos e vencimentos'}</a></section>
   <section class="bloco"><header class="bloco-cab">${ic('drone')}<h2>Drones</h2><button type="button" class="bt bt-p" data-novo="drone">${ic('mais1')} Drone</button></header>
@@ -66,6 +66,7 @@ function formDrone(item) {
   const x = item || {}, v = x.vidaUtil || {};
   abrir(`${cab(`${item ? 'Editar' : 'Novo'}: drone`)}<form class="form" id="f-it">
     ${campo('Nome (como a equipe chama)', 'nome', x.nome, 'required placeholder="ex.: T50-03"')}${campo('Modelo', 'modelo', x.modelo, 'placeholder="ex.: DJI Agras T50"')}${campo('Número de série', 'serie', x.serie)}
+    ${campo('Ponta / bico de pulverização', 'ponta', x.ponta, 'placeholder="ex.: XR11002 (leque) ou disco centrífugo"')}
     ${campo('Tanque (L)', 'tanque', numIn(x.tanque), 'inputmode="decimal"')}
     ${seleciona('Situação', 'status', Object.entries(F.STATUS_DRONE), x.status || 'disponivel')}
     ${campo('Vida útil em horas de voo', 'vidaHoras', numIn(v.horas), 'inputmode="decimal" placeholder="ex.: 1000"')}
@@ -75,7 +76,7 @@ function formDrone(item) {
       e.preventDefault(); const o = lerForm(e.target), d = item || { id: uid('d'), planos: [], status: 'disponivel' };
       // valor do drone, revenda e vida útil em hectares ficam só em #resultado (custos); aqui só as horas
       const vu = Object.assign({}, d.vidaUtil || {}); if (num(o.vidaHoras) != null) vu.horas = num(o.vidaHoras); else delete vu.horas;
-      Object.assign(d, { nome: o.nome, modelo: o.modelo, serie: o.serie, tanque: num(o.tanque), status: o.status, vidaUtil: Object.keys(vu).length ? vu : null, planos: lerPlanos(o.planos, d.planos) });
+      Object.assign(d, { nome: o.nome, modelo: o.modelo, serie: o.serie, ponta: (o.ponta || '').trim(), tanque: num(o.tanque), status: o.status, vidaUtil: Object.keys(vu).length ? vu : null, planos: lerPlanos(o.planos, d.planos) });
       if (!item) db().drones.push(d);
       registrar(`${item ? 'editou' : 'cadastrou'} drone ${d.nome}`); salvar(); fechar(); mostra();
     });

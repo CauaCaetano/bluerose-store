@@ -1,20 +1,20 @@
 // Hersa · Fazendas e talhões (#fazendas e #fazenda/<id>): importar CAR/KML/shapefile, desenhar, andar a borda, áreas sensíveis
 // (casas, escolas, apiários, água, mata/APP) com distância, faixa da empresa e alerta pela direção do vento, e vizinhos.
 import * as N from '../nucleo.js';
-import { $, $$, esc, ic, chip, n0, n1, ha, topo, abrir, fechar, cab, confirmar, toast, lerForm, num, uid, salvar, registrar, mapas } from '../nucleo.js';
+import { $, $$, esc, ic, chip, n0, n1, ha, topo, abrir, fechar, cab, confirmar, toast, lerForm, num, uid, salvar, registrar, mapas, optUf } from '../nucleo.js';
 import { areaHa, lerArquivo } from '../geo.js';
-import { criarMapa, talhaoNoMapa, sensiveisNoMapa, ventoNoMapa, enquadrar, perimetroNoMapa, modoDesenho, kml, shapefileZip } from '../mapa.js';
+import { criarMapa, talhaoNoMapa, sensiveisNoMapa, ventoNoMapa, enquadrar, perimetroNoMapa, modoDesenho, kml, shapefileZip, buscarLugar } from '../mapa.js';
 import { TIPOS, rotuloTipo, faixaDe, distancias, riscos, usarBanco, classificarCamada, sensivelDoCar, textoDistancia, AVISO_NORMA } from '../sensiveis.js';
 import { previsao, previsaoExemplo, lembrar, horaNoInstante, rotuloOrigem, SEM_PREVISAO } from '../clima.js';
 import { rumo, centro } from '../geo.js';
 import { registrarTela, ir, mostra } from './roteador.js';
-import { db, opt, conta } from './_comum.js';
+import { db, opt, conta, pl } from './_comum.js';
 
 usarBanco(() => N.db); // riscos(talhao, vento) e distancias() acham as áreas e as faixas da empresa sozinhos
 
 function telaFazendas() {
   const d = db();
-  return `${topo('Fazendas e talhões', `· ${d.fazendas.length} fazendas · ${d.talhoes.length} talhões`, `<button type="button" class="bt bt-laranja" data-nova-faz>${ic('mais1')} Nova fazenda</button>`)}
+  return `${topo('Fazendas e talhões', `· ${pl(d.fazendas.length, 'fazenda')} · ${pl(d.talhoes.length, 'talhão', 'talhões')}`, `<button type="button" class="bt bt-laranja" data-nova-faz>${ic('mais1')} Nova fazenda</button>`)}
   <section class="portas"><h2>Cinco jeitos de trazer a área</h2><div class="portas-g">
     <div>${ic('receita')}<b>Pelo CAR</b><span>Baixe o .zip do imóvel na consulta pública do CAR e arraste aqui: entram o contorno, a APP e os rios.</span></div>
     <div>${ic('camada')}<b>Arquivo do cliente</b><span>KML ou KMZ do Google Earth, shapefile, GeoJSON. Cada área vira um talhão, você escolhe quais.</span></div>
@@ -22,7 +22,7 @@ function telaFazendas() {
     <div>${ic('lapis')}<b>Desenhar no satélite</b><span>Clique nos cantos do talhão em cima da imagem.</span></div>
     <div>${ic('piloto')}<b>Andar com o celular</b><span>Dê a volta no talhão a pé, de moto ou de carro: o GPS desenha.</span></div>
   </div></section>
-  <section class="faz-lista">${d.fazendas.map((f) => { const ts = d.talhoes.filter((t) => t.fazendaId === f.id), cl = N.cliente(f.clienteId); return `<a class="faz" href="#fazenda/${esc(f.id)}"><div><b>${esc(f.nome)}</b><span>${esc(cl ? cl.nome : '')} · ${esc(f.municipio)}-${esc(f.uf)}</span></div><div class="faz-n"><b>${ts.length}</b><small>talhões</small></div><div class="faz-n"><b>${n1(ts.reduce((s, t) => s + N.areaTalhao(t), 0))}</b><small>ha</small></div>${f.car ? chip('CAR', 'verde') : ''}${(f.vizinhos || []).length ? chip(`${f.vizinhos.length} vizinhos`, 'claro') : ''}<span class="seta">›</span></a>`; }).join('') || '<p class="vazio-p">Nenhuma fazenda ainda. Use “Nova fazenda”.</p>'}</section>`;
+  <section class="faz-lista">${d.fazendas.map((f) => { const ts = d.talhoes.filter((t) => t.fazendaId === f.id), cl = N.cliente(f.clienteId); return `<a class="faz" href="#fazenda/${esc(f.id)}"><div><b>${esc(f.nome)}</b><span>${[cl && cl.nome, [f.municipio, f.uf].filter(Boolean).join('-')].filter(Boolean).map(esc).join(' · ')}</span></div><div class="faz-n"><b>${ts.length}</b><small>${ts.length === 1 ? 'talhão' : 'talhões'}</small></div><div class="faz-n"><b>${n1(ts.reduce((s, t) => s + N.areaTalhao(t), 0))}</b><small>ha</small></div>${f.car ? chip('CAR', 'verde') : ''}${(f.vizinhos || []).length ? chip(pl(f.vizinhos.length, 'vizinho'), 'claro') : ''}<span class="seta">›</span></a>`; }).join('') || '<p class="vazio-p">Nenhuma fazenda ainda. Use “Nova fazenda”.</p>'}</section>`;
 }
 const depoisFazendas = () => { $('[data-nova-faz]') && $('[data-nova-faz]').addEventListener('click', novaFazenda); };
 function novaFazenda() {
@@ -30,7 +30,7 @@ function novaFazenda() {
   abrir(`${cab('Nova fazenda', 'Depois você traz o contorno e os talhões pelo mapa.')}<form class="form" id="f-fz">
     <label>Cliente (contratante)<select name="clienteId"><option value="novo">+ cliente novo</option>${opt(d.clientes)}</select></label>
     <div id="cl-novo"><div class="duas"><label>Nome do cliente<input name="clNome"></label><label>CPF ou CNPJ<input name="clDoc"></label></div><div class="duas"><label>Quem responde<input name="clContato" placeholder="ex.: gerente"></label><label>WhatsApp<input name="clTel" inputmode="tel"></label></div></div>
-    <label>Nome da fazenda<input name="nome" required></label><div class="duas"><label>Município<input name="municipio" required></label><label>UF<input name="uf" maxlength="2" required value="${esc(d.empresa.uf || '')}"></label></div>
+    <label>Nome da fazenda<input name="nome" required></label><div class="duas"><label>Município<input name="municipio" required></label><label>UF<select name="uf" required>${optUf(d.empresa.uf)}</select></label></div>
     <label>Número do CAR <small>(opcional)</small><input name="car" placeholder="UF-0000000-XXXX…"></label>
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Criar e abrir o mapa</button></div></form>`, (j) => {
     const f = $('#f-fz', j), mostraNovo = () => { $('#cl-novo', j).hidden = f.clienteId.value !== 'novo'; f.clNome.required = f.clienteId.value === 'novo'; };
@@ -43,6 +43,7 @@ function novaFazenda() {
     });
   });
 }
+const TIPO_VIZ = { lavoura: 'lavoura vizinha', apiario: 'apiário', organico: 'lavoura orgânica', casa: 'moradores', outro: 'outro' };
 let desenho = null, gps = null;
 function itemSensivel(s, ts) {
   const pior = ts.map((t) => distancias(t, [s])[0]).filter(Boolean).sort((a, b) => a.d - b.d)[0], faixa = faixaDe(s, db().cfg);
@@ -54,9 +55,9 @@ function itemSensivel(s, ts) {
 function telaFazenda(id) {
   const f = N.fazenda(id); if (!f) return '<div class="vazio"><h2>Fazenda não encontrada</h2><a class="bt" href="#fazendas">Voltar</a></div>';
   const d = db(), ts = d.talhoes.filter((t) => t.fazendaId === f.id), cl = N.cliente(f.clienteId);
-  return `${topo(esc(f.nome), `· ${esc(cl ? cl.nome : '')} · ${esc(f.municipio)}-${esc(f.uf)}`, `<a class="bt bt-p" href="#fazendas">‹ Fazendas</a>`)}
+  return `${topo(esc(f.nome), `· ${[cl && cl.nome, [f.municipio, f.uf].filter(Boolean).join('-')].filter(Boolean).map(esc).join(' · ')}`, `<a class="bt bt-p" href="#fazendas">‹ Fazendas</a>`)}
   <div class="faz-grade">
-    <section class="faz-mapa"><div class="mapa mapa-g" id="mapa-faz"></div><div class="barra-desenho" id="barra-desenho" hidden><span id="bd-txt">Clique nos cantos do talhão.</span><button type="button" class="bt bt-p" data-bd="desfazer">Desfazer</button><button type="button" class="bt bt-p" data-bd="cancelar">Cancelar</button><button type="button" class="bt bt-p bt-laranja" data-bd="salvar">Salvar talhão</button></div></section>
+    <section class="faz-mapa"><form class="faz-busca" id="busca-lugar" role="search"><input name="q" type="search" placeholder="Buscar lugar no mapa (cidade, povoado, estrada)" aria-label="Buscar lugar no mapa" autocomplete="off"><button class="bt bt-p">Buscar</button></form><div class="mapa mapa-g" id="mapa-faz"></div><div class="barra-desenho" id="barra-desenho" hidden><span id="bd-txt">Clique nos cantos do talhão.</span><button type="button" class="bt bt-p" data-bd="desfazer">Desfazer</button><button type="button" class="bt bt-p" data-bd="cancelar">Cancelar</button><button type="button" class="bt bt-p bt-laranja" data-bd="salvar">Salvar talhão</button></div></section>
     <aside class="faz-lado">
       <div class="faz-bts"><label class="bt bt-laranja">${ic('baixar')} Importar arquivo<input type="file" id="imp" accept=".zip,.kml,.kmz,.geojson,.json" hidden></label><button type="button" class="bt" data-desenhar>${ic('lapis')} Desenhar</button><button type="button" class="bt" data-gps>${ic('piloto')} Andar com o celular</button></div>
       <p class="dica">${f.car ? `CAR ${esc(f.car)} · ` : ''}O .zip do CAR (consulta pública) já traz o contorno, a APP e os rios.${f.car ? '' : ' <button type="button" class="link" data-car>Informar o número do CAR</button>'}</p>
@@ -67,7 +68,7 @@ function telaFazenda(id) {
       <p class="faz-vento" id="faz-vento">${ic('vento')} buscando o vento…</p>
       <ul class="lista-s">${(f.sensiveis || []).map((s) => itemSensivel(s, ts)).join('') || '<li class="vazio-p">Nenhuma. Marque casas, escolas, apiários, rios e lavouras orgânicas, ou importe o .zip do CAR (APP e rios entram sozinhos).</li>'}</ul>
       <h3>Vizinhos para avisar <button type="button" class="link" data-viz>+ vizinho</button></h3>
-      <ul class="lista-s">${(f.vizinhos || []).map((v) => `<li><b>${esc(v.nome)}</b><span>${esc(v.tel || '')} ${v.obs ? '· ' + esc(v.obs) : ''}</span><button type="button" class="bt-icone" data-tira-v="${esc(v.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('') || '<li class="vazio-p">Nenhum. Antes de cada aplicação o sistema prepara a mensagem de aviso.</li>'}</ul>
+      <ul class="lista-s">${(f.vizinhos || []).map((v) => `<li><b>${esc(v.nome)}</b><span>${[TIPO_VIZ[v.tipo] || v.tipo, v.tel, v.obs].filter(Boolean).map(esc).join(' · ')}</span><button type="button" class="bt-icone" data-tira-v="${esc(v.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('') || '<li class="vazio-p">Nenhum. Antes de cada aplicação o sistema prepara a mensagem de aviso.</li>'}</ul>
     </aside>
   </div>`;
 }
@@ -79,7 +80,26 @@ const depoisFazenda = (id) => {
   let camadaSens = sensiveisNoMapa(m, f.sensiveis, true, { cfg: d.cfg });
   ts.forEach((t) => { camadas[t.id] = talhaoNoMapa(m, t, { fixo: true, clique: (x) => editarTalhao(x) }); });
   const tudo = ts.map((t) => t.pol).concat([f.perimetro]).filter((p) => p && p.length);
-  if (tudo.length) enquadrar(m, tudo); else { m.setView([-16.5, -49], 6); if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => m.setView([p.coords.latitude, p.coords.longitude], 14), () => {}, { timeout: 5000 }); }
+  const noMapa = (fn) => { try { if ($('#mapa-faz')) fn(); } catch (e) { /* saiu da tela antes da resposta */ } };
+  const irPara = (r) => noMapa(() => { if (r.caixa) m.fitBounds(r.caixa, { maxZoom: 17, animate: false }); else m.setView([r.lat, r.lon], 14, { animate: false }); });
+  if (tudo.length) enquadrar(m, tudo);
+  else {
+    m.setView([-16.5, -49], 5);
+    // fazenda sem contorno: abre no município/UF dela (guarda o ponto para não perguntar de novo)
+    const salvo = f.centroMapa;
+    if (Array.isArray(salvo) && salvo.length === 2) noMapa(() => m.setView(salvo, 12, { animate: false }));
+    else buscarLugar(`${f.municipio}, ${f.uf}, Brasil`).then((r) => {
+      if (r) { f.centroMapa = [r.lat, r.lon]; salvar(); noMapa(() => m.setView([r.lat, r.lon], 12, { animate: false })); }
+      else if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => noMapa(() => m.setView([p.coords.latitude, p.coords.longitude], 14)), () => {}, { timeout: 5000 });
+    });
+  }
+  const busca = $('#busca-lugar');
+  if (busca) busca.addEventListener('submit', async (e) => {
+    e.preventDefault(); const q = busca.q.value.trim(); if (!q) return;
+    const bt = busca.querySelector('button'); bt.disabled = true;
+    const r = await buscarLugar(`${q}, Brasil`); bt.disabled = false;
+    if (r) irPara(r); else toast('Não achei esse lugar. Tente o nome da cidade ou do povoado.', true);
+  });
   $$('[data-foco]').forEach((b) => b.addEventListener('click', () => enquadrar(m, [N.talhao(b.dataset.foco).pol], 40)));
   $$('[data-edita-t]').forEach((b) => b.addEventListener('click', () => editarTalhao(N.talhao(b.dataset.editaT))));
   $('#imp').addEventListener('change', async (e) => { const arq = e.target.files[0]; e.target.value = ''; if (!arq) return; try { importar(f, await lerArquivo(arq), arq.name); } catch (x) { toast(x.message, true); } });
@@ -195,7 +215,7 @@ function importar(f, r, nomeArq) {
   const papel = (a) => { const c = classificarCamada(a.camada); return !c ? 'talhao' : c.papel === 'perimetro' ? 'perimetro' : c.tipo; };
   const doDrone = /smartfarm|dji|xag|borda|field/i.test(nomeArq);
   const itens = r.areas.slice(0, 200).map((a, i) => { const c = classificarCamada(a.camada), car = c && c.papel === 'sensivel' ? sensivelDoCar(a, c) : null; return { i, a, papel: papel(a), nome: car ? car.nome : a.nome }; });
-  abrir(`${cab('O que veio no arquivo', `${esc(nomeArq)} · ${itens.length} áreas`)}<form class="form" id="f-imp">
+  abrir(`${cab('O que veio no arquivo', `${esc(nomeArq)} · ${pl(itens.length, 'área')}`)}<form class="form" id="f-imp">
     <div class="imp-lista">${itens.map((x) => `<div class="imp-item"><input type="checkbox" name="u${x.i}" ${x.papel === 'talhao' && (x.a.areaHa != null ? x.a.areaHa : areaHa(x.a.pol)) > 0.3 || x.papel !== 'talhao' ? 'checked' : ''} aria-label="Usar"><input name="n${x.i}" value="${esc(x.nome)}" aria-label="Nome"><span>${ha(x.a.areaHa != null ? x.a.areaHa : areaHa(x.a.pol))}${x.a.camada ? ` <small>${esc(x.a.camada)}</small>` : ''}</span>
       <select name="p${x.i}" aria-label="O que é"><option value="talhao" ${x.papel === 'talhao' ? 'selected' : ''}>talhão</option><option value="perimetro" ${x.papel === 'perimetro' ? 'selected' : ''}>contorno da fazenda</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${x.papel === k ? 'selected' : ''}>sensível: ${esc(v.rotulo.toLowerCase())}</option>`).join('')}</select></div>`).join('')}</div>
     ${itens.some((x) => x.papel !== 'talhao' && x.papel !== 'perimetro') ? `<p class="dica">Áreas sensíveis reconhecidas pelo nome da camada do CAR. A faixa de cada tipo é a da empresa (${esc(AVISO_NORMA.split('.')[0].toLowerCase())}).</p>` : ''}
@@ -212,7 +232,7 @@ function importar(f, r, nomeArq) {
         (f.sensiveis = f.sensiveis || []).push(s);
       }
     });
-    registrar(`importou ${nomeArq} em ${f.nome}`); salvar(); fechar(); toast(`${nt} talhão(ões) importado(s).`); mostra();
+    registrar(`importou ${nomeArq} em ${f.nome}`); salvar(); fechar(); toast(`${nt} ${nt === 1 ? 'talhão importado' : 'talhões importados'}.`); mostra();
   }));
 }
 

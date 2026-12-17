@@ -108,4 +108,7 @@ body[data-tela="piloto"] #camada .janela .j-x { width: 56px; height: 56px; font-
 body[data-tela="piloto"] #camada .janela .form :where(input, select, textarea) { border: 2px solid #5E665C; border-radius: 12px; padding: 10px 14px; font-weight: 600; }
 body[data-tela="piloto"] #camada .janela .lista-viz li { flex-wrap: wrap; }
 body[data-tela="piloto"] #toast { font-size: calc(20px * var(--letra)); padding: 16px 20px; }
+/* o aviso sobe para o topo: embaixo ele cobria os itens do checklist e os botões do passo */
+body[data-tela="piloto"] #toast { bottom: auto; top: 10px; transform: translate(-50%, -160%); pointer-events: none; }
+body[data-tela="piloto"] #toast.mostra { transform: translate(-50%, 0); }
 body[data-tela="piloto"] .hersa-faixa-sinal { font-size: calc(20px * var(--letra)) !important; }

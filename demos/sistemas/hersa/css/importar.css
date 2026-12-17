@@ -41,3 +41,5 @@
 .iv-os .iv-conf { align-self: flex-start; margin-left: 0; }
 .iv-prev > .bt-g, .iv-nao .bt-g { width: 100%; }
 @media (min-width: 700px) { .iv-prev > .bt-g, .iv-nao .bt-g { width: auto; } }
+.iv-aviso.iv-col { flex-direction: column; align-items: stretch; gap: 6px; }
+.iv-aviso.iv-col p { margin: 0; }

@@ -135,16 +135,40 @@ export function comprimentoM(linha) { let s = 0; for (let i = 1; i < (linha || [
 
 // cobertura: quanto do talhão recebeu passada, numa grade de células (lado em metros)
 // trajetos: [{ linha: [[lat,lon]...], largura: m }]. Devolve ha cobertos, ha sem passada, % e as células sem passada (para o mapa)
+// `pol` pode ser um contorno simples [[lat,lon]...] ou uma geometria com várias glebas e buracos: { tipo:'MultiPolygon', coords } ou
+// só o array coords ([[contorno, buraco...], ...]). Com geometria multi, só conta o que está nas glebas e fora dos buracos.
+function formaMulti(x) {
+  if (!x) return null;
+  if (!Array.isArray(x)) return x.tipo === 'MultiPolygon' && Array.isArray(x.coords) && x.coords.length ? x.coords : null;
+  if (!x.length || !Array.isArray(x[0]) || !Array.isArray(x[0][0])) return null; // contorno simples
+  return typeof x[0][0][0] === 'number' ? [x] : x; // lista de anéis = uma gleba com buracos; senão já é coords
+}
+// hash simples (FNV-1a) de todos os vértices, para chave de cache: muda se qualquer ponto muda
+export function hashGeom(x) {
+  let h = 2166136261 >>> 0, n = 0;
+  const volta = (v) => {
+    if (Array.isArray(v)) { v.forEach(volta); h = Math.imul(h ^ 91, 16777619) >>> 0; return; }
+    if (v && typeof v === 'object') { volta(v.coords || v.pol || null); return; }
+    const s = String(v); n++;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    h = Math.imul(h ^ 44, 16777619) >>> 0;
+  };
+  volta(x);
+  return h.toString(36) + '.' + n;
+}
 export function cobertura(pol, trajetos, lado) {
-  if (!pol || pol.length < 3) return { total: 0, coberto: 0, falta: 0, pct: 0, falhas: [] };
-  const ref = centro(pol), pr = projetor(ref), q = pol.map(pr.m);
+  const multi = formaMulti(pol);
+  const aneis = multi ? multi.map((p) => (p || []).filter((r) => r && r.length >= 3)).filter((p) => p.length) : (pol && pol.length >= 3 ? [[pol]] : []);
+  if (!aneis.length) return { total: 0, coberto: 0, falta: 0, pct: 0, falhas: [] };
+  const ref = centro(aneis.flat(2)), pr = projetor(ref), qs = aneis.map((p) => p.map((r) => r.map(pr.m)));
+  const dentroForma = (x) => qs.some((p) => dentroXY(x, p[0]) && !p.slice(1).some((h) => dentroXY(x, h)));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  q.forEach((p) => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+  qs.forEach((p) => p[0].forEach((pt) => { x0 = Math.min(x0, pt[0]); y0 = Math.min(y0, pt[1]); x1 = Math.max(x1, pt[0]); y1 = Math.max(y1, pt[1]); }));
   const area = (x1 - x0) * (y1 - y0);
   lado = lado || Math.max(4, Math.sqrt(area / 90000)); // até ~90 mil células
   const nx = Math.ceil((x1 - x0) / lado), ny = Math.ceil((y1 - y0) / lado);
   const dentroC = new Uint8Array(nx * ny), feito = new Uint8Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (dentroXY([x0 + (i + .5) * lado, y0 + (j + .5) * lado], q)) dentroC[j * nx + i] = 1;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (dentroForma([x0 + (i + .5) * lado, y0 + (j + .5) * lado])) dentroC[j * nx + i] = 1;
   (trajetos || []).forEach((t) => {
     const l = (t.linha || []).map(pr.m), meia = (t.largura || 7) / 2;
     for (let s = 1; s < l.length; s++) {
@@ -159,7 +183,7 @@ export function cobertura(pol, trajetos, lado) {
   });
   let n = 0, c = 0; const falhas = [];
   for (let k = 0; k < dentroC.length; k++) if (dentroC[k]) { n++; if (feito[k]) c++; else if (falhas.length < 4000) { const i = k % nx, j = (k - i) / nx; falhas.push(pr.g([x0 + (i + .5) * lado, y0 + (j + .5) * lado])); } }
-  const cel = lado * lado / 10000, total = areaHa(pol), pct = n ? c / n : 0;
+  const cel = lado * lado / 10000, total = multi ? areaGeomHa({ tipo: 'MultiPolygon', coords: multi }) : areaHa(pol), pct = n ? c / n : 0;
   return { total, coberto: total * pct, falta: total * (1 - pct), pct: pct * 100, falhas, lado, cel };
 }
 
@@ -315,7 +339,10 @@ function agruparAneis(aneis) {
 }
 function lerDbf(buf) {
   const v = new DataView(buf), n = v.getUint32(4, true), hl = v.getUint16(8, true), rl = v.getUint16(10, true), campos = [];
-  const dec = new TextDecoder('latin1');
+  // tenta UTF-8 (arquivo novo); se tiver byte que não é UTF-8 válido, é latin1 (arquivo antigo)
+  const b = new Uint8Array(buf);
+  let dec = new TextDecoder('latin1');
+  try { new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(Math.min(hl, b.length))); dec = new TextDecoder('utf-8'); } catch (e) { /* fica latin1 */ }
   for (let p = 32; p < hl - 1 && v.getUint8(p) !== 0x0d; p += 32) campos.push({ nome: dec.decode(new Uint8Array(buf, p, 11)).replace(/\0.*$/, '').trim(), tam: v.getUint8(p + 16) });
   const regs = [];
   for (let i = 0; i < n; i++) { let o = hl + i * rl + 1; const r = {}; campos.forEach((c) => { r[c.nome] = dec.decode(new Uint8Array(buf, o, c.tam)).trim(); o += c.tam; }); regs.push(r); }
