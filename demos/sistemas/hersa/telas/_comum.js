@@ -41,7 +41,7 @@ export function opcoesReceita(receitas, cultura, selId, rotulo) {
   return certas.map(op).join('') + (outras.length ? `<optgroup label="Outras culturas (não recomendado)">${outras.map(op).join('')}</optgroup>` : '');
 }
 // "1 talhão", "2 talhões": plural certo para o número
-export const pl = (n, um, varios) => `${n} ${n === 1 ? um : (varios || um + 's')}`;
+export const pl = (n, um, varios) => { const v = Number(n) || 0; return `${v} ${v === 1 ? um : (varios || um + 's')}`; };
 
 // receita que o sistema já sugere ao agendar ou escalar: do cliente, da mesma cultura, a mais recente que não venceu
 export function receitaSugerida(receitas, { clienteId, talhaoId, cultura, hoje: dia } = {}) {
