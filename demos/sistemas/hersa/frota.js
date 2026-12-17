@@ -18,6 +18,7 @@
 //   gravarDoc(item, tipo, {numero, vence})  grava documento no formato objeto
 import { hoje as hojeDe, diasEntre, diaMais } from './tempo.js';
 import { fusoEmpresa, docDe } from './modelo.js';
+import { agrotoxicoSemReceita } from './regras.js';
 
 export const FAIXAS_PADRAO = [60, 30, 7];
 export const STATUS_DRONE = { disponivel: 'Disponível', manutencao: 'Em manutenção', reserva: 'Reserva', baixado: 'Baixado' };
@@ -111,7 +112,7 @@ export function vencimentos(db, instante, ate) {
     if (papel === 'piloto') { const x = docDe(p, 'caar'); add({ id: `caar:${p.id}`, dono: 'piloto', donoId: p.id, tipo: 'caar', rotulo: TIPOS_DOC.caar.rotulo, donoNome: p.nome, numero: x.numero, vence: x.vence, resolver: TIPOS_DOC.caar.resolver, rota: 'documentos' }); }
     if (papel === 'rt' || papel === 'agronomo') { const x = docDe(p, 'art'); add({ id: `art:${p.id}`, dono: 'rt', donoId: p.id, tipo: 'art', rotulo: TIPOS_DOC.art.rotulo, donoNome: p.nome, numero: x.numero, vence: x.vence, resolver: TIPOS_DOC.art.resolver, rota: 'documentos' }); }
   });
-  lista(db.receitas).filter((r) => r.validade).forEach((r) => add({ id: 'receita:' + r.id, dono: 'receita', donoId: r.id, tipo: 'receita', rotulo: TIPOS_DOC.receita.rotulo, donoNome: r.nome || r.id, numero: r.numero || r.id, vence: r.validade, resolver: TIPOS_DOC.receita.resolver, rota: 'receitas' }));
+  lista(db.receitas).filter((r) => r.validade).forEach((r) => add({ id: 'receita:' + r.id, dono: 'receita', donoId: r.id, tipo: 'receita', rotulo: TIPOS_DOC.receita.rotulo, donoNome: r.nome || [r.numero ? `nº ${r.numero}` : '', r.cultura].filter(Boolean).join(' · ') || r.id, numero: r.numero || r.id, vence: r.validade, resolver: TIPOS_DOC.receita.resolver, rota: 'receitas' }));
   lista(db.aplicacoes).filter((a) => a.sarpas && ATIVAS.includes(a.status)).forEach((a) => add({ id: 'sarpas:' + a.id, dono: 'operacao', donoId: a.id, tipo: 'sarpas', rotulo: 'SARPAS', donoNome: nomeAp(db, a), numero: a.sarpas.numero || a.sarpas.protocolo || '', vence: a.sarpas.vence || '', resolver: 'Peça novo protocolo no SARPAS para esta operação e anote o número e a validade.', rota: 'aplicacao/' + a.id }));
   return out;
 }
@@ -294,7 +295,7 @@ export function agendaDoDia(db, data) {
 }
 const nomeAp = (db, a) => {
   const t = lista(db.talhoes).find((x) => x.id === a.talhaoId), f = t && lista(db.fazendas).find((x) => x.id === t.fazendaId);
-  return t ? `${f ? String(f.nome).replace(/^Fazenda /, '') + ' · ' : ''}${t.nome}` : (a.id || 'aplicação');
+  return t ? `${f ? String(f.nome).replace(/^Fazenda (?!d[aeo]s? )/, '') + ' · ' : ''}${t.nome}` : (a.id || 'aplicação');
 };
 const clienteDaAp = (db, a) => {
   const o = lista(db.ordens).find((x) => x.id === a.ordemId || lista(x.aplicacaoIds).includes(a.id)), c = a.contratoId && lista(db.contratos).find((x) => x.id === a.contratoId);
@@ -345,12 +346,15 @@ export function amanha(db, data, opc) {
   // documentos que vencem logo depois do voo: informação para renovar já
   docs.filter((x) => x.nivel && x.nivel > 1 && x.dono !== 'receita' && (x.dono !== 'piloto' || pilotoIds.includes(x.donoId)) && (x.dono !== 'drone' || droneIds.includes(x.donoId)) && (x.dono !== 'operacao' || agenda.some((a) => a.id === x.donoId))).forEach((x) => {
     if (!agenda.length || (x.faixa != null && x.faixa > 30)) return;
-    add({ id: `doc:${x.id}`, nivel: 3, tipo: 'documento-vence', titulo: `${x.rotulo}${x.dono === 'empresa' ? '' : ' de ' + x.donoNome} ${x.estado === 'falta' ? 'sem número' : x.dias < 0 ? 'vencido' : x.dias === 0 ? 'vence hoje' : `vence em ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`}`, motivo: x.estado === 'falta' ? 'Documento não cadastrado.' : `${x.dias < 0 ? 'Venceu' : 'Vence'} em ${x.vence.split('-').reverse().join('/')}.`, resolver: x.resolver });
+    add({ id: `doc:${x.id}`, nivel: 3, tipo: 'documento-vence', titulo: `${x.rotulo}${x.dono === 'empresa' ? '' : ' de ' + x.donoNome} ${x.estado === 'falta' ? 'sem número' : x.dias < 0 ? 'vencido' : x.dias === 0 ? 'vence no dia do voo' : `vence ${x.dias === 1 ? '1 dia' : `${x.dias} dias`} depois do voo`}`, motivo: x.estado === 'falta' ? 'Documento não cadastrado.' : `${x.dias < 0 ? 'Venceu' : 'Vence'} em ${x.vence.split('-').reverse().join('/')}.`, resolver: x.resolver });
   });
   agenda.forEach((a) => {
     const nome = nomeAp(db, a);
     const rec = a.receitaId && lista(db.receitas).find((r) => r.id === a.receitaId);
-    if (!a.receitaId || !rec) add({ id: `receita:${a.id}`, tipo: 'sem-receita', titulo: `${nome} sem receita`, motivo: 'Sem receita agronômica ligada, não dá para aplicar.', resolver: 'Peça a receita ao agrônomo e ligue na aplicação.', rota: 'aplicacao/' + a.id, aplicacaoId: a.id });
+    // só agrotóxico exige receita: fertilizante, inoculante, corretivo e semeadura sem receita ficam como atenção (regras.js avisa, não trava)
+    const ag = !a.receitaId || !rec ? agrotoxicoSemReceita(db, a) : null;
+    if (ag && ag.agro) add({ id: `receita:${a.id}`, tipo: 'sem-receita', titulo: `${nome} sem receita`, motivo: 'Sem receita agronômica ligada, não dá para aplicar.', resolver: 'Peça a receita ao agrônomo e ligue na aplicação.', rota: 'aplicacao/' + a.id, aplicacaoId: a.id });
+    else if (ag) add({ id: `receita:${a.id}`, nivel: 3, tipo: 'sem-receita-aviso', titulo: `${nome} sem receita${ag.produto ? ` (${ag.produto})` : ''}`, motivo: 'Produto que não é agrotóxico: a Portaria não pede receita. Confira a dose na bula ou com o responsável.', resolver: 'Se for agrotóxico, peça a receita ao agrônomo e ligue na aplicação.', rota: 'aplicacao/' + a.id, aplicacaoId: a.id });
     else if (rec.validade && rec.validade < dia) add({ id: `receita-venc:${a.id}`, tipo: 'receita-vencida', titulo: `Receita de ${nome} vencida`, motivo: `Venceu em ${rec.validade.split('-').reverse().join('/')}.`, resolver: 'Peça a receita nova ao agrônomo.', rota: 'aplicacao/' + a.id, aplicacaoId: a.id });
     if (a.separado === false) add({ id: `produto:${a.id}`, tipo: 'produto-nao-separado', titulo: `Produto de ${nome} não separado`, motivo: 'O produto ainda não foi separado para a carga do dia.', resolver: 'Separe e confira o produto com a receita antes de sair.', rota: 'aplicacao/' + a.id, aplicacaoId: a.id });
     if (typeof o.janelaDe === 'function') {

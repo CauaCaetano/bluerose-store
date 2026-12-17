@@ -36,7 +36,7 @@ if (novo) {
 // leva os dados de qualquer versão anterior ao modelo atual (idempotente: rodar de novo não muda nada)
 db = migrarSeguro(db);
 function migrarSeguro(x) { try { return migrar(x); } catch (e) { console.error(e); return x; } }
-let gravando = 0, avisouTamanho = false, avisouEspaco = false, aliviando = false;
+let gravando = 0, avisouTamanho = false, avisouEspaco = false, aliviando = false, falhouSalvarEm = 0;
 // o navegador guarda uns 5 milhões de caracteres por endereço (cerca de 10 MB); tudo do Hersa vai num item só
 const LIMITE_LOCAL = 5000000;
 export function salvar() {
@@ -53,6 +53,7 @@ export function salvar() {
   } catch (e) {
     const cheio = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
     console.error(e);
+    falhouSalvarEm = Date.now(); // o "salvo" da tela, logo depois, não pode cobrir este aviso
     toast(cheio ? 'Não consegui salvar neste aparelho: memória cheia. O que você fez agora pode se perder. Exporte uma cópia em Configurações e libere espaço.' : 'Não consegui guardar neste aparelho. Exporte uma cópia em Configurações.', true);
     if (cheio) aliviarTrajetos();
     return false;
@@ -126,7 +127,7 @@ export const contrato = (id) => acha('contratos', id), receita = (id) => acha('r
 export const drone = (id) => acha('drones', id), pessoa = (id) => acha('pessoas', id), aplicacao = (id) => acha('aplicacoes', id);
 // área do talhão: a medida no campo vale mais; depois o desenho (multipolígono, com buracos); por fim o polígono antigo
 export const areaTalhao = (t) => (t ? (t.areaMedida || (t.geom && areaGeomHa(t.geom)) || areaHa(t.pol)) : 0);
-export const nomeTalhao = (t) => { if (!t) return '—'; const f = fazenda(t.fazendaId); return `${f ? f.nome.replace(/^Fazenda /, '') : ''} · ${t.nome}`; };
+export const nomeTalhao = (t) => { if (!t) return '—'; const f = fazenda(t.fazendaId); return `${f ? f.nome.replace(/^Fazenda (?!d[aeo]s? )/, '') : ''} · ${t.nome}`; };
 
 // ---------------------------------------------------------------- contas da aplicação
 const cobCache = new Map();
@@ -181,7 +182,7 @@ export const minHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${
 export function resumoClima(a) {
   const s = leiturasDoVoo(a.clima); if (!s.length) return null;
   const mm = (k) => [Math.min(...s.map((x) => x[k])), Math.max(...s.map((x) => x[k]))];
-  return { vento: mm('vento'), rajada: Math.max(...s.map((x) => x.rajada || x.vento)), temp: mm('temp'), ur: mm('ur'), dt: mm('dt'), dir: s[0].dir };
+  return { vento: mm('vento'), rajada: Math.max(...s.map((x) => x.rajada || x.vento)), temp: mm('temp'), ur: mm('ur'), dt: mm('dt'), dir: (s.find((x) => x.dir != null && x.dir !== '' && isFinite(+x.dir)) || { dir: null }).dir }; // leitura sem direção ("não sei") não vira Norte
 }
 // regra do clima: devolve { pode, motivos[] }
 export function regraClima(c) {
@@ -276,6 +277,7 @@ export function camposMapa(a) {
 
 // ---------------------------------------------------------------- tela: avisos, janelas e confirmação
 export function toast(msg, erro) {
+  if (!erro && Date.now() - falhouSalvarEm < 4000) return; // a gravação acabou de falhar: não mostra "salvo" por cima do erro
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = msg; t.className = erro ? 'erro mostra' : 'mostra'; clearTimeout(t._x); t._x = setTimeout(() => { t.className = ''; }, 3800);
 }

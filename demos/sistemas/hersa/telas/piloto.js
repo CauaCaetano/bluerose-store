@@ -142,7 +142,7 @@ async function climaAtual(a) {
   }
   // sem sinal: nunca número inventado (P10). Na demonstração o exemplo vem marcado como exemplo.
   const ult = (a.clima || []).slice(-1)[0];
-  if (ult && ult.origem === 'medicao' && ult.emUTC) return { cl: comDt(ult), tipo: 'medicao-antiga', fonte: `última medição em campo, às ${ult.h || '—'} (mais de 30 min)` };
+  if (ult && ult.origem === 'medicao' && ult.emUTC) return { cl: comDt(ult), tipo: 'medicao-antiga', fonte: `última medição em campo, às ${ult.h || '—'} (${faltaMedirParaRetomar(a) ? 'antes da pausa' : 'mais de 30 min'})` };
   if (ult && conta()) return { cl: comDt(ult), tipo: 'guardado', fonte: `sem conexão: último registro das ${ult.h || '—'} (previsão)` };
   if (!conta()) return { cl: comDt(ult || { vento: 9, rajada: 11, dir: 45, temp: 27, ur: 61 }), tipo: 'exemplo', fonte: 'exemplo da demonstração' };
   return { cl: null, tipo: null, fonte: SEM_PREVISAO };
@@ -175,7 +175,7 @@ function pintaClima(info, pausada, faltaMedir) {
   if (grade) grade.innerHTML = cx('Vento', `${n0(cl.vento)} km/h`, `${cl.dir == null ? '' : `de ${rumo(cl.dir)} · `}faixa ${esc(f.ventoMin)}–${esc(f.ventoMax)}`, cl.vento <= f.ventoMax && cl.vento >= f.ventoMin) + cx('Umidade', `${n0(cl.ur)}%`, `mín. ${esc(f.umidMin)}%`, cl.ur >= f.umidMin)
     + cx('Temp.', `${n0(cl.temp)} °C`, `máx. ${esc(f.tempMax)} °C`, cl.temp <= f.tempMax) + cx('Delta T', `${n1(cl.dt)} °C`, `ideal ${esc(f.deltaMin)}–${esc(f.deltaMax)} °C`, cl.dt >= f.deltaMin && cl.dt <= f.deltaMax);
   const rg = N.regraClima(cl);
-  if (pausada && faltaMedir) { sinal.className = 'pl-sinal pm-sem'; sinal.innerHTML = '<small>Meça o vento de novo antes de retomar.</small>'; return; }
+  if (pausada && faltaMedir) { sinal.className = 'pl-sinal pm-sem'; sinal.innerHTML = '<small>Essa leitura é de antes da pausa: não vale para retomar.</small>'; return; }
   if (pausada && !/^medicao/.test(info.tipo)) { sinal.className = 'pl-sinal pm-sem'; sinal.innerHTML = '<small>Pausada: retomar quando o vento baixar.</small>'; return; }
   sinal.className = 'pl-sinal ' + (rg.pode ? 'pode' : 'nao');
   sinal.innerHTML = rg.pode ? `${ic('ok')} PODE VOAR` : `${ic('pausa')} NÃO VOE AGORA <small>${esc(rg.motivos.join(' · '))}</small>`;
@@ -207,7 +207,7 @@ function telaLista(aviso) {
     return `<button type="button" class="pm-os ${emCampo(a) ? 'agora' : ''}" data-abrir="${esc(a.id)}">
       <span class="pm-os-quando">${diaDe(a)}${a.ini ? ` · ${esc(a.ini)}` : ''}${o && o.num ? ` · ${esc(o.num)}` : ''}</span>
       <b>${esc(N.nomeTalhao(t))}</b>
-      <span>${esc((t && t.cultura) || '')}${p ? ` · ${esc(p.nome)}` : r ? '' : ' · sem receita'} · ${ha(N.areaTalhao(t))}</span>
+      <span>${[esc((t && t.cultura) || ''), p ? esc(p.nome) : r ? '' : 'sem receita', ha(N.areaTalhao(t))].filter(Boolean).join(' · ')}</span>
       ${quemVai ? `<span>${esc(quemVai)}</span>` : ''}
       <span class="pm-os-pe">${chip(st[0], st[1])}<span class="pm-os-ir">${a.status === 'concluida' ? 'Ver o lacre' : emCampo(a) ? 'Continuar' : 'Começar'} ›</span></span></button>`;
   };
@@ -364,7 +364,7 @@ function passoVoos(a, t) {
   const temMapa = t && t.pol && t.pol.length > 2, pausa = a.status === 'pausada' ? (a.pausas || []).slice(-1)[0] : null;
   const temMedicao = (a.clima || []).some((c) => c && c.origem === 'medicao'), medirAntes = faltaMedirParaRetomar(a);
   const drs = dronesDe(a), outras = db().aplicacoes.filter((x) => x.id !== a.id && x.status !== 'concluida' && x.status !== 'cancelada' && (x.dia === N.hoje() || emCampo(x)));
-  const linhaDrone = (x) => { const vs = voos.filter((v) => v.droneId === x.id); return `<li><b>${esc(x.nome)}</b><span>${vs.length} voo${vs.length === 1 ? '' : 's'} · ${nL(vs.reduce((s, v) => s + (+v.caldaL || 0), 0))} L de calda · tanque ${esc(x.tanque)} L · ${esc(x.baterias)} baterias</span></li>`; };
+  const linhaDrone = (x) => { const vs = voos.filter((v) => v.droneId === x.id); return `<li><b>${esc(x.nome)}</b><span>${vs.length} voo${vs.length === 1 ? '' : 's'} · ${nL(vs.reduce((s, v) => s + (+v.caldaL || 0), 0))} L de calda · ${x.tanque ? `tanque ${esc(x.tanque)} L` : 'tanque não informado'}${(() => { const nb = (db().baterias || []).filter((b) => b && b.droneId === x.id && !/^baixad/.test(b.status || '')).length || +x.baterias || 0; return nb ? ` · ${nb} bateria${nb === 1 ? '' : 's'}` : ''; })()}</span></li>`; };
   const linhaVoo = (v, i) => `<li><b>${i + 1}º · ${esc(v.ini || '—')}–${esc(v.fim || '—')}</b><span>${esc((N.drone(v.droneId) || {}).nome || 'drone')} · ${nL(v.caldaL)} L${v.linha && v.linha.length > 1 ? ' · trajeto do drone' : v.areaHa != null ? ` · ${n1(v.areaHa)} ha` : ''}</span></li>`;
   return `<section class="pl-prog pm-prog-ap ${temMapa ? '' : 'pm-sem-mapa'}">${temMapa ? '<div class="mapa mapa-pl" id="mapa-pl"></div>' : ''}<div><small>Progresso da aplicação</small><b class="pl-pct">${n0(pct)}%</b><span><b>${n1(ar)}</b> de ${ha(at)}</span><small>calda ${nL(cal)} L</small><div class="barra"><i data-larg="${pct}"></i></div></div></section>
   ${pausa ? `<p class="mp-aviso mp-aviso-atencao pm-pausada">${ic('pausa')}<span><b>Pausada desde ${esc(pausa.ini)}</b><br>${esc(pausa.motivo || '')}</span></p>` : ''}
@@ -545,7 +545,7 @@ function telaPiloto(id) {
   const corpo = passo === 'check' ? passoCheck(a, t, r, p) : passo === 'regras' ? passoRegras() : passo === 'calda' ? passoCalda(a, t, r) : passo === 'vento' ? passoVento(a, t)
     : passo === 'voo' ? passoVoo(a, t, r) : passo === 'pausa' ? passoPausa(a) : passo === 'encerrar' ? passoEncerrar(a, t) : passo === 'fim' ? passoFim(a, t) : passoVoos(a, t);
   return `<div class="piloto mp pm" data-passo="${passo}">
-  ${cabeca(esc(N.nomeTalhao(t)), `${esc((t && t.cultura) || '')} · ${esc(prodTxt)}${r ? ` · calda ${n0(r.calda)} L/ha · receita ${esc(r.numero)}` : ''}`)}
+  ${cabeca(esc(N.nomeTalhao(t)), `${[esc((t && t.cultura) || ''), esc(prodTxt)].filter(Boolean).join(' · ')}${r ? ` · calda ${n0(r.calda)} L/ha · receita ${esc(r.numero)}` : ''}`)}
   ${semSinal()}
   ${progresso(passo)}
   ${corpo}

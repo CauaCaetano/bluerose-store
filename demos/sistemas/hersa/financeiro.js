@@ -197,7 +197,7 @@ export function abertos(db, opcoes) {
     });
   });
   lista(db.aplicacoes).forEach((a) => { // aplicações do jeito antigo: cobrança direto na aplicação
-    const c = a && a.cobranca; if (!c || c.pago || a.status !== 'concluida' || (a.ordemId && comParcela.has(a.ordemId))) return;
+    const c = a && a.cobranca; if (!c || c.pago || a.status !== 'concluida' || (a.ordemId && (comParcela.has(a.ordemId) || acha(db, 'ordens', a.ordemId)))) return; // com OS, quem cobra é a OS ("Prontas para faturar")
     const ct = acha(db, 'contratos', a.contratoId), cl = (ct && ct.clienteId) || null;
     const valor = +c.valor > 0 ? +c.valor : (typeof op.valorAp === 'function' ? op.valorAp(a) : null);
     out.push(montar({ ordemId: a.ordemId || null, apId: a.id, num: a.num || (ct && ct.numero) || 'aplicação', clienteId: cl, cliente: nomeCliente(db, cl), etapa: 'aplicacao' },

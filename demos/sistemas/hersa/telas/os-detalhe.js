@@ -80,7 +80,7 @@ function outros(o) {
     if (OS.valorDaOrdem(db(), o) != null) b.push(`<a class="bt bt-verde" target="_blank" rel="noopener" href="${esc(wa(tel, OS.textoOrcamento(db(), o, { brl, n1 })))}">${ic('zap')} Mandar no WhatsApp</a>`);
   }
   if (i <= 1) b.push('<button type="button" class="bt" data-os-desvio="recusada">Cliente recusou</button>');
-  if (i > 0) b.push(`<button type="button" class="bt" data-os-voltar>Voltar para ${esc(OS.ROTULO[OS.ETAPAS[i - 1]])}</button>`);
+  if (i > 0 && !(OS.ETAPAS[i - 1] === 'pedido' && !(o.pedido && o.pedido.dados))) b.push(`<button type="button" class="bt" data-os-voltar>Voltar para ${esc(OS.ROTULO[OS.ETAPAS[i - 1]])}</button>`);
   if (i >= 2 && i <= OS.ETAPAS.indexOf('campo')) b.push('<button type="button" class="bt bt-verm" data-os-desvio="cancelada">Cancelar OS</button>');
   if (i >= OS.ETAPAS.indexOf('concluida')) b.push('<button type="button" class="bt" data-os-desvio="contestada">Registrar contestação</button>');
   return b.join('');
@@ -180,7 +180,7 @@ function janelaLigar(o) {
   const d = db(), p = (o.pedido && o.pedido.dados) || {}, k = OS.contatoDe(d, o), orc = o.orcamento || {};
   const livres = d.talhoes.filter((t) => !o.clienteId || (N.fazenda(t.fazendaId) || {}).clienteId === o.clienteId);
   abrir(`${cab('Fazenda e área', 'O mínimo para agendar. O desenho do talhão pode entrar depois.')}<form class="form" id="f-os-lg">
-    ${livres.length ? `<label>Talhão<select name="talhaoId"><option value="">Novo (só com a área)</option>${livres.map((t) => `<option value="${esc(t.id)}">${esc(N.nomeTalhao(t))} · ${ha(N.areaTalhao(t))}</option>`).join('')}</select></label>` : ''}
+    ${livres.length ? `<label>Talhão<select name="talhaoId"><option value="">Novo (só com a área)</option>${livres.map((t) => `<option value="${esc(t.id)}"${o.clienteId && livres.length === 1 ? " selected" : ""}>${esc(N.nomeTalhao(t))} · ${ha(N.areaTalhao(t))}</option>`).join('')}</select></label>` : ''}
     <div data-novo><div class="duas"><label>Cliente<input name="cliente" value="${esc(k.nome)}" maxlength="120"></label><label>WhatsApp<input name="tel" inputmode="tel" value="${esc(k.tel)}" maxlength="30"></label></div>
     <div class="os-mun"><label>Município da fazenda<input name="municipio" value="${esc(p.municipio || '')}" maxlength="80"></label><label>UF<select name="uf">${optUf(p.uf)}</select></label></div>
     <label>Área (ha)<input name="areaHa" inputmode="decimal" value="${esc(numIn(orc.areaHa || p.areaHa || ''))}"></label></div>
@@ -201,7 +201,7 @@ function janelaLigar(o) {
       }
       aviso.innerHTML = `<span>${msgs.join('<br>')}</span>`; aviso.hidden = !msgs.length;
     };
-    if (sel) sel.addEventListener('change', troca);
+    if (sel) { sel.addEventListener('change', troca); troca(); }
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const v = lerForm(f);
       fazer(() => {

@@ -135,7 +135,7 @@ function janelaBaixa(b) {
   abrir(`${cab('Recebi', o ? `${o.num} · ${brl(valor)}` : brl(valor))}<form class="form" id="f-fin-baixa">
     <div class="duas"><label>Data<input type="date" name="dia" required max="${esc(hoje)}" value="${esc(hoje)}"></label>
     <label>Forma<select name="forma" required>${F.FORMAS.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label></div>
-    ${o ? `<label>Valor recebido (R$)<input name="valorPago" inputmode="decimal" value="${esc(numIn(valor))}"></label><p class="dica">Se veio menos, o resto fica em aberto com o mesmo vencimento.</p>` : ''}
+    ${o ? `<label>Valor recebido (R$)<input name="valorPago" inputmode="decimal" value="${esc(numIn((+valor || 0).toFixed(2)))}"></label><p class="dica">Se veio menos, o resto fica em aberto com o mesmo vencimento.</p>` : ''}
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Registrar</button></div></form>`,
   (j) => $('#f-fin-baixa', j).addEventListener('submit', (e) => {
     e.preventDefault(); const f = lerForm(e.target);

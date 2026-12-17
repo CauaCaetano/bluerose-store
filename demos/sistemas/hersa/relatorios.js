@@ -62,7 +62,9 @@ export function contextoAplicacao(db, a, o) {
   const c = acha(db, 'contratos', a.contratoId) || null, os = acha(db, 'ordens', a.ordemId) || null;
   const cl = acha(db, 'clientes', (c && c.clienteId) || (os && os.clienteId) || (f && f.clienteId)) || null;
   const r = acha(db, 'receitas', a.receitaId) || null;
-  const itens = r ? (lista(r.itens).length ? r.itens : r.produtoId ? [{ produtoId: r.produtoId, dose: r.dose, unidade: 'L/ha' }] : []) : [];
+  const itens = r ? (lista(r.itens).length ? r.itens : r.produtoId ? [{ produtoId: r.produtoId, dose: r.dose, unidade: 'L/ha' }] : [])
+    // sem receita (fertilizante, inoculante, corretivo, semeadura): o produto escolhido na OS/agenda; a dose vem da bula (complemento)
+    : a.produtoId ? [{ produtoId: a.produtoId, dose: a.dose != null && a.dose !== '' ? a.dose : null, unidade: a.unidadeDose || 'L/ha' }] : [];
   const produtos = itens.map((i) => ({ ...i, p: acha(db, 'produtos', i.produtoId) || {} }));
   const fuso = fusoDaAplicacao(db, a);
   const voos = lista(a.voos), trajetos = o.trajetos || {};
@@ -152,13 +154,14 @@ export const COLUNAS_MAPA = [
     num: (x) => { const m = x.minutos || x.duracao; return m ? Math.round(m / 60 * 100) / 100 : null; } },
   { chave: 'produto', titulo: 'Marca comercial', obrigatorio: true, mensal: true, valor: (x) => x.itens.map((i) => i.p.nome).filter(Boolean).join(' + ') },
   { chave: 'registroProduto', titulo: 'Registro do produto', valor: (x) => (x.itens.length ? x.itens.map((i) => registroReal(i.p) || REG_VAZIO).join(' + ') : '') },
-  { chave: 'dose', titulo: 'Dosagem', obrigatorio: true, mensal: true, valor: (x) => x.itens.filter((i) => i.dose != null).map((i) => `${n2(i.dose)} ${i.unidade || 'L/ha'}`).join(' + ') },
+  { chave: 'dose', titulo: 'Dosagem', obrigatorio: true, mensal: true, complementa: true, valor: (x) => x.itens.filter((i) => i.dose != null).map((i) => `${n2(i.dose)} ${i.unidade || 'L/ha'}`).join(' + ') },
   { chave: 'volume', titulo: 'Volume de calda (L)', obrigatorio: true, mensal: true, valor: (x) => (x.calda ? n0(x.calda) : ''), num: (x) => (x.calda ? Math.round(x.calda * 10) / 10 : null) },
   { chave: 'taxa', titulo: 'Taxa de aplicação (L/ha)', valor: (x) => (x.calda && x.area ? n1(x.calda / x.area) : ''), num: (x) => (x.calda && x.area ? Math.round(x.calda / x.area * 10) / 10 : null) },
   { chave: 'aeronave', titulo: 'Aeronave (identificação ANAC/SISANT)', obrigatorio: true, mensal: true, complementa: true,
     valor: (x) => (x.drones.length && x.drones.every((d) => docDe(d, 'sisant').numero) ? x.drones.map((d) => `${docDe(d, 'sisant').numero} (${d.modelo || d.nome || ''})`).join(' + ') : '') },
   { chave: 'altura', titulo: 'Altura de voo (m)', obrigatorio: true, complementa: true,
-    valor: (x) => { const h = [...new Set(x.voos.map((v) => v.altura).filter((v) => v != null && v !== ''))]; return h.length ? h.map(n1).join(' / ') : x.a.alturaVoo != null ? n1(x.a.alturaVoo) : ''; } },
+    valor: (x) => { const h = [...new Set(x.voos.map((v) => v.altura).filter((v) => v != null && v !== ''))]; return h.length ? h.map(n1).join(' / ') : x.a.alturaVoo != null ? n1(x.a.alturaVoo) : ''; },
+    num: (x) => { const h = [...new Set(x.voos.map((v) => v.altura).filter((v) => v != null && v !== '' && isFinite(+v)).map(Number))]; return h.length === 1 ? h[0] : !h.length && x.a.alturaVoo != null && isFinite(+x.a.alturaVoo) ? +x.a.alturaVoo : null; } },
   { chave: 'ponta', titulo: 'Ponta de pulverização (tipo/modelo)', obrigatorio: true, complementa: true, valor: (x) => x.a.ponta || (x.voos.find((v) => v.ponta) || {}).ponta || (x.drones.find((d) => d.ponta) || {}).ponta || '' },
   // clima: a Portaria 298/2021 (art. 10 e 11) não pede; fica como recomendado (aviso, não bloqueia)
   { chave: 'temperatura', titulo: 'Temperatura (°C)', recomendado: true, valor: (x) => comOrigem(x, 'temp', 0, ' °C') },
@@ -205,7 +208,7 @@ const MOTIVO = {
   piloto: 'Nenhum piloto registrado nos voos.',
   atividade: 'Tipo de atividade não identificado pelo produto (agrotóxico, fertilizante, inoculante, corretivo, semeadura).',
   temperatura: 'Sem leitura de temperatura.', umidade: 'Sem leitura de umidade.', vento: 'Sem leitura de vento.', direcao: 'Sem direção do vento.',
-  area: 'Área aplicada zerada.', volume: 'Calda gasta não anotada.', horas: 'Sem tempo de voo.', dose: 'Dose da receita não informada.',
+  area: 'Área aplicada zerada.', volume: 'Calda gasta não anotada.', horas: 'Sem tempo de voo.', dose: 'Dose não informada (da receita ou, sem receita, da bula).',
 };
 
 export const aplicacoesDoMes = (db, mes) => lista(db.aplicacoes).filter((a) => a && a.status === 'concluida' && String(a.dia || '').slice(0, 7) === mes).sort((a, b) => (a.dia + a.ini).localeCompare(b.dia + b.ini));
@@ -243,7 +246,7 @@ export function lembretesMapa(db, hoje) {
     const nivel = dia > 15 ? 'atrasado' : dia >= 15 ? 'hoje' : dia >= 10 ? 'perto' : 'aviso';
     const texto = nivel === 'atrasado' ? `O relatório MAPA de ${nomeMes(mes)} venceu em ${dataBr(vence)}. Envie pelo SEI o quanto antes.`
       : nivel === 'hoje' ? `Hoje é o último dia para enviar o relatório MAPA de ${nomeMes(mes)} pelo SEI.`
-        : `Relatório MAPA de ${nomeMes(mes)}: entrega até ${dataBr(vence)} (faltam ${faltam} dias).`;
+        : `Relatório MAPA de ${nomeMes(mes)}: entrega até ${dataBr(vence)} (${faltam === 1 ? 'falta 1 dia' : `faltam ${faltam} dias`}).`;
     out.push({ mes, vence, faltam, nivel, texto, rota: 'mapa' });
   }
   const comAtividade = new Set(lista(db.aplicacoes).filter((a) => a && a.status === 'concluida' && a.dia).map((a) => String(a.dia).slice(0, 7)));
@@ -466,7 +469,7 @@ export async function pdfRelatorio(db, a, o) {
     linhas: x.voos.map((v) => [(acha(db, 'drones', v.droneId) || {}).nome, (acha(db, 'pessoas', v.pilotoId) || {}).nome, v.ini, v.fim, v.minutos != null ? n0(v.minutos) : '', v.caldaL != null ? `${n0(v.caldaL)} L` : '', v.areaHa != null ? `${n1(v.areaHa)} ha` : x.linhaDe(v) ? 'pelo trajeto' : '', ORIGEM_VOO[v.origem] || v.origem || '']), vazio: 'Nenhum voo registrado.' });
   D.secao('Equipe, equipamento e registros');
   D.campos([['Empresa aplicadora', `${x.empresa.nome || ''}${x.empresa.regMapa ? ` · Registro MAPA ${x.empresa.regMapa}` : ''}`], ['Pilotos', x.pilotos.map(pessoaDoc).join('\n')], ['Drones', x.drones.map(droneDoc).join('\n')],
-    ['Seguro', lista(db.docs).filter((d) => /seguro/i.test(d.tipo)).map((d) => d.numero).join(' · ')]], { colunas: 1 });
+    ['Seguro', lista(db.docs).filter((d) => /seguro/i.test(d.tipo)).map((d) => d.numero).concat(x.drones.map((d) => { const c = docDe(d, 'casco'); return c.numero ? `casco ${d.nome}: ${c.numero}${c.vence ? ` até ${dataBr(c.vence)}` : ''}` : ''; })).filter(Boolean).join(' · ')]], { colunas: 1 });
   const ds = distancias(x.t, lista(x.f && x.f.sensiveis), db.cfg || null);
   if (ds.length) { D.secao('Áreas sensíveis perto do talhão'); D.tabela({ colunas: [{ titulo: 'Área', larg: 70 }, { titulo: 'Tipo', larg: 50 }, { titulo: 'Distância', larg: 25, alinhar: 'right' }, { titulo: 'Faixa da empresa', alinhar: 'right' }],
     linhas: ds.map((d) => ({ celulas: [d.s.nome, rotuloTipo(d.s.tipo), textoDistancia(d.d), d.faixa != null ? `${textoDistancia(d.faixa)}${d.perto ? ' (dentro)' : ''}` : 'não definida'], destaque: d.perto ? 'alerta' : null })) }); }
