@@ -5,7 +5,7 @@
 // talhão (na demonstração, o exemplo marcado como exemplo). Sem sinal: a última previsão guardada ou
 // "sem previsão (sem sinal)". Nunca número inventado.
 import * as N from '../nucleo.js';
-import { $, $$, esc, ic, chip, n0, n1, n2, ha, dataBr, topo, mapas, aoSair, wa } from '../nucleo.js';
+import { $, $$, esc, ic, n0, n1, n2, ha, dataBr, topo, mapas, aoSair, wa } from '../nucleo.js';
 import { centro, rumo, deltaT } from '../geo.js';
 import { criarMapa, talhaoNoMapa, trajetosNoMapa, enquadrar } from '../mapa.js';
 import { previsao, previsaoExemplo, lembrar, horaNoInstante, limitesDe, SEM_PREVISAO } from '../clima.js';
@@ -28,7 +28,8 @@ const duracao = (m) => { const x = Math.max(0, Math.round(m)); return x < 60 ? `
 function doDia() {
   const h = N.hoje();
   const aps = db().aplicacoes.filter((a) => a && a.status !== 'cancelada' && (a.dia === h || emCampo(a)));
-  const peso = (a) => (a.status === 'andamento' ? 0 : 1);
+  // quem precisa de atenção primeiro: parada sem voo novo, pausada, começando, voando
+  const peso = (a) => ({ parada: 0, pausada: 1, comecando: 2, voando: 3 }[estadoDe(a).tipo] ?? 4);
   return {
     h, aps,
     ativas: aps.filter(emCampo).sort((x, y) => peso(x) - peso(y) || String(x.ini || '').localeCompare(String(y.ini || ''))),
@@ -152,81 +153,104 @@ function encherClima(raiz) {
 }
 
 // ---------------------------------------------------------------- pedaços da tela
+// motivo da pausa em poucas palavras, pelo que o piloto escreveu
+function motivoCurto(m) {
+  const s = String(m || '').toLowerCase();
+  return /rajada/.test(s) ? 'por rajada' : /vento/.test(s) ? 'por vento' : /chuva/.test(s) ? 'por chuva' : /delta|umidade|temperatura|calor/.test(s) ? 'por clima' : /bateria/.test(s) ? 'por bateria' : /calda|produto|tanque/.test(s) ? 'por calda' : '';
+}
 function resumo(dia) {
-  const drs = new Set(), voando = new Set(), pil = new Set();
-  let pausadas = 0, paradas = 0;
+  const drs = new Set(), voando = new Set();
+  const paradas = [], pausadas = [];
+  let faltam = 0, fimOp = null;
   dia.ativas.forEach((a) => {
-    const e = equipeDe(a), st = estadoDe(a);
-    e.drones.forEach((d) => { drs.add(d.id); if (st.tipo === 'voando') voando.add(d.id); });
-    e.pessoas.forEach((p) => pil.add(p.id));
-    if (st.tipo === 'pausada') pausadas++; if (st.tipo === 'parada') paradas++;
+    const e = equipeDe(a), st = estadoDe(a), pg = progressoDe(a);
+    e.drones.forEach((d) => { drs.add(d.id); if (st.tipo === 'voando' || st.tipo === 'comecando') voando.add(d.id); });
+    if (st.tipo === 'pausada') pausadas.push(st); if (st.tipo === 'parada') paradas.push(st);
+    faltam += pg.falta;
+    if (pg.termina != null) fimOp = fimOp == null ? pg.termina : Math.max(fimOp, pg.termina);
   });
-  const total = dia.aps.reduce((s, a) => s + N.areaTalhao(N.talhao(a.talhaoId)), 0), feito = dia.aps.reduce((s, a) => s + N.areaAp(a), 0);
-  const nDr = db().drones.length;
-  return `<div class="kpi">${ic('drone', 'kpi-ic laranja')}<div><b>${drs.size} de ${nDr}</b><span>${nDr === 1 ? 'drone' : 'drones'} em campo · ${voando.size} voando agora</span></div></div>
-    <div class="kpi">${ic('equipe', 'kpi-ic')}<div><b>${pil.size}</b><span>${pil.size === 1 ? 'piloto em campo' : 'pilotos em campo'}</span></div></div>
-    <div class="kpi">${ic('talhao', 'kpi-ic')}<div><b class="medio">${n1(feito)} de ${ha(total)}</b><span>feitos hoje (${n0(total ? feito / total * 100 : 0)}%)</span></div></div>
-    <div class="kpi">${ic('pausa', 'kpi-ic')}<div><b class="${pausadas ? 'laranja' : ''}">${pausadas}</b><span>${pausadas === 1 ? 'pausada' : 'pausadas'}${paradas ? ` · <em class="cp-k-alerta">${pl(paradas, 'parada', 'paradas')} sem voo novo</em>` : ''}</span></div></div>`;
+  dia.agendadas.forEach((a) => { faltam += N.areaTalhao(N.talhao(a.talhaoId)); });
+  const nDr = db().drones.length, maisParada = paradas.reduce((m, s) => Math.max(m, s.min), 0);
+  const motivos = [...new Set(pausadas.map((s) => motivoCurto(s.motivo)).filter(Boolean))];
+  const it = (cls, icone, txt) => `<div class="cp-fx ${cls}">${ic(icone)}<span>${txt}</span></div>`;
+  return [
+    it('cp-fx-voa', 'drone', `<b>${voando.size}</b> ${voando.size === 1 ? 'voando' : 'voando'}<small>${drs.size} de ${nDr} ${nDr === 1 ? 'drone' : 'drones'} em campo</small>`),
+    paradas.length ? it('cp-fx-par', 'relogio', `<b>${pl(paradas.length, 'parada', 'paradas')}</b> há ${duracao(maisParada)}<small>sem voo novo</small>`) : '',
+    pausadas.length ? it('cp-fx-pau', 'pausa', `<b>${pl(pausadas.length, 'pausada', 'pausadas')}</b>${motivos.length === 1 ? ` ${esc(motivos[0])}` : ''}<small>esperando para retomar</small>`) : '',
+    !paradas.length && !pausadas.length && dia.ativas.length ? it('cp-fx-ok', 'ok', '<b>Nenhuma parada</b><small>todas as equipes voando</small>') : '',
+    it('cp-fx-ha', 'talhao', `Faltam <b>${ha(faltam)}</b> hoje<small>em campo e marcadas</small>`),
+    it('cp-fx-fim', 'agenda', fimOp != null ? `Término <b>${hora(fimOp)}</b><small>da última equipe, no ritmo de agora</small>` : `Término <b>—</b><small>sem ritmo para estimar</small>`),
+  ].join('');
 }
-function chipEstado(a, st) {
-  if (st.tipo === 'voando') return chip('Voando', 'laranja');
-  if (st.tipo === 'comecando') return chip('Começando', 'laranja');
-  if (st.tipo === 'parada') return chip(`Parada há ${duracao(st.min)}`, 'verm');
-  if (st.tipo === 'pausada') return chip('Pausada', 'ambar');
-  if (st.tipo === 'agendada') return chip(`Marcada ${a.ini || ''}`.trim(), 'azul');
-  return chip(`Concluída ${a.fim || ''}`.trim(), 'verde');
+// "Avisar piloto": WhatsApp do primeiro da equipe com telefone, com a mensagem pronta pelo que está acontecendo
+function avisar(a, e, st) {
+  const p = e.pessoas.find((x) => x.tel); if (!p) return '';
+  const t = N.nomeTalhao(N.talhao(a.talhaoId)), nome = primeiro(p.nome);
+  const txt = st.tipo === 'parada' ? `Olá, ${nome}. Não entrou voo novo no ${t} há ${duracao(st.min)}. Está tudo certo aí?`
+    : st.tipo === 'pausada' ? `Olá, ${nome}. Vi a pausa no ${t}${st.motivo ? ` (${st.motivo})` : ''}. Me avisa quando der para retomar.`
+      : st.tipo === 'agendada' ? `Olá, ${nome}. Confirmando o ${t} hoje às ${a.ini || '—'}.`
+        : `Olá, ${nome}. Como está a aplicação no ${t}?`;
+  return `<a class="bt bt-p cp-zap" target="_blank" rel="noopener" href="${esc(wa(p.tel, txt))}">${ic('zap')} Avisar ${esc(nome)}</a>`;
 }
-function linhaEquipe(a, e) {
-  if (!e.pares.length) return `<p class="cp-sem-eq">${ic('alerta')} Sem piloto e sem drone escalados</p>`;
-  return `<ul class="cp-eq">${e.pares.map((x) => `<li>${ic('equipe')}<span><b>${x.p ? esc(x.p.nome) : 'sem piloto'}</b> com <b>${x.d ? esc(x.d.nome) : 'sem drone'}</b>${x.d && x.d.modelo ? ` <small>${esc(x.d.modelo)}</small>` : ''}${x.escalado && a.status !== 'agendada' ? ' <small>(escalado, ainda sem voo)</small>' : ''}</span></li>`).join('')}</ul>`;
-}
-function linhaTrabalho(w) {
-  const onde = [w.cl && w.f && w.cl.nome === w.f.nome ? '' : w.cl && w.cl.nome, w.f && w.f.nome, w.f && w.f.municipio ? `${w.f.municipio}${w.f.uf ? `-${w.f.uf}` : ''}` : ''].filter(Boolean);
-  const oque = [w.cultura, w.produtos.length ? w.produtos.join(' + ') : w.r ? '' : 'sem receita', w.caldaHa ? `calda ${n0(w.caldaHa)} L/ha` : '', w.o && w.o.num ? w.o.num : '', w.r && w.r.numero ? `receita nº ${w.r.numero}` : ''].filter(Boolean);
-  return `<p class="cp-trab"><span>${esc(onde.join(' · '))}</span><span>${esc(oque.join(' · '))}</span>${w.r && w.r.alvo ? `<span>alvo: ${esc(w.r.alvo)}</span>` : ''}</p>`;
-}
-function botoes(a, e, opc) {
+// links de apoio, pequenos, no rodapé do cartão
+function links(a, opc) {
   const t = N.talhao(a.talhaoId), o = ordemDe(a), temMapa = t && t.pol && t.pol.length > 2;
-  const zap = e.pessoas.filter((p) => p.tel).map((p) => `<a class="bt bt-p cp-zap" target="_blank" rel="noopener" href="${esc(wa(p.tel, `Olá, ${primeiro(p.nome)}. Como está a aplicação no ${N.nomeTalhao(t)}?`))}">${ic('zap')} WhatsApp ${esc(primeiro(p.nome))}</a>`).join('');
-  return `<div class="cp-bts">
-    ${temMapa ? `<button type="button" class="bt bt-p" data-ver-mapa="${esc(a.id)}">${ic('mapa')} Ver no mapa</button>` : ''}
-    <a class="bt bt-p ${opc && opc.principal ? 'bt-verde' : ''}" href="#piloto/${esc(a.id)}">${ic('piloto')} Abrir no modo piloto</a>
-    ${opc && opc.relatorio === false ? '' : `<a class="bt bt-p" href="#aplicacao/${esc(a.id)}">${ic('receita')} Relatório</a>`}
-    ${o ? `<a class="bt bt-p" href="#os/${esc(o.id)}">${ic('orc')} ${esc(o.num || 'OS')}</a>` : ''}
-    ${zap}</div>`;
+  return `<div class="cp-links">
+    ${temMapa ? `<button type="button" class="cp-ln" data-ver-mapa="${esc(a.id)}">${ic('mapa')} Ver no mapa</button>` : ''}
+    <a class="cp-ln" href="#piloto/${esc(a.id)}">${ic('piloto')} Modo piloto</a>
+    ${opc && opc.relatorio === false ? '' : `<a class="cp-ln" href="#aplicacao/${esc(a.id)}">${ic('receita')} Relatório</a>`}
+    ${o ? `<a class="cp-ln" href="#os/${esc(o.id)}">${ic('orc')} ${esc(o.num || 'OS')}</a>` : ''}</div>`;
+}
+const quemTitulo = (e) => e.pares.length ? e.pares.map((x) => `${x.p ? esc(x.p.nome) : 'sem piloto'} <span>·</span> ${x.d ? esc(x.d.nome) : 'sem drone'}`).join(' <span>/</span> ') : 'Sem piloto e sem drone';
+function faixaEstado(a, st) {
+  if (st.tipo === 'parada') return `<span class="cp-est cp-est-parada">${ic('alerta')} Parado sem voo novo</span><span class="cp-est-mais">há ${duracao(st.min)}</span>`;
+  if (st.tipo === 'pausada') return `<span class="cp-est cp-est-pausada">${ic('pausa')} Pausado${motivoCurto(st.motivo) ? ` ${motivoCurto(st.motivo)}` : ''}</span><span class="cp-est-mais">desde ${esc(st.desde || '—')}${st.ha != null ? ` (${duracao(st.ha)})` : ''}</span>`;
+  if (st.tipo === 'comecando') return `<span class="cp-est cp-est-voando">${ic('drone')} Começando</span><span class="cp-est-mais">sem voo registrado ainda</span>`;
+  if (st.tipo === 'voando') return `<span class="cp-est cp-est-voando">${ic('drone')} Voando</span><span class="cp-est-mais">em aplicação</span>`;
+  if (st.tipo === 'agendada') return `<span class="cp-est cp-est-agendada">${ic('agenda')} Marcada ${esc(a.ini || '')}</span>`;
+  return `<span class="cp-est">${ic('ok')} Concluída ${esc(a.fim || '')}</span>`;
+}
+// tanques que faltam: área que falta × calda da receita ÷ tanque do drone (só com os três números; nunca chute)
+function tanquesDe(e, pg, w) {
+  const tq = e.drones.map((d) => +d.tanque).filter((x) => x > 0)[0];
+  if (!w.caldaHa || pg.falta <= 0) return null;
+  const litros = pg.falta * +w.caldaHa;
+  return { litros, tanques: tq ? Math.ceil(litros / tq) : null, tq };
 }
 function cartao(a) {
-  const e = equipeDe(a), st = estadoDe(a), pg = progressoDe(a), w = trabalhoDe(a);
-  const tm = pg.tm, termina = !pg.voos ? 'sem voo ainda' : pg.falta <= 0 ? 'área toda coberta: falta encerrar' : pg.termina != null
-    ? `${st.tipo === 'pausada' ? 'se retomar agora, ' : ''}por volta de <b>${hora(pg.termina)}</b> <small>(ritmo ${n1(pg.ritmo)} ha/h)</small>` : 'sem ritmo para estimar';
-  const alerta = st.tipo === 'pausada'
-    ? `<p class="cp-aviso cp-aviso-pausa">${ic('pausa')}<span><b>Pausada desde ${esc(st.desde || '—')}${st.ha != null ? ` (há ${duracao(st.ha)})` : ''}</b>${st.motivo ? `<br>${esc(st.motivo)}` : ''}</span></p>`
-    : st.tipo === 'parada' ? `<p class="cp-aviso cp-aviso-parada">${ic('relogio')}<span>Nenhum voo novo há ${duracao(st.min)}. Vale ligar para a equipe.</span></p>` : '';
+  const e = equipeDe(a), st = estadoDe(a), pg = progressoDe(a), w = trabalhoDe(a), tk = tanquesDe(e, pg, w);
+  const termina = !pg.voos ? '<b>—</b><small>sem voo ainda</small>' : pg.falta <= 0 ? '<b>coberto</b><small>falta encerrar</small>' : pg.termina != null
+    ? `<b>${hora(pg.termina)}</b><small>${st.tipo === 'pausada' ? 'se retomar agora' : `ritmo ${n1(pg.ritmo)} ha/h`}</small>` : '<b>—</b><small>sem ritmo para estimar</small>';
+  const onde = [w.f && w.f.nome, pg.t && pg.t.nome ? `talhão ${pg.t.nome}` : '', w.f && w.f.municipio ? `${w.f.municipio}${w.f.uf ? `-${w.f.uf}` : ''}` : ''].filter(Boolean);
+  const oque = [w.cultura, w.produtos.length ? w.produtos.join(' + ') : w.r ? '' : 'sem receita', w.caldaHa ? `calda ${n0(w.caldaHa)} L/ha` : '', w.o && w.o.num ? w.o.num : ''].filter(Boolean);
   const sinal = a.semSinalMin ? `<p class="cp-sinal">${ic('sinal')} Celular do piloto sem sinal há ${esc(a.semSinalMin)} min: o que ele registrar sobe quando voltar.</p>` : '';
+  const motivo = st.tipo === 'pausada' && st.motivo ? `<p class="cp-motivo">${ic('alerta')} ${esc(st.motivo)}</p>` : '';
   return `<article class="cp-card cp-${st.tipo}" data-card="${esc(a.id)}">
-    <header class="cp-cab"><div><h3>${esc(N.nomeTalhao(pg.t))}</h3><small>${esc(w.cultura || '')}${w.cultura ? ' · ' : ''}${ha(pg.total)}</small></div>${chipEstado(a, st)}</header>
-    ${linhaEquipe(a, e)}
-    ${linhaTrabalho(w)}
-    <div class="cp-prog"><div class="cp-prog-n"><b>${n0(pg.pct)}%</b><span><b>${n1(pg.feito)}</b> de ${ha(pg.total)} · falta <b>${ha(pg.falta)}</b></span></div><div class="barra" role="img" aria-label="${n0(pg.pct)}% feito"><i data-larg="${pg.pct.toFixed(1)}"></i></div></div>
-    <dl class="cp-fatos">
-      <div><dt>Calda gasta</dt><dd>${n0(pg.calda)} L</dd></div>
-      <div><dt>Voos</dt><dd>${pg.voos}</dd></div>
-      <div><dt>1º voo / último</dt><dd>${tm ? (tm.ini === tm.ultimoIni ? N.minHora(tm.ini) : `${N.minHora(tm.ini)} / ${N.minHora(tm.ultimoIni)}`) : '—'}</dd></div>
-      <div class="cp-fim"><dt>Término estimado</dt><dd>${termina}</dd></div>
-    </dl>
-    ${alerta}${sinal}
+    <div class="cp-topo">${faixaEstado(a, st)}${avisar(a, e, st)}</div>
+    <h3 class="cp-quem">${quemTitulo(e)}</h3>
+    <p class="cp-onde">${ic('mapa')} ${esc(onde.join(' · '))}</p>
+    <p class="cp-oque">${esc(oque.join(' · '))}${w.r && w.r.alvo ? ` · alvo: ${esc(w.r.alvo)}` : ''}</p>
+    ${motivo}
+    <div class="cp-nums">
+      <div class="cp-prog"><div class="cp-prog-n"><b>${n0(pg.pct)}%</b><span><b>${n1(pg.feito)}</b> de ${ha(pg.total)}<br>faltam <b>${ha(pg.falta)}</b></span></div><div class="barra" role="img" aria-label="${n0(pg.pct)}% feito"><i data-larg="${pg.pct.toFixed(1)}"></i></div></div>
+      <div class="cp-num">${ic('gota')}<div><small>Tanques que faltam</small>${tk && tk.tanques != null ? `<b>${pl(tk.tanques, 'tanque', 'tanques')}</b><small>${n0(tk.litros)} L de calda · tanque de ${n0(tk.tq)} L</small>` : tk ? `<b>${n0(tk.litros)} L</b><small>de calda (drone sem tanque cadastrado)</small>` : `<b>—</b><small>${pg.falta <= 0 ? 'área coberta' : 'receita sem calda por hectare'}</small>`}</div></div>
+      <div class="cp-num">${ic('relogio')}<div><small>Término estimado</small>${termina}</div></div>
+    </div>
+    ${sinal}
     <div class="cp-clima" data-clima="${esc(a.id)}"><p class="cp-cl-fonte">Buscando o clima do lugar…</p></div>
-    ${botoes(a, e, { principal: true })}
+    <p class="cp-rodape"><span>${pl(pg.voos, 'voo', 'voos')} · ${n0(pg.calda)} L de calda gasta${pg.tm ? ` · 1º voo ${N.minHora(pg.tm.ini)}` : ''}</span></p>
+    ${links(a)}
   </article>`;
 }
 function cartaoMarcado(a) {
   const e = equipeDe(a), w = trabalhoDe(a), t = N.talhao(a.talhaoId), st = estadoDe(a);
   return `<article class="cp-card cp-agendada" data-card="${esc(a.id)}">
-    <header class="cp-cab"><div><h3>${esc(N.nomeTalhao(t))}</h3><small>${esc(w.cultura || '')}${w.cultura ? ' · ' : ''}${ha(N.areaTalhao(t))}</small></div>${chipEstado(a, st)}</header>
-    ${linhaEquipe(a, e)}
-    ${linhaTrabalho(w)}
+    <div class="cp-topo">${faixaEstado(a, st)}${avisar(a, e, st)}</div>
+    <h3 class="cp-quem">${quemTitulo(e)}</h3>
+    <p class="cp-onde">${ic('mapa')} ${esc([w.f && w.f.nome, t && t.nome ? `talhão ${t.nome}` : '', ha(N.areaTalhao(t))].filter(Boolean).join(' · '))}</p>
+    <p class="cp-oque">${esc([w.cultura, w.produtos.length ? w.produtos.join(' + ') : w.r ? '' : 'sem receita', w.o && w.o.num].filter(Boolean).join(' · '))}</p>
     <div class="cp-clima" data-clima="${esc(a.id)}"><p class="cp-cl-fonte">Buscando o clima do lugar…</p></div>
-    ${botoes(a, e, { relatorio: false })}
+    ${links(a, { relatorio: false })}
   </article>`;
 }
 function linhaFeita(a) {
@@ -237,8 +261,8 @@ function linhaFeita(a) {
 function listas(dia) {
   const vazio = !dia.ativas.length && !dia.agendadas.length;
   return `${vazio ? `<section class="bloco"><p class="vazio-p">Ninguém em campo agora e nada marcado para o resto de hoje. <a href="#agenda">Abrir a agenda</a></p></section>` : ''}
-    ${dia.ativas.length ? `<section class="cp-sec" aria-labelledby="cp-t1"><h2 id="cp-t1">${ic('drone')} Trabalhando agora <small>${pl(dia.ativas.length, 'equipe', 'equipes')}</small></h2>${dia.ativas.map(cartao).join('')}</section>` : ''}
-    ${dia.agendadas.length ? `<section class="cp-sec" aria-labelledby="cp-t2"><h2 id="cp-t2">${ic('agenda')} Ainda não começou <small>${pl(dia.agendadas.length, 'aplicação', 'aplicações')}</small></h2>${dia.agendadas.map(cartaoMarcado).join('')}</section>` : ''}
+    ${dia.ativas.length ? `<section class="cp-sec" aria-labelledby="cp-t1"><h2 id="cp-t1">${ic('drone')} Equipes em campo <small>${pl(dia.ativas.length, 'equipe', 'equipes')} · quem precisa de atenção vem primeiro</small></h2>${dia.ativas.map(cartao).join('')}</section>` : ''}
+    ${dia.agendadas.length ? `<section class="cp-sec" aria-labelledby="cp-t2"><h2 id="cp-t2">${ic('agenda')} Próximas de hoje <small>${pl(dia.agendadas.length, 'aplicação', 'aplicações')}</small></h2>${dia.agendadas.map(cartaoMarcado).join('')}</section>` : ''}
     ${dia.feitas.length ? `<section class="cp-sec" aria-labelledby="cp-t3"><h2 id="cp-t3">${ic('ok')} Terminadas hoje <small>${pl(dia.feitas.length, 'aplicação', 'aplicações')}</small></h2><ul class="cp-feitas">${dia.feitas.map(linhaFeita).join('')}</ul></section>` : ''}`;
 }
 const comMapa = (a) => { const t = N.talhao(a.talhaoId); return !!(t && t.pol && t.pol.length > 2); };
@@ -247,12 +271,12 @@ function telaCampo() {
   const dia = doDia(), h = dia.h, noMapa = dia.ativas.concat(dia.agendadas).filter(comMapa);
   return `${topo('Em campo', `· ${N.diaSemana(h)}, ${dataBr(h)} · atualiza sozinha a cada minuto`, '')}
   <p class="aviso-a cp-offline" data-cp-offline ${navigator.onLine ? 'hidden' : ''}>${ic('sinal')} <span>Sem internet: mostrando o que está guardado neste aparelho.</span></p>
-  <section class="kpis kpis4 cp-kpis" id="cp-resumo">${resumo(dia)}</section>
+  <section class="cp-faixa" id="cp-resumo" aria-label="Resumo da operação agora">${resumo(dia)}</section>
   <div class="cp-grade">
     <div class="cp-listas" id="cp-listas">${listas(dia)}</div>
-    ${noMapa.length ? `<section class="bloco cp-mapa-bloco"><header class="bloco-cab">${ic('mapa')}<h2>Onde cada equipe está</h2></header>
+    ${noMapa.length ? `<section class="bloco cp-mapa-bloco"><header class="bloco-cab">${ic('mapa')}<h2>Onde cada equipe está</h2><button type="button" class="bt bt-p cp-expandir" data-cp-expandir aria-pressed="false">Mapa grande</button></header>
       <div class="mapa cp-mapa" id="cp-mapa" role="region" aria-label="Mapa de satélite com os talhões em campo hoje"></div>
-      <p class="cp-legenda"><span class="cp-lg cp-lg-and"></span>trabalhando <span class="cp-lg cp-lg-pau"></span>pausada <span class="cp-lg cp-lg-age"></span>ainda não começou <span class="cp-lg cp-lg-voo"></span>área já coberta</p></section>` : ''}
+      <p class="cp-legenda"><span class="cp-lg cp-lg-and"></span>voando <span class="cp-lg cp-lg-par"></span>parada <span class="cp-lg cp-lg-pau"></span>pausada <span class="cp-lg cp-lg-age"></span>ainda não começou <span class="cp-lg cp-lg-voo"></span>área já coberta</p></section>` : ''}
   </div>`;
 }
 
@@ -262,23 +286,26 @@ const COR = { andamento: '#F07A1B', pausada: '#FFC23D', agendada: '#9CC9F5' };
 function desenharMapa(dia, primeiraVez) {
   const L = window.L, el = $('#cp-mapa'); if (!el || !L) return;
   const lista = dia.ativas.concat(dia.agendadas).filter(comMapa);
-  const sig = lista.map((a) => `${a.id}:${a.status}:${(a.voos || []).map((v) => `${v.droneId}${v.pilotoId}${(v.linha || []).length}`).join(',')}:${(a.equipe || []).join(',')}`).join('|');
+  const sig = lista.map((a) => `${a.id}:${a.status}:${estadoDe(a).tipo}:${(a.voos || []).map((v) => `${v.droneId}${v.pilotoId}${(v.linha || []).length}`).join(',')}:${(a.equipe || []).join(',')}`).join('|');
   if (!mapa) { mapa = criarMapa(el, { rolar: false }); mapas.push(mapa); camada = L.layerGroup().addTo(mapa); }
   if (sig === assinatura && !primeiraVez) return;
   assinatura = sig; camada.clearLayers(); porAp = new Map();
-  const naFaz = new Map(), LADOS = ['top', 'bottom', 'right', 'left'];
+  const pontoDe = (a) => { const t = N.talhao(a.talhaoId), u = (a.voos || []).filter((v) => v.linha && v.linha.length > 1).slice(-1)[0]; return u ? u.linha[u.linha.length - 1] : centro(t.pol); };
+  const comRot = lista.filter((a) => a.status !== 'agendada').sort((x, y) => pontoDe(y)[0] - pontoDe(x)[0]);
+  const ladoDe = new Map(comRot.map((a, i) => [a.id, comRot.length > 1 && i === 0 ? 'top' : comRot.length > 1 && i === comRot.length - 1 ? 'bottom' : i % 2 ? 'right' : 'left']));
   lista.forEach((a) => {
-    const t = N.talhao(a.talhaoId), k = naFaz.get(t.fazendaId) || 0, lado = LADOS[k % 4], cor = COR[a.status] || '#FFFFFF', e = equipeDe(a);
+    const t = N.talhao(a.talhaoId), lado = ladoDe.get(a.id) || 'right', cor = COR[a.status] || '#FFFFFF', e = equipeDe(a);
     const g = talhaoNoMapa(mapa, t, { cor: a.status === 'agendada' ? COR.agendada : '#FFFFFF', preenche: cor, opacidade: a.status === 'agendada' ? 0.08 : 0.2, tracejado: a.status === 'agendada', rotulo: false, peso: 2.5 });
     if (g) { camada.addLayer(g); g.on('click', () => focar(a.id, false)); }
     const tr = trajetosNoMapa(mapa, a.voos, ['#FFB066', '#FFD9A8', '#FF8A3D']); camada.addLayer(tr);
     // onde o drone está: fim do último trajeto; sem trajeto, o meio do talhão
-    const ult = (a.voos || []).filter((v) => v.linha && v.linha.length > 1).slice(-1)[0], ponto = ult ? ult.linha[ult.linha.length - 1] : centro(t.pol);
+    const ponto = pontoDe(a);
     const quem = e.pares.map((x) => [x.p && primeiro(x.p.nome), x.d && x.d.nome].filter(Boolean).join(' · ')).filter(Boolean).join(' / ') || 'sem equipe';
-    const rot = `${esc(quem)}<br><small>${esc(t.nome)} · ${a.status === 'agendada' ? `às ${esc(a.ini || '—')}` : `${n0(Math.min(100, N.areaAp(a) / (N.areaTalhao(t) || 1) * 100))}%`}</small>`;
-    const m = L.circleMarker(ponto, { radius: 8, color: '#FFFFFF', weight: 3, fillColor: a.status === 'agendada' ? '#2D6A9F' : a.status === 'pausada' ? '#B7791F' : '#C2570A', fillOpacity: 1 })
+    const st = estadoDe(a), pct = `${n0(Math.min(100, N.areaAp(a) / (N.areaTalhao(t) || 1) * 100))}%`;
+    const situ = st.tipo === 'parada' ? `<em class="cp-rot-par">parada há ${duracao(st.min)}</em>` : st.tipo === 'pausada' ? `<em class="cp-rot-pau">pausada${motivoCurto(st.motivo) ? ` ${esc(motivoCurto(st.motivo))}` : ''}</em>` : '';
+    const rot = `${esc(quem)}<br><small>${esc(t.nome)} · ${a.status === 'agendada' ? `às ${esc(a.ini || '—')}` : pct}</small>${situ ? `<br>${situ}` : ''}`;
+    const m = L.circleMarker(ponto, { radius: 8, color: '#FFFFFF', weight: 3, fillColor: a.status === 'agendada' ? '#2D6A9F' : a.status === 'pausada' ? '#B7791F' : estadoDe(a).tipo === 'parada' ? '#C0392B' : '#C2570A', fillOpacity: 1 })
       .bindTooltip(rot, { permanent: a.status !== 'agendada', direction: lado, offset: { top: [0, -8], bottom: [0, 8], right: [8, 0], left: [-8, 0] }[lado], className: 'mapa-rotulo cp-rot' });
-    if (a.status !== 'agendada') naFaz.set(t.fazendaId, k + 1);
     m.on('click', () => focar(a.id, false));
     camada.addLayer(m);
     porAp.set(a.id, t.pol);
@@ -321,6 +348,14 @@ function depoisCampo() {
   encherClima($('#cp-listas'));
   desenharMapa(dia, true);
   carregarClima(dia.ativas.concat(dia.agendadas));
+  const exp = $('[data-cp-expandir]');
+  if (exp) exp.addEventListener('click', () => {
+    const b = $('.cp-mapa-bloco'), on = !b.classList.contains('cp-cheio');
+    b.classList.toggle('cp-cheio', on); document.body.classList.toggle('cp-mapa-aberto', on);
+    exp.setAttribute('aria-pressed', String(on)); exp.textContent = on ? 'Fechar mapa' : 'Mapa grande';
+    if (mapa) setTimeout(() => { mapa.invalidateSize(); enquadrar(mapa, [...porAp.values()], 30); }, 60);
+  });
+  aoSair(() => document.body.classList.remove('cp-mapa-aberto'));
   const lst = $('#cp-listas');
   if (lst) lst.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ver-mapa]'); if (b) { focar(b.dataset.verMapa, true); return; }

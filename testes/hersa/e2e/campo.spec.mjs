@@ -27,7 +27,9 @@ for (const [nome, opc] of [['computador', { viewport: { width: 1366, height: 900
     await expect(tela.locator('h1')).toHaveText('Em campo');
     await expect(tela.locator('[data-card]')).toHaveCount(4); // a2, a6, a7 em campo e a8 marcada para hoje
     for (const id of ['a2', 'a6', 'a7', 'a8']) await expect(tela.locator(`[data-card="${id}"]`)).toHaveCount(1);
-    await expect(tela.locator('[data-card="a7"] .chip')).toHaveText('Pausada');
+    await expect(tela.locator('[data-card="a7"] .cp-est')).toContainText('Pausado por rajada');
+    await expect(tela.locator('[data-card]').first()).toHaveAttribute('data-card', 'a2'); // parada sem voo novo vem primeiro
+    await expect(tela.locator('#cp-resumo')).toContainText('1 parada');
     await expect(tela.locator('[data-card="a7"]')).toContainText('Medido em campo');
     await expect(tela.locator('[data-card="a6"] a[href="#piloto/a6"]')).toBeVisible();
     await expect(tela.locator('[data-card="a6"] a[href^="https://wa.me/"]')).toHaveCount(1);
