@@ -4,7 +4,7 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, ha, dataBr, topo, abrir, fechar, cab, lerForm, toast, salvar, registrar, confirmar, hoje } from '../nucleo.js';
 import { registrarTela, mostra } from './roteador.js';
-import { db } from './_comum.js';
+import { db, pl } from './_comum.js';
 import * as R from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
 
@@ -27,14 +27,14 @@ function telaMapa() {
   </section>
   ${v.semAtividade ? `<p class="mm-nenhuma" data-sem-atividade>${ic('receita')} Nenhuma aplicação concluída em ${esc(R.nomeMes(mes))}. O relatório é obrigatório mesmo assim: a planilha e o PDF saem com <b>${esc(R.NENHUMA)}</b>.</p>` : ''}
   ${v.empresa.length ? `<section class="bloco mm-pend"><header class="bloco-cab">${ic('alerta')}<h2>Dados da empresa</h2></header><ul>${v.empresa.map((p) => `<li><b>${esc(p.titulo)}</b>: ${esc(p.motivo)} <a href="#config">Configurações</a></li>`).join('')}</ul></section>` : ''}
-  ${v.aplicacoes.length ? `<section class="bloco"><header class="bloco-cab">${ic('ok')}<h2>Conferência campo a campo</h2><span class="cab-info">${v.pendencias ? `${v.pendencias} exigido(s) faltando` : 'tudo que a Portaria exige está preenchido'}${v.recomendados ? ` · ${v.recomendados} recomendado(s)` : ''}</span></header>
+  ${v.aplicacoes.length ? `<section class="bloco"><header class="bloco-cab">${ic('ok')}<h2>Conferência campo a campo</h2><span class="cab-info">${v.pendencias ? `${pl(v.pendencias, 'exigido')} faltando` : 'tudo que a Portaria exige está preenchido'}${v.recomendados ? ` · ${pl(v.recomendados, 'recomendado')}` : ''}</span></header>
     <p class="mm-legenda"><span class="mm-sel mm-sel-exige">Exigido pela Portaria</span> falta = o mês não fecha. <span class="mm-sel mm-sel-rec">Recomendado</span> falta = só um aviso, o mês fecha do mesmo jeito.</p>
     <ul class="mm-aps">${v.aplicacoes.map((x) => `<li class="mm-ap ${x.pendencias.length ? 'mm-falta' : 'mm-ok'}" data-ap="${esc(x.id)}">
-      <div class="mm-ap-cab"><a href="#aplicacao/${esc(x.id)}"><b>${esc(x.rotulo)}</b></a><span>${esc(x.valores.area)} ha · ${esc(x.valores.produto || 'sem produto')}</span>${x.pendencias.length ? chip(`${x.pendencias.length} faltando`, 'laranja') : x.avisos.length ? chip(`pronta · ${x.avisos.length} aviso(s)`, 'ambar') : chip('pronta', 'verde')}</div>
+      <div class="mm-ap-cab"><a href="#aplicacao/${esc(x.id)}"><b>${esc(x.rotulo)}</b></a><span>${esc(x.valores.area)} ha · ${esc(x.valores.produto || 'sem produto')}</span>${x.pendencias.length ? chip(`${x.pendencias.length} faltando`, 'laranja') : x.avisos.length ? chip(`pronta · ${pl(x.avisos.length, 'aviso')}`, 'ambar') : chip('pronta', 'verde')}</div>
       ${x.pendencias.length ? `<p class="mm-sub">Exigido pela Portaria, falta:</p><ul class="mm-campos" data-exigidos>${x.pendencias.map((p) => `<li data-campo="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>` : ''}
       ${x.avisos.length ? `<p class="mm-sub">Recomendado (não bloqueia):</p><ul class="mm-campos mm-recom" data-recomendados>${x.avisos.map((p) => `<li data-aviso="${esc(p.chave)}"><b>${esc(p.titulo)}</b> <span>${esc(p.motivo)}</span></li>`).join('')}</ul>` : ''}
-      ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${x.pendencias.filter((p) => p.complementa).length} campo(s)</button>`
-        : x.avisos.some((p) => p.complementa) ? `<button type="button" class="bt" data-completar="${esc(x.id)}">Completar ${x.avisos.filter((p) => p.complementa).length} campo(s) recomendado(s)</button>` : ''}
+      ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${pl(x.pendencias.filter((p) => p.complementa).length, 'campo')}</button>`
+        : x.avisos.some((p) => p.complementa) ? `<button type="button" class="bt" data-completar="${esc(x.id)}">Completar ${pl(x.avisos.filter((p) => p.complementa).length, 'campo recomendado', 'campos recomendados')}</button>` : ''}
     </li>`).join('')}</ul></section>` : ''}
   <section class="bloco mm-gerar"><header class="bloco-cab">${ic('baixar')}<h2>Gerar o relatório</h2>${rasc && !v.semAtividade ? '<span class="cab-info laranja">sai como RASCUNHO até zerar as pendências</span>' : ''}</header>
     <div class="mm-bts"><button type="button" class="bt bt-laranja" data-xlsx>${ic('baixar')} Planilha (Excel)</button><button type="button" class="bt" data-csv>CSV</button><button type="button" class="bt" data-pdf>${ic('receita')} PDF</button></div>
@@ -46,7 +46,7 @@ function telaMapa() {
     : `<form class="form" id="f-fechar"><p class="dica">Depois de enviar pelo SEI, anote o protocolo e feche o mês: o sistema lacra o relatório (registro só de inclusão no servidor).</p>
       <div class="duas"><label>Protocolo do SEI<input name="protocoloSei" required autocomplete="off" placeholder="ex.: 21000.012345/2026-01"></label><label>Enviado em<input name="enviadoEm" type="date" value="${esc(hoje())}"></label></div>
       <div class="j-acoes"><button class="bt bt-verde" ${v.ok ? '' : 'disabled aria-disabled="true"'}>Fechar ${esc(R.nomeMes(mes))}</button></div>
-      ${v.ok ? '' : `<p class="aviso-a">Resolva as ${v.pendencias} pendência(s) acima para fechar o mês.</p>`}</form>`}
+      ${v.ok ? '' : `<p class="aviso-a">Resolva ${v.pendencias === 1 ? 'a pendência' : `as ${v.pendencias} pendências`} acima para fechar o mês.</p>`}</form>`}
   </section>`;
 }
 
@@ -60,7 +60,7 @@ const depoisMapa = () => {
     const b = e.currentTarget; if (b.disabled) return;
     const v = R.validarMes(db(), mes);
     const vai = async () => { b.disabled = true; try { await fazer(); } catch (x) { console.error(x); toast(x.message || 'Não consegui gerar.', true); } finally { b.disabled = false; } };
-    if (!v.ok && !v.semAtividade) confirmar('Gerar como rascunho?', `Ainda há ${v.pendencias} campo(s) faltando. O arquivo sai marcado como RASCUNHO e com a aba de pendências.`, 'Gerar rascunho', vai); else vai();
+    if (!v.ok && !v.semAtividade) confirmar('Gerar como rascunho?', `Ainda há ${pl(v.pendencias, 'campo')} faltando. O arquivo sai marcado como RASCUNHO e com a aba de pendências.`, 'Gerar rascunho', vai); else vai();
   };
   $('[data-xlsx]').addEventListener('click', gerar(async () => { await entregar(R.planilhaMapa(db(), mes), `MAPA-${mes}.xlsx`, { compartilhar: podeCompartilhar('a.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') }); toast('Planilha pronta.'); }));
   $('[data-csv]').addEventListener('click', gerar(async () => { await entregar(new Blob([R.csvMapa(db(), mes)], { type: 'text/csv;charset=utf-8' }), `MAPA-${mes}.csv`, {}); toast('CSV pronto.'); }));

@@ -335,7 +335,7 @@ export function aplicarMapa(tabela, mapa) {
     if (r.milhar) { fl.push(k); const m = marcas[k] = marcas[k] || { n: 0, ex: '' }; m.n++; if (!m.ex) m.ex = `“${String(bruto).trim()}” lido como ${r.n}`; }
     return r.n;
   };
-  const avisaMilhar = () => Object.keys(marcas).forEach((k) => avisos.push(`Coluna ${k === 'caldaL' ? 'da calda' : 'da área'}: ${marcas[k].ex} (ponto de milhar) em ${marcas[k].n} voo(s). Se era decimal, corrija em Editar.`));
+  const avisaMilhar = () => Object.keys(marcas).forEach((k) => avisos.push(`Coluna ${k === 'caldaL' ? 'da calda' : 'da área'}: ${marcas[k].ex} (ponto de milhar) em ${marcas[k].n === 1 ? "1 voo" : `${marcas[k].n} voos`}. Se era decimal, corrija em Editar.`));
   if (!pontos) {
     const voos = linhas.map((lin, idx) => {
       const fl = [];
@@ -347,7 +347,7 @@ export function aplicarMapa(tabela, mapa) {
       x.milhar = fl; return x;
     }).filter((x) => x.ini || x.drone || x.areaHa != null || x.caldaL != null);
     const sem = voos.filter((x) => !x.ini).length;
-    if (sem) avisos.push(`${sem} voo(s) sem data e hora que eu entendesse: escolha a OS à mão.`);
+    if (sem) avisos.push(`${sem === 1 ? "1 voo" : `${sem} voos`} sem data e hora que eu entendesse: escolha a OS à mão.`);
     limitarDuracoes(voos, avisos); avisaMilhar();
     return { voos, modo: 'voos', avisos };
   }
@@ -389,7 +389,7 @@ function voo(o) {
 function limitarDuracoes(voos, avisos) {
   let n = 0, ex = null;
   voos.forEach((x) => { if (x.duracaoMin != null && x.duracaoMin > DURACAO_MAX_MIN) { n++; ex = ex ?? x.duracaoMin; x.duracaoMin = null; x.duracaoIgnorada = true; } });
-  if (n) avisos.push(`${n} voo(s) com duração acima de 12 horas (ex.: ${Math.round(ex)} min). Não usei esse número: confira se a coluna de duração está em minutos:segundos, horas:minutos, minutos ou segundos.`);
+  if (n) avisos.push(`${n === 1 ? "1 voo" : `${n} voos`} com duração acima de 12 horas (ex.: ${Math.round(ex)} min). Não usei esse número: confira se a coluna de duração está em minutos:segundos, horas:minutos, minutos ou segundos.`);
 }
 
 // ---------------------------------------------------------------- leitura do arquivo
@@ -800,7 +800,7 @@ export function gravar(db, itens, ctx) {
   }
   if (gravados.length) {
     db.log = db.log || [];
-    db.log.unshift({ em: agora, quem, acao: `importou ${gravados.length} voo(s) de ${ctx.arquivo.nome || 'arquivo do drone'}` });
+    db.log.unshift({ em: agora, quem, acao: `importou ${gravados.length === 1 ? "1 voo" : `${gravados.length} voos`} de ${ctx.arquivo.nome || 'arquivo do drone'}` });
     db.log = db.log.slice(0, 200);
   }
   return { gravados, pulados };

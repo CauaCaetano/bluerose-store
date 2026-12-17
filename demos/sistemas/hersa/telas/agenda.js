@@ -118,7 +118,7 @@ function riscosHtml(t, dir, h) {
   const alertas = rs.filter((r) => r.nivel === 'alerta'), atencao = rs.filter((r) => r.nivel === 'atencao'), semFaixa = rs.filter((r) => r.nivel === 'sem-faixa');
   return `${alertas.map((r) => `<span class="aviso-r ag-risco">${ic('alerta')} ${esc(r.motivo)}${h ? ` às ${esc(h)}` : ''}. Confira o vento no campo antes de voar.</span>`).join('')}
     ${atencao.slice(0, 2).map((r) => `<span class="ag-risco-a">${ic('vento')} ${esc(r.motivo)}</span>`).join('')}
-    ${semFaixa.length ? `<a class="ag-risco-s" href="#fazenda/${esc(t.fazendaId)}">${semFaixa.length} área(s) sensível(is) sem faixa definida pela empresa: definir</a>` : ''}`;
+    ${semFaixa.length ? `<a class="ag-risco-s" href="#fazenda/${esc(t.fazendaId)}">${semFaixa.length === 1 ? "1 área sensível" : `${semFaixa.length} áreas sensíveis`} sem faixa definida pela empresa: definir</a>` : ''}`;
 }
 
 // todos os produtos da receita, cada um com dose e unidade

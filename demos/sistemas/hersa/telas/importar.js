@@ -4,7 +4,7 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, n0, n1, dataBr, topo, abrir, fechar, cab, toast, lerForm, numIn, uid, salvar, confirmar } from '../nucleo.js';
 import { registrarTela, mostra, ir } from './roteador.js';
-import { db } from './_comum.js';
+import { db, pl } from './_comum.js';
 import * as I from '../importar-voos.js';
 
 let atual = null; // { lido, cands: [[...]], repetido, arquivo (File), mapaAberto }
@@ -37,9 +37,9 @@ function telaImportar(alvo) {
     ${importados.length ? `<ul class="iv-lista">${importados.map(({ a, v }) => `<li><div><b>${esc(dm(a.dia))} ${esc(v.ini || '')}</b> · ${esc(N.nomeTalhao(N.talhao(a.talhaoId)))}<small>${esc((N.drone(v.droneId) || {}).nome || (v.importe && v.importe.dados && v.importe.dados.drone) || 'drone não cadastrado')} · ${v.caldaL != null ? nL(v.caldaL) + ' L' : 'calda não informada'} · ${esc(v.arquivo)}${(v.edicoes || []).length ? ` · editado ${v.edicoes.length}×` : ''}</small></div><button type="button" class="bt iv-bt" data-editar="${esc(a.id)}|${esc(v.id)}">${ic('lapis')} Editar</button></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum voo importado ainda.</p>'}
   </section>
   <section class="bloco"><h2>Arquivos lidos</h2>
-    ${c.arquivos.length ? `<ul class="iv-lista iv-arqs">${c.arquivos.slice(0, 20).map((x) => `<li><div><b>${esc(x.nome)}</b><small>${dataBr(x.em)} · ${esc(x.por)} · ${n0(x.voos)} voo(s)${x.pulados ? ` · ${n0(x.pulados)} pulado(s)` : ''}${x.perfil ? ' · ' + esc(x.perfil) : ''}</small></div></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum arquivo ainda.</p>'}
+    ${c.arquivos.length ? `<ul class="iv-lista iv-arqs">${c.arquivos.slice(0, 20).map((x) => `<li><div><b>${esc(x.nome)}</b><small>${dataBr(x.em)} · ${esc(x.por)} · ${pl(x.voos, 'voo')}${x.pulados ? ` · ${pl(x.pulados, 'pulado')}` : ''}${x.perfil ? ' · ' + esc(x.perfil) : ''}</small></div></li>`).join('')}</ul>` : '<p class="vazio-p">Nenhum arquivo ainda.</p>'}
     ${c.mapas.length ? `<h3>Colunas salvas por modelo</h3><ul class="iv-lista">${c.mapas.map((m) => `<li><div><b>${esc(m.marca)} ${esc(m.modelo)}</b><small>confirmado por ${esc(m.por || '—')} em ${dataBr(m.confirmadoEm)}</small></div></li>`).join('')}</ul>` : ''}
-    ${c.exemplos.length ? `<p class="dica">${n0(c.exemplos.length)} arquivo(s) mandado(s) como exemplo para a Hersa aprender o formato.</p>` : ''}
+    ${c.exemplos.length ? `<p class="dica">${pl(c.exemplos.length, 'arquivo mandado', 'arquivos mandados')} como exemplo para a Hersa aprender o formato.</p>` : ''}
   </section>
   </div>`;
 }
@@ -100,7 +100,7 @@ function desenhar() {
   }
   if (lido.tabela && (atual.mapaAberto || !lido.reconhecido)) h += mapeador();
   else if (lido.reconhecido) {
-    h += `<section class="bloco iv-prev"><div class="iv-cab"><div><h2>Prévia: ${n0(lido.voos.length)} voo(s)</h2><small>${esc(lido.nome)}${lido.perfil ? ` · ${esc([lido.perfil.marca, lido.perfil.modelo].filter(Boolean).join(' '))}` : ''}</small></div>${lido.tabela ? '<button type="button" class="link" data-colunas>Mudar colunas</button>' : ''}</div>
+    h += `<section class="bloco iv-prev"><div class="iv-cab"><div><h2>Prévia: ${lido.voos.length === 1 ? '1 voo' : `${n0(lido.voos.length)} voos`}</h2><small>${esc(lido.nome)}${lido.perfil ? ` · ${esc([lido.perfil.marca, lido.perfil.modelo].filter(Boolean).join(' '))}` : ''}</small></div>${lido.tabela ? '<button type="button" class="link" data-colunas>Mudar colunas</button>' : ''}</div>
       ${lido.perfil && lido.perfil.fonte ? `<p class="dica">${esc(lido.perfil.fonte)}</p>` : ''}
       ${lido.avisos.map((x) => `<p class="iv-aviso">${ic('alerta')} ${esc(x)}</p>`).join('')}
       <ol class="iv-voos">${lido.voos.map(cartaoVoo).join('')}</ol>
@@ -207,7 +207,7 @@ async function gravarVoos(bt, ok) {
     .map(({ v, i }) => ({ lido: comUnidade(v, atual.conv[i]), parecido: !!v.parecido, n: i + 1, aplicacaoId: atual.escolha[i].aplicacaoId, confianca: atual.escolha[i].confianca, fracao: atual.escolha[i].fracao }));
   if (!itens.length) { toast('Nenhum voo novo marcado.', true); return; }
   const sem = itens.filter((x) => !x.aplicacaoId).length;
-  if (sem) { toast(`${sem} voo(s) sem OS escolhida. Escolha a OS ou desmarque.`, true); return; }
+  if (sem) { toast(`${pl(sem, 'voo')} sem OS escolhida. Escolha a OS ou desmarque.`, true); return; }
   if (!ok) {
     const d0 = db(), lac = itens.filter((x) => { const a = N.aplicacao(x.aplicacaoId); return a && a.lacre; }).length;
     const semDrone = itens.filter((x) => !I.acharDrone(d0, x.lido)).length, semCalda = itens.filter((x) => x.lido.caldaL == null).length;
@@ -219,10 +219,10 @@ async function gravarVoos(bt, ok) {
       un.avisos.forEach((t) => p.push(`Voo ${n}: ${t}`));
     });
     const par = itens.filter((x) => x.parecido).length;
-    if (par) p.push(`${par} voo(s) parecem voos já importados (mesmo horário, sem o drone no arquivo).`);
-    if (lac) p.push(`${lac} voo(s) vão para aplicação já lacrada: entram no relatório como correção e a área da aplicação é recalculada com eles.`);
-    if (semDrone) p.push(`${semDrone} voo(s) sem drone cadastrado.`);
-    if (semCalda) p.push(`${semCalda} voo(s) sem a calda usada.`);
+    if (par) p.push(`${par === 1 ? '1 voo parece já importado' : `${par} voos parecem já importados`} (mesmo horário, sem o drone no arquivo).`);
+    if (lac) p.push(`${pl(lac, 'voo')} ${lac === 1 ? 'vai' : 'vão'} para aplicação já lacrada: entram no relatório como correção e a área da aplicação é recalculada com eles.`);
+    if (semDrone) p.push(`${pl(semDrone, 'voo')} sem drone cadastrado.`);
+    if (semCalda) p.push(`${pl(semCalda, 'voo')} sem a calda usada.`);
     if (p.length) { confirmar('Conferir antes de gravar', `${p.join(' ')} Depois dá para completar em “Editar” no voo.`, 'Gravar assim mesmo', () => gravarVoos(bt, true)); return; }
   }
   bt.disabled = true;
@@ -238,7 +238,7 @@ async function gravarVoos(bt, ok) {
     try { const info = await f.guardarTrajeto(g.vooId, g.linhaCompleta); const v = (N.aplicacao(g.aplicacaoId).voos || []).find((x) => x.id === g.vooId); if (v) v.trajeto = { hash: info.hash, pontos: info.pontos, caminho: info.caminho, sha256: info.sha256, arquivoHash: lido.arquivoHash }; } catch (e) { console.warn('Hersa: trajeto não guardado.', e); }
   }
   salvar();
-  toast(`${r.gravados.length} voo(s) gravado(s)${r.pulados.length ? `; ${r.pulados.length} pulado(s) (${r.pulados[0].motivo})` : ''}.`);
+  toast(`${pl(r.gravados.length, 'voo gravado', 'voos gravados')}${r.pulados.length ? `; ${pl(r.pulados.length, 'pulado')} (${r.pulados[0].motivo})` : ''}.`);
   const volta = atual && atual.alvo && N.aplicacao(atual.alvo) ? atual.alvo : null;
   atual = null;
   if (volta) ir('piloto/' + volta); else mostra(); // veio do modo piloto: volta para lá depois de gravar
