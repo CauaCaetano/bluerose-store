@@ -97,7 +97,7 @@ function desenhar() {
 
 function cartaoVoo(v, i) {
   const d = db(), cs = atual.cands[i], e = atual.escolha[i], c = cs.find((x) => x.aplicacaoId === e.aplicacaoId);
-  const dr = I.acharDrone(d, v), pi = I.acharPiloto(d, v.piloto), q = c && I.instanteEm(v.ini, c.fuso, atual.lido.mapa && atual.lido.mapa.horarioArquivo);
+  const dr = I.acharDrone(d, v), pi = I.acharPiloto(d, v.piloto), q = I.instanteEm(v.ini, c ? c.fuso : N.fuso(), atual.lido.mapa && atual.lido.mapa.horarioArquivo);
   const conf = CONF[c ? c.confianca : e.aplicacaoId ? 'manual' : 'baixa'];
   const outras = aplicacoesAbertas().filter((a) => !cs.some((x) => x.aplicacaoId === a.id));
   const hora = q ? `${dm(q.dia)} ${q.hm}` : v.ini ? (v.ini.utc || v.ini.local || '').replace('T', ' ').slice(0, 16) : 'sem hora';
