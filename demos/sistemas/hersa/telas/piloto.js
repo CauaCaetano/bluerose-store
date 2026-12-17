@@ -304,6 +304,7 @@ async function depoisVento(a, ficha) {
     const c = { vento: num(o.vento), rajada: o.rajada === '' ? null : num(o.rajada), temp: num(o.temp), ur: num(o.ur), dir: o.dir === '' ? null : +o.dir };
     // medição do anemômetro (ou estação) no talhão: entra na série como medição, nunca como previsão
     const l = leituraClima(c, { origem: 'medicao', aparelho: (o.aparelho || '').trim() || 'anemômetro do piloto', h: agora(a) });
+    if (!(a.voos || []).length) l.antesDoVoo = true;
     (a.clima = a.clima || []).push(l); anota(a, { t: 'med', emUTC: l.emUTC, h: l.h });
     delete rascunho[a.id + ':med'];
     registrar(`anotou medição de clima em ${N.nomeTalhao(N.talhao(a.talhaoId))}`); salvar(); toast('Medição guardada.'); mostra();
@@ -401,6 +402,7 @@ function depoisVoo(a) {
     const eraAgendada = a.status === 'agendada', iniAntes = a.ini || '';
     (a.voos = a.voos || []).push(v);
     if (eraAgendada) { a.status = 'andamento'; if (!a.ini) a.ini = o.ini; }
+    const hj = N.hoje(N.fusoAp(a)); if (a.dia && a.dia > hj && !a.lacre) { if (!a.diaAgendado) a.diaAgendado = a.dia; a.dia = hj; }
     anota(a, { t: 'voo', id: v.id, eraAgendada, iniAntes }); delete rascunho[a.id + ':voo'];
     const r2 = N.receita(a.receitaId), cd = N.conferenciaDose(a);
     registrar(`registrou voo do ${(N.drone(v.droneId) || {}).nome || 'drone'} em ${N.nomeTalhao(t)}`);

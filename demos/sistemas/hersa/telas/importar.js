@@ -2,7 +2,7 @@
 // Planilha sem perfil: o usuário confirma as colunas uma vez (fica salvo por marca/modelo). Arquivo repetido: avisa e não
 // duplica. Voo importado pode ser editado depois, com a edição registrada. Lógica em importar-voos.js (sem DOM).
 import * as N from '../nucleo.js';
-import { $, $$, esc, ic, chip, n0, n1, dataBr, topo, abrir, fechar, cab, toast, lerForm, numIn, uid, salvar } from '../nucleo.js';
+import { $, $$, esc, ic, chip, n0, n1, dataBr, topo, abrir, fechar, cab, toast, lerForm, numIn, uid, salvar, confirmar } from '../nucleo.js';
 import { registrarTela, mostra } from './roteador.js';
 import { db } from './_comum.js';
 import * as I from '../importar-voos.js';
@@ -65,7 +65,9 @@ function casarTodos() {
   atual.cands = lido.voos.map((v) => I.casar(v, d, { horarioArquivo: ha }));
   atual.escolha = lido.voos.map((v, i) => {
     if (atual.alvo && N.aplicacao(atual.alvo)) { const c = atual.cands[i].find((x) => x.aplicacaoId === atual.alvo); return { aplicacaoId: atual.alvo, confianca: c ? c.confianca : 'manual', fracao: c ? c.fracao : null }; }
-    const auto = I.escolhaAutomatica(atual.cands[i]) || atual.cands[i][0];
+    // aplicação já lacrada nunca é escolhida sozinha: o voo entraria como correção sem ninguém decidir
+    const abertas = atual.cands[i].filter((x) => { const a = N.aplicacao(x.aplicacaoId); return a && !a.lacre; });
+    const auto = I.escolhaAutomatica(abertas) || abertas[0];
     return auto ? { aplicacaoId: auto.aplicacaoId, confianca: auto.confianca, fracao: auto.fracao } : { aplicacaoId: '', confianca: 'manual', fracao: null };
   });
   atual.marcado = lido.voos.map((v) => !v.repetido);
@@ -170,13 +172,22 @@ async function mandarExemplo(bt) {
   } catch (e) { bt.disabled = false; toast(e.message, true); }
 }
 
-async function gravarVoos(bt) {
+async function gravarVoos(bt, ok) {
   const d = db(), { lido } = atual;
   const itens = lido.voos.map((v, i) => ({ v, i })).filter(({ v, i }) => atual.marcado[i] && !v.repetido)
     .map(({ v, i }) => ({ lido: v, aplicacaoId: atual.escolha[i].aplicacaoId, confianca: atual.escolha[i].confianca, fracao: atual.escolha[i].fracao }));
   if (!itens.length) { toast('Nenhum voo novo marcado.', true); return; }
   const sem = itens.filter((x) => !x.aplicacaoId).length;
   if (sem) { toast(`${sem} voo(s) sem OS escolhida. Escolha a OS ou desmarque.`, true); return; }
+  if (!ok) {
+    const d0 = db(), lac = itens.filter((x) => { const a = N.aplicacao(x.aplicacaoId); return a && a.lacre; }).length;
+    const semDrone = itens.filter((x) => !I.acharDrone(d0, x.lido)).length, semCalda = itens.filter((x) => x.lido.caldaL == null).length;
+    const p = [];
+    if (lac) p.push(`${lac} voo(s) vão para aplicação já lacrada e entram no relatório como correção.`);
+    if (semDrone) p.push(`${semDrone} voo(s) sem drone cadastrado.`);
+    if (semCalda) p.push(`${semCalda} voo(s) sem a calda usada.`);
+    if (p.length) { confirmar('Conferir antes de gravar', `${p.join(' ')} Depois dá para completar em “Editar” no voo.`, 'Gravar assim mesmo', () => gravarVoos(bt, true)); return; }
+  }
   bt.disabled = true;
   // prova de origem: o arquivo do controle vai junto (até 5 MB)
   let bruto = null;

@@ -4,6 +4,7 @@ import { cobertura, areaHa, areaGeomHa, centro, deltaT, comprimentoM } from './g
 import * as T from './tempo.js';
 import { migrar, validarCopia, compararCopia, fusoEmpresa, fusoDaFazenda, fusoDaAplicacao, docDe, tamanho, LIMITES_PADRAO, LOG_MAX, TAMANHO_ALERTA } from './modelo.js';
 import * as L from './lacre.js';
+import { leiturasDoVoo } from './clima.js';
 export const comprimentoLinha = comprimentoM;
 export { validarCopia, compararCopia, docDe };
 
@@ -132,7 +133,7 @@ export function conferenciaDose(a) {
 export const horaMin = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + b; };
 export const minHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 export function resumoClima(a) {
-  const s = a.clima || []; if (!s.length) return null;
+  const s = leiturasDoVoo(a.clima); if (!s.length) return null;
   const mm = (k) => [Math.min(...s.map((x) => x[k])), Math.max(...s.map((x) => x[k]))];
   return { vento: mm('vento'), rajada: Math.max(...s.map((x) => x.rajada || x.vento)), temp: mm('temp'), ur: mm('ur'), dt: mm('dt'), dir: s[0].dir };
 }
@@ -194,6 +195,9 @@ export async function lacrar(a, motivo) {
 }
 // encerrar o talhão: fim, pausas abertas, produto estimado, lacre e só então 'concluida'
 export async function encerrar(a) {
+  // agendada para outro dia e voada hoje: o registro vale pelo dia em que foi aplicada de verdade
+  const hj = hoje(fusoAp(a));
+  if (a.dia && a.dia > hj && !a.lacre) { if (!a.diaAgendado) a.diaAgendado = a.dia; a.dia = hj; }
   try {
     return await L.encerrar(a, db, { fim: agoraHM(fusoAp(a)), por: quem(), espaco: espaco(), areaHa: areaCalculada });
   } catch (e) {

@@ -183,7 +183,18 @@ function janelaLigar(o) {
     <label>Área (ha)<input name="areaHa" inputmode="decimal" value="${esc(numIn(orc.areaHa || p.areaHa || ''))}"></label></div>
     <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button class="bt bt-laranja">Salvar</button></div></form>`,
   (j) => {
-    const f = $('#f-os-lg', j), sel = f.talhaoId, troca = () => { $('[data-novo]', f).hidden = !!(sel && sel.value); };
+    const f = $('#f-os-lg', j), sel = f.talhaoId, aviso = document.createElement('p');
+    aviso.className = 'aviso-a'; aviso.hidden = true; if (sel) sel.closest('label').after(aviso);
+    const troca = () => {
+      $('[data-novo]', f).hidden = !!(sel && sel.value);
+      const t = sel && sel.value && N.talhao(sel.value), fa = t && N.fazenda(t.fazendaId), dono = fa && N.cliente(fa.clienteId), msgs = [];
+      if (t) {
+        const at = N.areaTalhao(t), oh = +orc.areaHa || 0;
+        if (dono && !o.clienteId && k.nome && dono.nome && dono.nome.trim().toLowerCase() !== k.nome.trim().toLowerCase()) msgs.push(`Este talhão é de <b>${esc(dono.nome)}</b>. A OS vai passar para esse cliente no lugar de “${esc(k.nome)}”.`);
+        if (oh > 0 && at > 0 && Math.abs(at - oh) / oh > 0.05) msgs.push(`O orçamento é de <b>${ha(oh)}</b> e o talhão tem <b>${ha(at)}</b>. O valor combinado continua pelo orçamento.`);
+      }
+      aviso.innerHTML = `<span>${msgs.join('<br>')}</span>`; aviso.hidden = !msgs.length;
+    };
     if (sel) sel.addEventListener('change', troca);
     f.addEventListener('submit', (e) => {
       e.preventDefault(); const v = lerForm(f);

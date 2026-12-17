@@ -410,3 +410,15 @@ p.caixa { flex-direction: row; align-items: center; }
 .chip.chip-laranja { background: #C2570A; color: #fff; }
 .chip.chip-ambar { color: #8A5A0E; } .chip.chip-azul { color: #1F4E78; } .chip.chip-cinza { color: #4A4A42; }
 .chip.chip-claro { color: var(--verde); } .chip.chip-verm { color: var(--verm); }
+
+/* celular (dedo): tudo que é tocável com pelo menos 44 px de altura útil */
+@media (pointer: coarse) {
+  .bt, .bt-aa, button.chip, a.chip, select, [data-filtro], [role="tab"] { min-height: 44px; }
+  .bt, .bt-aa { display: inline-flex; align-items: center; justify-content: center; }
+  .link { padding: 12px 4px; margin: -12px -4px; }
+  .ck input, input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+  label.ck { min-height: 44px; }
+  .demo-topo a, .demo-topo button, .mm-ap-cab a, .fr-docs a, .total-aberto a { display: inline-flex; align-items: center; min-height: 44px; }
+  .demo-topo { padding: 0 10px; gap: 10px; flex-wrap: wrap; row-gap: 0; }
+  .leaflet-touch .leaflet-control-zoom a, .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; }
+}

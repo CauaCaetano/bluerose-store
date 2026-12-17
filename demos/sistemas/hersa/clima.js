@@ -25,6 +25,13 @@ const VALIDADE_GUARDADA = 48 * 3600e3; // sem sinal, usa a última previsão de 
 const CHUVA_PROB_MAX = 30; // % de chance de chuva na hora acima da qual a hora não é boa
 
 // ---------------------------------------------------------------- rótulos
+// leituras que valem para o relatório: das medidas antes do primeiro voo só fica a última (a que liberou a decolagem);
+// as anteriores (ex.: vento alto que segurou o voo) não foram vento de voo
+export function leiturasDoVoo(ls) {
+  const s = Array.isArray(ls) ? ls : [];
+  const antes = s.filter((c) => c && c.antesDoVoo), ult = antes[antes.length - 1];
+  return s.filter((c) => !(c && c.antesDoVoo) || c === ult);
+}
 export function origemDe(c) { const o = typeof c === 'string' ? c : c && c.origem; return o === 'medicao' || o === 'reanalise' ? o : 'previsao'; }
 export function rotuloOrigem(c) {
   const o = origemDe(c);

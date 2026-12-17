@@ -6,12 +6,13 @@ import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa,
 import { registrarTela, mostra } from './roteador.js';
 import { pdfRelatorio, pdfDossie, linhaMapa } from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
-import { reanalise } from '../clima.js';
+import { reanalise, leiturasDoVoo } from '../clima.js';
 import { publicarRelatorio } from '../reaplicacao.js';
 import { db, conta, drones } from './_comum.js';
+import { areaDaOrdem } from '../os.js';
 
 function grafico(a) {
-  const s = a.clima || []; if (s.length < 2) return '<p class="vazio-p">Sem série de clima registrada.</p>';
+  const s = leiturasDoVoo(a.clima); if (s.length < 2) return '<p class="vazio-p">Sem série de clima registrada.</p>';
   const W = 760, Hh = 184, x0 = 46, x1 = W - 54, y0 = 30, y1 = Hh - 30, ini = N.horaMin(s[0].h), fim = N.horaMin(s[s.length - 1].h) || ini + 1;
   const vMax = Math.max(16, Math.ceil(Math.max(...s.map((x) => x.vento)) + 2)), dMax = 10;
   const X = (h) => x0 + (N.horaMin(h) - ini) / (fim - ini) * (x1 - x0), Yv = (v) => y1 - v / vMax * (y1 - y0), Yd = (v) => y1 - v / dMax * (y1 - y0);
@@ -33,7 +34,7 @@ const guardadoEm = (s) => { const r = s && s.recebido; if (!r) return typeof s =
 function telaRelatorio(id) {
   const a = N.aplicacao(id); if (!a) return '<div class="vazio"><h2>Aplicação não encontrada</h2><a class="bt" href="#aplicacoes">Voltar</a></div>';
   const d = db(), t = N.talhao(a.talhaoId), f = t && N.fazenda(t.fazendaId), c = N.contrato(a.contratoId), cl = c && N.cliente(c.clienteId), r = N.receita(a.receitaId), p = r && N.produto(r.produtoId), ag = r && N.pessoa(r.agronomoId);
-  const ar = N.areaAp(a), at = N.areaTalhao(t), cob = N.coberturaAp(a), rc = N.resumoClima(a), cd = N.conferenciaDose(a), reg = N.regularidade(), ds = distanciasSensiveis(t, f ? f.sensiveis : []);
+  const ar = N.areaAp(a), at = N.areaTalhao(t), oa = a.ordemId && ordemDe(a), ac = oa ? areaDaOrdem(d, oa) : at, difA = ac && ar ? (ar - ac) / ac : 0, cob = N.coberturaAp(a), rc = N.resumoClima(a), cd = N.conferenciaDose(a), reg = N.regularidade(), ds = distanciasSensiveis(t, f ? f.sensiveis : []);
   const minutos = N.minutosAp(a), parado = (a.pausas || []).reduce((s, x) => s + N.horaMin(x.fim) - N.horaMin(x.ini), 0);
   const voosPor = {}; (a.voos || []).forEach((v) => { const k = v.droneId; voosPor[k] = voosPor[k] || { min: 0, area: 0, calda: 0, piloto: v.pilotoId }; voosPor[k].min += +v.minutos || 0; voosPor[k].calda += +v.caldaL || 0; voosPor[k].area += v.areaHa || 0; });
   // área por drone, quando há trajeto: proporcional ao comprimento das passadas
@@ -61,7 +62,8 @@ function telaRelatorio(id) {
     <article class="bloco"><header class="bloco-cab verde">${ic('drone')}<h2>Drones e área aplicada</h2></header>
       ${Object.keys(voosPor).map((k) => `<p class="linha-dr"><b>${esc((N.drone(k) || {}).nome)}</b> · <b>${ha(voosPor[k].area)}</b> · ${voosPor[k].min} min de voo · ${n0(voosPor[k].calda)} L de calda <small>${esc((N.pessoa(voosPor[k].piloto) || {}).nome || '')}</small></p>`).join('') || '<p class="vazio-p">Nenhum voo registrado.</p>'}
       <p class="total-ap">Total aplicado <b>${ha(ar)}</b> · <b>${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, '0')}</b> de voo</p>
-      <div class="tres-areas"><div><small>Área contratada</small><b>${ha(at)}</b></div><div><small>Área voada (log)</small><b>${ha(ar)}</b></div><div><small>Calda gasta</small><b>${n0(N.caldaAp(a))} L</b></div></div>
+      <div class="tres-areas"><div><small>Área contratada${oa ? ` (${esc(oa.num || 'OS')})` : ''}</small><b>${ha(ac)}</b></div><div><small>Área voada (log)</small><b>${ha(ar)}</b></div><div><small>Calda gasta</small><b>${n0(N.caldaAp(a))} L</b></div></div>
+      ${oa && a.status === 'concluida' && Math.abs(difA) > 0.05 ? `<p class="aviso-a">${ic('alerta')} <span>Foram aplicados <b>${ha(ar)}</b>, mas a ${esc(oa.num || 'OS')} foi orçada com <b>${ha(ac)}</b> (${difA > 0 ? '+' : ''}${n0(difA * 100)}%). ${difA > 0 ? 'A área a mais não está no valor combinado: ajuste ao faturar a OS.' : 'Confira se o talhão ficou incompleto.'}</span></p>` : ''}
     </article>
     <article class="bloco"><header class="bloco-cab verde">${ic('gota')}<h2>Produto aplicado</h2></header>
       ${r ? `<div class="prod"><div><b>${esc(p ? p.nome : '')}</b> <span>(${esc(p ? p.ingrediente : '')})</span><div class="prod-doses"><div><small>Dose</small><b>${n2(r.dose)} L/ha</b></div><div><small>Calda</small><b>${n0(r.calda)} L/ha</b></div></div></div>

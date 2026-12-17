@@ -10,7 +10,7 @@ import { canon, sha256 } from './canon.js';
 import { fusoEmpresa, fusoDaAplicacao, docDe, validarCopia, migrar } from './modelo.js';
 import { utcParaLocal, rotuloFuso, agora as agoraEm, diaMais } from './tempo.js';
 import { areaGeomHa, areaHa, centro, cobertura, rumo } from './geo.js';
-import { origemDe, rotuloOrigem, textoLeitura, FONTES } from './clima.js';
+import { origemDe, rotuloOrigem, textoLeitura, FONTES, leiturasDoVoo } from './clima.js';
 import { TIPOS, distancias, distanciaTrajeto, faixaDe, riscos, textoDistancia, rotuloTipo } from './sensiveis.js';
 import { codigoCurto, estadoServidor, conferir } from './lacre.js';
 import { zipArquivos, shapefileArquivos } from './mapa.js';
@@ -75,7 +75,7 @@ export function contextoAplicacao(db, a, o) {
 // leituras de clima por origem; a reanálise pode vir do cache da aplicação (a.reanalise) ou de opts.reanalise
 export function climaPorOrigem(a, reanalise) {
   const r = { medicao: [], previsao: [], reanalise: [] };
-  lista(a.clima).forEach((c) => { if (c && typeof c === 'object') r[origemDe(c)].push(c); });
+  leiturasDoVoo(lista(a.clima)).forEach((c) => { if (c && typeof c === 'object') r[origemDe(c)].push(c); });
   const rea = reanalise || a.reanalise;
   lista(rea && rea.horas).forEach((h) => r.reanalise.push({ ...h, origem: 'reanalise' }));
   // reanálise só das horas da aplicação (com 1 h de folga)
