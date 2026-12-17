@@ -42,3 +42,14 @@ export function opcoesReceita(receitas, cultura, selId, rotulo) {
 }
 // "1 talhão", "2 talhões": plural certo para o número
 export const pl = (n, um, varios) => `${n} ${n === 1 ? um : (varios || um + 's')}`;
+
+// receita que o sistema já sugere ao agendar ou escalar: do cliente, da mesma cultura, a mais recente que não venceu
+export function receitaSugerida(receitas, { clienteId, talhaoId, cultura, hoje: dia } = {}) {
+  const h = dia || N.hoje();
+  const boas = (receitas || []).filter((r) => r && (!clienteId || !r.clienteId || r.clienteId === clienteId)
+    && (!talhaoId || !(r.talhaoIds || []).length || r.talhaoIds.includes(talhaoId))
+    && cultura && r.cultura && mesmaCultura(r.cultura, cultura)
+    && (!r.validade || String(r.validade).slice(0, 10) >= h));
+  boas.sort((a, b) => String(b.emitida || '').localeCompare(String(a.emitida || '')));
+  return boas.length ? boas[0].id : '';
+}

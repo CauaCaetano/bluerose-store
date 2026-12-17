@@ -4,7 +4,7 @@
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, ha, n0, dataBr, dataCurta, quando, hoje, diaMais, topo, abrir, fechar, cab, toast, lerForm, wa, uid, salvar, registrar } from '../nucleo.js';
 import { registrarTela, ir, mostra } from './roteador.js';
-import { db, conta, stAp, opcoesReceita } from './_comum.js';
+import { db, conta, stAp, opcoesReceita, receitaSugerida } from './_comum.js';
 import { centro, distM, rumo } from '../geo.js';
 import { localParaUTC, rotuloFuso } from '../tempo.js';
 import { previsao, previsaoExemplo, lembrar, calcularJanelas, avaliarHora, horaNoInstante, janelaNoInstante, sugestaoRemarcar, ordenarFila, limitesDe, SEM_PREVISAO } from '../clima.js';
@@ -12,6 +12,7 @@ import { riscos, usarBanco } from '../sensiveis.js';
 import { podeEscalar, escalarDrone } from '../frota.js';
 import { publicarAvisoVizinho, rotuloAviso } from '../reaplicacao.js';
 import { agrotoxicoSemReceita } from '../regras.js';
+import { itensDaReceita, fmtN } from '../calda.js';
 
 usarBanco(() => N.db);
 
@@ -120,16 +121,18 @@ function riscosHtml(t, dir, h) {
     ${semFaixa.length ? `<a class="ag-risco-s" href="#fazenda/${esc(t.fazendaId)}">${semFaixa.length} área(s) sensível(is) sem faixa definida pela empresa: definir</a>` : ''}`;
 }
 
+// todos os produtos da receita, cada um com dose e unidade
+const prodsDe = (r) => itensDaReceita(r).map((x) => { const pr = N.produto(x.produtoId); return pr ? `${pr.nome}${x.dose != null && x.dose !== '' ? ` ${fmtN(x.dose)} ${x.unidade || 'L/ha'}` : ''}` : ''; }).filter(Boolean).join(' + ') || '—';
 function cartaoAgenda(a) {
   const t = N.talhao(a.talhaoId), c = N.contrato(a.contratoId), r = N.receita(a.receitaId), f = t && N.fazenda(t.fazendaId), p = r ? N.produto(r.produtoId) : N.produto(a.produtoId);
   const viz = (f && f.vizinhos) || [], avisados = avisadosAp(a, viz), os = a.ordemId && (db().ordens || []).find((x) => x && x.id === a.ordemId);
   const lib = (a.liberacoes || []).filter((l) => l.regra === 'drone-manutencao');
   return `<article class="ag-item">
     <div class="ag-hora">${esc(a.ini || '—')}</div>
-    <div class="ag-corpo"><b>${esc(N.nomeTalhao(t))}</b> ${stAp(a)}<span>${esc(t ? t.cultura : '')} · ${ha(N.areaTalhao(t))} · ${esc(c ? c.numero : os && os.num ? os.num : 'sem contrato')} · ${r ? `receita nº ${esc(r.numero)} (${esc(p ? p.nome : '')})` : p && !agrotoxicoSemReceita(db(), a).agro ? `sem receita (${esc(p.nome)}: não exige)` : '<b class="verm">sem receita: OS travada</b>'}</span>
+    <div class="ag-corpo"><b>${esc(N.nomeTalhao(t))}</b> ${stAp(a)}<span>${esc(t ? t.cultura : '')} · ${ha(N.areaTalhao(t))} · ${esc(c ? c.numero : os && os.num ? os.num : 'sem contrato')} · ${r ? `receita nº ${esc(r.numero)} (${esc(prodsDe(r))})` : p && !agrotoxicoSemReceita(db(), a).agro ? `sem receita (${esc(p.nome)}: não exige)` : '<b class="verm">sem receita: OS travada</b>'}</span>
     <span class="ag-janela" data-janela="${esc(a.id)}">…</span>
     <span class="ag-riscos" data-riscos="${esc(a.id)}"></span>
-    ${p && p.abelhas && viz.some((v) => v.tipo === 'apiario') ? `<span class="aviso-a">${ic('abelha')} Produto tóxico para abelhas e apiário vizinho: aplicar no fim da tarde e avisar o apicultor.</span>` : ''}
+    ${(r ? itensDaReceita(r).some((x) => (N.produto(x.produtoId) || {}).abelhas) : p && p.abelhas) && viz.some((v) => v.tipo === 'apiario') ? `<span class="aviso-a">${ic('abelha')} Produto tóxico para abelhas e apiário vizinho: aplicar no fim da tarde e avisar o apicultor.</span>` : ''}
     <small>Equipe: ${esc((a.equipe || []).map((x) => (N.pessoa(x) || {}).nome).join(', ') || '—')} · Drones: ${esc((a.drones || []).map((x) => (N.drone(x) || {}).nome).join(', ') || '—')}</small>
     ${lib.length ? `<small class="laranja">Drone liberado com justificativa: ${esc(lib.map((l) => `${(N.drone(l.droneId) || {}).nome || ''} (${l.motivo})`).join('; '))}</small>` : ''}</div>
     <div class="ag-acoes"><a class="bt bt-p" href="#piloto/${esc(a.id)}">Abrir</a><button type="button" class="bt bt-p" data-reagendar="${esc(a.id)}">Reagendar</button>
@@ -176,7 +179,9 @@ export function novaAplicacao(pre) {
     const semRec = () => { const sem = !f.receitaId.value; $('#ap-prod-l', j).hidden = !sem; };
     const encheRec = () => {
       const c = N.contrato(f.contratoId.value), rs = d.receitas.filter((r) => r.clienteId === c.clienteId && (!r.talhaoIds || !r.talhaoIds.length || r.talhaoIds.includes(f.talhaoId.value)));
-      f.receitaId.innerHTML = opcoesReceita(rs, (N.talhao(f.talhaoId.value) || {}).cultura, '', (r) => `nº ${r.numero} · ${(N.produto(r.produtoId) || {}).nome} · ${dataBr(r.emitida)}`) + '<option value="">— sem receita (só fertilizante, inoculante, corretivo, semeadura) —</option>';
+      const cultT = (N.talhao(f.talhaoId.value) || {}).cultura;
+      const sug = receitaSugerida(rs, { clienteId: c.clienteId, talhaoId: f.talhaoId.value, cultura: cultT });
+      f.receitaId.innerHTML = opcoesReceita(rs, cultT, pre.receitaId || sug, (r) => `nº ${r.numero} · ${prodsDe(r)} · ${dataBr(r.emitida)}`) + '<option value="">— sem receita (só fertilizante, inoculante, corretivo, semeadura) —</option>';
       $('#sem-rec', j).hidden = !!rs.length; semRec();
     };
     // janela boa do dia escolhido (previsão da fazenda), para quem agenda decidir a hora

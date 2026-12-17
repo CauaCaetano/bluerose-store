@@ -113,13 +113,14 @@ function desenhar() {
 function cartaoVoo(v, i) {
   const d = db(), cs = atual.cands[i], e = atual.escolha[i], c = cs.find((x) => x.aplicacaoId === e.aplicacaoId);
   const dr = I.acharDrone(d, v), pi = I.acharPiloto(d, v.piloto), q = I.instanteEm(v.ini, c ? c.fuso : N.fuso(), atual.lido.mapa && atual.lido.mapa.horarioArquivo);
+  const vc = comUnidade(v, atual.conv[i]);
   const conf = CONF[c ? c.confianca : e.aplicacaoId ? 'manual' : 'baixa'];
   const outras = aplicacoesAbertas().filter((a) => !cs.some((x) => x.aplicacaoId === a.id));
   const hora = q ? `${dm(q.dia)} ${q.hm}` : v.ini ? (v.ini.utc || v.ini.local || '').replace('T', ' ').slice(0, 16) : 'sem hora';
   return `<li class="iv-voo ${v.repetido ? 'iv-ja' : ''}">
     <label class="ck iv-marca"><input type="checkbox" data-marca="${i}" ${atual.marcado[i] ? 'checked' : ''} ${v.repetido ? 'disabled' : ''}> <b>Voo ${i + 1}</b> · ${esc(hora)}${v.repetido ? ' ' + chip('já importado', 'cinza') : ''}</label>
     <p class="iv-dados">${esc(dr ? dr.nome : v.drone || 'drone ?')}${!dr && (v.drone || v.serie) ? ' <small>(não cadastrado)</small>' : ''} · ${esc(pi ? pi.nome : v.piloto || 'piloto ?')} · ${v.duracaoMin != null ? n1(v.duracaoMin) + ' min' : 'duração ?'}
-      ${v.linha.length ? ` · ${n0(v.linha.length)} pontos` : ''}${v.caldaL != null ? ` · calda ${q2(v.caldaL)} L` : ''}${v.areaHa != null ? ` · área ${q2(v.areaHa)} ha` : ''}${v.baterias.length ? ` · bateria ${esc(v.baterias.join(', '))}` : ''}</p>
+      ${v.linha.length ? ` · ${n0(v.linha.length)} pontos` : ''}${vc.caldaL != null ? ` · calda ${q2(vc.caldaL)} L` : ''}${vc.areaHa != null ? ` · área ${q2(vc.areaHa)} ha` : ''}${v.baterias.length ? ` · bateria ${esc(v.baterias.join(', '))}` : ''}</p>
     <label class="iv-os">OS / talhão <span class="iv-conf iv-${esc(c ? c.confianca : 'manual')}">${esc(conf[0])}</span>
       <select data-os="${i}" ${v.repetido ? 'disabled' : ''}><option value="">— escolher —</option>
       ${cs.length ? `<optgroup label="Mais prováveis">${cs.slice(0, 6).map((x) => `<option value="${esc(x.aplicacaoId)}" ${x.aplicacaoId === e.aplicacaoId ? 'selected' : ''}>${esc(rotuloAp(N.aplicacao(x.aplicacaoId)))}</option>`).join('')}</optgroup>` : ''}
@@ -163,7 +164,7 @@ function ligar() {
     atual.escolha[i] = { aplicacaoId: s.value, confianca: c ? c.confianca : 'manual', fracao: c ? c.fracao : null };
     atual.conv[i] = { mu: false, ml: false }; atual.unid[i] = I.conferirUnidades(db(), atual.lido.voos[i], s.value); desenhar();
   }));
-  $$('[data-conv]', el).forEach((x) => x.addEventListener('change', () => { const [i, k] = x.dataset.conv.split('|'); atual.conv[+i][k] = x.checked; }));
+  $$('[data-conv]', el).forEach((x) => x.addEventListener('change', () => { const [i, k] = x.dataset.conv.split('|'); atual.conv[+i][k] = x.checked; desenhar(); }));
   const col = $('[data-colunas]', el); if (col) col.addEventListener('click', () => { atual.mapaAberto = true; desenhar(); });
   const vol = $('[data-fechar-mapa]', el); if (vol) vol.addEventListener('click', () => { atual.mapaAberto = false; desenhar(); });
   const fm = $('#iv-fm', el); if (fm) fm.addEventListener('submit', (e) => { e.preventDefault(); confirmarColunas(lerForm(fm)); });

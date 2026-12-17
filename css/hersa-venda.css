@@ -133,3 +133,14 @@
 .hv-rapido { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .hv-rapido li { position: relative; padding-left: 24px; font-size: 16px; line-height: 1.45; color: var(--hv-creme); }
 .hv-rapido li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 10px; height: 10px; border-radius: 2px; background: var(--hv-creme); opacity: .85; }
+/* a folha tinta.css pinta links de texto de azul-marinho; aqui o fundo é escuro, então cor explícita */
+.hv a:not(.hv-bt):not(.brand) { color: var(--hv-creme) !important; text-decoration: underline; text-underline-offset: 3px; }
+.hv .hv-claro a:not(.hv-bt) { color: var(--hv-verde) !important; }
+.hv a.hv-bt-1 { color: #14110a !important; text-decoration: none; }
+.hv a.hv-bt-2, .hv a.hv-bt-2:hover { text-decoration: none; }
+.hv a.hv-bt-2 { color: var(--hv-creme) !important; }
+.hv a.hv-bt-2:hover { color: #101b36 !important; }
+.hv .hv-claro a.hv-bt-2 { color: var(--hv-verde) !important; }
+.hv .hv-claro a.hv-bt-2:hover { color: var(--hv-creme) !important; }
+.hv .hv-fim a:not(.hv-bt) { display: inline-block; padding: 10px 0; }
+.hv .hv-fim .hv-guias a { padding: 6px 0; }

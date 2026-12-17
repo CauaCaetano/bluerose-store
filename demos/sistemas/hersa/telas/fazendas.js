@@ -62,7 +62,7 @@ function telaFazenda(id) {
       <div class="faz-bts"><label class="bt bt-laranja">${ic('baixar')} Importar arquivo<input type="file" id="imp" accept=".zip,.kml,.kmz,.geojson,.json" hidden></label><button type="button" class="bt" data-desenhar>${ic('lapis')} Desenhar</button><button type="button" class="bt" data-gps>${ic('piloto')} Andar com o celular</button></div>
       <p class="dica">${f.car ? `CAR ${esc(f.car)} · ` : ''}O .zip do CAR (consulta pública) já traz o contorno, a APP e os rios.${f.car ? '' : ' <button type="button" class="link" data-car>Informar o número do CAR</button>'}</p>
       <h3>Talhões (${ts.length}) · ${ha(ts.reduce((s, t) => s + N.areaTalhao(t), 0))}</h3>
-      <ul class="lista-t">${ts.map((t) => `<li><button type="button" class="link" data-foco="${esc(t.id)}"><b>${esc(t.nome)}</b></button><span>${esc(t.cultura || '—')} · ${ha(N.areaTalhao(t))}${t.areaMedida ? ' <small>(medida no voo)</small>' : ''}</span><small>${esc({ kml: 'arquivo', car: 'CAR', voo: 'borda do drone', desenho: 'desenhado', gps: 'GPS do celular' }[t.origem] || t.origem || '')}</small><button type="button" class="bt-icone" data-edita-t="${esc(t.id)}" aria-label="Editar ${esc(t.nome)}">${ic('lapis')}</button></li>`).join('') || '<li class="vazio-p">Nenhum talhão. Importe, desenhe ou ande com o celular.</li>'}</ul>
+      <ul class="lista-t">${ts.map((t) => `<li><button type="button" class="link" data-foco="${esc(t.id)}"><b>${esc(t.nome)}</b></button><span>${esc(t.cultura || '—')} · ${ha(N.areaTalhao(t))}${t.areaMedida ? ' <small>(medida no voo)</small>' : ''}</span><small>${esc({ kml: 'arquivo', shapefile: 'Shapefile', car: 'CAR', voo: 'borda do drone', desenho: 'desenhado', gps: 'GPS do celular' }[t.origem] || t.origem || '')}</small><button type="button" class="bt-icone" data-edita-t="${esc(t.id)}" aria-label="Editar ${esc(t.nome)}">${ic('lapis')}</button></li>`).join('') || '<li class="vazio-p">Nenhum talhão. Importe, desenhe ou ande com o celular.</li>'}</ul>
       ${ts.length ? `<div class="faz-bts"><button type="button" class="bt bt-p" data-exp="shp">${ic('drone')} Borda para o drone (.zip)</button><button type="button" class="bt bt-p" data-exp="kml">${ic('baixar')} KML</button></div><p class="dica">O .zip é shapefile: copie para o cartão do controle do drone (opção Shapefile) e o piloto não precisa andar a borda.</p>` : ''}
       <h3>Áreas sensíveis <button type="button" class="link" data-sens>+ marcar no mapa</button> <button type="button" class="link" data-faixas>faixas da empresa</button></h3>
       <p class="faz-vento" id="faz-vento">${ic('vento')} buscando o vento…</p>
@@ -208,11 +208,18 @@ function editarTalhao(t) {
     });
   });
 }
+// só é do CAR o arquivo que traz o jeito do CAR: nome da camada ou campos como COD_IMOVEL e NUM_AREA
+const CAMPOS_CAR = /^(cod_imovel|num_area|cod_estado|nom_munici|cod_municipio|ind_tipo|des_condic|mod_fiscal|ind_status|dat_criaca|num_car)$/i;
+export function arquivoDoCar(areas, nomeArq) {
+  if (/(^|[^a-z])car([^a-z]|$)|area_?imovel|imovel/i.test(String(nomeArq || ''))) return true;
+  return (areas || []).some((a) => /area_?imovel/i.test(String(a.camada || '')) || Object.keys(a.atributos || {}).some((k) => CAMPOS_CAR.test(k)));
+}
 // importação: escolhe o que é talhão, contorno da fazenda (CAR) e área sensível
 function importar(f, r, nomeArq) {
   if (!r.areas.length) { toast('O arquivo só tem trajetos (linhas). Para registrar um voo, use o modo piloto.', true); return; }
   // camadas do CAR pelo nome: AREA_IMOVEL = contorno; APP, HIDROGRAFIA, NASCENTE, RESERVA_LEGAL... = área sensível
   const papel = (a) => { const c = classificarCamada(a.camada); return !c ? 'talhao' : c.papel === 'perimetro' ? 'perimetro' : c.tipo; };
+  const doCar = arquivoDoCar(r.areas, nomeArq);
   const doDrone = /smartfarm|dji|xag|borda|field/i.test(nomeArq);
   const itens = r.areas.slice(0, 200).map((a, i) => { const c = classificarCamada(a.camada), car = c && c.papel === 'sensivel' ? sensivelDoCar(a, c) : null; return { i, a, papel: papel(a), nome: car ? car.nome : a.nome }; });
   abrir(`${cab('O que veio no arquivo', `${esc(nomeArq)} · ${pl(itens.length, 'área')}`)}<form class="form" id="f-imp">
@@ -225,10 +232,10 @@ function importar(f, r, nomeArq) {
     itens.forEach((x) => {
       if (!o['u' + x.i]) return; const nome = o['n' + x.i] || x.nome, p = o['p' + x.i];
       if (p === 'perimetro') f.perimetro = x.a.pol;
-      else if (p === 'talhao') { d.talhoes.push({ id: uid('t'), fazendaId: f.id, nome, cultura: '', pol: x.a.pol, ...(x.a.geom ? { geom: x.a.geom } : {}), origem: o.drone ? 'voo' : /\.zip$/i.test(nomeArq) && x.a.camada ? 'car' : 'kml' }); nt++; }
+      else if (p === 'talhao') { d.talhoes.push({ id: uid('t'), fazendaId: f.id, nome, cultura: '', pol: x.a.pol, ...(x.a.geom ? { geom: x.a.geom } : {}), origem: o.drone ? 'voo' : /\.zip$/i.test(nomeArq) && x.a.camada ? (doCar ? 'car' : 'shapefile') : 'kml' }); nt++; }
       else {
         const c = classificarCamada(x.a.camada), car = c && c.papel === 'sensivel' ? sensivelDoCar(x.a, c) : null;
-        const s = Object.assign({ id: uid('s'), tipo: p, nome, pol: x.a.pol }, x.a.geom && x.a.geom.coords.length > 1 ? { geom: x.a.geom } : {}, car ? { camadaCar: car.camadaCar, fonte: 'CAR' } : { fonte: 'arquivo' });
+        const s = Object.assign({ id: uid('s'), tipo: p, nome, pol: x.a.pol }, x.a.geom && x.a.geom.coords.length > 1 ? { geom: x.a.geom } : {}, car ? { camadaCar: car.camadaCar, fonte: doCar ? 'CAR' : 'arquivo' } : { fonte: 'arquivo' });
         (f.sensiveis = f.sensiveis || []).push(s);
       }
     });

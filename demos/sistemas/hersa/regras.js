@@ -29,7 +29,7 @@ export const REGRAS = {
   'sem-receita': { nivel: 'bloqueia', liberavel: false, rota: 'receitas', botao: 'Abrir receitas',
     texto: (d) => (d.naoAgro ? `Sem receita agronômica${d.produto ? ` (${d.produto})` : ''}` : 'Sem receita agronômica'),
     porque: (d) => (d.naoAgro ? 'Para fertilizante, inoculante, corretivo e semeadura a Portaria não pede receita de agrônomo. Confira a dose na bula ou com o responsável.' : 'A lei dos agrotóxicos (Lei 14.785/2023) exige receita de agrônomo para cada aplicação. Sem ela a OS não vai a campo.'),
-    como: () => 'Cadastre a receita do talhão em Receitas e escolha a receita na OS. Se o produto não é agrotóxico (fertilizante, inoculante, corretivo, semeadura), escolha o produto na OS ou na agenda.' },
+    como: (d) => (d.naoAgro ? 'Receita não é exigida para este produto (não é agrotóxico). Confira a dose na bula ou com o responsável e siga.' : 'Cadastre a receita do talhão em Receitas e escolha a receita na OS ou na agenda. Se o produto na verdade não é agrotóxico (fertilizante, inoculante, corretivo, semeadura), escolha o produto na OS ou na agenda.') },
   'receita-sem-produto': { nivel: 'bloqueia', liberavel: false, rota: 'receitas', botao: 'Completar receita',
     texto: (d) => `Receita nº ${d.numero} sem produto ou sem dose`,
     porque: () => 'Sem produto e dose não há como preparar a calda nem conferir o que foi aplicado.',
@@ -246,7 +246,7 @@ export function avaliar(ctx) {
   const poe = (regra, d, chave) => {
     const R = REGRAS[regra], dd = d || {};
     itens.push({ id: chave ? `${regra}:${chave}` : regra, regra, nivel: R.nivel, texto: R.texto(dd), porque: R.porque(dd), comoResolver: R.como(dd),
-      rota: R.rota, botao: R.botao, liberavel: R.liberavel, chave: chave || null, dados: dd, liberado: null });
+      rota: R.rota === 'fazendas' && f ? `fazenda/${f.id}` : R.rota, botao: R.botao, liberavel: R.liberavel, chave: chave || null, dados: dd, liberado: null });
   };
 
   // ---- receita

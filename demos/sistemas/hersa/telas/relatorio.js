@@ -2,7 +2,7 @@
 import * as N from '../nucleo.js';
 import { $, esc, ic, n0, n1, n2, ha, brl, dataBr, hoje, diaMais, topo, abrir, fechar, cab, toast, lerForm, num, wa, salvar, registrar, mapas } from '../nucleo.js';
 import { centro, rumo } from '../geo.js';
-import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa } from '../mapa.js';
+import { criarMapa, talhaoNoMapa, sensiveisNoMapa, trajetosNoMapa, falhasNoMapa, enquadrar, distanciasSensiveis, perimetroNoMapa, buscarLugar } from '../mapa.js';
 import { registrarTela, mostra } from './roteador.js';
 import { pdfRelatorio, pdfDossie, linhaMapa, totalProduto, textoTotalProduto } from '../relatorios.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
@@ -117,7 +117,16 @@ const depoisRelatorio = (id) => {
     talhaoNoMapa(m, t, { opacidade: 0.18, rotulo: false });
     trajetosNoMapa(m, a.voos);
     const cob = N.coberturaAp(a); if (cob && cob.pct < 99.5 && a.status === 'concluida') falhasNoMapa(m, cob.falhas, cob.lado);
-    enquadrar(m, [t.pol], 18);
+    if (t.pol && t.pol.length >= 3) enquadrar(m, [t.pol], 18);
+    else if (f && f.perimetro && f.perimetro.length >= 3) enquadrar(m, [f.perimetro], 18);
+    else {
+      // talhão sem desenho: abre no município da fazenda; sem lugar, esconde o mapa e diz o que fazer
+      const semMapa = () => { const el4 = $('#mapa-rel'); if (el4) { try { m.remove(); } catch (e) { /* já removido */ } el4.classList.add('mapa-vazio'); el4.innerHTML = '<p class="dica">Talhão sem desenho: desenhe em Fazendas e talhões.</p>'; } };
+      const ponha = (lat, lon) => { if ($('#mapa-rel')) { try { m.setView([lat, lon], 12, { animate: false }); } catch (e) { /* mapa já saiu da tela */ } } };
+      if (f && Array.isArray(f.centroMapa) && f.centroMapa.length === 2) ponha(f.centroMapa[0], f.centroMapa[1]);
+      else if (f && f.municipio) buscarLugar(`${f.municipio}, ${f.uf}, Brasil`).then((r) => { if (r) { f.centroMapa = [r.lat, r.lon]; salvar(); ponha(r.lat, r.lon); } else semMapa(); }).catch(semMapa);
+      else semMapa();
+    }
   }
   if (a.lacre && $('#conf-lacre')) N.conferirLacre(a).then((r) => {
     const el2 = $('#conf-lacre'); if (!el2 || !r) return;

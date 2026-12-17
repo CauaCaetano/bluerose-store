@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="css/creme.css?v=2"><link rel="stylesheet" href="css/areia.css?v=4">
 <link rel="stylesheet" href="css/tinta.css?v=17">
 <link rel="stylesheet" href="css/porcelana.css?v=5">
-<link rel="stylesheet" href="css/hersa-venda.css?v=2">
+<link rel="stylesheet" href="css/hersa-venda.css?v=4">
 <script src="js/luxo.js?v=5" defer></script>
 <script>document.documentElement.classList.add('js')</script>
 <script src="js/contato.js?v=9" defer></script>
@@ -78,6 +78,7 @@
       <div>
         <p class="hv-marca"><img src="img/logos/hersa-simbolo.png" alt="" width="590" height="814">Hersa · Blue Rose Express</p>
         <h1>Relatório do MAPA pronto no fim do mês, sem virar a noite</h1>
+        <p class="hv-cena">Dia 14, dez da noite, planilha de voo aberta de um lado e o relatório do MAPA do outro, copiando hora, dose e vento aplicação por aplicação.</p>
         <p class="hv-resposta">O Hersa lê o arquivo do drone e monta o relatório do mês sozinho. Você confere e envia pelo SEI.</p>
         <ul class="hv-rapido"><li>Lê o arquivo do DJI, do Agras (KML) e de outras marcas</li><li>Clima e trajeto gravados em cada aplicação, para quando falarem em deriva</li><li>Custo e lucro de cada OS, e quem ainda não pagou</li><li>Abre sem sinal no meio da roça</li></ul>
         <div class="hv-acoes"><a class="hv-bt hv-bt-1" href="demos/sistemas/hersa/app.html" data-conv="demo">Testar a demonstração</a><button type="button" class="hv-bt hv-bt-2" data-teste="hersa" data-teste-nome="Hersa" data-teste-mensal="179" data-conv="assinar">Testar 7 dias grátis</button></div>
@@ -97,7 +98,7 @@
         <div class="hv-txt"><span class="hv-n">01 · MAPA</span>
           <h3>Dia 15 sem virar a noite</h3>
           <p>Cada aplicação encerrada já cai no relatório do mês, com os campos que a Portaria 298 pede. O sistema mostra, aplicação por aplicação, o campo que ainda falta.</p>
-          <ul><li>Área, cultura, produto, dose, calda, altura de voo, clima, aeronave e piloto</li><li>Mês sem voo sai como “nenhuma atividade realizada”</li><li>Excel, CSV e PDF para enviar pelo SEI</li><li>Você anota o protocolo e o mês fica fechado e lacrado</li></ul></div>
+          <ul><li>Área, cultura, produto, dose, calda, altura de voo, clima, aeronave e piloto</li><li>Só trava o fechamento o que a Portaria exige. O que é só recomendável aparece como aviso e o mês fecha do mesmo jeito</li><li>Mês sem voo sai como “nenhuma atividade realizada”</li><li>Excel, CSV e PDF para enviar pelo SEI</li><li>Você anota o protocolo e o mês fica fechado e lacrado</li></ul></div>
         <figure class="hv-tela"><picture><source media="(min-width: 860px)" srcset="img/sistemas/hersa-v2-mapa-1280.webp?v=1" width="1280" height="800"><img src="img/sistemas/hersa-v2-mapa-375.webp?v=1" width="750" height="1300" loading="lazy" decoding="async" alt="Relatório MAPA de um mês no Hersa: cinco aplicações, quatro prontas e uma com um campo faltando, e os botões de planilha, CSV e PDF"></picture><figcaption>Relatório MAPA do mês: quatro aplicações prontas e uma pedindo a leitura do anemômetro.</figcaption></figure>
       </article>
 
@@ -112,7 +113,7 @@
       <article class="hv-dor">
         <div class="hv-txt"><span class="hv-n">03 · CUSTO</span>
           <h3>R$ 60 por hectare paga a sua conta?</h3>
-          <p>Você informa uma vez o valor do drone, a bateria, o gerador, a caminhonete, a diária da equipe, o seguro e o imposto. O Hersa calcula o custo de cada OS e mostra quanto sobrou.</p>
+          <p>Você informa uma vez o valor do drone, a bateria, o gerador, a caminhonete, a diária da equipe, o seguro e o imposto. O Hersa calcula o custo de cada OS, com o deslocamento de ida e volta até a fazenda, e mostra quanto sobrou.</p>
           <ul><li>Resultado por OS, por drone, por piloto, por cliente e por mês</li><li>Preço mínimo por hectare na hora do orçamento</li><li>Preço abaixo do custo: aviso em vermelho com quanto você perderia</li><li>Comissão do piloto por hectare, por OS ou diária mínima</li></ul></div>
         <figure class="hv-tela"><picture><source media="(min-width: 860px)" srcset="img/sistemas/hersa-v2-resultado-1280.webp?v=1" width="1280" height="800"><img src="img/sistemas/hersa-v2-resultado-375.webp?v=1" width="750" height="1300" loading="lazy" decoding="async" alt="Tela Resultado do Hersa: quanto a empresa ganhou no mês, por ordem de serviço e por drone, com o valor por hectare"></picture><figcaption>Resultado do mês por OS e por drone, com os custos de exemplo da demonstração.</figcaption></figure>
       </article>
@@ -129,7 +130,7 @@
         <div class="hv-txt"><span class="hv-n">05 · CLIMA E CALDA</span>
           <h3>Pode voar agora? E a calda, bateu com a receita?</h3>
           <p>No celular do piloto: a previsão do ponto do talhão, as janelas boas do dia e o aviso PODE VOAR ou NÃO VOE, com o motivo, pelos limites da sua empresa.</p>
-          <ul><li>Leitura do anemômetro anotada na hora, pausa por vento com um toque</li><li>Conta da calda por tanque e conferência do produto contra a receita antes de misturar</li><li>Sem receita ou com CAAR vencido, a OS trava. Para liberar, só com o motivo escrito</li><li>Abre sem sinal e envia quando a internet volta</li></ul></div>
+          <ul><li>Leitura do anemômetro anotada na hora, pausa por vento com um toque</li><li>Conta da calda por tanque e conferência do produto contra a receita antes de misturar</li><li>Sem receita, a OS de agrotóxico não vai a campo; adubo e biológico só avisam. Com CAAR vencido ela trava e só libera com o motivo escrito</li><li>Vento acima do seu limite trava a OS. Sem medição nem previsão, o sistema avisa que não tem como conferir</li><li>Abre sem sinal e envia quando a internet volta</li></ul></div>
         <figure class="hv-tela hv-tela-cel"><picture><img src="img/sistemas/hersa-v2-piloto-375.webp?v=1" width="750" height="1300" loading="lazy" decoding="async" alt="Modo piloto do Hersa no celular: aplicação em 48 por cento, 53,5 de 112 hectares, e o aviso PODE VOAR"></picture><figcaption>Modo piloto no celular, no meio de uma aplicação.</figcaption></figure>
       </article>
 
@@ -226,6 +227,7 @@
       <h2>Abra a demonstração e procure o seu problema lá dentro</h2>
       <div class="hv-acoes"><a class="hv-bt hv-bt-1" href="demos/sistemas/hersa/app.html" data-conv="demo">Testar a demonstração</a><button type="button" class="hv-bt hv-bt-2" data-teste="hersa" data-teste-nome="Hersa" data-teste-mensal="179" data-conv="assinar">Testar 7 dias grátis</button></div>
       <p class="hv-entrar">Já assinou? <a href="app/hersa/">Entrar na minha empresa</a></p>
+      <p class="hv-guias">Dúvida antes de testar? WhatsApp <a href="https://wa.me/5516991500746">(16) 99150-0746</a> ou <a href="mailto:cauac4etano@gmail.com">cauac4etano@gmail.com</a>.</p>
       <p class="hv-guias">Para ler com calma: <a href="hersa/guia/relatorio-mensal-drone-portaria-298">relatório mensal e a Portaria 298</a> · <a href="hersa/guia/enviar-relatorio-drone-sei-dia-15">como enviar pelo SEI até o dia 15</a> · <a href="hersa/guia/mes-sem-voo-drone-mapa">mês sem voo</a> · <a href="hersa/guia/receituario-registro-aplicacao-drone-mapa">receituário e registro da aplicação</a> · <a href="hersa/guia/relatorio-aplicacao-drone-o-que-produtor-recebe">o que o produtor recebe</a> · <a href="hersa/guia/quanto-cobrar-hectare-pulverizacao-drone">quanto cobrar por hectare</a> · <a href="hersa/calculadora/">calculadora de preço por hectare</a> · <a href="relatorio-pulverizacao-drone">o relatório de pulverização em detalhe</a></p>
     </div>
   </section>
@@ -250,7 +252,7 @@
       <a href="privacidade">Privacidade</a>
     </nav>
     <div class="linha2">
-      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span>
+      <span>© 2026 Blue Rose Express.</span>
       <span>Medição própria, só com o seu aceite. Sem anúncios e sem venda de dados.</span>
     </div>
   </div>

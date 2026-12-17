@@ -8,7 +8,7 @@ import { utcParaLocal } from '../tempo.js';
 import { escalarDrone, podeEscalar, STATUS_DRONE } from '../frota.js';
 import { painelRegras } from './_regras.js';
 import { avisoDaOS } from '../financeiro.js';
-import { opcoesReceita } from './_comum.js';
+import { opcoesReceita, receitaSugerida } from './_comum.js';
 
 const db = () => N.db;
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
@@ -240,7 +240,7 @@ function janelaEscalar(o, a) {
   const d = db(), pilotos = d.pessoas.filter((p) => p.papel === 'piloto' || p.funcao === 'piloto'), ds = d.drones.filter((x) => x.status !== 'baixado');
   const pAtual = (a.equipe || []).find((id) => pilotos.some((p) => p.id === id)) || '', dAtual = (a.drones || [])[0] || '';
   abrir(`${cab(`Escalar ${N.nomeTalhao(N.talhao(a.talhaoId))}`, `${o.num}${a.dia ? ` · ${dataBr(a.dia)}` : ''}`)}<form class="form" id="f-os-esc">
-    <label>Receita agronômica<select name="receitaId"><option value="">Escolher depois</option>${opcoesReceita(d.receitas, (N.talhao(a.talhaoId) || {}).cultura || o.cultura, a.receitaId, (r) => `nº ${r.numero || r.id}${r.cultura ? ` · ${r.cultura}` : ''}`)}</select></label>
+    <label>Receita agronômica<select name="receitaId"><option value="">Escolher depois</option>${opcoesReceita(d.receitas, (N.talhao(a.talhaoId) || {}).cultura || o.cultura, a.receitaId || receitaSugerida(d.receitas, { clienteId: o.clienteId, talhaoId: a.talhaoId, cultura: (N.talhao(a.talhaoId) || {}).cultura || o.cultura }),(r) => `nº ${r.numero || r.id}${r.cultura ? ` · ${r.cultura}` : ''}`)}</select></label>
     <label id="os-esc-prod" hidden>Produto (sem receita)<select name="produtoId"><option value="">Escolher depois</option>${d.produtos.map((x) => `<option value="${esc(x.id)}"${x.id === a.produtoId ? ' selected' : ''}>${esc(x.nome)}${x.tipo ? ` · ${esc(x.tipo)}` : ''}</option>`).join('')}</select><small>Fertilizante, inoculante, corretivo e semeadura não precisam de receita. Agrotóxico precisa.</small></label>
     <label>Piloto<select name="pilotoId"><option value="">Escolher depois</option>${pilotos.map((p) => `<option value="${esc(p.id)}"${p.id === pAtual ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
     <label>Drone<select name="droneId"><option value="">Escolher depois</option>${ds.map((x) => `<option value="${esc(x.id)}"${x.id === dAtual ? ' selected' : ''}>${esc(x.nome)}${x.status && x.status !== 'disponivel' ? ` (${esc((STATUS_DRONE[x.status] || x.status).toLowerCase())})` : ''}</option>`).join('')}</select></label>

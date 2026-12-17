@@ -88,7 +88,7 @@ test('critério 1: cada regra tem texto, motivo, como resolver e rota, e o teste
     assert.equal(it.nivel, REGRAS[regra].nivel);
     for (const k of ['texto', 'porque', 'comoResolver']) assert.ok(typeof it[k] === 'string' && it[k].length > 8 && !/undefined|NaN/.test(it[k]), `${regra}.${k}: ${it[k]}`);
     assert.equal(typeof it.rota, 'string');
-    if (it.rota) assert.match(it.rota, /^[a-z][a-z0-9-]*$/);
+    if (it.rota) assert.match(it.rota, /^[a-z][a-z0-9-]*(\/[a-z0-9-]+)?$/);
     if (it.nivel === 'bloqueia') assert.equal(r.pode, false, `${regra} deveria travar`);
   }
 });
