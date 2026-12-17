@@ -8,14 +8,14 @@ import { exemplo } from '../../../demos/sistemas/hersa/dados.js';
 
 await frotaPronta; // o import opcional de frota.js já terminou (com ou sem o arquivo)
 
-// OS do exemplo DC-A1: 30 ha a R$ 60/ha, custo informado que dá R$ 67,12/ha (os números das linhas são do teste)
+// OS do exemplo DC-A1 (40 km de ida = 80 km rodados): 30 ha a R$ 60/ha, custo informado que dá R$ 67,12/ha (os números das linhas são do teste)
 function casoA1() {
   const db = vazio('Teste');
   Object.assign(db.cfg.custos, { imposto: 0, taxaCartao: 0, margemAlvo: 20, veiculoRsKm: 1.2, geradorLh: 4, combustivelRsL: 6, diaria: 250, seguroAno: 12000, areaSafraHa: 4000 });
   db.drones.push({ id: 'dr1', nome: 'T50-01', modelo: 'DJI Agras T50', valorCompra: 230000, valorResidual: 30000, vidaUtil: { ha: 20000 }, custoCiclo: 13 });
   db.pessoas.push({ id: 'p1', nome: 'Rafael', papel: 'piloto', comissao: { regras: [{ tipo: 'ha', valor: 8 }] } });
   db.manutencoes.push({ id: 'm1', ativoId: 'dr1', data: '2026-11-20', custo: 90, tipo: 'troca de bico' });
-  db.ordens.push({ id: 'os1', num: 'OS-001', clienteId: null, etapa: 'concluida', orcamento: { areaHa: 30, precoHa: 60, km: 80 }, aplicacaoIds: ['a1'] });
+  db.ordens.push({ id: 'os1', num: 'OS-001', clienteId: null, etapa: 'concluida', orcamento: { areaHa: 30, precoHa: 60, km: 40 }, aplicacaoIds: ['a1'] });
   db.aplicacoes.push({ id: 'a1', ordemId: 'os1', talhaoId: null, dia: '2026-12-10', ini: '07:00', fim: '12:00', status: 'concluida',
     voos: [{ id: 'v1', droneId: 'dr1', pilotoId: 'p1', areaHa: 30, minutos: 180, ciclosUsados: 45 }] });
   db.despesas.push({ id: 'd1', ordemId: 'os1', data: '2026-12-10', categoria: 'Alimentação e hospedagem', valor: 242.6 });

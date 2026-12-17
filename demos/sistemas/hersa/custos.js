@@ -294,7 +294,7 @@ function linhasAp(db, I, a) {
   else if (o && o.orcamento && informado(o.orcamento.km)) {
     const mesmoDia = I.feitas.filter((x) => x.ordemId === o.id && x.dia === a.dia), at = soma(mesmoDia, (x) => I.ix(x).area);
     const parte = at > 0 ? area / at : 1 / Math.max(1, mesmoDia.length);
-    km = +o.orcamento.km * parte; kmConta = parte < 1 ? `${N1(+o.orcamento.km)} km do dia × ${N1(parte * 100)}%` : `${N1(km)} km`;
+    km = +o.orcamento.km * 2 * parte; kmConta = parte < 1 ? `${N1(+o.orcamento.km)} km de ida × 2 (ida e volta) × ${N1(parte * 100)}% do dia` : `${N1(+o.orcamento.km)} km de ida × 2 (ida e volta)`;
   }
   if (km == null || rk == null) add({ chave: 'vei', grupo: 'operacao', rotulo: 'Veículo', falta: faltam([km == null && `km rodados (ida e volta) da ${o ? o.num || 'OS' : 'aplicação'}`, rk == null && 'custo do veículo (R$/km)']) });
   else add({ chave: 'vei', grupo: 'operacao', rotulo: 'Veículo', valor: r2(km * rk), conta: `${kmConta} × ${R(rk)}/km` });
