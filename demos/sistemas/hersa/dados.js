@@ -19,6 +19,11 @@ function forma(ref, pontosM, alvoHa) {
 }
 const desloca = (ref, dx, dy) => projetor(ref).g([dx, dy]);
 
+// talhões de exemplo desenhados em cima de lavouras reais da imagem de satélite (Esri World Imagery), zona rural ao norte de Catalão-GO
+const REAL = {"t7":[[-17.9877949,-47.8080368],[-17.9868969,-47.8075218],[-17.9864071,-47.8063202],[-17.9862438,-47.8052473],[-17.9865295,-47.804389],[-17.9867336,-47.8037453],[-17.9864479,-47.8032303],[-17.9862438,-47.802372],[-17.9863254,-47.8013849],[-17.986652,-47.8005266],[-17.9871826,-47.7997971],[-17.9878765,-47.7996683],[-17.9887745,-47.8000975],[-17.9898357,-47.8003979],[-17.9905705,-47.8001833],[-17.9904888,-47.7996254],[-17.9896725,-47.7990246],[-17.9889786,-47.7981663],[-17.9885704,-47.7972221],[-17.9903255,-47.7971363],[-17.9927746,-47.7972651],[-17.9946113,-47.7976084],[-17.9961215,-47.7980375],[-17.9953052,-47.8029728],[-17.9948154,-47.804389],[-17.9940807,-47.8056765],[-17.9933868,-47.8061056],[-17.9919582,-47.8061485],[-17.9906521,-47.806406],[-17.9895092,-47.806921],[-17.9886929,-47.8076935]],"t8":[[-17.989999,-47.8181648],[-17.9899174,-47.8149033],[-17.9903255,-47.8116846],[-17.9909786,-47.8106117],[-17.9918766,-47.8098392],[-17.9929786,-47.8092384],[-17.9944072,-47.8090239],[-17.9949786,-47.8091097],[-17.9940807,-47.8116846],[-17.9976725,-47.8122425],[-18.0024886,-47.8129292],[-18.0023254,-47.8149033],[-18.0019989,-47.8166199],[-18.0014275,-47.8178215],[-18.0006112,-47.8182507],[-18.0003255,-47.8174782],[-17.9997132,-47.8167915],[-17.9986929,-47.8168344],[-17.9978766,-47.8174782],[-17.9968562,-47.8178215],[-17.9952235,-47.8181648],[-17.9927746,-47.8184223]],"t9":[[-17.9953052,-47.8029728],[-17.9961215,-47.7980375],[-17.9978766,-47.7986813],[-17.9993867,-47.7997971],[-18.0011826,-47.8015995],[-18.0013458,-47.8020287],[-17.9997949,-47.8046036],[-17.9982847,-47.8071785],[-17.997346,-47.8066635],[-17.9967745,-47.805891],[-17.9962848,-47.8046036],[-17.9957133,-47.8035307]],"t10":[[-18.002407,-47.8191948],[-18.0024886,-47.8129721],[-18.0033866,-47.8121138],[-18.0044069,-47.81147],[-18.0052232,-47.81147],[-18.0056313,-47.8122425],[-18.0066517,-47.8123283],[-18.0091004,-47.8123283],[-18.0099167,-47.8124142],[-18.0099167,-47.8191948]],"t17":[[-17.9982847,-47.8071785],[-18.0013458,-47.8020287],[-18.0033049,-47.8033161],[-18.004815,-47.8046036],[-18.0037131,-47.8083801],[-18.0029784,-47.8089809],[-18.001754,-47.8091526],[-18.0005295,-47.8088951],[-17.9995092,-47.8083801],[-17.9988153,-47.8078222]],"t3":[[-17.9744061,-47.7958059],[-17.9726917,-47.7934456],[-17.9701199,-47.7902269],[-17.971467,-47.7886391],[-17.9728958,-47.7870941],[-17.9753042,-47.7874374],[-17.9758349,-47.7900124],[-17.9764472,-47.7934456],[-17.9778759,-47.7934456],[-17.97808,-47.7958059]],"t4":[[-17.9775901,-47.7912998],[-17.9769778,-47.7900124],[-17.9767329,-47.7870083],[-17.9775085,-47.7848625],[-17.9795087,-47.7848625],[-17.9819987,-47.785635],[-17.9807333,-47.7882957],[-17.9795087,-47.7906561],[-17.9784882,-47.7904415]],"t16":[[-17.9821619,-47.7878666],[-17.982366,-47.7859354],[-17.9833865,-47.7837896],[-17.9854274,-47.7842188],[-17.9856315,-47.7848625],[-17.9854274,-47.7874374],[-17.9837947,-47.7879953]],"t18":[[-17.9744878,-47.781086],[-17.9747327,-47.7788544],[-17.9750185,-47.7777815],[-17.9784882,-47.7777386],[-17.9784882,-47.7786398],[-17.9777534,-47.7797127],[-17.9770595,-47.7804852],[-17.9756308,-47.7809143]],"t11":[[-18.0044069,-47.776494],[-17.999101,-47.770915],[-18.0031825,-47.7691984],[-18.0039988,-47.7704859],[-18.004815,-47.7741337],[-18.0074679,-47.7722025],[-18.0105289,-47.7702713],[-18.0111411,-47.7719879],[-18.0119573,-47.7737045],[-18.0123654,-47.7745628],[-18.0091004,-47.7754211],[-18.0060395,-47.7762794]],"t12":[[-18.0123654,-47.7753353],[-18.0116308,-47.7719879],[-18.0114676,-47.7685547],[-18.014406,-47.7685547],[-18.0148141,-47.7711296],[-18.0160385,-47.7737045],[-18.0172628,-47.7754211],[-18.0184055,-47.7762794],[-18.0164466,-47.7763653],[-18.0139979,-47.7758503]],"t1":[[-17.9687728,-47.8217697],[-17.9685278,-47.817049],[-17.9685278,-47.8118992],[-17.9707322,-47.8110409],[-17.9727733,-47.8103971],[-17.9750185,-47.8094959],[-17.9762431,-47.8103971],[-17.9774677,-47.8112555],[-17.9777534,-47.8131866],[-17.9764472,-47.8138304],[-17.9748143,-47.8146887],[-17.9735897,-47.8153324],[-17.9730182,-47.8162766],[-17.9730999,-47.817049],[-17.9725692,-47.8176928],[-17.9713446,-47.8185511],[-17.9710588,-47.8194094],[-17.9713854,-47.8206968],[-17.9705281,-47.8214264]],"t2":[[-17.97808,-47.8149033],[-17.9778759,-47.81147],[-17.9775901,-47.8108263],[-17.9805292,-47.8088951],[-17.9805292,-47.8106117],[-17.9805292,-47.8146887]],"t5":[[-18.0003255,-47.7994537],[-18.0019581,-47.7981663],[-18.0029784,-47.7980375],[-18.0038763,-47.7972221],[-18.0044069,-47.797308],[-18.0044069,-47.8025866],[-18.0029784,-47.8015995],[-18.0015499,-47.8005266]],"t6":[[-17.9993051,-47.7819872],[-17.9993051,-47.7799273],[-18.001754,-47.7799273],[-18.001754,-47.7822018]],"t13":[[-17.9800393,-47.7777815],[-17.9786923,-47.7745628],[-17.9817537,-47.7732754],[-17.9829783,-47.7730608],[-17.9834681,-47.7741337],[-17.983713,-47.7754211],[-17.9833865,-47.7767086],[-17.9817537,-47.7771378]],"t14":[[-17.97261,-47.7758503],[-17.9729366,-47.7733612],[-17.9739979,-47.7725887],[-17.9759573,-47.7726316],[-17.976937,-47.7747345],[-17.9752226,-47.7752066],[-17.9735897,-47.7757645]],"t15":[[-18.0082842,-47.7831459],[-18.0079577,-47.7814293],[-18.0080801,-47.7799273],[-18.0086923,-47.7790689],[-18.0099167,-47.7784252],[-18.0115492,-47.7779961],[-18.0137939,-47.7771378],[-18.0148141,-47.7777386],[-18.0164466,-47.7780819],[-18.017875,-47.7781677],[-18.017875,-47.7807856],[-18.0172628,-47.7812147],[-18.0152223,-47.7827168],[-18.0131817,-47.7839184],[-18.0107329,-47.7840042],[-18.0091004,-47.7836609]]};
+const LUGARES = {"mata":[[-17.9844478,-47.8054619],[-17.9845294,-47.7994537],[-17.9850192,-47.7976513],[-17.9855907,-47.7976513],[-17.9855499,-47.7994537],[-17.9855907,-47.8020287],[-17.9856723,-47.8046036],[-17.9854274,-47.8054619]],"corrego":[[-17.9968562,-47.8075218],[-17.9944072,-47.8076935],[-17.9919582,-47.8077793],[-17.9895092,-47.8080368],[-17.9874683,-47.8086805],[-17.9846111,-47.8093243]],"sede":[-18.0061211,-47.7994537],"apiario":[-17.9862438,-47.8187656],"perSH":[[-17.9893051,-47.8194094],[-17.9893051,-47.8088951],[-17.984407,-47.8054619],[-17.9854274,-47.7970934],[-18.004611,-47.7966642],[-18.0103248,-47.802887],[-18.0103248,-47.8194094]]};
+const haDe = (pol) => Math.round(areaHa(pol) * 10) / 10;
+
 // conta em branco do modelo 1 (só para montar a demonstração antiga e testar a migração)
 function vazioV1(nome) {
   return {
@@ -75,9 +80,9 @@ function equipesEmCampo(v1, H) {
   const sh = [-17.9924, -47.7981], bv = [-17.9160, -47.7905];
   const med = (h, vento, rajada, dir, temp, ur, antes) => ({ h, emUTC: localParaUTC(H, h, FUSO_PADRAO), origem: 'medicao', vento, rajada, dir, temp, ur, dt: deltaT(temp, ur), chuva: false,
     fonte: 'anemômetro do piloto', aparelho: 'anemômetro do piloto', ...(antes ? { antesDoVoo: true } : {}) });
-  const t17 = { id: 't17', fazendaId: 'f1', nome: 'T11', cultura: 'Soja', origem: 'kml', pol: forma(sh, [[-620, -680], [560, -700], [880, -760], [860, -1000], [700, -1250], [-600, -1160]]) };
-  const t16 = { id: 't16', fazendaId: 'f2', nome: 'T05', cultura: 'Milho', origem: 'kml', pol: forma(desloca(bv, 0, -1500), [[-480, -360], [520, -400], [560, 380], [-440, 420]], 52) };
-  const t18 = { id: 't18', fazendaId: 'f2', nome: 'T06', cultura: 'Milho', origem: 'kml', pol: forma(desloca(bv, 1500, -1500), [[-560, -460], [600, -500], [640, 480], [-520, 540]], 96) };
+  const t17 = { id: 't17', fazendaId: 'f1', nome: 'T11', cultura: 'Soja', origem: 'kml', pol: REAL.t17 };
+  const t16 = { id: 't16', fazendaId: 'f2', nome: 'T05', cultura: 'Milho', origem: 'kml', pol: REAL.t16 };
+  const t18 = { id: 't18', fazendaId: 'f2', nome: 'T06', cultura: 'Milho', origem: 'kml', pol: REAL.t18 };
   v1.talhoes.push(t16, t17, t18);
   v1.contratos.find((c) => c.id === 'ct14').talhaoIds.push('t17');
   v1.contratos.find((c) => c.id === 'ct17').talhaoIds.push('t16', 't18');
@@ -86,11 +91,11 @@ function equipesEmCampo(v1, H) {
   const parte = (l, f) => l.slice(0, Math.max(2, Math.floor(l.length * f / 2) * 2));
   // Lucas com o T50-02 no Boa Vista T05: começou 16:46, uns 20% feitos
   v1.aplicacoes.push({ id: 'a6', contratoId: 'ct17', talhaoId: 't16', receitaId: 'r148', dia: H, status: 'andamento', ini: '16:46', fim: '', equipe: ['p2'], drones: ['dr2'],
-    voos: [{ id: 'v6', droneId: 'dr2', pilotoId: 'p2', ini: '16:46', fim: '', minutos: 30, linha: parte(faixasDemo(t16.pol, 7, 8), 0.26), largura: 7, caldaL: 139, origem: 'kml', arquivo: 'T50-02_parcial.kml' }],
+    voos: [{ id: 'v6', droneId: 'dr2', pilotoId: 'p2', ini: '16:46', fim: '', minutos: 30, linha: parte(faixasDemo(t16.pol, 7, 8), 0.26), largura: 7, caldaL: Math.round(areaHa(t16.pol) * 0.22 * 12), origem: 'kml', arquivo: 'T50-02_parcial.kml' }],
     clima: [med('16:42', 7.8, 9.6, 60, 29.4, 58, true)], pausas: [], avisos: [], correcoes: [] });
   // Rafael com o T50-01 no Santa Helena T11: pausou às 17:06 com rajada acima do limite (medido no anemômetro)
   v1.aplicacoes.push({ id: 'a7', contratoId: 'ct14', talhaoId: 't17', receitaId: 'r147', dia: H, status: 'pausada', ini: '16:40', fim: '', equipe: ['p1'], drones: ['dr1'],
-    voos: [{ id: 'v7', droneId: 'dr1', pilotoId: 'p1', ini: '16:40', fim: '17:06', minutos: 24, linha: parte(faixasDemo(t17.pol, 7, 4), 0.16), largura: 7, caldaL: 112, origem: 'kml', arquivo: 'T50-01_parcial.kml' }],
+    voos: [{ id: 'v7', droneId: 'dr1', pilotoId: 'p1', ini: '16:40', fim: '17:06', minutos: 24, linha: parte(faixasDemo(t17.pol, 7, 4), 0.16), largura: 7, caldaL: Math.round(areaHa(t17.pol) * 0.16 * 10), origem: 'kml', arquivo: 'T50-01_parcial.kml' }],
     clima: [med('16:36', 8.4, 10.2, 70, 30.8, 54, true), med('17:05', 13.2, 16.4, 75, 31.6, 51)],
     pausas: [{ ini: '17:06', fim: '', motivo: 'rajada de 16 km/h no anemômetro (limite 12 km/h)' }], avisos: [], correcoes: [] });
   // Diego com o T100-01 no Boa Vista T06 depois do T03: marcada para as 18:10
@@ -121,11 +126,11 @@ export function demonstracao() {
   Object.assign(ct21, { status: 'assinado', assinado: { em: d(-1), por: 'Paulo Henrique Lima e Cerrado Alto Drones', via: 'gov.br' } });
   delete ct21.enviado; delete ct21.limite;
   // etapa Concluída: Boa Vista T04 aplicado anteontem, falta faturar
-  v1.contratos.push({ id: 'ct23', numero: 'CT-2026-023', clienteId: 'c2', fazendaId: 'f2', talhaoIds: ['t4'], cultura: 'Milho', areaHa: 98.5, precoHa: 90, status: 'concluido',
+  v1.contratos.push({ id: 'ct23', numero: 'CT-2026-023', clienteId: 'c2', fazendaId: 'f2', talhaoIds: ['t4'], cultura: 'Milho', areaHa: haDe(REAL.t4), precoHa: 90, status: 'concluido',
     assinado: { em: d(-6), por: 'João Batista Rocha e Cerrado Alto Drones', via: 'gov.br' }, clausulas: { ...CLAUSULAS }, recebimentos: [], criado: d(-8) });
   v1.aplicacoes.push({ id: 'h8', contratoId: 'ct23', talhaoId: 't4', receitaId: 'r148', dia: d(-2), status: 'concluida', ini: '06:40', fim: '09:25',
-    voos: [{ id: 'hv8', droneId: 'dr3', pilotoId: 'p5', ini: '06:40', fim: '09:25', minutos: 68, linha: [], largura: 9, caldaL: 1182, areaHa: 98.5, origem: 'manual' }],
-    clima: climaSerie('06:40', '09:25'), pausas: [], produtoL: 29.6, avisos: [], correcoes: [], lacrar: true, aceite: { nome: 'João Batista Rocha', em: d(-2) + 'T10:05', via: 'link' } });
+    voos: [{ id: 'hv8', droneId: 'dr3', pilotoId: 'p5', ini: '06:40', fim: '09:25', minutos: 68, linha: [], largura: 9, caldaL: Math.round(haDe(REAL.t4) * 12), areaHa: haDe(REAL.t4), origem: 'manual' }],
+    clima: climaSerie('06:40', '09:25'), pausas: [], produtoL: +(haDe(REAL.t4) * 0.3).toFixed(1), avisos: [], correcoes: [], lacrar: true, aceite: { nome: 'João Batista Rocha', em: d(-2) + 'T10:05', via: 'link' } });
   // conta atrasada: a aplicação do T10 venceu e a Santa Helena ainda não pagou
   const h7 = v1.aplicacoes.find((a) => a.id === 'h7'); h7.cobranca.pago = false; h7.cobranca.pagoEm = '';
   v1.aplicacoes.forEach((a) => { delete a.faltando; }); // altura e clima medido entram mais abaixo: o mês passado fica pronto
@@ -238,21 +243,17 @@ export function exemploV1() {
 
   // Santa Helena (zona rural de Catalão-GO, chapada ao norte da cidade): centro do talhão T07
   const sh = [-17.9924, -47.7981];
-  const t07 = forma(sh, [[-640, -520], [560, -610], [700, 120], [520, 600], [-120, 690], [-700, 260]], 148.6);
-  const t08 = forma(desloca(sh, 1700, -200), [[-520, -480], [600, -420], [560, 520], [-480, 560]], 121.4);
-  const t09 = forma(desloca(sh, -150, -1750), [[-700, -420], [680, -520], [720, 380], [-640, 460]], 182.0);
-  const t10 = forma(desloca(sh, 1650, -1700), [[-560, -380], [520, -460], [600, 420], [-520, 520]], 160.0);
-  const perSH = forma(desloca(sh, 760, -760), [[-1700, -1500], [1650, -1650], [1820, 1080], [-1500, 1250]]);
+  const t07 = REAL.t7, t08 = REAL.t8, t09 = REAL.t9, t10 = REAL.t10, perSH = LUGARES.perSH;
   db.fazendas = [
     { id: 'f1', clienteId: 'c1', nome: 'Fazenda Santa Helena', municipio: 'Catalão', uf: 'GO', car: 'GO-5205109-1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D', perimetro: perSH, origem: 'car',
       sensiveis: [
-        { id: 's1', tipo: 'mata', nome: 'Mata / APP', pol: forma(desloca(sh, 120, 1060), [[-900, -330], [700, -260], [820, 300], [-860, 260]]) },
-        { id: 's2', tipo: 'agua', nome: 'Córrego do Retiro', linha: [desloca(sh, -1200, 820), desloca(sh, -300, 900), desloca(sh, 500, 860), desloca(sh, 1400, 980)] },
-        { id: 's3', tipo: 'casa', nome: 'Sede', ponto: desloca(sh, -980, 380) },
-        { id: 's4', tipo: 'apiario', nome: 'Apiário do Sr. Ademir (vizinho)', ponto: desloca(sh, -2100, -300) },
+        { id: 's1', tipo: 'mata', nome: 'Mata / APP', pol: LUGARES.mata },
+        { id: 's2', tipo: 'agua', nome: 'Córrego do Retiro', linha: LUGARES.corrego },
+        { id: 's3', tipo: 'casa', nome: 'Sede', ponto: LUGARES.sede },
+        { id: 's4', tipo: 'apiario', nome: 'Apiário do Sr. Ademir (vizinho)', ponto: LUGARES.apiario },
       ],
       vizinhos: [
-        { id: 'v1', nome: 'Ademir Costa (apiário)', tel: '(64) 99999-8181', tipo: 'apiario', obs: '42 caixas a ~1,4 km do T07' },
+        { id: 'v1', nome: 'Ademir Costa (apiário)', tel: '(64) 99999-8181', tipo: 'apiario', obs: '42 caixas a ~1,1 km do T07' },
         { id: 'v2', nome: 'Horta Orgânica Bom Retiro', tel: '(64) 99999-8282', tipo: 'organico', obs: 'certificação orgânica' },
         { id: 'v3', nome: 'Fazenda Retiro (vizinha ao norte)', tel: '(64) 99999-8383', tipo: 'lavoura', obs: '' },
       ] },
@@ -275,7 +276,7 @@ export function exemploV1() {
   outras.forEach(([fid, cid, nome, mun, ref, ts]) => {
     db.fazendas.push({ id: fid, clienteId: cid, nome, municipio: mun, uf: 'GO', car: '', perimetro: [], origem: 'kml', sensiveis: [], vizinhos: [] });
     ts.forEach(([tid, tn, cult, ha], i) => db.talhoes.push({ id: tid, fazendaId: fid, nome: tn, cultura: cult, origem: 'kml',
-      pol: forma(desloca(ref, i * 1500, 0), [[-560, -460], [600, -500], [640, 480], [-520, 540]], ha) }));
+      pol: REAL[tid] }));
   });
 
   db.receitas = [
@@ -299,28 +300,28 @@ export function exemploV1() {
   const ap = [];
   const tal = (id) => db.talhoes.find((t) => t.id === id);
   // hoje: Santa Helena T07 concluída por dois drones, com pausa por vento das 15:10 às 15:22
-  const linhas7 = faixasDemo(t07, 7, 18);
+  const ha7 = areaHa(t07), linhas7 = faixasDemo(t07, 7, 18);
   const meio = Math.floor(linhas7.length / 4) * 2;
   ap.push({ id: 'a1', contratoId: 'ct14', talhaoId: 't7', receitaId: 'r147', dia: H, status: 'concluida', ini: '14:03', fim: '16:27',
     voos: [
-      { id: 'v1', droneId: 'dr1', pilotoId: 'p1', ini: '14:03', fim: '16:27', minutos: 56, linha: linhas7.slice(0, meio), largura: 7, caldaL: 764, origem: 'kml', arquivo: 'T50-01_' + H + '.kml' },
-      { id: 'v2', droneId: 'dr2', pilotoId: 'p2', ini: '14:05', fim: '16:20', minutos: 52, linha: linhas7.slice(meio), largura: 7, caldaL: 722, origem: 'kml', arquivo: 'T50-02_' + H + '.kml' },
+      { id: 'v1', droneId: 'dr1', pilotoId: 'p1', ini: '14:03', fim: '16:27', minutos: 56, linha: linhas7.slice(0, meio), largura: 7, caldaL: Math.round(ha7 * 5.14), origem: 'kml', arquivo: 'T50-01_' + H + '.kml' },
+      { id: 'v2', droneId: 'dr2', pilotoId: 'p2', ini: '14:05', fim: '16:20', minutos: 52, linha: linhas7.slice(meio), largura: 7, caldaL: Math.round(ha7 * 4.86), origem: 'kml', arquivo: 'T50-02_' + H + '.kml' },
     ],
     clima: climaSerie('14:03', '16:27', [15 * 60 + 10, 15 * 60 + 22]), pausas: [{ ini: '15:10', fim: '15:22', motivo: 'rajada de 14 km/h (limite 12 km/h)' }],
-    produtoL: 74.3, avisos: [{ vizinhoId: 'v1', em: diaMais(H, -1) + 'T18:02', via: 'WhatsApp' }, { vizinhoId: 'v2', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }, { vizinhoId: 'v3', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }],
+    produtoL: +(ha7 * 0.5).toFixed(1), avisos: [{ vizinhoId: 'v1', em: diaMais(H, -1) + 'T18:02', via: 'WhatsApp' }, { vizinhoId: 'v2', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }, { vizinhoId: 'v3', em: diaMais(H, -1) + 'T18:03', via: 'WhatsApp' }],
     aceite: { nome: 'Carlos Henrique Mendes, gerente', em: H + 'T17:12', via: 'código por SMS ao (64) 9••••-1111', codigo: '' },
-    cobranca: { valor: 13374, nf: 'NFS-e nº 0231', vence: d(15), pago: false }, correcoes: [], lacrar: true });
+    cobranca: { valor: Math.round(ha7 * 90), nf: 'NFS-e nº 0231', vence: d(15), pago: false }, correcoes: [], lacrar: true });
   // em andamento: Boa Vista T03 (48%), com o T100-01 sem sinal
   const t3 = tal('t3'), l3 = faixasDemo(t3.pol, 9, -10);
   ap.push({ id: 'a2', contratoId: 'ct17', talhaoId: 't3', receitaId: 'r148', dia: H, status: 'andamento', ini: '15:40', fim: '',
-    voos: [{ id: 'v3', droneId: 'dr3', pilotoId: 'p5', ini: '15:40', fim: '', minutos: 61, linha: l3.slice(0, Math.floor(l3.length * 0.48 / 2) * 2), largura: 9, caldaL: 650, origem: 'kml', arquivo: 'T100-01_parcial.kml' }],
+    voos: [{ id: 'v3', droneId: 'dr3', pilotoId: 'p5', ini: '15:40', fim: '', minutos: 61, linha: l3.slice(0, Math.floor(l3.length * 0.48 / 2) * 2), largura: 9, caldaL: Math.round(areaHa(t3.pol) * 0.48 * 12.1), origem: 'kml', arquivo: 'T100-01_parcial.kml' }],
     clima: climaSerie('15:40', '16:40'), pausas: [], semSinalMin: 18, avisos: [], correcoes: [] });
   // amanhã e depois
   ap.push({ id: 'a3', contratoId: 'ct19', talhaoId: 't11', receitaId: 'r149', dia: d(1), status: 'agendada', ini: '06:00', fim: '', voos: [], clima: [], pausas: [], equipe: ['p1', 'p2'], drones: ['dr1', 'dr2'], avisos: [], correcoes: [] });
   ap.push({ id: 'a4', contratoId: 'ct14', talhaoId: 't9', receitaId: 'r147', dia: d(5), status: 'agendada', ini: '06:30', fim: '', voos: [], clima: [], pausas: [], equipe: ['p1'], drones: ['dr1'], avisos: [], correcoes: [] });
   ap.push({ id: 'a5', contratoId: 'ct14', talhaoId: 't10', receitaId: 'r147', dia: d(5), status: 'agendada', ini: '09:00', fim: '', voos: [], clima: [], pausas: [], equipe: ['p2'], drones: ['dr2'], avisos: [], correcoes: [] });
   // histórico: aplicações já concluídas (para o MAPA do mês passado e o financeiro)
-  const hist = [['t8', 'ct14', 'r147', -9, 121.4], ['t5', 'ct9', 'r147', -26, 150], ['t6', 'ct9', 'r147', -25, 150], ['t1', 'ct20', 'r148', -6, 48], ['t2', 'ct20', 'r148', -6, 47], ['t8', 'ct14', 'r147', -33, 121.4], ['t9', 'ct14', 'r147', -32, 182], ['t10', 'ct14', 'r147', -31, 160]];
+  const hist = [['t8', 'ct14', 'r147', -9], ['t5', 'ct9', 'r147', -26], ['t6', 'ct9', 'r147', -25], ['t1', 'ct20', 'r148', -6], ['t2', 'ct20', 'r148', -6], ['t8', 'ct14', 'r147', -33], ['t9', 'ct14', 'r147', -32], ['t10', 'ct14', 'r147', -31]].map((h) => [...h, haDe(tal(h[0]).pol)]);
   hist.forEach(([tid, cid, rid, dd, ha], i) => {
     const pil = i % 2 ? 'p2' : 'p1', dr = i % 2 ? 'dr2' : 'dr1', calda = Math.round(ha * 10 * (1 + (i % 3) * 0.01));
     ap.push({ id: 'h' + i, contratoId: cid, talhaoId: tid, receitaId: rid, dia: d(dd), status: 'concluida', ini: '07:10', fim: '10:40',
@@ -333,7 +334,10 @@ export function exemploV1() {
   ap.find((a) => a.id === 'h5').faltando = ['altura de voo'];
   ap.find((a) => a.id === 'h6').faltando = ['coordenada final'];
   db.aplicacoes = ap;
-  db.orcamentos = [{ id: 'o3', numero: 'ORC-0003', cliente: 'Fazenda Três Barras', tel: '(64) 99999-7777', areaHa: 220, precoHa: 95, km: 64, criado: d(-1), status: 'enviado' }];
+  // área contratada = soma dos talhões reais (soja da Santa Helena, milho e cana com duas passadas)
+  const passadas = { ct14: 2, ct17: 1.5, ct19: 2 };
+  db.contratos.forEach((c) => { c.areaHa = Math.round(c.talhaoIds.reduce((s, id) => s + areaHa(tal(id).pol), 0) * (passadas[c.id] || 1)); });
+  db.orcamentos = [{ id: 'o3', numero: 'ORC-0003', cliente: 'Fazenda Três Barras', tel: '(64) 99999-7777', areaHa: Math.round(areaHa(REAL.t15)), precoHa: 95, km: 64, criado: d(-1), status: 'enviado' }];
   db.log = [];
   return db;
 }

@@ -23,11 +23,18 @@ async function tilesProntos(page) {
 
 function kmlDoTalhao(pol, voos) {
   const anel = (p) => p.concat([p[0]]).map(([la, lo]) => `${lo},${la},0`).join(' ');
-  const lat = pol.map((p) => p[0]), lon = pol.map((p) => p[1]);
-  const [a, b, c, d] = [Math.min(...lat), Math.max(...lat), Math.min(...lon), Math.max(...lon)];
-  const trajeto = (meia) => {
-    const pts = [], n = 18, lo0 = meia ? c : (c + d) / 2, lo1 = meia ? (c + d) / 2 : d;
-    for (let k = 0; k <= n; k++) { const la = a + (b - a) * (k / n); pts.push(k % 2 ? [la, lo1] : [la, lo0], k % 2 ? [la, lo0] : [la, lo1]); }
+  // passadas reais de 7 m de largura dentro do contorno (como o log do drone): metade das faixas em cada voo
+  const la0 = pol[0][0], k = 111320 * Math.cos(la0 * Math.PI / 180), M = 110540;
+  const q = pol.map(([la, lo]) => [lo * k, la * M]);
+  const ys = q.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), faixas = [];
+  for (let y = y0 + 3.5; y < y1; y += 7) {
+    const xs = [];
+    for (let i = 0; i < q.length; i++) { const p1 = q[i], p2 = q[(i + 1) % q.length]; if ((p1[1] > y) !== (p2[1] > y)) xs.push(p1[0] + (y - p1[1]) * (p2[0] - p1[0]) / (p2[1] - p1[1])); }
+    if (xs.length >= 2) { xs.sort((u, v) => u - v); faixas.push([y, xs[0] + 1, xs[xs.length - 1] - 1]); }
+  }
+  const trajeto = (primeira) => {
+    const meio = Math.floor(faixas.length / 2), parte = primeira ? faixas.slice(0, meio) : faixas.slice(meio), pts = [];
+    parte.forEach(([y, xa, xb], i) => (i % 2 ? [xb, xa] : [xa, xb]).forEach((x) => pts.push([y / M, x / k])));
     return pts;
   };
   const pm = voos.map((v, i) => `<Placemark><name>${v.nome}</name><TimeSpan><begin>${v.ini}</begin><end>${v.fim}</end></TimeSpan>
@@ -85,11 +92,13 @@ for (const [larg, alt, esc, suf] of [[375, 650, 2, '375'], [1280, 800, 1, '1280'
         const d = JSON.parse(localStorage.getItem('hersa-v1'));
         const a = d.aplicacoes.find((x) => x && x.status === 'andamento') || d.aplicacoes[0];
         const tl = d.talhoes.find((x) => x.id === a.talhaoId);
-        return { pol: tl.pol, dia: a.dia, ha: tl.ha || tl.area || tl.areaHa };
+        const k = 111320 * Math.cos(tl.pol[0][0] * Math.PI / 180), q = tl.pol.map((p) => [p[1] * k, p[0] * 110540]);
+        const ha = Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2 / 1e4;
+        return { pol: tl.pol, dia: a.dia, ha };
       });
       const kml = kmlDoTalhao(info.pol, [
-        { nome: 'Voo 1', ini: `${info.dia}T07:52:00-03:00`, fim: `${info.dia}T08:04:00-03:00`, piloto: 'Rafael Souza', drone: 'T50-01', ha: (info.ha / 2).toFixed(1), calda: '154' },
-        { nome: 'Voo 2', ini: `${info.dia}T08:08:00-03:00`, fim: `${info.dia}T08:20:00-03:00`, piloto: 'Rafael Souza', drone: 'T50-02', ha: (info.ha / 2).toFixed(1), calda: '154' },
+        { nome: 'Voo 1', ini: `${info.dia}T07:10:00-03:00`, fim: `${info.dia}T07:52:00-03:00`, piloto: 'Rafael Souza', drone: 'T50-01', ha: (info.ha / 2).toFixed(1), calda: String(Math.round(info.ha / 2 * 12)) },
+        { nome: 'Voo 2', ini: `${info.dia}T07:58:00-03:00`, fim: `${info.dia}T08:41:00-03:00`, piloto: 'Rafael Souza', drone: 'T50-02', ha: (info.ha / 2).toFixed(1), calda: String(Math.round(info.ha / 2 * 12)) },
       ]);
       await page.locator('#iv-arq').setInputFiles({ name: 'voos-agras.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from(kml) });
       await page.waitForSelector('#iv-res .bloco, #iv-res section, #iv-res article', { timeout: 10000 }).catch(() => {});
