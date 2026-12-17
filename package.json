@@ -3,7 +3,7 @@
   "private": true,
   "description": "Site estático (GitHub Pages). Este arquivo só existe para as ferramentas de teste.",
   "scripts": {
-    "test:hersa": "node --test testes/hersa/unidade/ testes/hersa/servidor/",
+    "test:hersa": "node --test \"testes/hersa/unidade/**/*.test.mjs\" \"testes/hersa/servidor/**/*.test.mjs\"",
     "e2e:hersa": "playwright test"
   },
   "devDependencies": {

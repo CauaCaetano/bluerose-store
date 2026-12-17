@@ -33,7 +33,7 @@ jobs:
       - name: Instala o Chromium do Playwright
         run: npx playwright install --with-deps chromium
       - name: Testes de unidade e de servidor
-        run: node --test testes/hersa/unidade/ testes/hersa/servidor/
+        run: node --test 'testes/hersa/unidade/**/*.test.mjs' 'testes/hersa/servidor/**/*.test.mjs'
       - name: Testes e2e (Playwright)
         run: npx playwright test --reporter=list,html
         env:
