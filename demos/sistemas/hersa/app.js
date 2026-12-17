@@ -51,7 +51,12 @@ async function iniciar() {
   if (!location.hash) history.replaceState(null, '', '#hoje');
   mostra();
   // demonstração: as equipes de exemplo em campo ganham o clima real do ponto de cada talhão (sem sinal, fica o exemplo)
-  climaRealNaDemo().then((m) => { if (m) mostra(); }).catch((e) => console.warn('Hersa: clima real da demonstração', e));
+  // redesenha só as telas que mostram o clima das equipes, e nunca no meio de um formulário (apagaria o que a pessoa digitou)
+  climaRealNaDemo().then((m) => {
+    if (!m || !['campo', 'hoje', 'aplicacao', 'aplicacoes'].includes(document.body.dataset.tela)) return;
+    if (document.querySelector('#tela :is(input, select, textarea):focus, #tela dialog[open], #tela form.editando')) return;
+    mostra();
+  }).catch((e) => console.warn('Hersa: clima real da demonstração', e));
   window.addEventListener('online', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   window.addEventListener('offline', () => { if (document.body.dataset.tela === 'piloto') mostra(); });
   if (document.readyState === 'complete') ligarSw(); else addEventListener('load', ligarSw, { once: true });
