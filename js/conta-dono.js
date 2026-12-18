@@ -47,7 +47,7 @@
       '<h3>Contratos aceitos (Termo de Assinatura do Anshur)</h3><div id="pd-contratos"><p class="ind-regras">Carregando…</p></div>' +
       '<h3>Últimos contatos pelo site</h3>' + (d.contatos.length ? '<div class="af-tabela"><table><thead><tr><th>Data</th><th>Nome</th><th>Negócio</th><th>WhatsApp</th><th>Mensagem</th></tr></thead><tbody>' + d.contatos.map(function (c) {
         return '<tr><td>' + dia(c.criado_em) + '</td><td>' + esc(c.nome || '—') + '</td><td>' + esc(c.negocio || '—') + '</td><td>' + esc(c.whatsapp || '—') + '</td><td>' + esc((c.mensagem || '').slice(0, 140)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="ind-regras">Nenhum contato ainda.</p>') +
-      '<p class="ind-regras"><a class="btn btn-ghost" href="#af-dono">Ver os afiliados</a></p>';
+      '';
     rpc('nexo_painel_dono_assinantes').then(function (l) { assinantes = l || []; document.getElementById('pd-assinantes').innerHTML = tabela(); }).catch(function () {
       document.getElementById('pd-assinantes').innerHTML = '<p class="ind-regras">Não deu para carregar os assinantes agora.</p>'; });
     rpc('anshur_contratos_aceites_dono').then(function (l) { document.getElementById('pd-contratos').innerHTML = contratos(l || []); }).catch(function () {

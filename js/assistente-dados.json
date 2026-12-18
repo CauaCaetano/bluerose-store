@@ -17,61 +17,6 @@
    "negocio": "Agenda e atendimento"
   },
   {
-   "id": "arca",
-   "nome": "Arca",
-   "pagina": "arca.html",
-   "ramo": "Financeiro da empresa",
-   "para": "O caixa da empresa: contas a pagar e a receber, fluxo de caixa de até 90 dias e conciliação do extrato. É financeiro gerencial, não contabilidade.",
-   "mensal": "R$ 59",
-   "extra": "ou R$ 566 por ano",
-   "demo": "/demos/sistemas/arca/app.html",
-   "negocio": "Financeiro da empresa"
-  },
-  {
-   "id": "peplo",
-   "nome": "Peplo",
-   "pagina": "peplo.html",
-   "ramo": "Loja de roupas",
-   "para": "A loja de roupas inteira: caixa, estoque por tamanho e cor, relatórios e crediário com limite. A nota fiscal continua no emissor que você já usa.",
-   "mensal": "R$ 59",
-   "extra": "ou R$ 566 por ano",
-   "demo": "/demos/sistemas/peplo/app.html",
-   "negocio": "Loja de roupas"
-  },
-  {
-   "id": "popina",
-   "nome": "Popina",
-   "pagina": "popina.html",
-   "ramo": "Restaurante e lanchonete",
-   "para": "O pedido sai do celular do garçom e aparece na cozinha na hora. Cobre salão, balcão, delivery, cozinha, caixa e estoque simples.",
-   "mensal": "R$ 79",
-   "extra": "ou R$ 758 por ano",
-   "demo": "/demos/sistemas/popina/app.html",
-   "negocio": "Restaurante e lanchonete"
-  },
-  {
-   "id": "annona",
-   "nome": "Annona",
-   "pagina": "annona.html",
-   "ramo": "Mercadinho e mercearia",
-   "para": "Estoque e vendas do mercadinho: validade por lote, entrada pela nota (XML), o que está parado e quanto você lucra de verdade.",
-   "mensal": "R$ 59",
-   "extra": "ou R$ 566 por ano",
-   "demo": "/demos/sistemas/annona/app.html",
-   "negocio": "Mercadinho e mercearia"
-  },
-  {
-   "id": "atria",
-   "nome": "Atria",
-   "pagina": "atria.html",
-   "ramo": "Construção e reforma",
-   "para": "App de celular para quem trabalha na obra: orçamento pronto no WhatsApp, Pix com QR direto na sua conta e vitrine com o antes e depois. Funciona sem internet.",
-   "mensal": "a partir de R$ 39",
-   "extra": "plano Básico; o Pro, com pedidos de trabalho da sua cidade, é R$ 50 por mês",
-   "demo": "/demos/sistemas/atria/app.html",
-   "negocio": "Construção e reforma"
-  },
-  {
    "id": "hersa",
    "nome": "Hersa",
    "pagina": "hersa.html",
@@ -92,8 +37,8 @@
      "p": "O que a Blue Rose faz?",
      "e": "explaining",
      "r": [
-      "A Blue Rose Express faz dois tipos de coisa. Serviços feitos por nós: relatório de imóvel da Caixa, relatório de pulverização com drone e o caderno de fiado passado a limpo.",
-      "E sistemas prontos por assinatura mensal, para loja de roupas, restaurante, mercadinho, agenda, financeiro, obra e pulverização com drone. Quando nenhum serve, tem o sistema sob medida."
+      "A Blue Rose Express faz dois tipos de coisa. Serviços feitos por nós: relatório de imóvel da Caixa e relatório de pulverização com drone.",
+      "E sistemas prontos por assinatura mensal: o Jano, para quem atende com hora marcada, e o Hersa, para pulverização com drone. Quando nenhum serve, tem o sistema sob medida."
      ],
      "k": [
       [
@@ -131,7 +76,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Jano R$ 49 e Hersa R$ 179 por mês.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -196,21 +141,6 @@
      "id": "hersa_preco"
     },
     {
-     "p": "Como funciona o caderno de fiado?",
-     "e": "explaining",
-     "r": [
-      "Você manda a foto do caderno. A gente passa tudo para o celular, soma quanto cada cliente deve e entrega a mensagem de cada um pronta, com o Pix do mercado. Quem envia é você, do seu WhatsApp.",
-      "São R$ 97 uma vez, até 150 clientes. A primeira página é somada de graça. Se em 30 dias nenhum cliente acertar nada pela mensagem, os R$ 97 são devolvidos."
-     ],
-     "k": [
-      [
-       "Ver o fiado",
-       "/fiado.html"
-      ]
-     ],
-     "id": "fiado"
-    },
-    {
      "p": "Como falo com a equipe?",
      "e": "confident",
      "r": [
@@ -230,7 +160,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Jano R$ 49 e Hersa R$ 179 por mês.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -323,7 +253,7 @@
      "e": "confident",
      "r": [
       "Nos sistemas, no botão Pague aqui da página de cada um, pelo Mercado Pago: Pix ou cartão no mensal, cartão no anual. O sistema libera assim que o pagamento é confirmado.",
-      "Nos serviços (relatório de imóvel, fiado), o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
+      "No relatório de imóvel, o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
      ],
      "k": [
       [
@@ -477,7 +407,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Jano R$ 49 e Hersa R$ 179 por mês.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -493,7 +423,7 @@
      "e": "confident",
      "r": [
       "Nos sistemas, no botão Pague aqui da página de cada um, pelo Mercado Pago: Pix ou cartão no mensal, cartão no anual. O sistema libera assim que o pagamento é confirmado.",
-      "Nos serviços (relatório de imóvel, fiado), o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
+      "No relatório de imóvel, o pagamento é combinado pelo WhatsApp, em Pix ou cartão."
      ],
      "k": [
       [
@@ -598,7 +528,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49, Arca R$ 59, Peplo R$ 59, Annona R$ 59, Popina R$ 79, Hersa R$ 179, e Atria a partir de R$ 39 por mês. O caderno de fiado também tem um acompanhamento mensal de R$ 59.",
+      "Jano R$ 49 e Hersa R$ 179 por mês.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -824,153 +754,6 @@
     }
    ]
   },
-  "fiado": {
-   "nome": "Fiado passado a limpo",
-   "fala": "Quer entender como o fiado volta para o caixa?",
-   "perguntas": [
-    {
-     "p": "Como funciona o caderno de fiado?",
-     "e": "explaining",
-     "r": [
-      "Você manda a foto do caderno. A gente passa tudo para o celular, soma quanto cada cliente deve e entrega a mensagem de cada um pronta, com o Pix do mercado. Quem envia é você, do seu WhatsApp.",
-      "São R$ 97 uma vez, até 150 clientes. A primeira página é somada de graça. Se em 30 dias nenhum cliente acertar nada pela mensagem, os R$ 97 são devolvidos."
-     ],
-     "k": [
-      [
-       "Ver o fiado",
-       "/fiado.html"
-      ]
-     ],
-     "id": "fiado"
-    },
-    {
-     "p": "Quanto custa o fiado?",
-     "e": "explaining",
-     "r": [
-      "O caderno passado a limpo custa R$ 97, uma vez, no Pix. Se você gostar, o acompanhamento mensal custa R$ 59 por mês, sem multa para cancelar."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/fiado.html#preco"
-      ]
-     ],
-     "id": "fiado_preco"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "crediario": {
-   "nome": "Crediário passado a limpo",
-   "fala": "Quer entender como o crediário volta para o caixa?",
-   "perguntas": [
-    {
-     "p": "Tem para crediário de loja de roupa?",
-     "e": "explaining",
-     "r": [
-      "Tem. Funciona igual ao fiado: você manda a foto do caderno ou dos carnês, e a gente entrega a lista de parcelas com a mensagem de cada cliente pronta. R$ 97 uma vez, até 150 clientes."
-     ],
-     "k": [
-      [
-       "Ver o crediário",
-       "/crediario.html"
-      ]
-     ],
-     "id": "crediario"
-    },
-    {
-     "p": "Quanto custa o crediário?",
-     "e": "explaining",
-     "r": [
-      "O caderno passado a limpo custa R$ 97, uma vez, no Pix. O acompanhamento mensal custa R$ 59 por mês, sem multa para cancelar."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/crediario.html#preco"
-      ]
-     ],
-     "id": "crediario_preco"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "afiliados": {
-   "nome": "Afiliados",
-   "fala": "Quer entender como ganhar 10% indicando a Blue Rose?",
-   "perguntas": [
-    {
-     "p": "Como funciona o programa de afiliados?",
-     "e": "explaining",
-     "r": [
-      "Você cria a conta no site, gera o seu link e indica. Ganha 10% de cada mensalidade paga por quem assinar pelo seu link, por até 12 meses, e 10% do valor de sistemas sob medida.",
-      "O pagamento é por Pix, todo dia 10, com mínimo de R$ 50. Teste grátis não conta como venda."
-     ],
-     "k": [
-      [
-       "Ver as regras e pegar meu link",
-       "/afiliados.html"
-      ]
-     ],
-     "id": "afiliados"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "anshur": {
-   "nome": "Anshur",
-   "fala": "Esta é a página do Anshur, o sistema para revendas de máquinas agrícolas.",
-   "perguntas": [
-    {
-     "p": "O que é o Anshur?",
-     "e": "explaining",
-     "r": [
-      "É um sistema para revendas de máquinas agrícolas: usados e trocas, máquinas novas, financeiro, oficina, peças, vendas, fiscal e relatórios num portal só.",
-      "Antes de pagar, existe o teste às cegas grátis: você manda 5 trocas antigas por mensagem e recebe por escrito o que o Anshur teria mandado pagar em cada uma."
-     ],
-     "k": [
-      [
-       "Ver o Anshur",
-       "/anshur.html"
-      ]
-     ],
-     "id": "anshur"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
   "conta": {
    "nome": "Minha conta",
    "fala": "Aqui ficam os seus sistemas e as assinaturas.",
@@ -1155,291 +938,6 @@
     }
    ]
   },
-  "sis-arca": {
-   "nome": "Arca",
-   "fala": "Esta é a página do Arca. Quer ver como ele funciona?",
-   "perguntas": [
-    {
-     "p": "Para quem é o Arca?",
-     "e": "explaining",
-     "r": [
-      "O caixa da empresa: contas a pagar e a receber, fluxo de caixa de até 90 dias e conciliação do extrato. É financeiro gerencial, não contabilidade."
-     ],
-     "k": [
-      [
-       "Ver a demonstração",
-       "/demos/sistemas/arca/app.html"
-      ]
-     ],
-     "id": "sis_arca_para"
-    },
-    {
-     "p": "Quanto custa o Arca?",
-     "e": "explaining",
-     "r": [
-      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/arca.html#precos"
-      ]
-     ],
-     "id": "sis_arca_preco"
-    },
-    {
-     "p": "Posso testar antes de pagar?",
-     "e": "confident",
-     "r": [
-      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
-     ],
-     "k": [
-      [
-       "Ver os sistemas",
-       "/sistemas.html"
-      ]
-     ],
-     "id": "teste"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "sis-peplo": {
-   "nome": "Peplo",
-   "fala": "Esta é a página do Peplo. Quer ver como ele funciona?",
-   "perguntas": [
-    {
-     "p": "Para quem é o Peplo?",
-     "e": "explaining",
-     "r": [
-      "A loja de roupas inteira: caixa, estoque por tamanho e cor, relatórios e crediário com limite. A nota fiscal continua no emissor que você já usa."
-     ],
-     "k": [
-      [
-       "Ver a demonstração",
-       "/demos/sistemas/peplo/app.html"
-      ]
-     ],
-     "id": "sis_peplo_para"
-    },
-    {
-     "p": "Quanto custa o Peplo?",
-     "e": "explaining",
-     "r": [
-      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/peplo.html#precos"
-      ]
-     ],
-     "id": "sis_peplo_preco"
-    },
-    {
-     "p": "Posso testar antes de pagar?",
-     "e": "confident",
-     "r": [
-      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
-     ],
-     "k": [
-      [
-       "Ver os sistemas",
-       "/sistemas.html"
-      ]
-     ],
-     "id": "teste"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "sis-popina": {
-   "nome": "Popina",
-   "fala": "Esta é a página do Popina. Quer ver como ele funciona?",
-   "perguntas": [
-    {
-     "p": "Para quem é o Popina?",
-     "e": "explaining",
-     "r": [
-      "O pedido sai do celular do garçom e aparece na cozinha na hora. Cobre salão, balcão, delivery, cozinha, caixa e estoque simples."
-     ],
-     "k": [
-      [
-       "Ver a demonstração",
-       "/demos/sistemas/popina/app.html"
-      ]
-     ],
-     "id": "sis_popina_para"
-    },
-    {
-     "p": "Quanto custa o Popina?",
-     "e": "explaining",
-     "r": [
-      "R$ 79 por mês, ou R$ 758 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/popina.html#precos"
-      ]
-     ],
-     "id": "sis_popina_preco"
-    },
-    {
-     "p": "Posso testar antes de pagar?",
-     "e": "confident",
-     "r": [
-      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
-     ],
-     "k": [
-      [
-       "Ver os sistemas",
-       "/sistemas.html"
-      ]
-     ],
-     "id": "teste"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "sis-annona": {
-   "nome": "Annona",
-   "fala": "Esta é a página do Annona. Quer ver como ele funciona?",
-   "perguntas": [
-    {
-     "p": "Para quem é o Annona?",
-     "e": "explaining",
-     "r": [
-      "Estoque e vendas do mercadinho: validade por lote, entrada pela nota (XML), o que está parado e quanto você lucra de verdade."
-     ],
-     "k": [
-      [
-       "Ver a demonstração",
-       "/demos/sistemas/annona/app.html"
-      ]
-     ],
-     "id": "sis_annona_para"
-    },
-    {
-     "p": "Quanto custa o Annona?",
-     "e": "explaining",
-     "r": [
-      "R$ 59 por mês, ou R$ 566 por ano. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/annona.html#precos"
-      ]
-     ],
-     "id": "sis_annona_preco"
-    },
-    {
-     "p": "Posso testar antes de pagar?",
-     "e": "confident",
-     "r": [
-      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
-     ],
-     "k": [
-      [
-       "Ver os sistemas",
-       "/sistemas.html"
-      ]
-     ],
-     "id": "teste"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
-  "sis-atria": {
-   "nome": "Atria",
-   "fala": "Esta é a página do Atria. Quer ver como ele funciona?",
-   "perguntas": [
-    {
-     "p": "Para quem é o Atria?",
-     "e": "explaining",
-     "r": [
-      "App de celular para quem trabalha na obra: orçamento pronto no WhatsApp, Pix com QR direto na sua conta e vitrine com o antes e depois. Funciona sem internet."
-     ],
-     "k": [
-      [
-       "Ver a demonstração",
-       "/demos/sistemas/atria/app.html"
-      ]
-     ],
-     "id": "sis_atria_para"
-    },
-    {
-     "p": "Quanto custa o Atria?",
-     "e": "explaining",
-     "r": [
-      "a partir de R$ 39 por mês, plano Básico; o Pro, com pedidos de trabalho da sua cidade, é R$ 50 por mês. Sem taxa de entrada e sem fidelidade, com equipe sem limite."
-     ],
-     "k": [
-      [
-       "Ver o preço",
-       "/atria.html#precos"
-      ]
-     ],
-     "id": "sis_atria_preco"
-    },
-    {
-     "p": "Posso testar antes de pagar?",
-     "e": "confident",
-     "r": [
-      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
-     ],
-     "k": [
-      [
-       "Ver os sistemas",
-       "/sistemas.html"
-      ]
-     ],
-     "id": "teste"
-    },
-    {
-     "p": "Como falo com a equipe?",
-     "e": "confident",
-     "r": [
-      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
-     ],
-     "id": "equipe",
-     "contato": true
-    }
-   ]
-  },
   "sis-hersa": {
    "nome": "Hersa",
    "fala": "Esta é a página do Hersa. Quer ver como ele funciona?",
@@ -1532,10 +1030,6 @@
    "ref": "equipe"
   },
   {
-   "re": "afiliad|indicar|indicacao|comissao|ganhar dinheiro",
-   "ref": "afiliados"
-  },
-  {
    "re": "leilao|caixa economica|imovel|matricula|edital|\\blance\\b",
    "ref": "leilao_preco",
    "se": "(quanto|preco|custa|valor|r\\$)|^(leilao|imovel)"
@@ -1558,14 +1052,6 @@
    "ref": "mensal"
   },
   {
-   "re": "fiado|caderno|pendurar|caderneta",
-   "ref": "fiado"
-  },
-  {
-   "re": "crediario|carne",
-   "ref": "crediario"
-  },
-  {
    "re": "sob medida|\\berp\\b|orcamento|personalizad|desenvolv",
    "ref": "sobmedida"
   },
@@ -1586,10 +1072,6 @@
    "ref": "implantacao"
   },
   {
-   "re": "\\banshur\\b|revenda|maquina agricola|trator",
-   "ref": "anshur"
-  },
-  {
    "re": "seguranca|dados|privacidade|lgpd|cookies",
    "ref": "dados"
   },
@@ -1601,51 +1083,6 @@
   {
    "re": "\\bjano\\b|agenda|hora marcada|salao|barbearia|manicure|esteticista",
    "ref": "sis_jano_para"
-  },
-  {
-   "re": "\\barca\\b|financeiro|fluxo de caixa|contas a pagar",
-   "ref": "sis_arca_preco",
-   "se": "quanto|preco|custa|valor|r\\$"
-  },
-  {
-   "re": "\\barca\\b|financeiro|fluxo de caixa|contas a pagar",
-   "ref": "sis_arca_para"
-  },
-  {
-   "re": "\\bpeplo\\b|loja de roupa|roupa",
-   "ref": "sis_peplo_preco",
-   "se": "quanto|preco|custa|valor|r\\$"
-  },
-  {
-   "re": "\\bpeplo\\b|loja de roupa|roupa",
-   "ref": "sis_peplo_para"
-  },
-  {
-   "re": "\\bpopina\\b|restaurante|lanchonete|garcom|delivery|pizzaria",
-   "ref": "sis_popina_preco",
-   "se": "quanto|preco|custa|valor|r\\$"
-  },
-  {
-   "re": "\\bpopina\\b|restaurante|lanchonete|garcom|delivery|pizzaria",
-   "ref": "sis_popina_para"
-  },
-  {
-   "re": "\\bannona\\b|mercadinho|mercearia|estoque|validade|padaria",
-   "ref": "sis_annona_preco",
-   "se": "quanto|preco|custa|valor|r\\$"
-  },
-  {
-   "re": "\\bannona\\b|mercadinho|mercearia|estoque|validade|padaria",
-   "ref": "sis_annona_para"
-  },
-  {
-   "re": "\\batria\\b|\\bobra\\b|reforma|pedreiro|construcao|eletricista|pintor",
-   "ref": "sis_atria_preco",
-   "se": "quanto|preco|custa|valor|r\\$"
-  },
-  {
-   "re": "\\batria\\b|\\bobra\\b|reforma|pedreiro|construcao|eletricista|pintor",
-   "ref": "sis_atria_para"
   },
   {
    "re": "preco|quanto custa|valor|tabela",

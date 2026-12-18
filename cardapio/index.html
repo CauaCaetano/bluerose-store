@@ -2,39 +2,101 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<!-- cópia gerada de demos/sistemas/popina/cardapio.html (alias.py): mesmo cardápio, endereço sem o nome do sistema -->
-<base href="/demos/sistemas/popina/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co wss://yihnfzwtkqdfnwziutqa.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cardápio</title>
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#6B2737">
-<link rel="icon" href="icone-192.png?v=2" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap">
-<link rel="stylesheet" href="popina.css?v=63">
-<link rel="stylesheet" href="cardapio.css?v=64">
+<script src="/js/idioma.js?v=19"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co https://api.pwnedpasswords.com; frame-src 'self'; worker-src 'self'; child-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esta página saiu do site | Blue Rose Express</title>
+<meta name="description" content="O cardápio online fazia parte do Popina, que não vendemos mais. Os sistemas e as ferramentas que continuam à venda estão na página de sistemas.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://bluerose-store.com/cardapio/">
+<meta name="theme-color" content="#101b36" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#101b36" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blue Rose Express">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Esta página saiu do site">
+<meta property="og:description" content="O cardápio online fazia parte do Popina, que não vendemos mais. Os sistemas e as ferramentas que continuam à venda estão na página de sistemas.">
+<meta property="og:url" content="https://bluerose-store.com/cardapio/">
+<meta property="og:image" content="https://bluerose-store.com/img/og-blue-rose.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png?v=3">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/cormorant-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css?v=73">
+<link rel="stylesheet" href="/css/luxo.css?v=22">
+<link rel="stylesheet" href="/css/creme.css?v=2"><link rel="stylesheet" href="/css/areia.css?v=4">
+<link rel="stylesheet" href="/css/tinta.css?v=17">
+<link rel="stylesheet" href="/css/versoes.css?v=13">
+<script src="/js/luxo.js?v=5" defer></script>
+<script>document.documentElement.classList.add('js')</script>
+<script src="/js/contato.js?v=9" defer></script>
+<script src="/js/site.js?v=27" defer></script>
+<script src="/js/versao.js?v=1" defer></script>
+<script src="/js/conta.js?v=25" defer></script>
+<link rel="stylesheet" href="/css/pg-produtos.css?v=7">
+<script src="/js/confianca.js?v=7" defer></script>
+<script src="/js/cookies.js?v=6" defer></script>
+<link rel="stylesheet" href="/css/porcelana.css?v=5">
+<link rel="stylesheet" href="/css/mockups.css?v=5">
 </head>
-<body class="cliente">
-<header id="cx-capa" class="cx-capa"></header>
-<div class="cx-pagina">
-  <div class="cx-principal">
-    <div id="cli-modo" class="cx-modo"></div>
-    <div id="cli-aviso" class="cx-aviso"></div>
-    <div id="cli-ultimo" class="cx-ultimo"></div>
-    <div class="cx-nav" id="cx-nav">
-      <label class="cx-busca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="cli-q" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" autocomplete="off"></label>
-      <nav class="cx-abas" id="cli-cats" aria-label="Categorias"></nav>
-    </div>
-    <main id="cli-lista" class="cx-lista"><p class="cx-vazio">Abrindo o cardápio…</p></main>
-    <footer class="cx-rodape" id="cli-rodape"></footer>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      <a href="/sistemas">Sistemas</a>
+      <a href="/como-funciona">Como funciona</a>
+      <a href="/#precos">Preços</a>
+      <a class="btn btn-primary" href="/encontre-seu-sistema">Testar grátis</a>
+    </nav>
   </div>
-  <aside class="cx-lado" id="cx-lado" aria-label="Sua sacola"></aside>
-</div>
-<div class="cx-barra" id="cli-barra" hidden></div>
-<script src="demo-cardapio.js?v=4"></script>
-<script src="../../../app/config.js"></script>
-<script type="module" src="cliente.js?v=64"></script>
+</header>
+
+<main id="conteudo" class="np" style="--sis:#B4532F">
+  <nav class="np-trilha wrap" aria-label="Você está em"><a href="/">Início</a> / <a href="/sistemas.html">Sistemas</a> / <span>Popina</span></nav>
+  <section class="np-hero wrap">
+    <div class="np-hero-txt">
+      <span class="eyebrow">Popina · fora de venda</span>
+      <h1>Esta página saiu do site.</h1>
+      <p class="sub">O cardápio online fazia parte do Popina, que não vendemos mais. Os sistemas e as ferramentas que continuam à venda estão na página de sistemas.</p>
+      <div class="np-cta"><a class="btn btn-primary" href="/sistemas.html">Ver os sistemas à venda</a></div>
+      <p class="np-nota">Dúvidas? Escreva para blueroseexpressoficial@gmail.com ou abra um chamado em <a href="/conta">Minha conta</a>.</p>
+    </div>
+  </section>
+</main>
+
+
+<footer class="rodape-site">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+    <nav aria-label="Rodapé">
+      <a href="/">Início</a>
+      <a href="/laboratorio">Laboratório</a>
+      <a href="/materiais-gratuitos">Materiais grátis</a>
+      <a href="/parceiros">Revenda para agências</a>
+      <a href="/sistemas">Sistemas prontos</a>
+      <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram @blue.rose.express</a>
+      <a href="/seguranca">Segurança e dados</a>
+      <a href="/sobre">Sobre e contato</a>
+      <a href="/termos">Termos de Serviço</a>
+      <a href="/privacidade">Privacidade</a>
+    </nav>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span>
+      <span>Medição própria, só com o seu aceite. Sem anúncios e sem venda de dados.</span>
+    </div>
+  </div>
+</footer>
 </body>
 </html>
