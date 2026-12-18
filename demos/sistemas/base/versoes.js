@@ -60,5 +60,11 @@
   out.quiron = { id: 'quiron', categoria: 'quiron', versao: '', nome: 'Quíron', nomeCategoria: 'Quíron', nomeVersao: '', pasta: 'quiron', entrada: 'app.html',
     chave: 'quiron-v1', mensal: 119, semAnual: true, proprioBanco: true, exemplo: 1, pagina: 'quiron.html', logo: 'img/logos/quiron-simbolo.png',
     opcoes: [['-banho', 'Banho e Loja', 119, 'banho e tosa com pacotes, PDV, estoque, comissões e DRE'], ['-clinica', 'Clínica', 219, 'agenda, prontuário, vacinas, receitas, PDV, estoque e DRE'], ['-completo', 'Completo', 349, 'clínica e banho e tosa na mesma conta']] };
+  // Anshar (18/12/2026): gestão geral para loja, oficina, prestador de serviço e distribuidora (marca própria). Três planos pelo tamanho da equipe;
+  // no anual paga 10 meses e usa 12. Dados em tabelas próprias (ans_*) com RLS. Catálogo: a-sis-anshar-essencial, -equipe, -operacao e os mesmos com -anual.
+  out.anshar = { id: 'anshar', categoria: 'anshar', versao: '', nome: 'Anshar', nomeCategoria: 'Anshar', nomeVersao: '', pasta: 'anshar', entrada: 'app.html',
+    chave: 'anshar-v1', mensal: 349, proprioBanco: true, exemplo: 1, pagina: 'anshar.html', logo: 'demos/sistemas/anshar/icone.svg', padrao: '-equipe', equipe: 'Depois você cria a conta de cada pessoa em Administração.',
+    opcoes: [['-essencial', 'Essencial', 149, 'até 3 pessoas: pedidos, orçamento por link, venda rápida, caixa e clientes'], ['-equipe', 'Equipe', 349, 'até 8 pessoas: mais agenda, estoque, contas e resultado do mês'], ['-operacao', 'Operação', 699, 'até 20 pessoas: mais unidades, liberação de desconto e histórico'],
+      ['-essencial-anual', 'Essencial anual', 1490, 'paga 10 meses e usa 12'], ['-equipe-anual', 'Equipe anual', 3490, 'paga 10 meses e usa 12'], ['-operacao-anual', 'Operação anual', 6990, 'paga 10 meses e usa 12']] };
   window.VELTRIA_VERSOES = out;
 })();

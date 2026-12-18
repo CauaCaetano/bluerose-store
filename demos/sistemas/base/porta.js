@@ -13,7 +13,7 @@ const reais = (v) => `R$ ${Number(v).toLocaleString('pt-BR')}`;
 const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const dataBR = (d) => (d ? d.split('-').reverse().join('/') : '');
 const anual = (m) => Math.round(m * 12 * 0.8);
-const GOOGLE = ['atria', 'peplo', 'annona', 'popina', 'tecton', 'hersa', 'quiron', 'agendaessencial', 'obrasessencial', 'financeiroessencial'].includes(ID); // entrar/criar conta com o Google (pedido do dono para o Atria, 12/11)
+const GOOGLE = ['atria', 'peplo', 'annona', 'popina', 'tecton', 'hersa', 'quiron', 'anshar', 'agendaessencial', 'obrasessencial', 'financeiroessencial'].includes(ID); // entrar/criar conta com o Google (pedido do dono para o Atria, 12/11)
 
 function tela(html) {
   $('#porta').innerHTML = `<header class="p-topo"><img src="${RAIZ}${V.logo}" alt="" width="56" height="56"><div><b>${esc(V.nome)}</b><small>Blue Rose Express</small></div></header>${html}`;
@@ -83,7 +83,7 @@ function opcoesDePlano(upgrade) {
 }
 function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
   return new Promise(() => {
-    const opcoes = opcoesDePlano(upgrade), marcado = upgrade || !PEDIU_PRO ? 0 : opcoes.findIndex(([s]) => s === '-pro');
+    const opcoes = opcoesDePlano(upgrade), marcado = V.padrao ? opcoes.findIndex(([s]) => s === V.padrao) : upgrade || !PEDIU_PRO ? 0 : opcoes.findIndex(([s]) => s === '-pro');
     // sistemas sem teste grátis (V.semTeste, ex.: Peplo): paga na hora no cartão aqui ou no Pix pela página do sistema
     if (V.semTeste) semTeste = true;
     const f = tela(`<h1>${upgrade ? `Mude para o ${esc(V.nome)} Pro` : venceu ? 'O acesso venceu' : `Comece a usar o ${esc(V.nome)}`}</h1>
@@ -115,7 +115,7 @@ function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
 // ---------------------------------------------------------------- empresa
 function telaEmpresa(token) {
   return new Promise((ok) => {
-    const f = tela(`<h1>Qual é o nome da sua empresa?</h1><p class="p-sub">Ele aparece no sistema e nos documentos. Depois você convida a sua equipe pelo menu Conta.</p>
+    const f = tela(`<h1>Qual é o nome da sua empresa?</h1><p class="p-sub">Ele aparece no sistema e nos documentos. ${esc(V.equipe || 'Depois você convida a sua equipe pelo menu Conta.')}</p>
       <form novalidate><label>Nome da empresa<input name="nome" required maxlength="120"></label>${token ? '' : '<label>Token de dono<input name="token" required autocomplete="off" spellcheck="false"><small>Enviamos para o seu e-mail quando o teste ou a assinatura começou. Ele também aparece em Minha conta.</small></label>'}
       <p class="p-erro" role="alert"></p><button class="p-bt">Abrir o sistema</button></form>`);
     const form = f.querySelector('form'), erro = f.querySelector('.p-erro');

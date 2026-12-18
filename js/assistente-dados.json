@@ -6,6 +6,17 @@
  },
  "sistemas": [
   {
+   "id": "anshar",
+   "nome": "Anshar",
+   "pagina": "anshar.html",
+   "ramo": "Gestão da empresa",
+   "para": "Gestão geral para loja, oficina, prestador de serviço e distribuidora: pedidos, orçamento por link, agenda da equipe, estoque, caixa e contas.",
+   "mensal": "R$ 149",
+   "extra": "Equipe R$ 349 e Operação R$ 699, com teste grátis de 7 dias",
+   "demo": "/demos/sistemas/anshar/app.html",
+   "negocio": "Gestão da empresa"
+  },
+  {
    "id": "jano",
    "nome": "Jano",
    "pagina": "jano.html",
@@ -38,7 +49,7 @@
      "e": "explaining",
      "r": [
       "A Blue Rose Express faz dois tipos de coisa. Serviços feitos por nós: relatório de imóvel da Caixa e relatório de pulverização com drone.",
-      "E sistemas prontos por assinatura mensal: o Jano, para quem atende com hora marcada, e o Hersa, para pulverização com drone. Quando nenhum serve, tem o sistema sob medida."
+      "E sistemas prontos por assinatura mensal: o Anshar, para cuidar da empresa inteira, o Jano, para quem atende com hora marcada, e o Hersa, para pulverização com drone. Quando nenhum serve, tem o sistema sob medida."
      ],
      "k": [
       [
@@ -75,8 +86,8 @@
      "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49 e Hersa R$ 179 por mês.",
+      "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -159,8 +170,8 @@
      "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49 e Hersa R$ 179 por mês.",
+      "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -406,8 +417,8 @@
      "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49 e Hersa R$ 179 por mês.",
+      "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -527,8 +538,8 @@
      "p": "Tem plano mensal?",
      "e": "explaining",
      "r": [
-      "Tem, nos sistemas prontos. Cada sistema tem um plano só, com equipe sem limite, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, 20% a menos no cartão.",
-      "Jano R$ 49 e Hersa R$ 179 por mês.",
+      "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -1018,6 +1029,69 @@
      "contato": true
     }
    ]
+  },
+  "sis-anshar": {
+   "nome": "Anshar",
+   "fala": "Esta é a página do Anshar. Quer ver como ele funciona?",
+   "perguntas": [
+    {
+     "p": "O que é o Anshar?",
+     "e": "explaining",
+     "r": [
+      "É o sistema para cuidar da empresa inteira: pedidos, orçamento que o cliente aprova pelo link, agenda da equipe, estoque, caixa, contas e resultado do mês.",
+      "O administrador cria a conta de cada pessoa e escolhe quais áreas ela pode abrir. Ainda não emite nota fiscal."
+     ],
+     "k": [
+      [
+       "Ver o Anshar",
+       "/anshar.html"
+      ],
+      [
+       "Abrir a demonstração",
+       "/demos/sistemas/anshar/app.html"
+      ]
+     ],
+     "id": "anshar_oque"
+    },
+    {
+     "p": "Quanto custa o Anshar?",
+     "e": "explaining",
+     "r": [
+      "Essencial R$ 149 por mês, até 3 pessoas. Equipe R$ 349, até 8. Operação R$ 699, até 20.",
+      "No anual você paga 10 meses e usa 12. Tem teste grátis de 7 dias no plano mensal."
+     ],
+     "k": [
+      [
+       "Ver os planos",
+       "/anshar.html#precos"
+      ]
+     ],
+     "id": "anshar_preco"
+    },
+    {
+     "p": "Posso testar antes de pagar?",
+     "e": "confident",
+     "r": [
+      "Sim, de dois jeitos. A demonstração de cada sistema abre sem cadastro, com dados de exemplo. E o teste de 7 dias grátis usa os dados da sua empresa: pede o cartão no Mercado Pago, mas nada é cobrado antes do 8º dia, e você cancela em Minha conta."
+     ],
+     "k": [
+      [
+       "Ver os sistemas",
+       "/sistemas.html"
+      ]
+     ],
+     "id": "teste"
+    },
+    {
+     "p": "Como falo com a equipe?",
+     "e": "confident",
+     "r": [
+      "Pelo WhatsApp, por e-mail ou pelo formulário de contato. Atendimento de segunda a sexta, das 8h às 18h. A equipe responde em até 1 dia útil."
+     ],
+     "id": "equipe",
+     "contato": true
+    }
+   ]
   }
  },
  "livres": [
@@ -1037,6 +1111,15 @@
   {
    "re": "leilao|caixa economica|imovel|matricula|edital|\\blance\\b",
    "ref": "leilao_oque"
+  },
+  {
+   "re": "\\banshar\\b|gestao|estoque|oficina|distribuidora|loja",
+   "ref": "anshar_preco",
+   "se": "quanto|preco|custa|valor|r\\$|plano"
+  },
+  {
+   "re": "\\banshar\\b|gestao|estoque|oficina|distribuidora|loja",
+   "ref": "anshar_oque"
   },
   {
    "re": "\\bhersa\\b|drone|pulveriza|\\bmapa\\b|talhao",

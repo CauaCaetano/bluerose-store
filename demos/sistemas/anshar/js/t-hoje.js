@@ -1,0 +1,66 @@
+// Hoje: a primeira tela do dia. O que está atrasado, o que tem hora, o que espera alguém.
+import { esc, ico, brl, hoje, maisDias, diaDe, horaBR, dataCurta, diaSemana, MESES, janela, plural, zap, num } from './util.js';
+import { S, por, pode, tem, nomePessoa, saldo, caixaAberto, falta, ETAPAS, cobranca, avatar } from './ponte.js';
+import { feito } from './app.js';
+import { editarTarefa, concluir } from './t-tarefas.js';
+
+let meu = null;
+const VIVO = ['fila', 'fazendo', 'pronto'];
+const tarefaLin = (t) => `<li class="${t.prazo < hoje() ? 'tarde' : ''}"><button class="marca-ok" data-a="conclui" data-id="${t.id}" aria-label="Concluir: ${esc(t.titulo)}">${ico('ok')}</button><span><a class="lisa" href="#/tarefas">${esc(t.titulo)}</a><small>${t.para ? esc(nomePessoa(t.para)) : 'Qualquer pessoa'}${t.prazo < hoje() ? `, desde ${dataCurta(t.prazo)}` : ''}</small></span></li>`;
+const PROX = { fila: ['fazendo', 'Começar'], fazendo: ['pronto', 'Terminar'] };
+// uma linha da lista: quando, o que é, quem faz, situação, valor e o próximo passo
+function linha(p, quando, { cls = '', det, acao, valor, situ } = {}) {
+  const c = por('clientes', p.cliente_id), x = PROX[p.etapa];
+  return `<tr class="e-${p.etapa}"><td class="n">${p.numero}</td><td class="qd ${cls}">${quando}</td><td class="oq"><a href="#/pedido/${p.id}">${esc(p.titulo)}</a><small>${det ?? esc([c?.nome || 'Sem cliente', p.endereco].filter(Boolean).join(', '))}</small></td><td class="qm">${p.responsavel ? esc(nomePessoa(p.responsavel)) : ''}</td><td>${situ || `<span class="etq e-${p.etapa}">${ETAPAS[p.etapa]}</span>`}</td><td class="d">${valor ?? brl(p.total)}</td><td class="ac">${acao ?? (x && pode('mover') ? `<button class="bt bt-mini" data-a="move" data-id="${p.id}" data-e="${x[0]}">${x[1]}</button>` : '')}</td></tr>`;
+}
+const grupo = (t, l, cls = '') => (l.length ? `<tbody class="${cls}"><tr class="gr"><th colspan="7" scope="rowgroup">${t} <span>${l.length}</span></th></tr>${l.join('')}</tbody>` : '');
+// régua do dia: uma faixa por pessoa. O bloco começa na hora marcada e tem o tamanho da duração.
+export function regua(hora, d, dia = hoje()) {
+  const h = (x) => { const y = new Date(x); return y.getHours() + y.getMinutes() / 60; }; const ini = Math.min(8, ...hora.map((p) => Math.floor(h(p.agendado)))), fim = Math.min(24, Math.max(18, ...hora.map((p) => Math.ceil(h(p.agendado) + Math.max(1, (p.duracao || 60) / 60)))));
+  const pc = (x) => `${(((x - ini) / (fim - ini)) * 100).toFixed(2)}%`, gente = S.ctx.equipe.filter((g) => hora.some((p) => p.responsavel === g.id)).map((g) => [g.id, g.nome]); if (hora.some((p) => !p.responsavel)) gente.push([null, 'Sem responsável']);
+  const ag = dia === hoje() ? h(d) : -1, n = fim - ini;
+  const faixas = gente.map(([id, nome]) => { const l = hora.filter((p) => (p.responsavel || null) === id), niveis = []; const b = l.map((p) => { const a = h(p.agendado); let k = niveis.findIndex((f) => f <= a); if (k < 0) k = niveis.push(0) - 1; const f = Math.min(a + Math.max(1, (p.duracao || 60) / 60), Math.max(fim, a + 1)); niveis[k] = f; return `<a class="blc e-${p.etapa}" href="#/pedido/${p.id}" style="left:${pc(a)};width:${pc(ini + f - a)};top:${k * 46 + 5}px"><b>${horaBR(p.agendado)} ${esc(p.titulo)}</b><small>${esc(por('clientes', p.cliente_id)?.nome || ETAPAS[p.etapa])}</small></a>`; }).join(''); return `<li><b class="com-av">${id ? avatar(id, 'mini') : ''}${esc(nome)}</b><div style="height:${Math.max(1, niveis.length) * 46 + 4}px">${b}</div></li>`; }).join('');
+  return `<section class="regua" aria-label="Agenda do dia por pessoa" style="--n:${n}"><div class="escala"><b>Equipe</b><div>${[...Array(n)].map((_, i) => `<span>${String(ini + i).padStart(2, '0')}:00</span>`).join('')}${ag >= ini && ag <= fim ? `<time style="left:${pc(ag)}">${horaBR(d.toISOString())}</time>` : ''}</div></div><ul>${faixas}${ag >= ini && ag <= fim ? `<li class="agora" aria-hidden="true"><i style="left:${pc(ag)}"></i></li>` : ''}</ul></section>`;
+}
+
+export default {
+  render() {
+    const h = hoje(), eu = S.ctx.eu, d = new Date(); if (meu === null) meu = S.ctx.cargo === 'tecnico';
+    const P = S.D.pedidos.filter((p) => (!p.unidade_id || p.unidade_id === S.unidade) && (!meu || p.responsavel === eu));
+    const vivos = P.filter((p) => VIVO.includes(p.etapa)); const dia = (p) => diaDe(p.agendado) || p.prazo;
+    const tarde = vivos.filter((p) => p.etapa !== 'pronto' && dia(p) && dia(p) < h).sort((a, b) => dia(a).localeCompare(dia(b)));
+    const hora = vivos.filter((p) => p.agendado && diaDe(p.agendado) === h).sort((a, b) => a.agendado.localeCompare(b.agendado)); const ate = vivos.filter((p) => !p.agendado && p.prazo === h && p.etapa !== 'pronto');
+    const pronto = vivos.filter((p) => p.etapa === 'pronto' && !hora.includes(p)); const solto = vivos.filter((p) => !dia(p) && p.etapa !== 'pronto');
+    const resp = P.filter((p) => p.etapa === 'orcamento' && !p.trava).sort((a, b) => (a.criado < b.criado ? -1 : 1)); const trava = pode('gestao') ? S.D.pedidos.filter((p) => p.trava && p.etapa !== 'cancelado') : [];
+    const tar = S.D.tarefas.filter((t) => !t.feita_em && t.prazo <= h && (!meu || t.para === eu || !t.para)); const cx = caixaAberto();
+    const serv = S.area === 'servicos'; const cob = serv ? [] : S.D.lancamentos.filter((l) => l.tipo === 'entrada' && !l.pago_em && l.vencimento <= h && (!l.unidade_id || l.unidade_id === S.unidade)), pag = tem('financeiro') && !serv ? S.D.lancamentos.filter((l) => l.tipo === 'saida' && !l.pago_em && l.vencimento <= maisDias(h, 3)) : [];
+    const acab = tem('estoque') && pode('vender') && !serv ? S.D.itens.filter((i) => i.ativo && i.tipo === 'produto' && i.controla && Number(i.minimo) > 0 && saldo(i.id) <= Number(i.minimo)) : [];
+    const novo = !S.D.itens.length || !S.D.clientes.length || !S.D.pedidos.length;
+    const soma = (l) => l.reduce((a, x) => a + Number(x.valor), 0);
+    return `<header class="cab"><div><h1>Hoje, ${diaSemana(h)}, ${d.getDate()} de ${MESES[d.getMonth()]}</h1><p>${hora.length || ate.length || tarde.length ? [tarde.length && plural(tarde.length, 'atrasado', 'atrasados'), hora.length && `${hora.length} com hora marcada`, ate.length && `${ate.length} para entregar hoje`].filter(Boolean).join(', ') : 'Nada marcado para hoje.'}</p></div>
+      <div class="cab-dir">${S.ctx.cargo === 'tecnico' ? '' : `<div class="troca" role="group" aria-label="De quem"><button data-a="todos" aria-pressed="${!meu}">Equipe toda</button><button data-a="meus" aria-pressed="${meu}">Só o meu</button></div>`}${pode('receber') ? (cx ? `<a class="bt" href="#/caixa">Caixa aberto às ${horaBR(cx.aberto_em)}</a>` : `<a class="bt bt-aviso" href="#/caixa">Abrir o caixa</a>`) : ''}</div></header>
+    ${novo && pode('gestao') ? `<section class="comeco"><h2>Para começar</h2><ol>${[[S.D.itens.length, '#/itens', 'Cadastre o que você vende', 'Um por um ou importando a sua planilha.'], [S.D.clientes.length, '#/clientes', 'Cadastre ou importe os clientes', 'Também dá para cadastrar na hora do pedido.'], [S.D.pedidos.length, '#/pedido/novo', 'Faça o primeiro pedido', 'Mande o orçamento pelo WhatsApp e o cliente aprova no link.'], [S.ctx.equipe.length > 1, '#/ajustes?aba=equipe', 'Crie as contas da equipe', 'Cada pessoa entra só na área que você liberar.']].map(([ok, l, t, s]) => `<li class="${ok ? 'feito' : ''}"><a href="${l}"><b>${t}</b><small>${s}</small></a></li>`).join('')}</ol></section>` : ''}
+    <div class="dia"><div>${hora.length ? regua(hora, d) : ''}
+      ${trava.length || tarde.length || hora.length || ate.length || pronto.length || solto.length || (resp.length && pode('vender') && !serv) ? `<section class="afazer"><table class="lista"><caption class="so-leitor">O que fazer</caption><thead><tr><th>Nº</th><th>Quando</th><th>Pedido</th><th>Quem faz</th><th>Situação</th><th class="d">Valor</th><th><span class="so-leitor">Próximo passo</span></th></tr></thead>
+      ${grupo('Esperando a sua liberação', trava.map((p) => linha(p, dataCurta(p.criado), { det: `Desconto de ${brl(p.desconto)}, pedido por ${esc(nomePessoa(p.criado_por))}${S.D.unidades.length > 1 ? `, ${esc(por('unidades', p.unidade_id)?.nome || '')}` : ''}`, situ: '<span class="etq e-cancelado">Parado</span>', acao: `<button class="bt bt-mini" data-a="libera" data-id="${p.id}">Liberar</button>` })), 'urge')}
+      ${grupo('Atrasados', tarde.map((p) => linha(p, `<time>${dataCurta(dia(p))}</time>`, { cls: 'tarde' })), 'urge')}
+      ${grupo('Com hora marcada', hora.map((p) => linha(p, `<time>${horaBR(p.agendado)}</time>`)))}
+      ${grupo('Entregar até hoje', ate.map((p) => linha(p, 'até hoje')))}${grupo('Prontos, falta entregar', pronto.map((p) => linha(p, dia(p) ? dataCurta(dia(p)) : '', { valor: falta(p) > 0 && pode('receber') ? `<span class="deve">falta ${brl(falta(p))}</span>` : undefined })))}${grupo('Sem data', solto.map((p) => linha(p, '')))}
+      ${pode('vender') && !serv ? grupo('Orçamentos sem resposta', resp.slice(0, 8).map((p) => linha(p, p.resposta === 'recusado' ? 'recusado' : p.validade < h ? 'venceu ' + dataCurta(p.validade) : 'até ' + dataCurta(p.validade)))) : ''}</table></section>` : ''}
+      ${!tarde.length && !hora.length && !ate.length && !pronto.length && !solto.length && !novo ? `<p class="vazio">Nenhum serviço aberto${meu ? ' no seu nome' : ''}.${pode('vender') ? ' <a href="#/pedido/novo">Criar um pedido</a>' : ''}</p>` : ''}
+    </div><aside>
+      <section class="bloco"><h2>Tarefas <span>${tar.length}</span></h2><ul class="tarefas">${tar.map(tarefaLin).join('') || '<li class="nada">Tudo feito por hoje.</li>'}</ul>${S.ctx.grava ? `<button class="link" data-a="tarefa">${ico('mais')}Nova tarefa</button>` : ''} <a class="link" href="#/tarefas">Ver todas</a></section>
+      ${cob.length ? `<section class="bloco"><h2>Cobrar <span>${brl(soma(cob))}</span></h2><ul class="curta">${cob.slice(0, 6).map((l) => `<li><span>${esc(por('clientes', l.cliente_id)?.nome || l.descricao)}<small>${brl(l.valor)}, venceu ${dataCurta(l.vencimento)}</small></span>${por('clientes', l.cliente_id)?.telefone ? `<button class="bt bt-mini" data-a="cobra" data-id="${l.id}">${ico('zap')}Cobrar</button>` : ''}</li>`).join('')}</ul>${tem('financeiro') ? '<a class="link" href="#/contas">Ver todas as contas</a>' : ''}</section>` : ''}
+      ${pag.length ? `<section class="bloco"><h2>Pagar em breve <span>${brl(soma(pag))}</span></h2><ul class="curta">${pag.slice(0, 5).map((l) => `<li><span>${esc(l.descricao)}<small class="${l.vencimento < h ? 'tarde' : ''}">${brl(l.valor)}, ${l.vencimento < h ? 'venceu' : 'vence'} ${dataCurta(l.vencimento)}</small></span></li>`).join('')}</ul><a class="link" href="#/contas?aba=pagar">Abrir contas a pagar</a></section>` : ''}
+      ${acab.length ? `<section class="bloco"><h2>Estoque acabando <span>${acab.length}</span></h2><ul class="curta">${acab.slice(0, 6).map((i) => `<li><span>${esc(i.nome)}<small>tem ${saldo(i.id)} ${esc(i.unidade)}, mínimo ${Number(i.minimo)}</small></span></li>`).join('')}</ul><a class="link" href="#/itens?f=acabando">Ver lista de compra</a></section>` : ''}
+    </aside></div>`;
+  },
+  acoes: {
+    todos() { meu = false; return feito(); }, meus() { meu = true; return feito(); },
+    async move(b) { await S.api.rpc('mover_pedido', { p_pedido: b.dataset.id, p_etapa: b.dataset.e }); await feito(`Pedido em “${ETAPAS[b.dataset.e]}”`, 'pedidos'); },
+    async libera(b) { await S.api.rpc('liberar', { p_pedido: b.dataset.id }); await feito('Desconto liberado', 'pedidos'); },
+    conclui: (b) => concluir(b.dataset.id),
+    cobra(b) { const l = por('lancamentos', b.dataset.id); cobranca(l); },
+    tarefa() { editarTarefa(); }, 
+  },
+};

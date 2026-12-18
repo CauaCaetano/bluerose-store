@@ -19,12 +19,12 @@
     atria: ['Atria', 'construção obra reforma pedreiro marceneiro eletricista orçamento serviços celular'],
     popina: ['Popina', 'restaurante lanchonete pizzaria delivery mesas comandas cozinha cardápio qr code ifood'],
     quiron: ['Quíron', 'clínica veterinária pet shop banho e tosa veterinário vacina prontuário agenda pacote estoque'],
-    anshur: ['Anshur', 'revenda máquinas agrícolas trator usado troca avaliação estoque oficina peças floor plan']
+    anshar: ['Anshar', 'gestão empresa loja oficina assistência prestador de serviço distribuidora pedido orçamento agenda estoque caixa financeiro equipe']
   };
   function normal(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   // saíram da vitrine em 22/10/2026: quem já usa continua vendo, mas não aparecem como sugestão
   var FORA_DE_VENDA = []; // 24/11/2026: o CAT acima já só tem o que está à venda
-  var PAGINA = { agendaessencial: 'jano', financeiroessencial: 'arca', peplo: 'peplo', annona: 'annona', hersa: 'hersa', atria: 'atria', popina: 'popina', quiron: 'quiron', anshur: 'anshur' };
+  var PAGINA = { agendaessencial: 'jano', financeiroessencial: 'arca', peplo: 'peplo', annona: 'annona', hersa: 'hersa', atria: 'atria', popina: 'popina', quiron: 'quiron', anshar: 'anshar' };
   // 24/11/2026: a lista mostra os sistemas à venda hoje; de um sistema que saiu do site só aparece o que o cliente paga (teste ou assinatura com valor).
   // Cortesias e registros encerrados de sistemas antigos ficam no banco, mas não aparecem. De um sistema que está valendo, os registros encerrados somem.
   var VIVOS = ['teste', 'ativa', 'paga', 'pendente'];
@@ -54,6 +54,7 @@
       '<div class="conta-prazo-barra" role="progressbar" aria-label="Dias de teste usados" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + usado + '"><i style="width:' + usado + '%"></i></div></div>';
   }
   var TOKENS = {}, tokenMostrado = {};
+  function produtoDe(a) { return a.app === 'anshar' ? a.produto : 'a-sis-' + a.app; } // o Anshar tem três planos: volta para o mesmo
   function anual(a) { return /-anual$/.test(String(a.produto || '')); }
   // tutorial em vídeo de cada sistema: por versão (Essencial, Completo, Avançado) quando existe; senão o geral do sistema
   var POR_VERSAO = ['agenda', 'crm', 'farmacia', 'financeiro', 'gestao', 'juridico', 'obras', 'oficina'], SO_VERSOES = ['ofixl', 'vetnature'];
@@ -93,7 +94,7 @@
     else if (a.tipo !== 'compra' && a.status === 'ativa' && !Number(a.valor)) linhas.push('Cortesia da Blue Rose: sem cobrança.');
     else if (a.forma === 'pix' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano' : ' por mês') + ' no Pix · ' + (a.pago_ate >= hojeISO ? 'pago até ' + data(a.pago_ate) + '. Sem cobrança automática: renove com um novo Pix.' : 'venceu em ' + data(a.pago_ate) + '. Pague um novo Pix para continuar usando.'));
     else if (a.forma === 'pix' && a.status === 'pendente') linhas.push('Pix de ' + reais(a.valor) + ' aguardando pagamento. O sistema libera assim que ele entrar.');
-    else if (a.tipo !== 'compra' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano (plano anual, 20% de desconto)' : ' por mês') + ' · próxima cobrança em ' + data(a.proxima_cobranca));
+    else if (a.tipo !== 'compra' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano (plano anual)' : ' por mês') + ' · próxima cobrança em ' + data(a.proxima_cobranca));
     if (a.status === 'cancelada' && !a.brinde) { var ate = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop(); linhas.push(ate ? 'Sem novas cobranças. O acesso continua até ' + data(ate) + '.' : 'Sem novas cobranças.'); }
     if (a.tipo === 'compra') linhas.push(a.status === 'paga' ? 'Entrada de ' + reais(a.valor) + ' paga. Em até 1 dia útil entramos em contato para a implantação.' : 'Entrada de ' + reais(a.valor) + '.');
     if (a.motivo) linhas.push(a.motivo);
@@ -101,14 +102,14 @@
     var pode = a.app && (['teste', 'ativa', 'paga'].indexOf(a.status) >= 0 || (a.status === 'cancelada' && fim && fim >= hojeISO)); /* cancelada: só enquanto o período pago vale */
     var abrir = pode ? '<a class="btn btn-primary" href="' + appUrl(a.app) + '">Abrir o sistema <svg class="ico ico-move" aria-hidden="true"><use href="img/icones.svg#i-arrow-right"/></svg></a>' : '';
     var cancelar = !a.brinde && a.tipo !== 'compra' && ['teste', 'ativa'].indexOf(a.status) >= 0 ? '<button type="button" class="conta-link" data-cancelar="' + esc(a.id) + '">' + (a.status === 'teste' ? 'Cancelar o teste' : 'Cancelar a assinatura') + '</button>' : '';
-    var assinar = a.app && a.tipo !== 'compra' && !(a.brinde && a.status === 'cancelada' && fim && fim >= hojeISO) && (a.status === 'recusada' || (a.status === 'cancelada' && (!fim || fim < hojeISO))) ? '<button type="button" class="btn btn-primary" data-assinar="a-sis-' + esc(a.app) + '">Assinar por ' + reais(a.valor) + '/mês</button>' : '';
+    var assinar = a.app && a.tipo !== 'compra' && !(a.brinde && a.status === 'cancelada' && fim && fim >= hojeISO) && (a.status === 'recusada' || (a.status === 'cancelada' && (!fim || fim < hojeISO))) ? '<button type="button" class="btn btn-primary" data-assinar="' + esc(produtoDe(a)) + '">Assinar por ' + reais(a.valor) + (anual(a) && a.app === 'anshar' ? '/ano' : '/mês') + '</button>' : '';
     var foto = '', nomeSis = String(a.nome).replace(/ \((aluguel|assinatura|compra)\)$/, ''), vid = ''; // 18/11: vídeos tutoriais retirados
     /* Pix: renovar perto do vencimento, retomar um pendente, voltar depois de encerrada, ou trocar o cartão pelo Pix */
     var pixAbre = C.pixDisponivel() && a.app && a.tipo !== 'compra' && !a.brinde && Number(a.valor) > 0;
     var pixRenova = pixAbre && a.forma === 'pix' && (a.status === 'pendente' || (a.status === 'ativa' && dias(a.pago_ate) <= 7));
     var pixVolta = pixAbre && !!assinar;
     var pixTroca = pixAbre && a.forma !== 'pix' && (a.status === 'ativa' || a.status === 'teste');
-    var pixBt = pixRenova || pixVolta ? '<button type="button" class="btn ' + (pixVolta ? 'btn-ghost' : 'btn-primary') + '" data-pix="' + esc(pixVolta ? 'a-sis-' + a.app : a.produto) + '" data-pix-nome="' + esc(nomeSis) + '">Pagar com Pix</button>'
+    var pixBt = pixRenova || pixVolta ? '<button type="button" class="btn ' + (pixVolta ? 'btn-ghost' : 'btn-primary') + '" data-pix="' + esc(pixVolta ? produtoDe(a) : a.produto) + '" data-pix-nome="' + esc(nomeSis) + '">Pagar com Pix</button>'
       : pixTroca ? '<button type="button" class="conta-link" data-pix="' + esc(a.produto) + '" data-pix-nome="' + esc(nomeSis) + '" data-pix-troca>Prefere pagar por Pix?</button>' : '';
     var mini = vid ? '<button type="button" class="conta-mini" data-tutorial="' + vid + '" data-titulo="' + esc(nomeSis) + '" aria-label="Ver o tutorial do ' + esc(nomeSis) + '"><img src="' + vid + '.webp" alt="" width="640" height="400" loading="lazy"><span class="conta-mini-play" aria-hidden="true"></span></button>' : '';
     var apagado = ['cancelada', 'expirada', 'recusada'].indexOf(a.status) >= 0 ? ' conta-item-off' : '';

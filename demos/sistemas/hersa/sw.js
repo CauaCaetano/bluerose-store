@@ -95,7 +95,7 @@ const ARQUIVOS = [
   '../base/qr.js',
   '../base/sem-link.js?v=1',
   '../base/supabase.js',
-  '../base/versoes.js?v=65',
+  '../base/versoes.js?v=66',
   '../base/xlsx.js',
 ];
 /* LISTA:FIM */

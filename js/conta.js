@@ -246,6 +246,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
         var fim = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop();
         if (a.app && (['ativa', 'paga'].indexOf(a.status) >= 0 || (a.status === 'teste' && a.teste_ate >= h) || (a.status === 'cancelada' && fim && fim >= h))) {
           m[a.app] = a.status === 'teste' ? 'teste' : 'assinado';
+          m[a.app + ':' + a.produto] = true; // plano exato, para os sistemas de vários planos
           if (/-pro(-anual)?$/.test(a.produto || '')) m[a.app + ':pro'] = true; // plano Pro (Atria, desde 12/11/2026)
         }
       });
@@ -257,6 +258,8 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   // a oferta de lançamento (50% nos 3 primeiros meses) foi encerrada em 17/10/2026
   function vagas() { return Promise.resolve(0); }
   // produto: plano diferente do básico do sistema (data-produto, ex.: a-sis-atria-pro). Quem já tem o Básico pode mudar para o Pro.
+  // sistemas com vários planos (18/12/2026): quem já tem um plano pode mudar para outro pela página do sistema
+  function variosPlanos(app) { return app === 'anshar'; }
   function teste(app, nome, mensal, direto, produto) {
     var pro = /-pro(-anual)?$/.test(produto || ''), anual = /-anual$/.test(produto || '');
     // guarda o pedido: quem confirma o e-mail ou entra com o Google volta para esta página e o teste abre sozinho (06/12/2026)
@@ -267,11 +270,13 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     }).then(function (sm) {
       var s = sm[0], n = sm[2];
       // os produtos com página própria conferem o acesso no banco antes de chamar esta janela: aqui nunca redirecionam (Pix vencido ainda aparece como 'ativa')
-      if (sm[1][app] && !anual && !foraApp(app) && (!pro || sm[1][app + ':pro'])) { location.href = urlApp(app); return; }
+      var muda = variosPlanos(app) && !!sm[1][app] && !sm[1][app + ':' + produto];
+      if (muda) direto = true; // quem já usa não tem outro teste: muda de plano na hora
+      if (variosPlanos(app) ? sm[1][app] && !muda : sm[1][app] && !anual && !foraApp(app) && (!pro || sm[1][app + ':pro'])) { location.href = urlApp(app); return; }
       var metade = Math.round(mensal * 50) / 100;
       var oferta = n > 0 ? '<li class="conta-oferta"><b>Oferta de lançamento:</b> ' + reais(metade) + '/mês nos 3 primeiros meses, depois ' + reais(mensal) + '/mês. Restam ' + n + (n === 1 ? ' vaga' : ' vagas') + '.</li>' : '';
-      var d = janela('<span class="eyebrow">' + (direto ? (pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
-        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + (anual ? reais(mensal) + '/ano</b> no cartão, cobrada uma vez por ano, pelo Mercado Pago. Se você já tem o plano mensal, ele é cancelado quando o anual começa.' : reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.') + '</li><li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
+      var d = janela('<span class="eyebrow">' + (direto ? (muda ? 'Mudar de plano' : pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
+        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + (anual ? reais(mensal) + '/ano</b> no cartão, cobrada uma vez por ano, pelo Mercado Pago. Se você já tem o plano mensal, ele é cancelado quando o anual começa.' : reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.') + '</li>' + (muda ? '<li>O plano novo começa no pagamento e o atual é encerrado, sem cobrança em dobro. Os dias que faltavam do plano atual não viram desconto. Tudo o que você cadastrou continua.</li>' : '') + '<li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
         '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>.</li><li>Para começar, <b>cadastre o cartão no Mercado Pago</b>. Nada é cobrado antes do 8º dia.</li><li>Se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia, com tudo o que você cadastrou. Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>: cancelando no teste, nada é cobrado.</li><li>Avisamos por e-mail 2 dias antes do fim do teste.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>') +
         '<form class="conta-form" novalidate>' + (true ? '<label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="' + esc(s.user.email) + '" required><small>' + (direto ? 'A assinatura fica na conta do Mercado Pago com este e-mail.' : 'O cartão do teste fica na conta do Mercado Pago com este e-mail. Não tem conta lá? Ela é criada na hora, de graça, no próximo passo.') + '</small></label>' : '') +
         '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? (anual ? ' e, no cartão, a cobrança anual' : ' e, no cartão, a cobrança mensal') : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
@@ -317,6 +322,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     acessos().then(function (m) {
       bts.forEach(function (b) {
         var app = b.getAttribute('data-assinar-app') || b.getAttribute('data-teste'); if (!m[app]) return;
+        if (variosPlanos(app) && b.hasAttribute('data-assinar-app') && !m[app + ':' + b.getAttribute('data-produto')]) { if (!/-anual$/.test(b.getAttribute('data-produto') || '')) b.textContent = 'Mudar para este'; return; }
         if (!b.hasAttribute('data-assinar-app') && (b.tagName === 'BUTTON' || document.querySelector('[data-assinar-app="' + app + '"]'))) { (b.closest('.pl-teste') || b).style.display = 'none'; return; }
         b.removeAttribute('data-assinar-app'); b.removeAttribute('data-teste'); b.href = urlApp(app); b.textContent = 'Abrir o sistema';
         var cta = b.closest('.np-cta'); if (!cta) return;
