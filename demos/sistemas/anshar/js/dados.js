@@ -68,7 +68,7 @@ const chaveDe = { saldos: (x) => x.item_id + x.unidade_id }, idDe = (t) => chave
 const ord = { clientes: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'), itens: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'), pedidos: (a, b) => (a.criado < b.criado ? 1 : -1), lancamentos: (a, b) => (a.vencimento < b.vencimento ? -1 : 1), tarefas: (a, b) => (a.prazo < b.prazo ? -1 : 1), caixas: (a, b) => (a.aberto_em < b.aberto_em ? 1 : -1) };
 export function junta(t, novas) { if (!novas?.length) return false; const k = idDe(t), m = new Map(S.D[t].map((x) => [k(x), x])); novas.forEach((x) => m.set(k(x), x)); S.D[t] = [...m.values()]; if (ord[t]) S.D[t].sort(ord[t]); return true; }
 // listas pequenas (equipamentos, fornecedores, compras, modelos, ausências, mural): vêm juntas, numa viagem só
-export const EXTRAS = ['equipamentos', 'fornecedores', 'compras', 'modelos', 'ausencias', 'mural'];
+export const EXTRAS = ['equipamentos', 'fornecedores', 'compras', 'modelos', 'ausencias', 'mural', 'banco'];
 const retrato = () => JSON.stringify(EXTRAS.map((k) => S.D[k] || []));
 export async function lerExtras(api = S.api) { const x = await api.rpc('extras', { p_espaco: S.espaco }), a = retrato(); EXTRAS.forEach((k) => { S.D[k] = x?.[k] || []; }); return retrato() !== a; }
 let puxando = null;

@@ -3,7 +3,7 @@
 alter table public.ans_clientes add column criado_por uuid default auth.uid();
 alter table public.ans_config add column documento text check (char_length(documento) <= 24), add column site text check (char_length(site) <= 120), add column termo text check (char_length(termo) <= 2000), add column garantia_padrao int not null default 0 check (garantia_padrao between 0 and 3650),
   add column papel text not null default '80' check (papel in ('a4','80','58')), add column sem_estoque text not null default 'avisa' check (sem_estoque in ('livre','avisa','bloqueia')),
-  add column saldo_conta numeric(14,2), add column saldo_em date, add column dias_cartao int not null default 1 check (dias_cartao between 0 and 60);
+  add column dias_cartao int not null default 1 check (dias_cartao between 0 and 60);
 
 -- conta da equipe marcada para ver só os próprios pedidos e clientes
 create function ans_privado.so_meus(e uuid) returns boolean language sql stable security definer set search_path = '' as $$
@@ -66,3 +66,27 @@ create policy le on public.ans_equipamentos for select to authenticated using (e
 create policy cria on public.ans_equipamentos for insert to authenticated with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'cadastra') and exists (select 1 from public.ans_clientes c where c.id = cliente_id));
 create policy muda on public.ans_equipamentos for update to authenticated using (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'cadastra')) with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'cadastra'));
 create policy apaga on public.ans_equipamentos for delete to authenticated using (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'cadastra'));
+
+-- saldo do banco fica fora da configuração, que todo mundo da empresa lê: só o Financeiro vê, só administrador informa
+create table public.ans_banco (espaco uuid primary key references public.nexo_espacos(id) on delete cascade, saldo numeric(14,2) not null, em date not null, por uuid);
+alter table public.ans_banco enable row level security;
+revoke all on public.ans_banco from public, anon, authenticated;
+grant select on public.ans_banco to authenticated;
+create policy le on public.ans_banco for select to authenticated using (espaco in (select ans_privado.meus('financeiro')));
+create function public.ans_informar_saldo(p_espaco uuid, p_saldo numeric) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform ans_privado.exige(p_espaco, 'admin');
+  if p_saldo is null then raise exception 'Escreva o saldo do banco.'; end if;
+  insert into public.ans_banco (espaco, saldo, em, por) values (p_espaco, round(p_saldo, 2), ans_privado.hoje(), auth.uid()) on conflict (espaco) do update set saldo = excluded.saldo, em = excluded.em, por = excluded.por;
+end $$;
+revoke all on function public.ans_informar_saldo(uuid, numeric) from public, anon;
+grant execute on function public.ans_informar_saldo(uuid, numeric) to authenticated;
+create or replace function public.ans_extras(p_espaco uuid) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'equipamentos', coalesce((select jsonb_agg(to_jsonb(x) order by x.nome) from public.ans_equipamentos x where x.espaco = p_espaco), '[]'),
+    'fornecedores', coalesce((select jsonb_agg(to_jsonb(x) order by lower(x.nome)) from public.ans_fornecedores x where x.espaco = p_espaco), '[]'),
+    'compras', coalesce((select jsonb_agg(to_jsonb(x) order by x.numero desc) from (select * from public.ans_compras c where c.espaco = p_espaco and (c.etapa in ('aberta','enviada') or c.criado > now() - interval '120 days') order by c.numero desc limit 300) x), '[]'),
+    'modelos', coalesce((select jsonb_agg(to_jsonb(x) order by lower(x.nome)) from public.ans_modelos x where x.espaco = p_espaco), '[]'),
+    'ausencias', coalesce((select jsonb_agg(to_jsonb(x) order by x.de) from public.ans_ausencias x where x.espaco = p_espaco and x.ate >= current_date - 60), '[]'),
+    'banco', coalesce((select jsonb_agg(to_jsonb(x)) from public.ans_banco x where x.espaco = p_espaco), '[]'),
+    'mural', coalesce((select jsonb_agg(to_jsonb(x) order by x.criado desc) from (select * from public.ans_mural m where m.espaco = p_espaco and (m.ate is null or m.ate >= current_date - 1) order by m.criado desc limit 30) x), '[]')) $$;

@@ -48,7 +48,7 @@ create policy apaga on public.ans_fornecedores for delete to authenticated using
 create policy le on public.ans_compras for select to authenticated using (espaco in (select ans_privado.meus('estoque')) and unidade_id in (select ans_privado.minhas_unidades()));
 create policy le on public.ans_modelos for select to authenticated using (espaco in (select ans_privado.meus('vender')));
 create policy cria on public.ans_modelos for insert to authenticated with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender'));
-create policy muda on public.ans_modelos for update to authenticated using (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender')) with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender'));
+create policy muda on public.ans_modelos for update to authenticated using (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender') and (criado_por = (select auth.uid()) or ans_privado.pode(espaco, 'gestao'))) with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender') and (criado_por = (select auth.uid()) or ans_privado.pode(espaco, 'gestao')));
 create policy apaga on public.ans_modelos for delete to authenticated using (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'vender') and (criado_por = (select auth.uid()) or ans_privado.pode(espaco, 'gestao')));
 create policy le on public.ans_ausencias for select to authenticated using (espaco in (select ans_privado.meus('membro')));
 create policy cria on public.ans_ausencias for insert to authenticated with check (ans_privado.grava(espaco) and ans_privado.pode(espaco, 'gestao') and ans_privado.tem(espaco, 'agenda'));
