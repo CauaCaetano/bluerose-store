@@ -1,10 +1,19 @@
 // Portal: depois de entrar, a pessoa vê o dia dela e escolhe a área. Só aparece o que o administrador liberou para a conta.
-import { esc, ico, hoje, maisDias, diaDe, dataBR, horaBR, diaSemana, MESES, plural, brl, faz } from './util.js';
+import { esc, ico, hoje, maisDias, diaDe, dataBR, horaBR, diaSemana, MESES, plural, brl as brlR, faz, janela, confirma } from './util.js';
 import { S, AREAS, PLANOS, por, pode, tem, caixaAberto, minhasAreas, unidades, avatar, nomePessoa, pessoa, funcaoDe, lerPlano } from './ponte.js';
-import { trocaUnidade, desenhar } from './app.js';
+import { trocaUnidade, desenhar, feito } from './app.js';
 import { concluir } from './t-tarefas.js';
 import { acabando } from './avisos.js';
 import { proximoPlano, GANHA } from './planos.js';
+
+// esconder valores: para abrir a tela na frente do cliente ou da equipe. Fica lembrado neste aparelho.
+const le = (k, p) => { try { return JSON.parse(localStorage.getItem(`anshar-${k}:${S.espaco}`)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(`anshar-${k}:${S.espaco}`, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+const oculto = () => le('oculto', false), brl = (v) => (oculto() ? 'R$ •••' : brlR(v));
+// meta do mês: quanto falta e quanto precisa por dia até o fim
+function meta() {
+  const m = Number(S.cfg.meta_mes || 0); if (!m || !tem('meta')) return ''; const h = hoje(), t = soma(P().filter((p) => p.etapa === 'concluido' && diaDe(p.concluido_em)?.startsWith(h.slice(0, 7))), 'total'), [a, b, c] = h.split('-').map(Number), n = new Date(a, b, 0).getDate() - c + 1, pc = Math.round((t / m) * 100);
+  return `<section class="bloco-p"><h2>Meta do mês <span>${pc}%</span></h2><progress class="meta-p" max="100" value="${Math.min(100, pc)}" aria-label="Meta do mês"></progress><p>${t >= m ? `Meta batida: ${brl(t)} entregues, de ${brl(m)}.` : `${brl(t)} de ${brl(m)}. Faltam ${brl(m - t)}, ou ${brl((m - t) / n)} por dia até o fim do mês.`}</p></section>`;
+}
 
 const un = (p) => !p.unidade_id || p.unidade_id === S.unidade, dia = (p) => diaDe(p.agendado) || p.prazo, vivo = (p) => ['fila', 'fazendo', 'pronto'].includes(p.etapa), soma = (l, c = 'valor') => l.reduce((a, x) => a + Number(x[c]), 0);
 const P = () => S.D.pedidos.filter(un);
@@ -19,10 +28,21 @@ const DENTRO = {
 const bloco = (k) => { const [nome, icone, dentro] = AREAS[k];
   return `<li class="${k === 'admin' ? 'adm' : ''}"><a class="entra" href="#/entrar/${k}">${ico(icone)}<span class="onde"><b>${nome}</b><small>${dentro}</small></span>${ico('seta')}</a><ul class="nums">${DENTRO[k]().map(([n, t, u, h]) => { const c = `<b>${n}</b><span>${t}</span>`; return `<li class="${u ? 'urge' : ''}">${h ? `<a href="#/entrar/${k}?ir=${encodeURIComponent(h)}">${c}</a>` : `<div>${c}</div>`}</li>`; }).join('')}</ul></li>`; };
 
+// mural: recado da empresa para a equipe toda, com quem já leu
+function mural() {
+  const l = S.D.mural || [], ges = pode('gestao') && S.ctx.grava; if (!l.length && !ges) return '';
+  return `<section class="bloco-p mural"><h2>Mural de avisos${ges ? ` <button class="link" data-a="avisa">${ico('mais')}Novo aviso</button>` : ''}</h2>${l.length ? `<ul>${l.slice(0, 5).map((m) => { const li = m.lidos.includes(S.ctx.eu), quem = S.ctx.equipe.filter((g) => m.lidos.includes(g.id)); return `<li class="${li ? '' : 'novo-m'}"><p class="quebra">${esc(m.texto)}</p><small>${esc(nomePessoa(m.criado_por))}, ${faz(m.criado)}${m.ate ? `, vale até ${dataBR(m.ate)}` : ''}${ges ? `. Leram: ${quem.length ? quem.map((g) => esc(g.nome.split(' ')[0])).join(', ') : 'ninguém ainda'}` : ''}</small>${li ? '' : `<button class="bt bt-mini" data-a="leu" data-id="${m.id}">${ico('ok')}Li o aviso</button>`}${ges ? `<button class="link perigo" data-a="tiraM" data-id="${m.id}">Tirar</button>` : ''}</li>`; }).join('')}</ul>` : '<p class="nada">Nenhum aviso. Use para horário de feriado, mudança de preço ou recado para a equipe.</p>'}</section>`;
+}
+// atalhos: o que cada pessoa mais faz, a um toque da entrada
+function atalhos() {
+  const l = todosAt().filter((x) => { const e = le('atalhos:' + S.ctx.eu, null); return e ? e.includes(x[1]) : x[4] !== 0; });
+  return S.ctx.grava && todosAt().length > 1 ? `<nav class="atalhos" aria-label="Atalhos">${l.map(([k, h, n, i]) => `<a class="bt" href="#/entrar/${k}?ir=${encodeURIComponent(h)}">${ico(i)}${n}</a>`).join('')}<button class="link" data-a="escolheAt">Escolher atalhos</button></nav>` : '';
+}
+const todosAt = () => { const a = (k) => (S.ctx.areas || []).includes(k); return [a('vendas') && pode('vender') && ['vendas', 'venda', 'Vender no balcão', 'venda'], (a('vendas') || a('servicos')) && pode('vender') && [a('vendas') ? 'vendas' : 'servicos', 'pedido/novo', 'Novo pedido', 'pedidos'], a('estoque') && tem('estoque') && pode('estoque') && ['estoque', 'entrada', 'Chegou mercadoria', 'chegou'], a('financeiro') && tem('financeiro') && pode('financeiro') && ['financeiro', 'contas?aba=pagar', 'Contas a pagar', 'contas'], a('servicos') && tem('agenda') && ['servicos', 'agenda', 'Agenda', 'agenda'], a('vendas') && pode('vender') && ['vendas', 'clientes', 'Clientes', 'clientes', 0], a('financeiro') && pode('financeiro') && ['financeiro', 'caixa', 'Caixa', 'caixa', 0], a('financeiro') && tem('resultado') && pode('financeiro') && ['financeiro', 'resultado', 'Resultado', 'resultado', 0], a('estoque') && tem('estoque') && pode('estoque') && ['estoque', 'entrada?modo=contagem', 'Contar o estoque', 'itens', 0]].filter(Boolean); };
 // movimento dos últimos 7 dias: pedidos entregues por dia. Só para quem cuida do dinheiro ou da gestão.
 function semana() {
-  const h = hoje(), ds = [...Array(7)].map((_, i) => maisDias(h, i - 6)), v = ds.map((d) => soma(P().filter((p) => p.etapa === 'concluido' && diaDe(p.concluido_em) === d), 'total')), m = Math.max(...v), t = v.reduce((a, b) => a + b, 0);
-  return `<section class="bloco-p"><h2>Entregue nos últimos 7 dias <span>${brl(t)}</span></h2>${t ? `<ol class="semana-b">${ds.map((d, i) => `<li class="${d === h ? 'hj' : ''}"><b>${v[i] ? Math.round(v[i]).toLocaleString('pt-BR') : ''}</b><i style="height:${v[i] ? Math.max(4, Math.round((v[i] / m) * 92)) : 2}px"></i><span>${diaSemana(d).slice(0, 3)}</span><span class="so-leitor">${dataBR(d)}: ${brl(v[i])}</span></li>`).join('')}</ol><p class="dica">Valores em reais, por dia de entrega.</p>` : '<p class="nada">Nenhum pedido entregue nesta semana.</p>'}</section>`;
+  const h = hoje(), ds = [...Array(7)].map((_, i) => maisDias(h, i - 6)), v = ds.map((d) => soma(P().filter((p) => p.etapa === 'concluido' && diaDe(p.concluido_em) === d), 'total')), m = Math.max(...v), t = v.reduce((a, b) => a + b, 0), ant = soma(P().filter((p) => p.etapa === 'concluido' && diaDe(p.concluido_em) >= maisDias(h, -13) && diaDe(p.concluido_em) <= maisDias(h, -7)), 'total');
+  return `<section class="bloco-p"><h2>Entregue nos últimos 7 dias <span>${brl(t)}</span></h2>${t ? `<ol class="semana-b">${ds.map((d, i) => `<li class="${d === h ? 'hj' : ''}"><b>${v[i] && !oculto() ? Math.round(v[i]).toLocaleString('pt-BR') : ''}</b><i style="height:${v[i] ? Math.max(4, Math.round((v[i] / m) * 92)) : 2}px"></i><span>${diaSemana(d).slice(0, 3)}</span><span class="so-leitor">${dataBR(d)}: ${brl(v[i])}</span></li>`).join('')}</ol><p class="dica">${ant ? `${t >= ant ? 'Subiu' : 'Caiu'} ${Math.abs(Math.round((t / ant - 1) * 100))}% contra os 7 dias anteriores, que deram ${brl(ant)}.` : 'Nada entregue nos 7 dias anteriores para comparar.'}</p>` : '<p class="nada">Nenhum pedido entregue nesta semana.</p>'}</section>`;
 }
 function meuDia() {
   const h = hoje(), eu = S.ctx.eu, tec = S.ctx.cargo === 'tecnico', a = (k) => (S.ctx.areas || []).includes(k); let l = a('servicos') || a('vendas') ? P().filter((p) => vivo(p) && p.agendado && diaDe(p.agendado) === h).sort((x, y) => x.agendado.localeCompare(y.agendado)) : []; const meus = l.filter((p) => p.responsavel === eu); if (tec || meus.length) l = meus;
@@ -46,8 +66,13 @@ export default {
   entra() { if (pode('admin') && !S.plano) lerPlano().then(() => { if (document.body.classList.contains('portal')) desenhar(true); }).catch(() => {}); },
   render() {
     const us = unidades(), l = minhasAreas(), d = new Date(), eu = pessoa(S.ctx.eu) || { nome: '' }, h = d.getHours(), num = pode('gestao') || pode('financeiro');
-    return `<header class="ola">${avatar(S.ctx.eu, 'grande')}<div><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${esc(eu.nome.split(' ')[0])}</h1><p>${esc(funcaoDe(S.ctx.eu))}, ${diaSemana(hoje())}, ${d.getDate()} de ${MESES[d.getMonth()]}.</p></div>${us.length > 1 ? `<div class="unids" role="group" aria-label="Unidade"><span>Unidade</span>${us.map((u) => `<button data-a="unidade" data-id="${u.id}" aria-pressed="${u.id === S.unidade}">${u.id === S.unidade ? ico('ok') : ''}${esc(u.nome)}</button>`).join('')}</div>` : ''}</header>
-    <div class="portal-g"><div><h2 class="tit">Onde você quer entrar?</h2><ul class="areas">${l.map(bloco).join('')}</ul>${l.length ? '' : '<p class="vazio">Nenhuma área foi liberada para a sua conta. Fale com o administrador.</p>'}${pode('admin') ? '' : `<p class="dica">${plural(l.length, 'área liberada', 'áreas liberadas')} para a sua conta. Para abrir outra, fale com o administrador.</p>`}<div class="dois-p">${num ? semana() : ''}${recados()}</div></div><aside>${meuDia()}${pode('admin') ? plano() : ''}</aside></div>`;
+    return `<header class="ola">${avatar(S.ctx.eu, 'grande')}<div><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${esc(eu.nome.split(' ')[0])}</h1><p>${esc(funcaoDe(S.ctx.eu))}, ${diaSemana(hoje())}, ${d.getDate()} de ${MESES[d.getMonth()]}.</p></div>${num ? `<button class="bt olho" data-a="olho" aria-pressed="${oculto()}">${ico('olho')}${oculto() ? 'Mostrar valores' : 'Esconder valores'}</button>` : ''}${us.length > 1 ? `<div class="unids" role="group" aria-label="Unidade"><span>Unidade</span>${us.map((u) => `<button data-a="unidade" data-id="${u.id}" aria-pressed="${u.id === S.unidade}">${u.id === S.unidade ? ico('ok') : ''}${esc(u.nome)}</button>`).join('')}</div>` : ''}</header>
+    ${atalhos()}<div class="portal-g"><div><h2 class="tit">Onde você quer entrar?</h2><ul class="areas">${l.map(bloco).join('')}</ul>${l.length ? '' : '<p class="vazio">Nenhuma área foi liberada para a sua conta. Fale com o administrador.</p>'}${pode('admin') ? '' : `<p class="dica">${plural(l.length, 'área liberada', 'áreas liberadas')} para a sua conta. Para abrir outra, fale com o administrador.</p>`}${mural()}<div class="dois-p">${num ? meta() + semana() : ''}${recados()}</div></div><aside>${meuDia()}${pode('admin') ? plano() : ''}</aside></div>`;
   },
-  acoes: { unidade(b) { trocaUnidade(b.dataset.id); }, conclui: (b) => concluir(b.dataset.id) },
+  acoes: { olho() { poe('oculto', !oculto()); desenhar(true); },
+    escolheAt() { const e = le('atalhos:' + S.ctx.eu, null); janela({ titulo: 'Escolher atalhos', botao: 'Salvar atalhos', corpo: `<p>Ficam na entrada, só para a sua conta neste aparelho.</p><fieldset><legend class="so-leitor">Atalhos</legend>${todosAt().map((x) => `<label class="caixinha"><input type="checkbox" value="${x[1]}" ${(e ? e.includes(x[1]) : x[4] !== 0) ? 'checked' : ''}><span>${x[2]}</span></label>`).join('')}</fieldset>`, envia(d, f) { poe('atalhos:' + S.ctx.eu, [...f.querySelectorAll('input:checked')].map((x) => x.value)); desenhar(true); } }); },
+    async leu(b) { await S.api.rpc('ler_mural', { p_aviso: b.dataset.id }); await feito('', 'extras'); },
+    avisa() { janela({ titulo: 'Novo aviso para a equipe', botao: 'Publicar aviso', corpo: `<label>Aviso<textarea name="texto" rows="4" required maxlength="600" autofocus></textarea></label><label>Mostrar até<input type="date" name="ate" min="${hoje()}"></label><p class="dica">Todo mundo vê ao entrar, e você acompanha quem já leu. Sem data, fica até você tirar.</p>`, async envia(d) { await S.api.inserir('mural', { texto: d.texto.trim(), ate: d.ate || null }); await feito('Aviso publicado', 'extras'); } }); },
+    async tiraM(b) { if (!(await confirma('Tirar este aviso?', 'Ele some para todo mundo.', 'Tirar aviso'))) return; await S.api.apagar('mural', b.dataset.id); await feito('Aviso tirado', 'extras'); },
+    unidade(b) { trocaUnidade(b.dataset.id); }, conclui: (b) => concluir(b.dataset.id) },
 };

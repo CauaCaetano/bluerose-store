@@ -2,6 +2,7 @@
 import { esc, ico, toast } from './util.js';
 import { S, AREAS, pode, minhasAreas } from './ponte.js';
 import { desenhar } from './app.js';
+import { busca, comeco, gente, novidadesA, digitaH, acoesH } from './ajuda-mais.js';
 
 let pede = null; // o navegador avisa quando dá para instalar
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pede = e; if (location.hash.startsWith('#/ajuda')) desenhar(true); });
@@ -18,9 +19,10 @@ export default {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), l = minhasAreas();
     return `<header class="cab"><h1>Ajuda e guia</h1></header>
     <div class="ajuda-g"><section class="bloco-p"><h2>Guia de uso</h2><p>O passo a passo do sistema inteiro, com as telas. Serve para ler no celular ou imprimir e deixar no balcão.</p><a class="bt bt-pri" href="guia-anshar.pdf" target="_blank" rel="noopener" data-guia>${ico('baixar')}Abrir o guia em PDF</a></section>
-    <section class="bloco-p"><h2>Instalar neste aparelho</h2>${instalado() ? '<p>O Anshar já está instalado aqui.</p>' : pede ? `<p>Fica com ícone próprio e abre em janela separada, sem a barra do navegador.</p><button class="bt bt-pri" data-a="instala">${ico('baixar')}Instalar o Anshar</button>` : `<ol class="passo-i">${(ios ? ['Abra o Anshar no Safari.', 'Toque no botão Compartilhar.', 'Escolha Adicionar à Tela de Início.'] : ['No computador, abra no Chrome ou no Edge e clique no ícone de instalar, no fim da barra de endereço.', 'No Android, abra o menu do Chrome e escolha Instalar aplicativo.', 'No iPhone, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início.']).map((x) => `<li>${x}</li>`).join('')}</ol>`}</section></div>
-    ${l.map((k) => `<section class="como"><h2>${ico(AREAS[k][1])}${AREAS[k][0]}</h2><dl>${PASSOS[k].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section>`).join('')}
-    <section class="como"><h2>${ico('menu')}Atalhos do teclado</h2><dl>${[['/', 'Buscar pedido ou cliente'], ...(pode('vender') ? [['N', 'Novo pedido'], ['V', 'Venda rápida']] : [])].map(([k, d]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${d}</dd></div>`).join('')}</dl></section>`;
+    <section class="bloco-p"><h2>Instalar neste aparelho</h2>${instalado() ? '<p>O Anshar já está instalado aqui.</p>' : pede ? `<p>Fica com ícone próprio e abre em janela separada, sem a barra do navegador.</p><button class="bt bt-pri" data-a="instala">${ico('baixar')}Instalar o Anshar</button>` : `<ol class="passo-i">${(ios ? ['Abra o Anshar no Safari.', 'Toque no botão Compartilhar.', 'Escolha Adicionar à Tela de Início.'] : ['No computador, abra no Chrome ou no Edge e clique no ícone de instalar, no fim da barra de endereço.', 'No Android, abra o menu do Chrome e escolha Instalar aplicativo.', 'No iPhone, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início.']).map((x) => `<li>${x}</li>`).join('')}</ol>`}</section>${gente()}${comeco()}</div>
+    ${busca()}    ${l.map((k) => `<section class="como"><h2>${ico(AREAS[k][1])}${AREAS[k][0]}</h2><dl>${PASSOS[k].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section>`).join('')}
+    <section class="como"><h2>${ico('menu')}Atalhos do teclado</h2><dl>${[['/', 'Buscar pedido ou cliente'], ...(pode('vender') ? [['N', 'Novo pedido'], ['V', 'Venda rápida']] : [])].map(([k, d]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${d}</dd></div>`).join('')}</dl></section>${novidadesA()}`;
   },
-  acoes: { async instala() { if (!pede) return; pede.prompt(); await pede.userChoice; pede = null; desenhar(true); } },
+  digita: digitaH,
+  acoes: { ...acoesH, async instala() { if (!pede) return; pede.prompt(); await pede.userChoice; pede = null; desenhar(true); } },
 };

@@ -19,7 +19,7 @@ export const unidades = () => S.D.unidades.filter((u) => u.ativa);
 export const ETAPAS = { orcamento: 'Orçamento', fila: 'Na fila', fazendo: 'Fazendo', pronto: 'Pronto', concluido: 'Entregue', cancelado: 'Cancelado' };
 export const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', boleto: 'Boleto', transferencia: 'Transferência', outro: 'Outro' };
 export const COLS = { itens: 'id,espaco,tipo,nome,codigo,unidade,categoria,fornecedor,local,preco,minimo,controla,ativo,criado', pedido_itens: 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco', caixas: 'id,espaco,unidade_id,aberto_em,aberto_por,fundo,fechado_em,fechado_por,obs', perfis: 'espaco,usuario,foto,funcao,telefone', fotos: 'id,espaco,pedido_id,mini,legenda,criado_por,criado' };
-export const TABELA = ['custos', 'caixas_gestao', 'contas_pedido', 'comissoes', 'encerrados', 'resumo_clientes']; // funções que devolvem linhas
+export const TABELA = ['custos', 'caixas_gestao', 'contas_pedido', 'comissoes', 'encerrados', 'resumo_clientes', 'giro']; // funções que devolvem linhas
 
 export function amigavel(e) {
   const m = String(e?.message || e || '');
@@ -53,7 +53,7 @@ export function apiConta(sb, espaco) {
 const VIVOS = ['orcamento', 'fila', 'fazendo', 'pronto'];
 const filtros = () => { const d = maisDias(hoje(), -35), t = maisDias(hoje(), -60); return {
   clientes: { ordem: [['nome']] }, itens: { ordem: [['nome']] }, unidades: { ordem: [['criado']] }, saldos: {},
-  pedidos: { ordem: [['criado', 'desc']], vivo: { supa: `criado.gte.${d},etapa.in.(${VIVOS})`, sql: `(criado >= '${d}' or etapa in ('${VIVOS.join("','")}'))` } },
+  pedidos: { ordem: [['criado', 'desc']], vivo: { supa: `criado.gte.${d},concluido_em.gte.${d},etapa.in.(${VIVOS})`, sql: `(criado >= '${d}' or concluido_em >= '${d}' or etapa in ('${VIVOS.join("','")}'))` } },
   lancamentos: { ordem: [['vencimento']], vivo: { supa: `pago_em.is.null,pago_em.gte.${t}`, sql: `(pago_em is null or pago_em >= '${t}')` } },
   tarefas: { ordem: [['prazo']], vivo: { supa: `feita_em.is.null,feita_em.gte.${t}`, sql: `(feita_em is null or feita_em >= '${t}')` } },
   fixos: { ordem: [['dia']] }, caixas: { ordem: [['aberto_em', 'desc']], limite: 40 } }; };
@@ -67,6 +67,10 @@ const SINC = ['clientes', 'itens', 'saldos', 'pedidos', 'lancamentos', 'tarefas'
 const chaveDe = { saldos: (x) => x.item_id + x.unidade_id }, idDe = (t) => chaveDe[t] || ((x) => x.id);
 const ord = { clientes: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'), itens: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'), pedidos: (a, b) => (a.criado < b.criado ? 1 : -1), lancamentos: (a, b) => (a.vencimento < b.vencimento ? -1 : 1), tarefas: (a, b) => (a.prazo < b.prazo ? -1 : 1), caixas: (a, b) => (a.aberto_em < b.aberto_em ? 1 : -1) };
 export function junta(t, novas) { if (!novas?.length) return false; const k = idDe(t), m = new Map(S.D[t].map((x) => [k(x), x])); novas.forEach((x) => m.set(k(x), x)); S.D[t] = [...m.values()]; if (ord[t]) S.D[t].sort(ord[t]); return true; }
+// listas pequenas (equipamentos, fornecedores, compras, modelos, ausências, mural): vêm juntas, numa viagem só
+export const EXTRAS = ['equipamentos', 'fornecedores', 'compras', 'modelos', 'ausencias', 'mural'];
+const retrato = () => JSON.stringify(EXTRAS.map((k) => S.D[k] || []));
+export async function lerExtras(api = S.api) { const x = await api.rpc('extras', { p_espaco: S.espaco }), a = retrato(); EXTRAS.forEach((k) => { S.D[k] = x?.[k] || []; }); return retrato() !== a; }
 let puxando = null;
 // pergunta ao banco só o que mudou desde a última vez. Devolve se algo mudou.
 export function novidades(quieto) {
@@ -74,17 +78,18 @@ export function novidades(quieto) {
   puxando = (async () => {
     const n = await api.rpc('novidades', { p_espaco: S.espaco, p_desde: S.desde }); let mudou = false; for (const t of SINC) if (junta(t, n[t]) && n[t].some((x) => x.atualizado == null || x.atualizado > S.visto)) mudou = true;
     const some = {}; (n.apagados || []).forEach(([t, id]) => { (some[t] ||= new Set()).add(id); }); for (const t in some) { const l = S.D[t]?.filter((x) => !some[t].has(x.id)); if (l && l.length !== S.D[t].length) { S.D[t] = l; mudou = true; } }
-    if (S.ctx.cargo === 'tecnico') { const l = await api.listar('pedidos', filtros().pedidos); if (l.length !== S.D.pedidos.length) mudou = true; S.D.pedidos = l; } // o que saiu do nome dele some
+    if (S.ctx.cargo === 'tecnico' || S.ctx.so_meus) { const l = await api.listar('pedidos', filtros().pedidos); if (l.length !== S.D.pedidos.length) mudou = true; S.D.pedidos = l; } // o que saiu do nome dele some
     S.visto = n.agora; S.desde = new Date(new Date(n.agora) - 10000).toISOString(); return mudou;
   })().finally(() => { puxando = null; }); return puxando;
 }
 export async function carregar(...ts) {
+  if (ts.some((t) => t === 'extras' || EXTRAS.includes(t))) { await lerExtras(); ts = ts.filter((t) => t !== 'extras' && !EXTRAS.includes(t)); if (!ts.length) return; }
   const f = filtros(), tudo = !ts.length; if (tudo) ts = Object.keys(f); if (ts.some((t) => SINC.includes(t)) && !tudo) { await novidades(); ts = ts.filter((t) => !SINC.includes(t)); }
   await Promise.all(ts.map(async (t) => { S.D[t] = t === 'perfis' ? await S.api.listar(t) : ['fixos', 'lancamentos'].includes(t) && !pode('financeiro') ? [] : await S.api.listar(t, f[t]); }));
   if (!S.unidade || !S.D.unidades.some((u) => u.id === S.unidade && u.ativa)) { let g = null; try { g = localStorage.getItem('anshar-unidade:' + S.espaco); } catch { /* sem armazenamento */ } S.unidade = (S.D.unidades.find((u) => u.id === g && u.ativa) || S.D.unidades.find((u) => u.ativa) || {}).id; }
 }
 export async function abrirEmpresa() {
-  const a = await S.api.rpc('abrir', { p_espaco: S.espaco }); S.ctx = a.ctx; S.cfg = a.cfg || {}; S.visto = a.agora; S.desde = new Date(new Date(a.agora) - 10000).toISOString(); S.plano = null; S.recados = []; await Promise.all([carregar(), carregar('perfis')]);
+  const a = await S.api.rpc('abrir', { p_espaco: S.espaco }); S.ctx = a.ctx; S.cfg = a.cfg || {}; S.visto = a.agora; S.desde = new Date(new Date(a.agora) - 10000).toISOString(); S.plano = null; S.recados = []; await Promise.all([carregar(), carregar('perfis'), lerExtras()]);
 }
 // pedido antigo, que não está na memória: busca e guarda
 export async function acharPedido(id) { if (!por('pedidos', id) && /^[0-9a-f-]{36}$/.test(id)) junta('pedidos', await S.api.listar('pedidos', { eq: { id } })); return por('pedidos', id); }

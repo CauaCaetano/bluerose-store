@@ -1,6 +1,6 @@
 // Anshar · começo do app: entra (conta ou demonstração), monta o menu e leva cada tela pelo endereço (#/hoje, #/pedidos...).
 import { esc, $, $$, ico, LOGO, SIMB, toast, acha, dataBR, plural, janela, hoje, devagar } from './util.js';
-import { S, PLANOS, CARGOS, AREAS, minhasAreas, unidades, tem, pode, planoDe, apiConta, abrirEmpresa, carregar, novidades, comEspera, aoEsperar, encerrados, junta, por, avatar, funcaoDe, lerRecados, lerContexto, fila, subirFila, tentarFila, tirarFila, falha, amigavel } from './dados.js';
+import { S, PLANOS, CARGOS, AREAS, minhasAreas, unidades, tem, pode, planoDe, apiConta, abrirEmpresa, carregar, novidades, comEspera, aoEsperar, encerrados, junta, por, avatar, funcaoDe, lerRecados, lerExtras, lerContexto, fila, subirFila, tentarFila, tirarFila, falha, amigavel } from './dados.js';
 import portal from './t-portal.js';
 import hojeT from './t-hoje.js';
 import { pedidos, pedido } from './t-pedidos.js';
@@ -11,6 +11,7 @@ import { caixa, contas, resultado } from './t-dinheiro.js';
 import ajustes from './t-ajustes.js';
 import tarefas from './t-tarefas.js';
 import entrada from './t-entrada.js';
+import { compras, fornecedoresT } from './t-compras.js';
 import ajuda from './t-ajuda.js';
 import { avisos } from './avisos.js';
 
@@ -18,7 +19,7 @@ import { avisos } from './avisos.js';
 const R = {
   portal: ['Áreas', 'ajustes', portal], hoje: ['Hoje', 'hoje', hojeT], pedidos: ['Pedidos', 'pedidos', pedidos], pedido: ['Pedido', 'pedidos', pedido], venda: ['Venda rápida', 'venda', venda], agenda: ['Agenda', 'agenda', agenda, 'agenda'],
   clientes: ['Clientes', 'clientes', clientes], cliente: ['Cliente', 'clientes', cliente], itens: ['Produtos e serviços', 'itens', itens], movimentos: ['Entradas e saídas', 'resultado', movimentos, 'estoque'], caixa: ['Caixa', 'caixa', caixa],
-  tarefas: ['Tarefas', 'tarefas', tarefas], entrada: ['Chegou mercadoria', 'chegou', entrada, 'estoque'], ajuda: ['Ajuda', 'ajuda', ajuda], nada: ['Página não encontrada', 'ajuda', { render: () => perdida(), }],
+  tarefas: ['Tarefas', 'tarefas', tarefas], entrada: ['Chegou mercadoria', 'chegou', entrada, 'estoque'], compras: ['Pedidos de compra', 'pedidos', compras, 'estoque'], fornecedores: ['Fornecedores', 'clientes', fornecedoresT, 'estoque'], ajuda: ['Ajuda', 'ajuda', ajuda], nada: ['Página não encontrada', 'ajuda', { render: () => perdida(), }],
   contas: ['Contas', 'contas', contas, 'financeiro'], resultado: ['Resultado', 'resultado', resultado, 'resultado'], ajustes: ['Administração', 'ajustes', ajustes],
 };
 // o menu de cada área: rota, ou [endereço, nome, ícone, recurso do plano]. A primeira é a tela de chegada.
@@ -28,10 +29,10 @@ const MENU = {
   admin: [['ajustes?aba=equipe', 'Contas e permissões', 'clientes'], ['ajustes?aba=empresa', 'Empresa', 'ajustes'], ['ajustes?aba=plano', 'Plano', 'contas'], ['ajustes?aba=historico', 'Histórico e dados', 'baixar']],
 };
 // telas irmãs: um item só no menu, e abas no alto da tela
-const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
-  admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
+const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
+  admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades'], ['ajustes?aba=mensagens', 'Mensagens e cobrança']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
 const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new Set([...l.map((x) => (Array.isArray(x) ? x[0] : x).split('?')[0]), ...(PARTES[k] || []).flat().map((x) => x[0].split('?')[0]), 'ajuda', ...(k === 'estoque' || k === 'admin' ? [] : ['pedido', 'cliente'])])]));
-const FEZ = { entrada: 'Dê entrada em vários produtos de uma vez e já lance a conta do fornecedor, parcelada se precisar.', movimentos: 'Tudo o que entrou, saiu ou foi contado, com a data e quem mexeu.', agenda: 'Veja a semana de cada pessoa e marque serviço sem bater horário.', contas: 'Contas a pagar, a receber, mensalidades e contas fixas que entram sozinhas todo mês.', resultado: 'Quanto vendeu, quanto custou e o que sobrou no mês, por produto e por pessoa.' };
+const FEZ = { compras: 'Faça o pedido de compra pelo que está acabando, mande ao fornecedor e, quando chegar, dê entrada sem digitar de novo.', fornecedores: 'Contato, prazo e o histórico de compras de cada fornecedor.', entrada: 'Dê entrada em vários produtos de uma vez e já lance a conta do fornecedor, parcelada se precisar.', movimentos: 'Tudo o que entrou, saiu ou foi contado, com a data e quem mexeu.', agenda: 'Veja a semana de cada pessoa e marque serviço sem bater horário.', contas: 'Contas a pagar, a receber, mensalidades e contas fixas que entram sozinhas todo mês.', resultado: 'Quanto vendeu, quanto custou e o que sobrou no mês, por produto e por pessoa.' };
 let atual = null, arg = null;
 const q = new URLSearchParams(location.search);
 
@@ -130,7 +131,7 @@ function ligar() {
   window.addEventListener('hashchange', () => { const g = atual?.podeSair?.(); if (g === false) return; desenhar(); });
   document.addEventListener('click', async (e) => {
     const s = (x) => e.target.closest(x); const op = s('[data-busca] li button'); if (op) return escolher(op);
-    $$('[data-busca] ul').forEach((u) => { if (!u.parentElement.contains(e.target)) u.hidden = true; });
+    $$('.mais-m[open]').forEach((m) => { if (!m.contains(e.target) || s('.mais-m > div button')) m.open = false; }); $$('[data-busca] ul').forEach((u) => { if (!u.parentElement.contains(e.target)) u.hidden = true; });
     const sn = $('#sinos'); if (s('[data-sino]') || (sn && !sn.hidden && !s('#sinos'))) { const abre = sn.hidden && !!s('[data-sino]'); if (abre) { const l = avisos(); sn.innerHTML = `<h2>Avisos</h2>${l.length ? `<ul>${l.map((x) => `<li class="${x.novo ? 'novo-av' : ''} ${x.urge ? 'urge' : ''}"><a href="${x.href}"><b>${esc(x.t)}</b><small>${esc(x.d || '')}</small></a></li>`).join('')}</ul>` : '<p class="nada">Nada pedindo a sua atenção agora.</p>'}`; avisos.vistos(); } sn.hidden = !abre; $('[data-sino]').setAttribute('aria-expanded', abre); sino(); if (s('[data-sino]')) return; } else if (s('#sinos a')) { sn.hidden = true; $('[data-sino]').setAttribute('aria-expanded', 'false'); }
     if (s('[data-atras]')) return history.length > 1 ? history.back() : ir('#/portal'); if (s('[data-recarrega]')) return desenhar();
     if (s('[data-menu]')) return document.body.classList.toggle('menu'); if (document.body.classList.contains('menu') && !s('.lado')) document.body.classList.remove('menu');
@@ -156,7 +157,7 @@ function ligar() {
   window.addEventListener('online', async () => { const n = await subirFila(); await novidades().catch(() => {}); if (!ocupado()) desenhar(true); if (n) toast(plural(n, 'venda enviada', 'vendas enviadas')); });
   // o que os colegas fizeram aparece sozinho, sem atrapalhar quem está digitando
   // cada tela pergunta só o que mudou; com a aba escondida, não pergunta nada. O sorteio evita todo mundo perguntar no mesmo segundo.
-  let voltas = 0, ultima = Date.now(); const olha = async () => { if (S.demo || document.hidden || navigator.onLine === false) return; ultima = Date.now(); try { const mudou = await novidades(true); if (++voltas % 5 === 0) { const a = JSON.stringify(S.ctx); await lerContexto(S.api.quieto); lerRecados().then(sino).catch(() => {}); if (JSON.stringify(S.ctx) !== a && !ocupado()) { await carregar('perfis', 'unidades'); montar(); return desenhar(true); } } if (mudou) { sino(); if (!ocupado()) desenhar(true); } } catch { /* tenta de novo na próxima volta */ } };
+  let voltas = 0, ultima = Date.now(); const olha = async () => { if (S.demo || document.hidden || navigator.onLine === false) return; ultima = Date.now(); try { const mudou = await novidades(true); if (++voltas % 5 === 0) { const a = JSON.stringify(S.ctx); await lerContexto(S.api.quieto); lerRecados().then(sino).catch(() => {}); if (await lerExtras(S.api.quieto)) { sino(); if (!ocupado()) desenhar(true); } if (JSON.stringify(S.ctx) !== a && !ocupado()) { await carregar('perfis', 'unidades'); montar(); return desenhar(true); } } if (mudou) { sino(); if (!ocupado()) desenhar(true); } } catch { /* tenta de novo na próxima volta */ } };
   setInterval(olha, 40000 + Math.random() * 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultima > 30000) olha(); });
   window.addEventListener('error', (e) => { if (e.error) { console.error(e.error); toast('Algo falhou nesta tela. Se travar, abra de novo.', 'erro'); } });
 }

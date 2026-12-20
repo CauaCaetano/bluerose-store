@@ -141,7 +141,7 @@ do $$ declare t text; begin
 end $$;
 grant select, update on public.ans_config to authenticated;
 grant select, insert, update on public.ans_unidades, public.ans_clientes, public.ans_fixos to authenticated;
-grant select, insert, update, delete on public.ans_tarefas to authenticated;
+grant select, delete, insert (espaco, titulo, para, prazo, repetir, pedido_id), update (titulo, para, prazo, repetir, pedido_id) on public.ans_tarefas to authenticated;
 grant insert, update on public.ans_itens to authenticated;
 grant select (id, espaco, tipo, nome, codigo, unidade, preco, minimo, controla, ativo, criado) on public.ans_itens to authenticated; -- custo só por função
 grant select (id, espaco, pedido_id, item_id, ordem, descricao, qtd, preco) on public.ans_pedido_itens to authenticated;
@@ -256,7 +256,7 @@ begin
 end $$;
 
 create function public.ans_salvar_pedido(p_espaco uuid, p jsonb) returns uuid language plpgsql security definer set search_path = '' as $$
-declare v public.ans_pedidos; it jsonb; sub numeric := 0; d numeric; tot numeric; aberto numeric; n int := 0; novo boolean; un uuid; cfg public.ans_config; mudou boolean; reb numeric := 0; ef numeric;
+declare v public.ans_pedidos; it jsonb; sub numeric := 0; d numeric; tot numeric; aberto numeric; n int := 0; novo boolean; un uuid; cfg public.ans_config; mudou boolean; reb numeric := 0; ef numeric; va numeric := 0; vs numeric := 0;
 begin
   perform ans_privado.exige(p_espaco, 'vender');
   if nullif(p ->> 'ref', '') is not null and nullif(p ->> 'id', '') is null then select * into v from public.ans_pedidos where espaco = p_espaco and ref = (p ->> 'ref')::uuid; if found then return v.id; end if; end if;
@@ -286,6 +286,8 @@ begin
     select coalesce(sum(valor), 0) into aberto from public.ans_lancamentos where pedido_id = v.id and tipo = 'entrada' and pago_em is null;
     if tot < v.pago + aberto then raise exception 'O total ficou menor que o já pago ou combinado a prazo.'; end if;
   end if;
+  -- desconto que o pedido já tinha, medido do mesmo jeito: trocar item mantendo o total não escapa da liberação
+  if not novo then select v.desconto + coalesce(sum(greatest(i.preco - x.preco, 0) * x.qtd), 0), v.subtotal + coalesce(sum(greatest(i.preco - x.preco, 0) * x.qtd), 0) into va, vs from public.ans_pedido_itens x left join public.ans_itens i on i.id = x.item_id and i.espaco = p_espaco where x.pedido_id = v.id; end if;
   mudou := not novo and tot <> v.total;
   delete from public.ans_pedido_itens where pedido_id = v.id;
   for it in select * from jsonb_array_elements(p -> 'itens') loop n := n + 1;
@@ -296,7 +298,7 @@ begin
     objeto = case when p ? 'objeto' then nullif(btrim(p ->> 'objeto'), '') else objeto end, prioridade = coalesce((p ->> 'prioridade')::boolean, prioridade), duracao = coalesce(nullif(p ->> 'duracao', '')::int, duracao), garantia_dias = case when p ? 'garantia_dias' then nullif(p ->> 'garantia_dias', '')::int else garantia_dias end,
     lista = case when jsonb_typeof(p -> 'lista') = 'array' then (select coalesce(jsonb_agg(jsonb_build_object('t', left(btrim(x ->> 't'), 160), 'ok', coalesce((x ->> 'ok')::boolean, false))), '[]') from jsonb_array_elements(p -> 'lista') x where btrim(coalesce(x ->> 't', '')) <> '') else lista end,
     resposta = case when mudou then null else resposta end, resposta_em = case when mudou then null else resposta_em end, resposta_nome = case when mudou then null else resposta_nome end,
-    trava = case when ans_privado.tem(p_espaco, 'liberacao') and not ans_privado.pode(p_espaco, 'gestao') and ef > cfg.desconto_max and (novo or d > v.desconto or trava is not null or tot < v.total) then 'desconto'
+    trava = case when ans_privado.tem(p_espaco, 'liberacao') and not ans_privado.pode(p_espaco, 'gestao') and ef > cfg.desconto_max and (novo or d > v.desconto or trava is not null or tot < v.total or d + reb > va or ef > va * 100 / nullif(vs, 0)) then 'desconto'
                  when ans_privado.pode(p_espaco, 'gestao') or ef <= cfg.desconto_max or not ans_privado.tem(p_espaco, 'liberacao') then null else trava end
     where id = v.id;
   return v.id;

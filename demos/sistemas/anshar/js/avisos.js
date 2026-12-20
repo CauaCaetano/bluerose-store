@@ -1,5 +1,5 @@
 // O que pede atenção agora, só do que a conta da pessoa enxerga. Serve o sino e o portal.
-import { hoje, diaDe, plural, brl, faz } from './util.js';
+import { hoje, maisDias, diaDe, plural, brl, faz } from './util.js';
 import { S, por, pode, tem, saldo, nomePessoa, unidades } from './dados.js';
 
 const chave = () => `anshar-vistos:${S.espaco}:${S.ctx.eu}`; let vistos = null, dono = null;
@@ -18,6 +18,9 @@ export function avisos() {
   if (tem('financeiro') && pode('financeiro')) { const c = S.D.lancamentos.filter((x) => x.tipo === 'saida' && !x.pago_em && x.vencimento <= h && un(x)); if (c.length) poe('pagar' + h + c.length, `${plural(c.length, 'conta para pagar', 'contas para pagar')}, ${brl(c.reduce((s, x) => s + Number(x.valor), 0))}`, 'Vence hoje ou já venceu', '#/contas?aba=pagar', 1); const r = S.D.lancamentos.filter((x) => x.tipo === 'entrada' && !x.pago_em && x.vencimento < h && un(x)); if (r.length) poe('cobrar' + h + r.length, plural(r.length, 'cliente para cobrar', 'clientes para cobrar'), brl(r.reduce((s, x) => s + Number(x.valor), 0)), '#/contas?aba=receber'); }
   if (tem('estoque') && a('estoque')) { const n = acabando(); if (n.length) poe('acaba' + h + n.length, plural(n.length, 'produto acabando', 'produtos acabando'), n.slice(0, 3).map((i) => i.nome).join(', '), '#/itens?f=acabando', 1); }
   if (pode('vender')) aniversarios().forEach((c) => poe('niver' + c.id + h, `Aniversário de ${c.nome}`, 'Hoje', '#/cliente/' + c.id));
+  (S.D.mural || []).filter((m) => !m.lidos.includes(eu)).forEach((m) => poe('mural' + m.id, 'Aviso da empresa', m.texto.slice(0, 80), '#/portal'));
+  if (pode('vender')) { const r = S.D.clientes.filter((c) => c.ativo && c.retorno && c.retorno <= h); if (r.length) poe('ret' + h + r.length, plural(r.length, 'cliente para procurar hoje', 'clientes para procurar hoje'), r.slice(0, 3).map((c) => c.nome).join(', '), '#/clientes?f=falar'); const e = (S.D.equipamentos || []).filter((x) => x.proxima && x.proxima <= maisDias(h, 7)); if (e.length) poe('rev' + h + e.length, plural(e.length, 'revisão chegando', 'revisões chegando'), e.slice(0, 2).map((x) => x.nome).join(', '), '#/clientes?f=revisao'); }
+  if (tem('estoque') && pode('estoque')) { const c = (S.D.compras || []).filter((x) => x.etapa === 'enviada' && x.previsto && x.previsto < h && un(x)); if (c.length) poe('comp' + h + c.length, plural(c.length, 'compra atrasada', 'compras atrasadas'), c.map((x) => x.fornecedor || `pedido ${x.numero}`).slice(0, 3).join(', '), '#/compras', 1); }
   const v = ler(); return l.map((x) => ({ ...x, novo: !v.has(x.k) }));
 }
 avisos.vistos = () => { const k = avisos().map((x) => x.k); vistos = new Set([...ler(), ...k].slice(-200)); try { localStorage.setItem(dono, JSON.stringify([...vistos])); } catch { /* sem armazenamento */ } };

@@ -1,7 +1,7 @@
 // Guarda as telas do app (nunca dados da empresa) para abrir rápido e aguentar queda de internet.
 // Letras e biblioteca não mudam: vêm da cópia. O resto: rede primeiro; se ela não responde em 2,5 segundos, abre a cópia e atualiza por trás.
-const V = 'anshar-3';
-const CASCA = ['app.html', 'anshar.css', 'icone.svg', 'logo.svg', 'manifest.webmanifest', 'icones/192.png', '../../../app/config.js', '../base/supabase.js', 'js/app.js', 'js/avisos.js', 'js/dados.js', 'js/folha.js', 'js/orcamento.js', 'js/planos.js', 'js/ponte.js', 'js/t-agenda.js', 'js/t-ajuda.js', 'js/t-ajustes.js', 'js/t-cadastros.js', 'js/t-dinheiro.js', 'js/t-entrada.js', 'js/t-hoje.js', 'js/t-pedidos.js', 'js/t-portal.js', 'js/t-tarefas.js', 'js/t-venda.js', 'js/util.js'];
+const V = 'anshar-6';
+const CASCA = ['app.html', 'anshar.css', 'icone.svg', 'logo.svg', 'manifest.webmanifest', 'icones/192.png', '../../../app/config.js', '../base/supabase.js', 'js/app.js', 'js/ajuda-mais.js', 'js/ajustes-mais.js', 'js/avisos.js', 'js/dados.js', 'js/dinheiro-mais.js', 'js/estoque-mais.js', 'js/extra.js', 'js/folha.js', 'js/orcamento.js', 'js/planos.js', 'js/ponte.js', 'js/t-agenda.js', 'js/t-ajuda.js', 'js/t-ajustes.js', 'js/t-cadastros.js', 'js/t-compras.js', 'js/t-dinheiro.js', 'js/t-entrada.js', 'js/t-hoje.js', 'js/t-pedidos.js', 'js/t-portal.js', 'js/t-tarefas.js', 'js/t-venda.js', 'js/util.js'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((k) => Promise.all(CASCA.map((x) => k.add(new Request(x, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('anshar-') && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 const guarda = (r, u) => { if (r.ok) { const c = r.clone(); caches.open(V).then((k) => k.put(u, c)); } return r; };
