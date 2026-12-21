@@ -104,7 +104,7 @@ begin
       jsonb_array_length(p.lista) itens, (select count(*) from jsonb_array_elements(p.lista) x where (x ->> 'ok')::boolean) feitos,
       (select coalesce(nullif(m.permissoes ->> 'ans_nome', ''), split_part(m.email, '@', 1)) from public.nexo_membros m where m.espaco = k.espaco and m.usuario = p.responsavel) tecnico
     from public.ans_pedidos p
-    where p.espaco = k.espaco and p.etapa = 'concluido' and p.concluido_em > now() - interval '24 months'
+    where p.espaco = k.espaco and p.etapa = 'concluido' and p.concluido_em > now() - interval '24 months' and ans_privado.vejo_pedido(p.id)
       and (p.contrato_id = k.id or (p.cliente_id = k.cliente_id and p.objeto is not null and lower(p.objeto) in (select lower(nome) from ap)))
     order by p.concluido_em desc limit 120)
   select jsonb_build_object(
