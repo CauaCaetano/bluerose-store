@@ -75,6 +75,8 @@ export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao'
 // telas de um ramo só: fora dele não aparecem no menu nem no portal (continuam abrindo pelo endereço)
 export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao', 'dedet-rota': 'dedetizacao', 'dedet-produtos': 'dedetizacao', pmoc: 'refrigeracao' };
 Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-producao': 'assistencia' }); // assistência parte 2 (22-assistencia2.sql)
+Object.assign(DO_RAMO, { 'os-aparelho': 'assistencia', 'os-paradas': 'assistencia', 'os-rma': 'assistencia' }); // assistência parte 5 (33-assistencia5.sql)
+Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
 export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];

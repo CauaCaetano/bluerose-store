@@ -22,13 +22,24 @@ const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 export const casaSugerido = (sug, prod) => { const a = sem(prod?.principio).split(/[^a-z-]+/).filter((w) => w.length > 3); return a.length > 0 && a.some((w) => sem(sug).includes(w)); };
 export const linkCertificado = (token, base) => new URL(`certificado.html?c=${token}`, base).href;
 // texto do WhatsApp do lembrete de retorno
-export const textoRetorno = ({ cliente, empresa, pragas, data, ultima }) => `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. ${ultima ? `A última aplicação${pragas ? ` (${pragas.toLowerCase()})` : ''} foi em ${dataBR(ultima)}. ` : ''}O retorno está marcado para ${dataBR(data)}. Qual dia e horário ficam bons para você?`;
+// retorno de 3 ou 6 meses: a mensagem diz quanto tempo passou (mais de 45 dias vira meses)
+const mesesEntre = (a, b) => { const d = Math.round((new Date(String(b).slice(0, 10) + 'T12:00:00') - new Date(String(a).slice(0, 10) + 'T12:00:00')) / 864e5); return d >= 45 ? Math.round(d / 30.4) : 0; };
+export const textoRetorno = ({ cliente, empresa, pragas, data, ultima }) => { const m = ultima && data ? mesesEntre(ultima, data) : 0; return `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. ${ultima ? `A última aplicação${pragas ? ` (${pragas.toLowerCase()})` : ''} foi em ${dataBR(ultima)}${m ? `, e o retorno de ${m} ${m === 1 ? 'mês' : 'meses'} mantém a proteção em dia` : ''}. ` : ''}O retorno está marcado para ${dataBR(data)}. Qual dia e horário ficam bons para você?`; };
 export const textoCertificado = ({ cliente, empresa, link }) => `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. Segue o certificado da aplicação, com a garantia e os produtos usados: ${link}`;
 
 const num = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
 const linha = (dt, dd) => (dd ? `<div><dt>${dt}</dt><dd>${dd}</dd></div>` : '');
 const hora = (t) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
 
+// parte 5 (34-dedetizacao5.sql): pontos de isca e armadilha por setor, assinatura de quem recebeu o serviço e aplicação parcial
+export const SITUACOES = [['consumida', 'Consumida'], ['intacta', 'Intacta'], ['danificada', 'Danificada'], ['trocada', 'Trocada'], ['sem_acesso', 'Sem acesso']];
+export const TIPOS_PONTO = { isca: 'Porta-isca', placa: 'Placa adesiva', armadilha: 'Armadilha', luminosa: 'Armadilha luminosa', outro: 'Outro' };
+const imgOk = (x) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(String(x || ''));
+export function pontosSetorHTML(pt) {
+  if (!pt || !Array.isArray(pt.setores) || !pt.setores.length) return '';
+  const n = (v) => Number(v) || 0, col = SITUACOES.filter(([k]) => n(pt[k]) > 0 || k !== 'sem_acesso');
+  return `<table class="cert-prod cert-pontos"><thead><tr><th>Setor</th><th>Pontos</th>${col.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${pt.setores.map((s) => `<tr><td data-r="Setor">${esc(s.setor)}</td><td data-r="Pontos">${n(s.total)}</td>${col.map(([k, t]) => `<td data-r="${t}">${n(s[k])}</td>`).join('')}</tr>`).join('')}</tbody>${pt.setores.length > 1 ? `<tfoot><tr><th>Total</th><th>${n(pt.total)}</th>${col.map(([k]) => `<th>${n(pt[k])}</th>`).join('')}</tr></tfoot>` : ''}</table>`;
+}
 export function certificadoHTML(o, { link } = {}) {
   const pr = Array.isArray(o.produtos) ? o.produtos : [], pg = Array.isArray(o.pragas) ? o.pragas : [], am = Array.isArray(o.ambientes) ? o.ambientes : [];
   const contato = [o.endereco_empresa, o.telefone, o.site].filter(Boolean).map(esc).join(' · ');
@@ -36,6 +47,7 @@ export function certificadoHTML(o, { link } = {}) {
   const antidotos = pr.filter((x) => x.antidoto || x.grupo), gar = Number(o.garantia_dias) || 0;
   const subst = o.situacao === 'substituido', gp = Array.isArray(o.garantias) ? o.garantias : [];
   // fotos: só imagem embutida (data:image) ou https; até 4
+  const x5 = o.extra && typeof o.extra === 'object' ? o.extra : {}, as5 = x5.assinatura && imgOk(x5.assinatura.img) ? x5.assinatura : null, pend = Array.isArray(x5.pendentes) ? x5.pendentes : [];
   const fotos = (Array.isArray(o.fotos) ? o.fotos : []).filter((x) => /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(String(x?.foto || ''))).slice(0, 4), rt = o.rt_conferiu && typeof o.rt_conferiu === 'object' ? o.rt_conferiu : null;
   return `<article class="cert${subst ? ' cert-subst' : ''}" data-sem-termos>
   ${subst ? `<p class="cert-faixa" role="alert"><b>Substituído.</b> Este certificado foi substituído por uma correção em ${dataBR(o.substituido_em)}${o.vigente ? `: vale a versão ${Number(o.vigente.versao)}, código ${esc(o.vigente.codigo)}` : ''}. Confira a versão válida pelo QR.</p>` : ''}
@@ -46,6 +58,7 @@ export function certificadoHTML(o, { link } = {}) {
   <p>Certificamos que <b>${esc(o.empresa)}</b> fez, em <b>${dataBR(o.feito_em)}</b>${horario ? `, ${horario}` : ''}, o serviço de controle de pragas descrito abaixo no endereço do cliente.</p>
   <dl class="cert-dados">${linha('Cliente', esc(o.cliente || ''))}${linha('CPF ou CNPJ', esc(o.cliente_doc || ''))}${linha('Endereço do serviço', esc([o.local, o.endereco].filter(Boolean).join(', ')))}${linha('Tipo do local', esc(o.local_tipo || ''))}${linha('Área tratada', o.area ? `${num(o.area)} m²` : '')}${linha('Serviço', esc(o.titulo || ''))}${linha('Aplicador', esc(o.aplicador || ''))}${linha('Método', esc(o.metodo || ''))}${linha('Início e fim', horario ? `${dataBR(o.feito_em)}, ${horario}` : '')}</dl>
   ${am.length ? `<h2>Ambientes tratados</h2><table class="cert-prod cert-amb"><thead><tr><th>Ambiente</th><th>Método</th></tr></thead><tbody>${am.map((x) => `<tr><td data-r="Ambiente">${esc(x.nome)}</td><td data-r="Método">${esc(x.metodo || o.metodo || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+  ${pend.length ? `<p class="cert-parcial"><b>Aplicação parcial.</b> Este certificado cobre só os ambientes acima. Ficaram para outra visita: ${esc(pend.map((x) => x.nome).join(', '))}${x5.resto ? ` (volta marcada para ${dataBR(x5.resto)})` : ''}. Eles entram no certificado da volta.</p>` : ''}${x5.resto_de ? `<p class="cert-parcial">Continuação da aplicação nº ${esc(x5.resto_de)}: ambientes que ficaram da primeira visita.</p>` : ''}
   <h2>Pragas-alvo</h2><p class="cert-pragas">${pg.length ? pg.map((x) => `<span>${esc(x)}</span>`).join('') : 'Não informado'}</p>
   <h2>Produtos aplicados</h2>
   ${pr.length ? `<table class="cert-prod"><thead><tr><th>Nome comercial e fabricante</th><th>Princípio ativo</th><th>Grupo químico</th><th>Registro MS/ANVISA</th><th>Lote</th><th>Validade</th><th>Diluição</th><th>Quantidade</th></tr></thead><tbody>${pr.map((x) => `<tr><td data-r="Produto">${esc(x.nome)}${x.fabricante ? `<small>${esc(x.fabricante)}</small>` : ''}</td><td data-r="Princípio ativo">${esc([x.ativo, x.concentracao].filter(Boolean).join(' '))}</td><td data-r="Grupo químico">${esc(x.grupo || '')}</td><td data-r="Registro">${esc(x.registro || '')}</td><td data-r="Lote">${esc(x.lote || '')}</td><td data-r="Validade">${x.validade ? dataBR(x.validade) : ''}</td><td data-r="Diluição">${esc(x.diluicao || '')}</td><td data-r="Quantidade">${esc(x.qtd || '')}</td></tr>`).join('')}</tbody></table>` : '<p>Nenhum produto informado.</p>'}
@@ -58,9 +71,10 @@ export function certificadoHTML(o, { link } = {}) {
     <p class="cert-cond"><b>Condições e exclusões${gp.length ? ' gerais' : ''}:</b> ${esc(o.garantia_texto || GARANTIA_PADRAO)}</p>
     <p class="cert-ret"><b>Retorno preventivo:</b> ${o.retorno ? `marcado para ${dataBR(o.retorno)}` : Number(o.retorno_dias) ? `a cada ${Number(o.retorno_dias)} dias` : 'não combinado'}. É a próxima visita do plano de controle, feita mesmo sem praga aparecendo. Não é a garantia.</p></section>
   ${fotos.length ? `<h2>Fotos da aplicação</h2><div class="cert-fotos">${fotos.map((x) => `<figure><img src="${esc(x.foto)}" alt="${esc(x.legenda || 'Foto da aplicação')}">${x.legenda ? `<figcaption>${esc(x.legenda)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
+  ${x5.pontos?.total ? `<h2>Pontos de isca e armadilha vistoriados</h2>${pontosSetorHTML(x5.pontos)}` : ''}
   ${o.obs ? `<p class="cert-obs"><b>Observações:</b> ${esc(o.obs)}</p>` : ''}
   <dl class="cert-dados cert-lic">${linha('Licença sanitária', esc([o.licenca, o.licenca_validade ? `válida até ${dataBR(o.licenca_validade)}` : ''].filter(Boolean).join(', ')) || 'não informada')}${linha('Responsável técnico', esc([o.resp_tecnico, o.resp_registro].filter(Boolean).join(', ')) || 'não informado')}${linha('Documento do RT', esc([o.rt_documento, o.rt_validade ? `válido até ${dataBR(o.rt_validade)}` : ''].filter(Boolean).join(', ')))}</dl>
-  <div class="cert-assina"><div><span>${esc(o.resp_tecnico || 'Responsável técnico')}</span><small>Responsável técnico${o.resp_registro ? `, ${esc(o.resp_registro)}` : ''}</small></div><div><span>${esc(o.aplicador || 'Aplicador')}</span><small>Aplicador</small></div></div>
+  <div class="cert-assina"><div><span>${esc(o.resp_tecnico || 'Responsável técnico')}</span><small>Responsável técnico${o.resp_registro ? `, ${esc(o.resp_registro)}` : ''}</small></div><div><span>${esc(o.aplicador || 'Aplicador')}</span><small>Aplicador</small></div>${as5 ? `<div class="cert-cli"><img src="${esc(as5.img)}" alt="Assinatura de ${esc(as5.nome || 'quem recebeu')}"><span>${esc(as5.nome || '')}</span><small>Recebeu o serviço${as5.cargo ? ` (${esc(as5.cargo)})` : ''}${as5.em ? `, em ${dataBR(as5.em)} às ${hora(as5.em)}` : ''}</small></div>` : ''}</div>
   ${rt ? `<p class="cert-rt"><b>Conferido por RT ${esc(rt.nome || '')}</b>${rt.em ? ` em ${dataBR(rt.em)} às ${hora(rt.em)}` : ''}.</p>` : ''}
   ${link ? `<div class="cert-confere"><div class="cert-qr">${qrSVG(link, 'QR Code para conferir este certificado')}</div><p><b>Confira a versão válida pelo QR</b>Aponte a câmera do celular para o QR Code ou abra:<span class="cert-link">${esc(link)}</span>${o.codigo ? `Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}${o.emitido ? `, emitido em ${dataBR(o.emitido)}` : ''}. Se houver correção, o link mostra “Substituído” e leva à versão que vale.` : ''}</p></div>` : ''}
 </article>`;

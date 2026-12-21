@@ -35,7 +35,7 @@ async function abrir(f) {
 const passo1 = () => `<section class="bloco-p imp-bloco"><h2>Escolha o arquivo</h2>
   <p>Planilha do Excel (.xlsx) ou CSV. Uma linha para cada aparelho: o mesmo cliente pode aparecer em várias linhas. Cliente sem aparelho também entra.</p>
   <div class="imp-bts"><label class="bt bt-pri">${ico('chegou')}${P.lendo ? 'Lendo o arquivo…' : 'Escolher arquivo'}<input type="file" accept=".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-arq class="so-leitor" ${P.lendo ? 'disabled' : ''}></label><button class="bt" data-a="impModelo">${ico('baixar')}Baixar o modelo</button></div>
-  ${P.erro ? `<p class="deve" role="alert">${esc(P.erro)}</p>` : ''}
+  ${P.erro ? `<p class="deve" role="alert">${esc(P.erro)}</p>` : ''}${ramo() === 'refrigeracao' ? '<p><a href="#/rf-avulso?ver=historico">Tem o histórico de manutenção (data, aparelho e serviço)? Importe o histórico</a> para a ficha do aparelho não começar vazia.</p>' : ''}
   <p class="dica">Arquivo .xls antigo, ou de outro programa: abra no Excel e use Arquivo, Salvar como, CSV. O modelo já vem com as colunas ${ramo() && extrasDe(ramo()).length ? 'do seu ramo' : 'certas'}.</p></section>`;
 
 function passo2() {

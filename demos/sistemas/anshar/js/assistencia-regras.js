@@ -59,19 +59,20 @@ export const padraoTexto = (s) => (s ? s.split('-').join(' → ') : '');
 export const segundos = (t0) => Math.round((Date.now() - t0) / 1000);
 
 // comprovante de recebimento: papel 'a4' ou '80' (bobina térmica de 80 mm). Termos curtos e a assinatura.
-export function comprovante({ papel = 'a4', empresa, endereco, telefone, logo, termo, p, c, f, assinatura, assinou, quem, quando }) {
-  const linhas = [['Cliente', c?.nome], ['Telefone', c?.telefone], ...ficha(f), ['Previsão', p.prazo ? dataBR(p.prazo) : 'A combinar'], ['Orçamento', Number(p.total) > 0 ? brl(p.total) : 'Depois da avaliação'], ['Recebido por', quem]].filter(([, v]) => v);
-  const tx = Number(f?.taxa_diagnostico) || 0;
-  const termos = [`Garantia de ${GARANTIA} dias do serviço feito, contada da entrega. Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.', ...(tx > 0 ? [taxaTexto(tx)] : []),
-    `Retire em até ${RETIRADA} dias depois do aviso de pronto. Traga este comprovante ou um documento com foto.`, 'Faça cópia dos seus arquivos: no conserto, dados podem se perder.'];
+// cfg (parte 5): garantia do serviço e da peça, prazo para retirar e os termos escritos pela empresa (Bancada, Termos e garantias). fotos: miniaturas da entrada
+export function comprovante({ papel = 'a4', empresa, endereco, telefone, logo, termo, p, c, f, assinatura, assinou, quem, quando, cfg = {}, fotos = [] }) {
+  const aut = autorizadosTexto(f?.autorizados);
+  const linhas = [['Cliente', c?.nome], ['Telefone', c?.telefone], ...ficha(f), ['Previsão', p.prazo ? dataBR(p.prazo) : 'A combinar'], ['Orçamento', Number(p.total) > 0 ? brl(p.total) : 'Depois da avaliação'], ['Pode retirar também', aut], ['Recebido por', quem]].filter(([, v]) => v);
+  const termos = termosEntrada(cfg, Number(f?.taxa_diagnostico) || 0);
   const dia = quando || p.criado || new Date().toISOString(), cab = `${esc(empresa)}`, sub = esc([endereco, telefone].filter(Boolean).join(', '));
-  const ass = `<div class="rc-ass"><div class="rc-linha">${assinatura ? `<img src="${esc(assinatura)}" alt="">` : ''}</div><span>${assinou ? esc(assinou) : 'Assinatura do cliente'}</span></div>`;
-  const ck = conferencia(f);
+  const ass = `<div class="rc-ass">${assinatura ? `<p class="rc-aceite">${esc(ACEITE)}</p>` : ''}<div class="rc-linha">${assinatura ? `<img src="${esc(assinatura)}" alt="">` : ''}</div><span>${assinou ? esc(assinou) : 'Assinatura do cliente'}</span></div>`;
+  const ck = conferencia(f), fs = (fotos || []).filter((x) => x?.mini).slice(0, 10);
+  const fotosH = fs.length ? `<div class="rc-fotos-c">${fs.map((x) => `<figure><img src="${esc(x.mini)}" alt=""><figcaption>${esc(String(x.legenda || '').replace(/^Entrada:?\s*/, '') || 'Foto')}</figcaption></figure>`).join('')}</div>` : '';
   if (papel === '80') return `<article class="recibo p80 os-rec"><h1>${cab}</h1>${sub ? `<p>${sub}</p>` : ''}<p class="rc-num"><b>OS ${esc(p.numero)}</b> · ${dataBR(dia)} ${horaBR(dia)}</p><p><b>Comprovante de recebimento</b></p>
-    <table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>${ck.length ? `<p><b>Conferência na entrada</b></p><table>${ck.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>` : ''}<ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="rc-termos">${esc(termo)}</p>` : ''}${ass}</article>`;
+    <table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>${ck.length ? `<p><b>Conferência na entrada</b></p><table>${ck.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>` : ''}${fs.length ? `<p>${fs.length === 1 ? '1 foto do aparelho guardada na OS' : `${fs.length} fotos do aparelho guardadas na OS`}.</p>` : ''}<ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="rc-termos">${esc(termo)}</p>` : ''}${ass}</article>`;
   return `<article class="folha os os-rec"><header><div>${logo ? `<img class="logo-emp" src="${esc(logo)}" alt="">` : ''}<h1>${cab}</h1><p>${sub}</p></div><p class="num">Comprovante de recebimento<b>OS ${esc(p.numero)}</b></p></header>
     <p>Recebido em ${dataBR(dia)} às ${horaBR(dia)}.</p><dl class="fatos">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-    ${ck.length ? `<h2>Conferência na entrada</h2><dl class="fatos rc-conf">${ck.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}<h2>Combinados</h2><ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="quebra termo">${esc(termo)}</p>` : ''}${ass}</article>`;
+    ${ck.length ? `<h2>Conferência na entrada</h2><dl class="fatos rc-conf">${ck.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${fotosH ? `<h2>Fotos na entrada</h2>${fotosH}` : ''}<h2>Combinados</h2><ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="quebra termo">${esc(termo)}</p>` : ''}${ass}</article>`;
 }
 
 // ---------------------------------------------------------------- parte 2 (22-assistencia2.sql)
@@ -127,10 +128,12 @@ export function garantiaResta(p) {
 }
 
 // comprovante de entrega: o que foi feito, quanto, a garantia, quem retirou (com documento) e a assinatura. Sem senha.
-export function comprovanteEntrega({ papel = 'a4', empresa, endereco, telefone, logo, p, c, f, itens = [], ret }) {
+export function comprovanteEntrega({ papel = 'a4', empresa, endereco, telefone, logo, p, c, f, itens = [], ret, pecaDias = null }) {
   const dia = ret?.em || p.concluido_em || new Date().toISOString(), g = Number(p.garantia_dias) || 0, ate = g ? dataBR(maisDias(diaDe(dia), g)) : '';
+  const gp = !f?.fim && pecaDias !== null && Number(pecaDias) !== g ? Number(pecaDias) : null; // parte 5: peça com prazo diferente do serviço
   const linhas = [['Cliente', c?.nome], ['Aparelho', f ? [TIPOS.find(([k]) => k === f.aparelho)?.[1], f.marca, f.modelo].filter(Boolean).join(' ') : p.objeto], [rotuloSerie(f), f?.serie],
-    ['Total', brl(p.total)], ['Pago', brl(p.pago)], ['Garantia até', f?.fim ? 'Sem garantia: não houve conserto' : ate ? `${ate} (${g} dias)` : 'Sem garantia'],
+    ['Total', brl(p.total)], ['Pago', brl(p.pago)], [gp !== null ? 'Garantia do serviço até' : 'Garantia até', f?.fim ? 'Sem garantia: não houve conserto' : ate ? `${ate} (${g} dias)` : 'Sem garantia'],
+    ['Garantia das peças até', gp === null ? '' : gp ? `${dataBR(maisDias(diaDe(dia), gp))} (${gp} dias)` : 'Sem garantia'],
     ['Retirado por', ret ? `${ret.nome}${ret.quem === 'outro' ? ' (outra pessoa)' : ''}` : ''], ['Documento', ret?.documento]].filter(([, v]) => v);
   const its = itens.map((i) => [`${qtdBR(i.qtd)} × ${i.descricao}`, brl(Number(i.qtd) * Number(i.preco))]);
   const sub = esc([endereco, telefone].filter(Boolean).join(', '));
@@ -167,3 +170,54 @@ export function linkOS(x) {
   return `<section class="os-link">${ps.length ? `<h2>Qualidade das peças</h2><ul>${ps.map((y) => `<li><span>${esc(y.descricao)}</span> <b class="q-${esc(y.qualidade)}">${esc(QUAL_CLIENTE[y.qualidade])}</b></li>`).join('')}</ul>
     <p>Original é a peça da marca. OEM sai da mesma fábrica, sem a marca. Paralela é de outra fábrica: custa menos e pode ter acabamento diferente.</p>` : ''}${tx > 0 && espera ? `<p><b>${esc(taxaTexto(tx))}</b></p>` : ''}</section>`;
 }
+
+// ---------------------------------------------------------------- parte 5 (33-assistencia5.sql)
+// garantia do serviço e da peça e prazo para retirar: o que a empresa configurou ou o de sempre (90)
+export const garantias = (cfg = {}) => { const n = (v, d) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
+  const servico = n(cfg.os_garantia_servico, GARANTIA); return { servico, peca: n(cfg.os_garantia_peca, servico), retirada: n(cfg.os_retirada_dias, RETIRADA) }; };
+const diasTxt = (n) => (n === 1 ? '1 dia' : `${n} dias`);
+// termos do comprovante de entrada: os escritos pela empresa (uma linha por termo) ou os de sempre com os prazos dela. A taxa de diagnóstico entra sempre
+export function termosEntrada(cfg = {}, taxa = 0) {
+  const g = garantias(cfg), tx = Number(taxa) > 0 ? [taxaTexto(Number(taxa))] : [];
+  const proprios = String(cfg.os_termos || '').split(/\r?\n/).map((t) => t.replace(/^\s*[-•\d.)]+\s*/, '').trim()).filter(Boolean);
+  if (proprios.length) return [...proprios, ...tx];
+  const gar = g.servico === g.peca ? `Garantia de ${diasTxt(g.servico)} do serviço feito, contada da entrega.` : `Garantia de ${diasTxt(g.servico)} do serviço feito e de ${diasTxt(g.peca)} das peças trocadas, contada da entrega.`;
+  return [`${g.servico || g.peca ? gar : 'Sem garantia de serviço.'} Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.', ...tx,
+    `Retire em até ${diasTxt(g.retirada)} depois do aviso de pronto. Traga este comprovante ou um documento com foto.`, 'Faça cópia dos seus arquivos: no conserto, dados podem se perder.'];
+}
+// aceite do estado do aparelho, assinado na entrada
+export const ACEITE = 'Confiro que o aparelho foi deixado no estado descrito acima (conferência e fotos) e aceito os combinados.';
+// fotos da entrada em 1 toque: cada botão já dá a legenda
+export const FOTOS_ENTRADA = ['Tela', 'Traseira', 'Laterais', 'Danos'];
+export const MAX_FOTOS = 10;
+// pessoas autorizadas a retirar
+export const autorizadosTexto = (l) => (l || []).filter((x) => x?.nome).map((x) => `${x.nome}${x.documento ? ` (doc. ${x.documento})` : ''}`).join('; ');
+// IMEI ou série: só letras e números, para comparar e buscar
+export const serieLimpa = (s) => String(s || '').replace(/[\s./-]/g, '').toLowerCase();
+export const imeiOk = (s) => { const d = String(s || '').replace(/\D/g, ''); if (d.length !== 15) return false; let t = 0; for (let i = 0; i < 15; i++) { let n = Number(d[i]); if (i % 2) { n *= 2; if (n > 9) n -= 9; } t += n; } return t % 10 === 0; };
+// dias entre duas datas (b - a), em dias corridos
+const entre = (a, b) => Math.round((new Date(String(b).slice(0, 10) + 'T12:00:00') - new Date(String(a).slice(0, 10) + 'T12:00:00')) / 864e5);
+// garantia do fornecedor da peça: até quando e quantos dias faltam (negativo = venceu). Sem data da compra ou sem prazo: null
+export function garantiaForn(compra, dias, h = hoje()) {
+  if (!compra || dias === null || dias === undefined || dias === '' || !Number.isFinite(Number(dias))) return null;
+  const ate = maisDias(String(compra).slice(0, 10), Number(dias)); return { ate, resta: entre(h, ate) };
+}
+export const garantiaFornTexto = (g) => (!g ? 'Garantia do fornecedor não anotada' : g.resta > 0 ? `Na garantia do fornecedor até ${dataBR(g.ate)} (faltam ${diasTxt(g.resta)})` : g.resta === 0 ? `Garantia do fornecedor vence hoje (${dataBR(g.ate)})` : `Fora da garantia do fornecedor: venceu em ${dataBR(g.ate)}`);
+// garantia da peça para o cliente, contada da entrega da OS
+export function garantiaPecaCliente(entregue, dias, h = hoje()) {
+  if (!entregue || !Number(dias)) return null; const ate = maisDias(diaDe(entregue), Number(dias)); return { ate, resta: entre(h, ate) };
+}
+// troca com o fornecedor (RMA)
+export const RMA_SITS = [['aberta', 'Separada para trocar'], ['enviada', 'Enviada ao fornecedor'], ['trocada', 'Trocada'], ['creditada', 'Virou crédito'], ['recusada', 'Fornecedor recusou']];
+export const rmaNome = (k) => RMA_SITS.find(([x]) => x === k)?.[1] || k;
+export const rmaAberta = (k) => k === 'aberta' || k === 'enviada';
+// aguardando peça: dias de atraso pela previsão (0 = no prazo ou sem previsão)
+export const atrasoPeca = (prev, h = hoje()) => (prev ? Math.max(0, entre(prev, h)) : 0);
+// prontos e não retirados: faixa 30, 60 ou 90 dias (0 = menos de 30)
+export const faixaParado = (dias) => (dias >= 90 ? 90 : dias >= 60 ? 60 : dias >= 30 ? 30 : 0);
+export function msgAbandonado(p, c, empresa, dias, { retirada = RETIRADA, pix } = {}) {
+  const falta = Math.round(((Number(p.total) || 0) - (Number(p.pago) || 0)) * 100) / 100;
+  return `Olá, ${nome1(c)}! Seu ${aparelhoDe(p)} está pronto aqui na ${empresa} há ${diasTxt(dias)} e ainda não foi retirado. ${falta > 0 ? `Falta pagar ${brl(falta)}.${pix ? ` Chave Pix: ${pix}.` : ''} ` : ''}Pelo combinado no comprovante, o prazo para retirar é de ${diasTxt(retirada)} depois do aviso. Quando pode passar? OS ${p.numero}.`;
+}
+// produção: diagnóstico, reparo e retrabalho; retrabalho em % do que o técnico entregou
+export const retrabalhoPct = (x) => { const t = Number(x?.reparos || 0) + Number(x?.retrabalho || 0); return t ? Math.round((Number(x.retrabalho || 0) * 100) / t) : 0; };

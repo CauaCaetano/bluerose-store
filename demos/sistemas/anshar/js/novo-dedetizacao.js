@@ -5,6 +5,7 @@
 // intervalo por cliente, baixa no estoque em unidade de uso e rota do dia dos aplicadores.
 // Cada aplicação é um pedido de serviço; os dados técnicos ficam em ans_aplicacoes. Nada daqui mostra valor em dinheiro.
 // rotas: id -> [nome, ícone, tela]. menu: itens que entram no fim do menu de Serviços (só aparecem no ramo dedetização: DO_RAMO em perfil-regras.js).
+import { qtdBR } from './util.js';
 import { esc, $, ico, brl, dataBR, dataCurta, horaBR, hoje, maisDias, diaDe, plural, janela, toast, zap, acha, num, novoId, encolhe, confirma, paraCampo } from './util.js';
 import { S, por, pode, carregar, nomePessoa, ETAPAS } from './ponte.js';
 import { papel } from './extra.js';
@@ -12,6 +13,7 @@ import { desenhar, ir } from './app.js';
 import { ramo } from './perfil.js';
 import { extrasDe, comPreset, montar } from './perfil-regras.js';
 import { ler as lerLocal, gravar as gravarLocal, fora, pendentes } from './campo.js';
+import { bloco5, acoes5, enviarFila5, antesDoCertificado, tiraPendentes, extraCert, rotas5, menu5, demo5, minimoTd, editarMinimo, avisoComprar } from './dedetizacao5.js';
 import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
 const css = () => { if (!document.querySelector('link[href="dedetizacao.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao.css">'); };
@@ -25,11 +27,12 @@ const D = () => ({ aplicacoes: [], retornos: [], produtos: [], lotes: [], modelo
 const lotesDe = (pid, ate) => D().lotes.filter((l) => l.produto_id === pid && (l.ativo || l.id === ate));
 // parte 4: nos botões só os lotes que valem na data da aplicação (dentro da validade e com saldo); o já escolhido fica para mostrar o aviso
 const loteVale = (l, dia = hoje()) => l.ativo && (!l.validade || l.validade >= dia) && (l.saldo == null || Number(l.saldo) > 0);
-const lotesUso = (pid, ate) => D().lotes.filter((l) => l.produto_id === pid && (loteVale(l) || l.id === ate));
+const loteZerado = (l, pid, dia = hoje()) => l.ativo && (!l.validade || l.validade >= dia) && l.saldo != null && Number(l.saldo) <= 0 && l.id === D().ultimos?.[pid];
+const lotesUso = (pid, ate) => D().lotes.filter((l) => l.produto_id === pid && (loteVale(l) || l.id === ate || loteZerado(l, pid)));
 const temLotes = (pid) => D().lotes.some((l) => l.produto_id === pid);
 // o lote que já vem escolhido: o último usado do produto (se ainda vale) ou o único que vale
 const loteSugerido = (pid) => { const ls = lotesUso(pid), u = D().ultimos?.[pid]; return ls.find((l) => l.id === u) || (ls.length === 1 ? ls[0] : null); };
-const qtdLote = (l, un) => (l.saldo != null ? `resta ${String(Number(l.saldo)).replace('.', ',')} ${un || ''}`.trim() : '');
+const qtdLote = (l, un) => (l.saldo == null ? '' : Number(l.saldo) > 0 ? `resta ${qtdBR(Math.round(Number(l.saldo) * 1000) / 1000)} ${un || ''}`.trim() : 'saldo 0 no sistema: confira o frasco');
 // agendar num dia em que a licença ou o documento do RT já venceu: avisa e pede confirmação
 async function confereDia(dia) { const v = vencidosNoDia(S.cfg, dia); return !v.length || confirma('Documento vencido nesse dia', `${v.join(' ')} O certificado dessa aplicação não vai poder ser emitido até renovar. Agendar mesmo assim?`, 'Agendar mesmo assim', false); }
 const nome1 = (id) => (id ? nomePessoa(id) : 'Sem aplicador');
@@ -57,7 +60,7 @@ let FQ = null, ligada = false; const ENVIO = new Map(), FIN = new Map(); // FIN:
 const filaQ = async () => (FQ ??= (await lerLocal(K('fila'))) || []);
 const ehRede = (e) => e?.rede || fora() || /failed to fetch|network|internet/i.test(e?.message || '');
 async function salvarApl(id, p, { fin = false } = {}) {
-  const q = await filaQ();
+  p = tiraPendentes(id, p); const q = await filaQ();
   if (!fora() && !q.some((x) => x.pedido === id)) {
     try { const r = await S.api.rpc('dedet_salvar', { p_pedido: id, p }); ENVIO.set(id, { quando: new Date().toISOString() }); return { ok: true, r }; } catch (e) { if (!ehRede(e)) throw e; }
   }
@@ -68,6 +71,7 @@ async function salvarApl(id, p, { fin = false } = {}) {
   return { ok: false };
 }
 export async function enviarFilaDedet() {
+  await enviarFila5().catch(() => {}); // assinatura, pontos, parcial e recebidos sobem antes do certificado
   const q = await filaQ(); if (!q.length || fora()) return 0; let n = 0;
   for (const x of [...q]) {
     try {
@@ -224,7 +228,8 @@ async function verCert(token, { previaDe } = {}) {
   let o = token ? await S.api.rpc('certificado_ver', { p_token: token }) : null, previa = false;
   if (!o && previaDe) { o = await S.api.rpc('certificado', { p_token: previaDe }); previa = true; }
   if (!o) throw new Error('O certificado sai quando a aplicação for concluída e emitida.');
-  css(); const h = certificadoHTML(o, { link: previa ? '' : link(o.token) }), ap = D().aplicacoes.find((a) => a.numero === o.numero), tel = por('clientes', ap?.cliente_id)?.telefone;
+  const ap0 = D().aplicacoes.find((a) => a.numero === o.numero); o = { ...o, extra: await extraCert(previa ? null : o.token, ap0?.pedido_id || ap0?.id) };
+  css(); const h = certificadoHTML(o, { link: previa ? '' : link(o.token) }), ap = ap0, tel = por('clientes', ap?.cliente_id)?.telefone;
   const j = janela({ titulo: previa ? `Prévia do certificado ${o.numero}` : `Certificado ${o.numero} · versão ${o.versao}`, largo: true, botao: '', corpo: `${previa ? '<p class="dd-aviso">Prévia: ainda não foi emitido. Emita para ter o código e o link de conferência.</p>' : ''}${o.situacao === 'substituido' && o.vigente ? `<p class="dd-aviso">Esta versão foi substituída. <button type="button" class="link" data-c="vig">Abrir a versão ${Number(o.vigente.versao)} (que vale)</button></p>` : ''}
     <div class="dd-acoes"><button type="button" class="bt bt-pri" data-c="papel">${ico('imprimir')}Imprimir ou salvar em PDF</button>${!previa && tel && pode('vender') ? `<button type="button" class="bt" data-c="zap">${ico('zap')}Mandar pelo WhatsApp</button>` : ''}${previa ? '' : '<button type="button" class="link" data-c="copia">Copiar o link</button>'}</div><p class="dica">Para PDF: na janela de impressão, escolha “Salvar como PDF”. ${!o.licenca || !o.resp_tecnico ? '<b>Falta a licença sanitária ou o responsável técnico:</b> preencha em Administração, Empresa.' : ''}</p><div class="dd-previa">${h}</div>` });
   j.d.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => ({ papel: () => papel(h), zap: () => mandar(o, tel), copia: () => copiar(o.token), vig: () => { j.fecha(); verCert(o.vigente.token).catch((e) => toast(e.message, 'erro')); } })[b.dataset.c](); });
@@ -247,8 +252,8 @@ function corrigir(id) {
 const resumoProd = (x) => `<li><span>${esc(x.nome)}<small>${esc([x.ativo, x.registro && `reg. ${x.registro}`, x.lote && `lote ${x.lote}`, x.validade && `val. ${dataBR(x.validade)}`].filter(Boolean).join(', '))}</small></span><b>${esc(x.qtd || '')}</b></li>`;
 const resumoFalta = (pe) => { const t = String(pe[0] || '').replace(/\.$/, ''); return pe.length === 1 ? t : `${t} (e mais ${pe.length - 1})`; };
 function blocoRt(P, a, c) {
-  if (!a) return ''; const ok = !!a.rt_conferiu_em, pode = c?.rt_pode && grava(); if (!ok && !pode && !S.cfg.dd_exige_rt) return '';
-  return `<p class="dd-rt${ok ? ' ok' : ''}">${ok ? `${ico('ok')}<span><b>Conferido por RT ${esc(a.rt_nome || '')}</b> em ${dataBR(a.rt_conferiu_em)} às ${horaBR(a.rt_conferiu_em)}. Vai no certificado.</span>` : `<span>${S.cfg.dd_exige_rt ? '<b>A empresa exige a conferência do RT antes de emitir.</b> ' : ''}O responsável técnico ainda não conferiu.</span>`}${pode ? `<button type="button" class="${ok ? 'link' : 'bt bt-mini'}" data-a="dedRt">${ok ? 'Desfazer a conferência' : 'RT conferiu'}</button>` : ''}</p>`;
+  if (!a) return ''; const caiu = !!a.rt_conferiu_em && (c?.rt_vale === false || a.rt_vale === false), ok = !!a.rt_conferiu_em && !caiu, pode = c?.rt_pode && grava(); if (!ok && !caiu && !pode && !S.cfg.dd_exige_rt) return '';
+  return `<p class="dd-rt${ok ? ' ok' : ''}">${ok ? `${ico('ok')}<span><b>Conferido por RT ${esc(a.rt_nome || '')}</b> em ${dataBR(a.rt_conferiu_em)} às ${horaBR(a.rt_conferiu_em)}. Vai no certificado.</span>` : caiu ? `<span><b>O RT precisa conferir de novo: o serviço mudou.</b> A conferência de ${esc(a.rt_nome || 'RT')} não vai no certificado.</span>` : `<span>${S.cfg.dd_exige_rt ? '<b>A empresa exige a conferência do RT antes de emitir.</b> ' : ''}O responsável técnico ainda não conferiu.</span>`}${pode ? `<button type="button" class="${ok ? 'link' : 'bt bt-mini'}" data-a="dedRt">${ok ? 'Desfazer a conferência' : 'RT conferiu'}</button>` : ''}</p>`;
 }
 function blocoCert(P, a) {
   if (!['pronto', 'concluido'].includes(P.etapa)) return '<p class="dica">O certificado sai quando a aplicação for concluída. O retorno entra sozinho na mesma hora.</p>';
@@ -280,14 +285,16 @@ export function blocoDedet(P) {
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}</div>${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${blocoCert(P, a)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },
+  dedLembra: () => { const P = pega(), r = D().retornos.find((x) => x.pedido_id === P.id); if (!r) throw new Error('Esta aplicação não tem retorno.'); avisar(r); },
+  ...acoes5,
   dedEmite: async () => { const r = await emitir(pega().id); verCert(r.token).catch(() => {}); },
   dedCorrige: () => corrigir(pega().id),
   async dedFinaliza() { const P = pega(); await finalizar(P.id); },
-  async dedRt() { const P = pega(), a = APL.get(P.id) || {}; const r = await S.api.rpc('dedet_rt', { p_pedido: P.id, p_ok: !a.rt_conferiu_em }); APL.set(P.id, r); CERTS.delete(P.id); desenhar(true); toast(r.rt_conferiu_em ? 'Conferência do RT anotada' : 'Conferência desfeita'); },
+  async dedRt() { const P = pega(), a = APL.get(P.id) || {}; const vale = !!a.rt_conferiu_em && CERTS.get(P.id)?.rt_vale !== false && a.rt_vale !== false; const r = await S.api.rpc('dedet_rt', { p_pedido: P.id, p_ok: !vale }); APL.set(P.id, r); CERTS.delete(P.id); desenhar(true); toast(r.rt_conferiu_em ? 'Conferência do RT anotada' : 'Conferência desfeita'); },
   dedPrevia: () => verCert(null, { previaDe: APL.get(pega().id)?.token }),
   dedVer: (b) => verCert(b.dataset.t),
   dedCopia: (b) => copiar(b.dataset.t),
@@ -317,6 +324,7 @@ const aplicar = {
         ${h.length ? `<details class="dd-hist"><summary>Histórico do local (${h.length})</summary><ul class="curta">${h.map((x) => `<li><span><b>${dataBR(x.feito_em)}</b> · ${esc((x.pragas || []).join(', '))}<small>${esc((x.produtos || []).map((y) => [y.nome, y.qtd, y.lote && `lote ${y.lote}`].filter(Boolean).join(' ')).join('; '))}${x.obs ? ` · ${esc(x.obs)}` : ''} · ${esc(x.aplicador || '')}</small></span></li>`).join('')}</ul></details>` : ''}</section>
       <form class="dd-form" data-f="ddq" novalidate><div data-envio="${P.id}">${estadoEnvio(P.id)}</div><div data-ddf="rapido">${formApl(d, { rapido: true })}</div>
         <fieldset class="dd-fotos" data-fotosbox>${fotosHTML(id, ap)}</fieldset>
+        ${bloco5(P, { campo: true })}
         ${fim ? '' : '<p class="dica">Confira as quantidades e o lote antes de salvar.</p>'}
         <footer class="dd-rodape"><button class="bt bt-pri" type="submit">${ico('ok')}Salvar e enviar</button>${fim || !grava() ? '' : '<button class="bt" type="button" data-a="qConclui">Terminar e pedir o certificado</button>'}</footer></form>
       ${fim || P.etapa === 'pronto' ? `<section class="bloco"><h2>Certificado</h2>${blocoCert(P, ap)}</section>` : ''}
@@ -349,6 +357,7 @@ async function gravaRapida(id, f) {
 async function filaFin(id) { const q = await filaQ(); const x = q.find((y) => y.pedido === id); FQ = x ? q.map((y) => (y === x ? { ...y, fin: true } : y)) : q.concat({ ref: novoId(), pedido: id, p: {}, fin: true, eu: S.ctx.eu, quando: new Date().toISOString() }); await gravarLocal(K('fila'), FQ); ligaFila(); }
 // terminar a aplicação: salva, conclui se já está pago (senão fica pronta) e emite o certificado se nada faltar; senão fica "Certificado pendente"
 async function finalizar(id, f) {
+  await antesDoCertificado(id);
   const P = por('pedidos', id), marca = (x) => { if (!P || !x?.etapa) return; P.etapa = x.etapa; if (x.etapa === 'concluido' && !P.concluido_em) P.concluido_em = new Date().toISOString(); };
   if (f) { const r0 = await salvarApl(id, lerForm(f), { fin: true }); RASC.delete(id); if (!r0.ok) { marca({ etapa: 'pronto' }); await depoisDeGravar(id, APL.get(id)); toast('Sem internet: aplicação finalizada e guardada neste celular. O certificado é emitido sozinho quando conectar.'); return; } APL.set(id, r0.r); }
   let x; try { x = await S.api.rpc('dedet_finalizar', { p_pedido: id }); } catch (e) { if (!ehRede(e)) throw e; await filaFin(id); marca({ etapa: 'pronto' }); await depoisDeGravar(id, APL.get(id)); toast('Sem internet: o certificado é emitido sozinho quando conectar.'); return; }
@@ -493,7 +502,7 @@ const catalogo = {
     const ed = cadastra(), ps = D().produtos, ms = D().modelos, h = hoje();
     return `<header class="cab"><div><h1>Produtos e modelos</h1><p>Os produtos da empresa com registro, lotes, grupo químico e antídoto. O aplicador escolhe em botões o produto e o lote e só confirma a quantidade.</p></div><div class="cab-dir">${ed ? `<button class="bt bt-pri" data-a="cNovoP">${ico('mais')}Novo produto</button><button class="bt" data-a="cNovoM">${ico('mais')}Novo modelo</button>` : ''}</div></header>
     ${avisosDedet({ soVenc: true })}
-    <h2 class="pf-tit">Produtos</h2>${!ps.length ? '<p class="vazio">Nenhum produto cadastrado ainda.</p>' : `<div class="rola"><table class="tab dd-tab"><thead><tr><th>Produto</th><th>Princípio ativo e grupo</th><th>Registro</th><th>Lotes</th><th>Diluição e reentrada</th><th>Estoque</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>${ps.map((p) => { const it = p.item_id && por('itens', p.item_id); return `<tr class="${p.ativo ? '' : 'nada'}"><td><b>${esc(p.nome)}</b><small>${esc(p.fabricante || '')}${p.ativo ? '' : ' · fora de uso'}</small></td><td>${esc([p.principio, p.concentracao].filter(Boolean).join(' '))}<small>${esc(p.grupo || '')}${p.antidoto ? ` · antídoto: ${esc(p.antidoto)}` : ''}</small></td><td>${esc(p.registro || '—')}</td><td>${lotesTd(p, ed, h)}</td><td>${esc(p.diluicao || 'pronto para uso')}<small>${esc(p.reentrada ? `reentrada ${p.reentrada}` : '')}</small></td><td>${it ? `${esc(it.nome)}<small>1 ${esc(it.unidade)} = ${esc(String(Number(p.fator)).replace('.', ','))} ${esc(p.un_uso)}</small>` : '<small>não baixa</small>'}</td><td class="dd-ac">${ed ? `<button class="link" data-a="cEdP" data-id="${esc(p.id)}">Mudar</button><button class="link" data-a="cAtivo" data-id="${esc(p.id)}">${p.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`}
+    <h2 class="pf-tit">Produtos</h2>${!ps.length ? '<p class="vazio">Nenhum produto cadastrado ainda.</p>' : `<div class="rola"><table class="tab dd-tab"><thead><tr><th>Produto</th><th>Princípio ativo e grupo</th><th>Registro</th><th>Lotes</th><th>Diluição e reentrada</th><th>Estoque</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>${ps.map((p) => { const it = p.item_id && por('itens', p.item_id); return `<tr class="${p.ativo ? '' : 'nada'}"><td><b>${esc(p.nome)}</b><small>${esc(p.fabricante || '')}${p.ativo ? '' : ' · fora de uso'}</small></td><td>${esc([p.principio, p.concentracao].filter(Boolean).join(' '))}<small>${esc(p.grupo || '')}${p.antidoto ? ` · antídoto: ${esc(p.antidoto)}` : ''}</small></td><td>${esc(p.registro || '—')}</td><td>${lotesTd(p, ed, h)}${minimoTd(p, ed)}</td><td>${esc(p.diluicao || 'pronto para uso')}<small>${esc(p.reentrada ? `reentrada ${p.reentrada}` : '')}</small></td><td>${it ? `${esc(it.nome)}<small>1 ${esc(it.unidade)} = ${esc(String(Number(p.fator)).replace('.', ','))} ${esc(p.un_uso)}</small>` : '<small>não baixa</small>'}</td><td class="dd-ac">${ed ? `<button class="link" data-a="cEdP" data-id="${esc(p.id)}">Mudar</button><button class="link" data-a="cAtivo" data-id="${esc(p.id)}">${p.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`}
     <h2 class="pf-tit">Garantia por praga</h2><p class="dica">Prazo e exclusões de cada praga. Vão no certificado e viram a garantia padrão da aplicação.</p>${ed ? '<button class="bt" data-a="cNovaG">' + ico('mais') + 'Garantia de uma praga</button>' : ''}
     ${!D().garantias.length ? '<p class="vazio">Nenhuma praga com garantia própria. Vale a garantia da aplicação.</p>' : `<div class="rola"><table class="tab dd-tab"><thead><tr><th>Praga</th><th>Garantia</th><th>Não cobre</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>${D().garantias.map((g) => `<tr><td><b>${esc(g.praga)}</b></td><td>${g.dias >= 360 && g.dias % 365 === 0 ? `${g.dias / 365 * 12} meses` : g.dias % 30 === 0 && g.dias ? `${g.dias / 30} ${g.dias === 30 ? 'mês' : 'meses'}` : ''}<small>${plural(g.dias, 'dia', 'dias')}</small></td><td><small>${esc(g.exclusoes || '—')}</small></td><td class="dd-ac">${ed ? `<button class="link" data-a="cEdG" data-p="${esc(g.praga)}">Mudar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`}
     <h2 class="pf-tit">Modelos de aplicação</h2><p class="dica">Por praga e por ambiente. Na aplicação, escolher o modelo já preenche ambientes, pragas e métodos. Os prontos sugerem o princípio ativo, sem marca: você escolhe o seu produto.</p>${ed ? '<button class="bt" data-a="cProntos">Pôr os modelos prontos que faltam</button>' : ''}${!ms.length ? '<p class="vazio">Nenhum modelo ainda. Ex.: “Restaurante mensal”.</p>' : `<ul class="dd-modelos">${ms.map((m) => `<li class="bloco"><h3>${esc(m.nome)}${m.pronto ? '<span class="etq">pronto</span>' : ''}${m.local_tipo ? `<small>${esc(m.local_tipo)}</small>` : ''}</h3><p>${esc((m.ambientes || []).map((a) => a.metodo ? `${a.nome} (${a.metodo})` : a.nome).join(', ')) || 'Sem ambientes'}</p><p class="dica">${esc((m.pragas || []).join(', '))}${m.produtos?.length ? ` · ${esc(m.produtos.map((x) => { const p = produto(x.produto_id); return p ? `${p.nome}${x.uso != null ? ` ${String(x.uso).replace('.', ',')} ${p.un_uso}` : ''}` : ''; }).filter(Boolean).join(', '))}` : ''}${m.retorno_dias != null ? ` · retorno a cada ${m.retorno_dias} dias` : ''}</p>${m.sugeridos?.length ? `<p class="dica">Sugere: ${esc(m.sugeridos.join('; '))}</p>` : ''}${ed ? `<button class="link" data-a="cEdM" data-id="${esc(m.id)}">Mudar</button><button class="link" data-a="cCopiaM" data-id="${esc(m.id)}">Fazer um meu a partir deste</button>` : ''}</li>`).join('')}</ul>`}`;
@@ -502,6 +511,7 @@ const catalogo = {
     cNovoP: () => editarProduto(), cNovoM: () => editarModelo(), cEdP: (b) => editarProduto(produto(b.dataset.id)), cEdM: (b) => editarModelo(D().modelos.find((m) => m.id === b.dataset.id)),
     cCopiaM: (b) => { const m = D().modelos.find((x) => x.id === b.dataset.id); editarModelo({ ...m, id: null, pronto: false, nome: `${m.nome} (meu)`.slice(0, 80) }); },
     cNovoL: (b) => editarLote(b.dataset.id), cEdL: (b) => { const l = D().lotes.find((x) => x.id === b.dataset.id); editarLote(l.produto_id, l); },
+    cMin: (b) => editarMinimo(produto(b.dataset.id), async () => { await lerPainel(); desenhar(true); }),
     cNovaG: () => editarGarantia(), cEdG: (b) => editarGarantia(D().garantias.find((g) => g.praga === b.dataset.p)),
     async cProntos() { const n = await S.api.rpc('dedet_prontos', { p_espaco: S.espaco }); await lerPainel(); desenhar(true); toast(n ? `${plural(n, 'modelo pronto entrou', 'modelos prontos entraram')}` : 'Os modelos prontos já estão todos aqui'); },
     async cAtivo(b) { const p = produto(b.dataset.id); await S.api.rpc('dedet_produto', { p_espaco: S.espaco, p: { ...p, ativo: !p.ativo } }); await lerPainel(); desenhar(true); toast(p.ativo ? 'Produto tirado de uso' : 'Produto de volta'); },
@@ -512,8 +522,9 @@ const catalogo = {
 // no início do dono (perfil.js) também: certificados pendentes e retornos atrasados sem nenhum contato. soVenc: só os vencimentos (tela de produtos)
 export function avisosDedet({ soVenc = false } = {}) {
   const l = D().alertas || [], h = hoje(), pe = soVenc || !vertudo() ? [] : D().pendentes || [], sc = soVenc || !vertudo() ? [] : D().retornos.filter((r) => aberto(r) && r.data < h && !Number(r.tentativas));
-  if (!l.length && !pe.length && !sc.length) return ''; css();
-  return `${l.length ? `<section class="bloco-p dd-alertas" aria-label="Vencimentos"><h2>Vencimentos nos próximos ${Number(D().aviso_dias) || 30} dias</h2><ul>${l.map((x) => `<li class="${x.validade < h ? 'venceu' : ''}"><a href="${x.tipo === 'produto' ? '#/dedet-produtos' : '#/ajustes?aba=empresa'}"><b>${esc(x.nome)}</b><span>${venceTxt(x.validade)} (${dataBR(x.validade)})</span></a></li>`).join('')}</ul></section>` : ''}
+  const cp = soVenc || vertudo() ? avisoComprar() : '';
+  if (!l.length && !pe.length && !sc.length) return cp; css();
+  return `${cp}${l.length ? `<section class="bloco-p dd-alertas" aria-label="Vencimentos"><h2>Vencimentos nos próximos ${Number(D().aviso_dias) || 30} dias</h2><ul>${l.map((x) => `<li class="${x.validade < h ? 'venceu' : ''}"><a href="${x.tipo === 'produto' ? '#/dedet-produtos' : '#/ajustes?aba=empresa'}"><b>${esc(x.nome)}</b><span>${venceTxt(x.validade)} (${dataBR(x.validade)})</span></a></li>`).join('')}</ul></section>` : ''}
   ${pe.length ? `<section class="bloco-p dd-alertas dd-pendl" aria-label="Certificados pendentes"><h2>Certificados pendentes (${pe.length})</h2><ul>${pe.slice(0, 5).map((x) => `<li class="${x.falta?.length ? 'venceu' : ''}"><a href="#/pedido/${esc(x.pedido_id)}"><b>Nº ${esc(x.numero)} · ${esc(x.cliente || x.titulo)}</b><span>${x.falta?.length ? esc(resumoFalta(x.falta)) : 'Nada falta: emita com um toque'}</span></a></li>`).join('')}</ul>${pe.length > 5 ? `<a class="link" href="#/aplicacoes?f=pendentes">Ver os ${pe.length}</a>` : ''}</section>` : ''}
   ${sc.length ? `<section class="bloco-p dd-alertas" aria-label="Retornos vencidos sem contato"><h2>Retornos vencidos sem nenhum contato (${sc.length})</h2><ul>${sc.slice(0, 5).map((r) => `<li class="venceu"><a href="#/dedet-retornos?f=semcontato"><b>${esc(r.cliente || r.titulo)}</b><span>era ${dataBR(r.data)} (${em(r.data)}) · ${esc(TIPOS[r.tipo] || '')}</span></a></li>`).join('')}</ul></section>` : ''}`;
 }
@@ -574,7 +585,7 @@ const retornosT = {
     : `<div class="rola"><table class="tab dd-tab"><thead><tr><th>Retorno</th><th>Cliente</th><th>Última aplicação</th><th>Contatos</th><th>Situação</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>${l.map((r) => { const u = r.contatos?.[0]; return `<tr><td><b class="${r.data < h && aberto(r) ? 'tarde' : ''}">${dataBR(r.data)}</b><small>${aberto(r) ? em(r.data) : ''}</small><small>${r.intervalo != null ? `a cada ${r.intervalo} dias (do cliente)` : r.retorno_dias ? `a cada ${r.retorno_dias} dias` : ''}</small></td><td><b>${esc(r.cliente || 'Sem cliente')}</b><small>${esc(r.telefone || 'sem WhatsApp')}</small></td><td><a href="#/pedido/${r.pedido_id}">${r.numero} ${esc(r.titulo)}</a><small>concluída em ${dataBR(r.concluido_em)}</small><small>${esc((r.pragas || []).join(', '))}</small></td>
       <td>${r.tentativas ? `<b>${plural(r.tentativas, 'tentativa', 'tentativas')}</b><small>Última: ${dataCurta(u.quando)} ${horaBR(u.quando)}, ${esc(CANAIS[u.canal] || u.canal)}, ${esc((RES[u.resultado] || u.resultado).toLowerCase())}${u.obs ? `: ${esc(u.obs)}` : ''}</small>` : '<small>nenhuma ainda</small>'}</td>
       <td><span class="etq dd-s-${r.situacao}">${SIT[r.situacao]}</span>${ed ? `<label class="so-leitor" for="rt${r.id}">Tipo do retorno</label><select id="rt${r.id}" class="dd-rtipo" data-rtipo="${r.id}">${Object.entries(TIPOS).map(([k, n]) => `<option value="${k}" ${k === r.tipo ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<small>${esc(TIPOS[r.tipo] || '')}</small>`}${r.novo_pedido ? `<small><a href="#/pedido/${r.novo_pedido}">ver o retorno</a></small>` : ''}</td>
-      <td class="dd-ac">${aberto(r) ? `${r.telefone && pode('vender') ? `<button class="bt bt-mini" data-a="rZap" data-id="${r.id}">${ico('zap')}Lembrar</button>` : ''}${ed && pode('vender') ? `<button class="bt bt-mini bt-pri" data-a="rAgenda" data-id="${r.id}">Agendar</button>` : ''}${ed ? `<button class="link" data-a="rContato" data-id="${r.id}">Anotar contato</button><button class="link" data-a="rData" data-id="${r.id}">Mudar a data</button><button class="link" data-a="rSit" data-s="feito" data-id="${r.id}">Já foi feito</button><button class="link perigo" data-a="rSit" data-s="recusou" data-id="${r.id}">Recusou</button>` : ''}` : ed && r.situacao !== 'agendado' ? `<button class="link" data-a="rSit" data-s="aberto" data-id="${r.id}">Voltar para em aberto</button>` : ''}${ed && r.cliente_id && cadastra() ? `<button class="link" data-a="rInt" data-id="${r.id}">Intervalo do cliente</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+      <td class="dd-ac">${aberto(r) ? `${r.telefone && pode('vender') ? `<button class="bt bt-mini" data-a="rZap" data-id="${r.id}">${ico('zap')}Lembrar o cliente</button>` : ''}${ed && pode('vender') ? `<button class="bt bt-mini bt-pri" data-a="rAgenda" data-id="${r.id}">Agendar</button>` : ''}${ed ? `<button class="link" data-a="rContato" data-id="${r.id}">Anotar contato</button><button class="link" data-a="rData" data-id="${r.id}">Mudar a data</button><button class="link" data-a="rSit" data-s="feito" data-id="${r.id}">Já foi feito</button><button class="link perigo" data-a="rSit" data-s="recusou" data-id="${r.id}">Recusou</button>` : ''}` : ed && r.situacao !== 'agendado' ? `<button class="link" data-a="rSit" data-s="aberto" data-id="${r.id}">Voltar para em aberto</button>` : ''}${ed && r.cliente_id && cadastra() ? `<button class="link" data-a="rInt" data-id="${r.id}">Intervalo do cliente</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`}`;
   },
   acoes: {
     rZap(b) { avisar(D().retornos.find((r) => r.id === b.dataset.id)); },
@@ -601,6 +612,7 @@ export const licencaDados = (d) => (d.licenca_sanitaria === undefined ? {} : { .
 
 export const rotas = { aplicacoes: ['Aplicações', 'pedidos', aplicacoes], 'dedet-retornos': ['Retornos', 'repete', retornosT], 'dedet-rota': ['Rota do dia', 'local', rota], 'dedet-produtos': ['Produtos e modelos', 'itens', catalogo] };
 export const menu = [['aplicacoes', 'Aplicações', 'pedidos'], ['dedet-rota', 'Rota do dia', 'local'], ['dedet-retornos', 'Retornos', 'repete'], ['dedet-produtos', 'Produtos e modelos', 'itens']];
+Object.assign(rotas, rotas5); menu.push(...menu5); // parte 5: pontos de isca, recebido na porta, histórico por endereço
 
 // ---------------------------------------------------------------- demonstração: ?ramo=dedetizacao vira uma empresa de controle de pragas
 const PRODUTOS = { gel: { nome: 'Gel Barreira', ativo: 'Fipronil 0,05%', registro: '3.0000.0001', diluicao: 'Pronto para uso', qtd: '30 g' }, po: { nome: 'Pó Seco Formigas', ativo: 'Deltametrina 0,2%', registro: '3.0000.0002', diluicao: 'Pronto para uso', qtd: '200 g' },
@@ -651,6 +663,7 @@ export async function demo(api, { ESPACO, id, qtos, db, plano }) {
   const vivos = (await sql("select id, titulo from ans_pedidos where espaco = $1 and tipo = 'servico' and etapa in ('fila','fazendo') and agendado is not null order by agendado", [ESPACO])).rows;
   for (const [i, v] of vivos.slice(0, 4).entries()) if (i !== 2) await api.rpc('dedet_salvar', { p_pedido: v.id, p: { pragas: /Desratiz/.test(v.titulo) ? ['Ratos e camundongos'] : /Escorpi/.test(v.titulo) ? ['Escorpiões'] : /Descupin/.test(v.titulo) ? ['Cupins'] : ['Baratas', 'Formigas'], produtos: i === 0 ? [PRODUTOS.gel] : [], metodo: /Desratiz/.test(v.titulo) ? 'Iscas e porta-iscas' : 'Gel inseticida', garantia_dias: 90, retorno_dias: i === 1 ? 180 : 90 } });
   try { await demo2(api, { ESPACO, db, plano, H, sv, vivos }); } catch (e) { console.warn('exemplo da dedetização (parte 2) não montou:', e.message); }
+  try { await demo5(api, { ESPACO, db, vivos, sv }); } catch (e) { console.warn('exemplo da dedetização (parte 5) não montou:', e.message); }
 }
 // parte 2: catálogo, modelos, combinado do cliente, aplicações completas, certificados emitidos (um corrigido), contatos e vencimentos
 async function demo2(api, { ESPACO, db, plano, H, sv, vivos }) {

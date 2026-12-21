@@ -10,6 +10,7 @@ async function mostra() {
   if (!/^[0-9a-f-]{36}$/i.test(t)) throw new Error('Este link está incompleto. Peça o link de novo para a empresa.');
   let o; try { o = await rpc('certificado_ver', { p_token: t }); } catch (e) { if (e.cod !== 'PGRST202') throw e; o = await rpc('certificado', { p_token: t }); } // banco sem a parte 2: o certificado antigo
   if (!o) throw new Error('Este certificado ainda não foi emitido ou não existe. Fale com a empresa.');
+  try { o = { ...o, extra: (await rpc('dedet_cert_extra', { p_token: t })) || {} }; } catch { /* banco sem a parte 5: sai sem assinatura e pontos */ }
   document.title = `Certificado ${o.numero}${o.codigo ? ` (${o.codigo})` : ''} · ${o.empresa}`;
   const sub = o.situacao === 'substituido', vale = o.vigente ? linkCertificado(o.vigente.token, location.href) : '';
   m.innerHTML = `<div class="cert-barra"><p>${o.codigo ? `${sub ? '<b>Substituído.</b> Esta versão foi trocada por uma correção e não vale mais.' : '<b>Certificado válido.</b>'} Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}, emitido em ${dataBR(o.emitido)} por <b>${esc(o.empresa)}</b>.` : `Certificado da aplicação feita por <b>${esc(o.empresa)}</b>.`}</p>${sub && vale ? `<a class="bt bt-pri" href="${esc(vale)}">Abrir a versão que vale (${Number(o.vigente.versao)})</a>` : ''}<button type="button" class="bt ${sub ? '' : 'bt-pri'}" data-imprime>Imprimir ou salvar em PDF</button></div>${certificadoHTML(o, { link: o.codigo ? linkCertificado(o.token, location.href) : '' })}`;

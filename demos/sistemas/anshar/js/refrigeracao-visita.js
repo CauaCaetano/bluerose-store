@@ -7,6 +7,7 @@ import { S, por, pode } from './ponte.js';
 import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
 import { seloMarca, seloAgenda, pendentes } from './campo.js';
+import { blocoAvulso, acoesAvulso, botoesToque, acoesToque, histAntigo, linhaAntiga } from './refrigeracao-avulso.js'; // parte 5: serviço avulso, 1 toque na agenda, histórico importado
 import { rotinasDoMes, SITUACOES, motivoFalha, fichaAparelho, PERIODOS, identAparelho, SUGESTOES_NA, motivoNaOk, motivosDe, motivoParaBanco, FOTOS_FALHA, faltaFazer } from './refrigeracao-regras.js';
 
 // parte 4 (29-refrigeracao4.sql): aviso da ART e motivos próprios da empresa. Fica guardado no aparelho para abrir sem internet
@@ -43,25 +44,26 @@ export function blocoRefri(P) {
   const partes = [];
   if (P.contrato_id) {
     const v = lerVisita(P.id), c = v ? conta(v) : null;
-    partes.push(`<section class="bloco rf-vis"><h2>Rotinas do PMOC${c ? ` <span>${c.ok} de ${c.total}</span>` : ''}</h2>${!v ? '<p class="nada">Buscando as rotinas…</p>' : `<p>${c.ok === c.total ? 'Tudo marcado nesta visita.' : `${plural(c.total - c.ok - c.pend, 'rotina sem marcar', 'rotinas sem marcar')}${c.pend ? `, ${plural(c.pend, 'pendente', 'pendentes')}` : ''}.`}</p>`}<button class="bt bt-cheio" data-a="rfRotinas">${ico('ok')}${podeMarcar(P) ? 'Marcar as rotinas' : 'Ver as rotinas'}</button></section>`);
+    partes.push(`<section class="bloco rf-vis"><h2>Rotinas do PMOC${c ? ` <span>${c.ok} de ${c.total}</span>` : ''}</h2>${!v ? '<p class="nada">Buscando as rotinas…</p>' : `<p>${c.ok === c.total ? 'Tudo marcado nesta visita.' : `${plural(c.total - c.ok - c.pend, 'rotina sem marcar', 'rotinas sem marcar')}${c.pend ? `, ${plural(c.pend, 'pendente', 'pendentes')}` : ''}.`}</p>`}<button class="bt bt-cheio" data-a="rfRotinas">${ico('ok')}${podeMarcar(P) ? 'Marcar as rotinas' : 'Ver as rotinas'}</button>${S.ctx.grava && P.etapa !== 'cancelado' ? `<button class="bt bt-cheio" data-a="assina">${ico('ok')}Colher a assinatura do cliente</button><p class="dica">Funciona sem internet e sai no relatório do contrato.</p>` : ''}</section>`);
   }
   const bts = [(doPedido(P).length || P.contrato_id) && `<button class="bt" data-a="rfHist">${ico('olho')}Histórico do aparelho</button>`,
     ABERTA.includes(P.etapa) && S.ctx.grava && pode('mover') && '<button class="bt" data-a="rfFalhou">Não consegui concluir</button>'].filter(Boolean);
   if (bts.length) partes.push(`<section class="bloco"><h2>Na visita</h2><div class="pilha">${bts.join('')}</div></section>`);
+  partes.push(blocoAvulso(P));
   return partes.join('');
 }
-export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()) });
+export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()), ...acoesAvulso(P) });
 
 // ---------------------------------------------------------------- agenda do dia: o que espera internet e os 2 botões do técnico
 export function botoesAgenda(p) {
-  const meu = S.ctx.cargo === 'tecnico' || p.responsavel === S.ctx.eu, l = [seloAgenda(p.id)];
+  const meu = S.ctx.cargo === 'tecnico' || p.responsavel === S.ctx.eu, l = [seloAgenda(p.id), botoesToque(p)];
   if (eRefri()) {
     if (ABERTA.includes(p.etapa) && meu && S.ctx.grava && pode('mover')) l.push(`<button class="bt bt-mini" data-a="rfFalhou" data-id="${esc(p.id)}">Não consegui concluir</button>`);
     if (doPedido(p).length || p.contrato_id) l.push(`<button class="bt bt-mini" data-a="rfHist" data-id="${esc(p.id)}">${ico('olho')}Histórico do aparelho</button>`);
   }
   const h = l.filter(Boolean).join(''); return h ? `<span class="rf-ag">${h}</span>` : '';
 }
-export const acoesAgendaRefri = { rfFalhou: (b) => naoConcluiu(por('pedidos', b.dataset.id)), rfHist: (b) => historico(por('pedidos', b.dataset.id)) };
+export const acoesAgendaRefri = { ...acoesToque, rfFalhou: (b) => naoConcluiu(por('pedidos', b.dataset.id)), rfHist: (b) => historico(por('pedidos', b.dataset.id)) };
 
 // ---------------------------------------------------------------- rotinas da visita: cada rotina de cada aparelho
 export async function rotinas(P) {
@@ -130,8 +132,10 @@ export async function historico(p) {
   if (!p) return;
   const ids = new Set(doPedido(p).map((e) => e.id));
   if (p.contrato_id) { try { (await visita(p.id))?.aparelhos?.forEach((a) => ids.add(a.id)); } catch { /* sem a visita, fica o do pedido */ } }
-  if (!ids.size) throw new Error('Este pedido não tem aparelho cadastrado. Escolha o aparelho no pedido.');
+  const antigos = await histAntigo(p.cliente_id); // parte 5: o que veio da planilha de antes do Anshar
+  if (!ids.size && !antigos.length) throw new Error('Este pedido não tem aparelho cadastrado. Escolha o aparelho no pedido.');
   const hs = await Promise.all([...ids].slice(0, 12).map((id) => S.api.rpc('aparelho_historico', { p_equipamento: id }).catch((e) => ({ erro: e.message }))));
+  const velhos = (h) => antigos.filter((x) => x.equipamento_id && x.equipamento_id === h.aparelho?.id), soltos = antigos.filter((x) => !x.equipamento_id || !hs.some((h) => h.aparelho?.id === x.equipamento_id));
   const linha = (x) => `<li class="${x.etapa === 'concluido' ? '' : 'rf-aberto'}"><b>${dataBR(x.quando)}</b><span>Pedido ${esc(x.numero)}: ${esc(x.titulo)}</span><small>${esc(x.tecnico || '')}${Number(x.itens) ? `, lista ${esc(x.feitos)} de ${esc(x.itens)}` : ''}${Number(x.rot_feitas) || Number(x.rot_pendentes) ? `, rotinas: ${esc(x.rot_feitas)} feitas${Number(x.rot_pendentes) ? `, ${esc(x.rot_pendentes)} pendentes` : ''}` : ''}${x.etapa !== 'concluido' ? ', ainda aberto' : ''}${x.nao_concluiu ? `. ${x.frustrada === false ? 'Antes não deu' : 'Não concluído'}: ${esc(motivoFalha(x.nao_concluiu).toLowerCase())}` : ''}</small>${(x.nao_aplica || []).length ? `<small>Não se aplica: ${x.nao_aplica.map((n) => `${esc(n.rotina)} (${esc(n.motivo || 'sem motivo anotado')})`).join('; ')}</small>` : ''}</li>`;
-  janela({ titulo: hs.length > 1 ? 'Histórico dos aparelhos' : `Histórico: ${hs[0].aparelho?.nome || 'aparelho'}`, largo: true, botao: '', corpo: hs.map((h) => (h.erro ? `<p class="erro">${esc(h.erro)}</p>` : `<section class="rf-hist"><h3>${esc(h.aparelho.nome)}</h3><p class="dica">${esc([h.aparelho.extra?.etiqueta && `Identificação: ${h.aparelho.extra.etiqueta}`, fichaAparelho(h.aparelho.extra), identAparelho(h.aparelho, false)].filter(Boolean).join(', '))}${h.aparelho.instalado ? `. Instalado em ${dataBR(h.aparelho.instalado)}` : ''}${h.aparelho.proxima && !h.aparelho.desativado ? `. Próxima manutenção: ${dataBR(h.aparelho.proxima)}` : ''}${h.aparelho.desativado ? `. <b>Saiu em ${dataBR(h.aparelho.desativado)}</b>${h.aparelho.troca ? `: ${esc(h.aparelho.troca.motivo)}${h.aparelho.troca.novo ? `. Entrou no lugar: ${esc(h.aparelho.troca.novo)}` : ''}` : ''}` : ''}</p>${h.servicos.length ? `<ol class="rf-linha">${h.servicos.map(linha).join('')}</ol>` : '<p class="nada">Nenhum serviço registrado neste aparelho.</p>'}</section>`)).join('') });
+  janela({ titulo: hs.length > 1 ? 'Histórico dos aparelhos' : hs.length ? `Histórico: ${hs[0].aparelho?.nome || 'aparelho'}` : 'Histórico do cliente', largo: true, botao: '', corpo: hs.map((h) => (h.erro ? `<p class="erro">${esc(h.erro)}</p>` : `<section class="rf-hist"><h3>${esc(h.aparelho.nome)}</h3><p class="dica">${esc([h.aparelho.extra?.etiqueta && `Identificação: ${h.aparelho.extra.etiqueta}`, fichaAparelho(h.aparelho.extra), identAparelho(h.aparelho, false)].filter(Boolean).join(', '))}${h.aparelho.instalado ? `. Instalado em ${dataBR(h.aparelho.instalado)}` : ''}${h.aparelho.proxima && !h.aparelho.desativado ? `. Próxima manutenção: ${dataBR(h.aparelho.proxima)}` : ''}${h.aparelho.desativado ? `. <b>Saiu em ${dataBR(h.aparelho.desativado)}</b>${h.aparelho.troca ? `: ${esc(h.aparelho.troca.motivo)}${h.aparelho.troca.novo ? `. Entrou no lugar: ${esc(h.aparelho.troca.novo)}` : ''}` : ''}` : ''}</p>${h.servicos.length || velhos(h).length ? `<ol class="rf-linha">${h.servicos.map(linha).join('')}${velhos(h).map(linhaAntiga).join('')}</ol>` : '<p class="nada">Nenhum serviço registrado neste aparelho.</p>'}</section>`)).join('') + (soltos.length ? `<section class="rf-hist"><h3>${hs.length ? 'Outros aparelhos do cliente, antes do Anshar' : 'Antes do Anshar (importado)'}</h3><ol class="rf-linha">${soltos.map((x) => linhaAntiga({ ...x, servico: x.aparelho ? `${x.servico} (${x.aparelho})` : x.servico })).join('')}</ol></section>` : '') });
 }

@@ -7,6 +7,7 @@ import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
 import { TIPOS, BTUS, GASES, MARCAS, LOCAIS, OUTRO, escolha, nomeAparelho, fichaAparelho, pmocVencendo, pmocHTML, faltaNoPmoc, rotinasDaVisita, proximaDoContrato, ROTINAS, rotinasDoMes, SERVICOS, listaDoTipo, trocaLista, tipoDaLista, artAlerta, motivoFalha, identAparelho, bloqueioPmoc, aparelhoOk, relatorioHTML, textoRel, periodoRel, PERIODOS_REL, contasRel } from './refrigeracao-regras.js';
 import { cfgRf, lerCfgRf, poeCfgRf } from './refrigeracao-visita.js'; // parte 4: aviso da ART e motivos próprios
+import { rotasAvulso, demo5 } from './refrigeracao-avulso.js'; import { semPlanoOficial, motivoSemPlano } from './refrigeracao5-regras.js'; // parte 5: serviço avulso, limpezas e contratos sem plano oficial
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href="refrigeracao.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="refrigeracao.css">');
 const eRefri = () => ramo() === 'refrigeracao';
@@ -152,11 +153,12 @@ const pmocT = {
     if (!M.l) return `${cab}<p class="nada">Buscando os contratos…</p>`;
     const h = hoje(), v = pmocVencendo(M.l, h), em = new Set(M.l.flatMap((k) => k.equipamentos || [])), clis = new Set(M.l.filter((k) => !(k.equipamentos || []).length).map((k) => k.cliente_id));
     const aps = (S.D.equipamentos || []).filter((e) => !e.desativado && e.proxima && e.proxima <= maisDias(h, 30) && !em.has(e.id) && !clis.has(e.cliente_id)).sort((a, b) => a.proxima.localeCompare(b.proxima));
-    const arts = M.l.filter((k) => artAlerta(k.pm_art_validade, h, avDias()) || (k.pm_bloqueio && ehPmoc(k))), fal = M.p?.falhas || [];
+    const arts = M.l.filter((k) => artAlerta(k.pm_art_validade, h, avDias()) || (k.pm_bloqueio && ehPmoc(k))), fal = M.p?.falhas || [], semPl = M.l.filter(semPlanoOficial);
     const linha = (k) => `<tr><td>${k.numero}</td><td><b>${esc(k.cliente)}</b>${k.local_nome ? `<small>${esc(k.local_nome)}</small>` : ''}</td><td>${esc(k.titulo)}</td><td>${quando(k)}</td><td>${k.motivo ? `<span class="etq ${k.atrasada ? 'serv-atr' : 'serv-vence'}">${esc(k.motivo)}</span>` : '<span class="etq e-concluido">Em dia</span>'}${k.vence && k.atrasada ? `<small>termina ${dataCurta(k.vence)}</small>` : ''}</td><td>${artCel(k, h)}</td><td>${k.pm_versoes ? `v${esc(k.pm_versoes)}<small>${dataCurta(k.pm_ultima)}</small>` : '<span class="nada">não emitido</span>'}</td><td><button class="bt bt-mini" data-a="pmocAbre" data-id="${k.id}">${ico('imprimir')}Plano PMOC</button></td></tr>`;
     const cabT = '<thead><tr><th>Nº</th><th>Cliente</th><th>O que cobre</th><th>Próxima visita</th><th>Situação</th><th>ART ou TRT</th><th>Versão</th><th><span class="so-leitor">Plano</span></th></tr></thead>';
     const resto = M.l.filter((k) => !v.some((y) => y.id === k.id)).map((k) => ({ ...k, prox: proximaDoContrato(k) })).sort((a, b) => (a.prox || '9').localeCompare(b.prox || '9'));
-    return `${cab}<div class="tres-n"><div><b class="${v.filter((k) => k.atrasada).length ? 'deve' : ''}">${v.filter((k) => k.atrasada).length}</b><span>com visita atrasada</span></div><div><b>${v.filter((k) => !k.atrasada).length}</b><span>vencem em 30 dias</span></div><div><b class="${arts.length ? 'deve' : ''}">${arts.length}</b><span>ART ou TRT vencendo (aviso ${plural(avDias(), 'dia', 'dias')} antes) ou bloqueando o plano</span></div><div><b class="${fal.length ? 'deve' : ''}">${fal.length}</b><span>visitas que o técnico não concluiu</span></div><div><b class="${aps.length ? 'deve' : ''}">${aps.length}</b><span>aparelhos fora de contrato para higienizar</span></div></div>
+    return `${cab}<div class="tres-n"><div><b class="${v.filter((k) => k.atrasada).length ? 'deve' : ''}">${v.filter((k) => k.atrasada).length}</b><span>com visita atrasada</span></div><div><b>${v.filter((k) => !k.atrasada).length}</b><span>vencem em 30 dias</span></div><div><b class="${arts.length ? 'deve' : ''}">${arts.length}</b><span>ART ou TRT vencendo (aviso ${plural(avDias(), 'dia', 'dias')} antes) ou bloqueando o plano</span></div><div><b class="${fal.length ? 'deve' : ''}">${fal.length}</b><span>visitas que o técnico não concluiu</span></div><div><b class="${aps.length ? 'deve' : ''}">${aps.length}</b><span>aparelhos fora de contrato para higienizar</span></div><div><b class="${semPl.length ? 'deve' : ''}">${semPl.length}</b><span>contratos sem plano oficial (falta ART)</span></div></div>
+    ${semPl.length ? `<section class="bloco-p rf-sem-plano"><h2>Contratos sem plano oficial (falta ART) <span>${semPl.length}</span></h2><p class="dica">Sem ART ou TRT válida o plano só sai como prévia, com marca d'água. Cadastre a ART no PMOC do contrato e emita o plano.</p><ul class="curta">${semPl.map((k) => `<li><span><b>Contrato ${k.numero}, ${esc(k.cliente)}</b>${k.local_nome ? `<small>${esc(k.local_nome)}</small>` : ''}<small class="tarde">${esc(motivoSemPlano(k))}</small></span><button class="bt bt-mini" data-a="pmocAbre" data-id="${k.id}">Abrir o PMOC</button></li>`).join('')}</ul></section>` : ''}
     ${fal.length ? `<section class="bloco-p rf-fal"><h2>O técnico não conseguiu concluir <span>${fal.length}</span></h2><ul class="curta">${fal.map((f) => `<li><span><a href="#/pedido/${esc(f.pedido_id)}"><b>Pedido ${esc(f.numero)}: ${esc(f.titulo)}</b></a><small>${esc(f.cliente || '')}, ${esc(f.tecnico || '')}, ${dataBR(f.em)} às ${horaBR(f.em)}</small><small class="tarde">${esc(motivoFalha(f.motivo))}${f.texto ? `: ${esc(f.texto)}` : ''}</small>${f.nova_data ? `<small>Volta marcada para ${dataBR(f.nova_data)} às ${horaBR(f.nova_data)}</small>` : ''}</span>${S.ctx.grava && pode('vender') ? `<button class="bt bt-mini" data-a="rfResolve" data-id="${esc(f.id)}">Já resolvi</button>` : ''}</li>`).join('')}</ul></section>` : ''}
     ${arts.length ? `<section class="bloco-p"><h2>ART ou TRT para renovar <span>${arts.length}</span></h2><ul class="curta">${arts.map((k) => `<li><span><b>Contrato ${k.numero}, ${esc(k.cliente)}</b><small class="tarde">${k.pm_bloqueio && !artAlerta(k.pm_art_validade, h, avDias()) ? esc(k.pm_bloqueio) : `${esc(k.pm_art_tipo || 'ART')} ${esc(k.pm_art || '')} ${esc(artAlerta(k.pm_art_validade, h, avDias()))}`}</small></span><button class="bt bt-mini" data-a="pmocAbre" data-id="${k.id}">Abrir o PMOC</button></li>`).join('')}</ul></section>` : ''}
     <section class="bloco-p"><h2>PMOC vencendo <span>${v.length}</span></h2>${v.length ? `<div class="rola"><table class="tab serv-tab">${cabT}<tbody>${v.map(linha).join('')}</tbody></table></div>` : '<p class="vazio">Nada vence nos próximos 30 dias.</p>'}</section>
@@ -165,7 +167,7 @@ const pmocT = {
   },
   acoes: { pmocAbre(b) { return abrirPmoc(b.dataset.id); }, async rfResolve(b) { await S.api.rpc('rf_falha_resolver', { p_id: b.dataset.id }); toast('Marcado como resolvido'); await lerPmoc(); } },
 };
-export const rotas = { pmoc: ['PMOC', 'repete', pmocT, 'agenda'] };
+export const rotas = { pmoc: ['PMOC', 'repete', pmocT, 'agenda'], get 'rf-avulso'() { return rotasAvulso['rf-avulso']; } }; // as da parte 5 são lidas quando o app monta o menu
 
 // ---------------------------------------------------------------- parte 4 (29-refrigeracao4.sql)
 // configuração da empresa: com quantos dias de antecedência avisa a ART e os motivos próprios do "não consegui concluir"
@@ -225,7 +227,8 @@ function trocarAparelho(o) {
 // relatório do contrato para o cliente, num período: pronto para imprimir ou salvar em PDF e mandar pelo WhatsApp
 async function relatorioCliente(k, chave = 'passado', de0, ate0) {
   const h = hoje(), per = de0 ? { de: de0, ate: ate0 } : periodoRel(chave, h);
-  const o = await S.api.rpc('rf_relatorio', { p_contrato: k.id, p_de: per.de, p_ate: per.ate }), html = relatorioHTML(o, { gerado: h }), n = contasRel(o), tel = o.cliente?.telefone;
+  const o = await S.api.rpc('rf_relatorio', { p_contrato: k.id, p_de: per.de, p_ate: per.ate }); o.assinaturas = await S.api.rpc('rf_assinaturas', { p_contrato: k.id, p_de: o.de || per.de, p_ate: o.ate || per.ate }).catch(() => []);
+  const html = relatorioHTML(o, { gerado: h }), n = contasRel(o), tel = o.cliente?.telefone;
   const j = janela({ titulo: `Relatório para o cliente, contrato ${k.numero}`, largo: true, botao: '', corpo: `<div class="rf-chips" role="group" aria-label="Período">${PERIODOS_REL.map(([c, t]) => `<button type="button" class="rf-chip" data-rp="${c}" aria-pressed="${!de0 && c === chave}">${t}</button>`).join('')}</div>
     <div class="dois rf-rel-per"><label>De<input type="date" name="de" value="${esc(o.de)}"></label><label>Até<input type="date" name="ate" value="${esc(o.ate)}" max="${h}"></label></div>
     <div class="rf-acoes"><button type="button" class="bt bt-pri" data-rr="papel">${ico('imprimir')}Imprimir ou salvar em PDF</button>${tel ? '<button type="button" class="bt" data-rr="zap">Mandar pelo WhatsApp</button>' : ''}<span class="dica">${n.feitas} de ${plural(n.previstas, 'visita prevista', 'visitas previstas')} feitas${n.nao ? `, ${plural(n.nao, 'não concluída', 'não concluídas')}` : ''}. Sai como está no sistema, sem editar.</span></div>
@@ -239,7 +242,7 @@ async function relatorioCliente(k, chave = 'passado', de0, ate0) {
   j.d.querySelector('[data-rr="zap"]')?.addEventListener('click', () => zap(tel, textoRel(o)));
 }
 
-export const menu = [['pmoc', 'PMOC', 'repete', 'agenda']];
+export const menu = [['pmoc', 'PMOC', 'repete', 'agenda'], ['rf-avulso', 'Avulsos e limpezas', 'pedidos']];
 
 // ---------------------------------------------------------------- dados de exemplo (?ramo=refrigeracao)
 export async function demo(api, { ESPACO, id, plano, qtos, db }) {
@@ -265,6 +268,7 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
     }
     await demo2(api, { ESPACO, H, em, T1, T2, sql, k, ids, cli, li }).catch((e) => console.warn('exemplo do PMOC (parte 2) não montou:', e.message));
   }
+  await demo5(api, { ESPACO, H, em, T1, T2, sql }).catch((e) => console.warn('exemplo do serviço avulso (parte 5) não montou:', e.message));
   // hoje, para testar sem internet (entre como Jonas, técnico): duas visitas com lista de conferência
   for (const [h, titulo, c, n, lista] of [['08:30', 'Higienização de 2 splits', 'Escola Girassol', 'Limpeza de split', ['Lavar os filtros', 'Limpar bandeja e dreno', 'Aplicar bactericida', 'Medir a temperatura de saída', 'Foto do antes e do depois']], ['14:00', 'Manutenção preventiva da câmara fria', 'Mercado Bom Dia', 'Visita técnica', ['Limpar o condensador', 'Conferir a vedação da porta', 'Medir a temperatura interna', 'Conferir o degelo']]])
     await api.rpc('salvar_pedido', { p_espaco: ESPACO, p: { titulo, tipo: 'servico', etapa: 'fila', cliente_id: C[c], responsavel: T1, agendado: em(0, h), duracao: 120, garantia_dias: 90, itens: [li(n)], lista: lista.map((t) => ({ t })) } });

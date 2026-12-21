@@ -4,7 +4,8 @@ import { esc, ico, brl, num, qtdBR, hoje, dataBR, dataCurta, janela, toast, acha
 import { S, por, pode, tem, nomePessoa, avatar, linkOrcamento } from './ponte.js';
 import { desenhar } from './app.js';
 import { visivel } from './perfil.js';
-import { SITUACOES, situacaoDe, QUALIDADES, disponivel, FINS, esperaCliente, diasDesde, haDias, msgLembrete } from './assistencia-regras.js';
+import { SITUACOES, situacaoDe, QUALIDADES, disponivel, FINS, esperaCliente, diasDesde, haDias, msgLembrete, retrabalhoPct } from './assistencia-regras.js';
+import { janelaTermos } from './assistencia-mais.js'; // parte 5: termos e garantias da empresa
 
 const VIVAS = ['orcamento', 'fila', 'fazendo', 'pronto'];
 const erro = (e) => toast(e.message, 'erro');
@@ -21,7 +22,7 @@ const linhasB = () => { const fm = new Map((B.d || []).map((x) => [x.pedido_id, 
 export const bancada = {
   entra({ q }) { B.sit = q?.get('sit') || B.sit; B.d = null; lerB().catch(erro); },
   render() {
-    const cab = `<header class="cab"><div><h1>Bancada</h1><p class="dica">Cada aparelho na situação em que está. Toque numa situação para filtrar.</p></div><div class="cab-dir">${pode('vender') && visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}${pode('gestao') && S.ctx.grava ? `<button class="bt" data-a="bcTaxa">Taxa de diagnóstico: ${Number(S.cfg.os_taxa_diagnostico) > 0 ? brl(S.cfg.os_taxa_diagnostico) : 'não cobra'}</button>` : ''}<button class="bt" data-a="bcCsv">${ico('baixar')}Baixar planilha</button></div></header>`;
+    const cab = `<header class="cab"><div><h1>Bancada</h1><p class="dica">Cada aparelho na situação em que está. Toque numa situação para filtrar.</p></div><div class="cab-dir">${pode('vender') && visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}${pode('gestao') && S.ctx.grava ? `<button class="bt" data-a="bcTaxa">Taxa de diagnóstico: ${Number(S.cfg.os_taxa_diagnostico) > 0 ? brl(S.cfg.os_taxa_diagnostico) : 'não cobra'}</button><button class="bt" data-a="bcTermos">Termos e garantias</button>` : ''}<button class="bt" data-a="bcCsv">${ico('baixar')}Baixar planilha</button></div></header>`;
     if (!B.d) return `${cab}<p class="nada">Buscando os aparelhos…</p>`;
     const todas = linhasB(), conta = (k) => todas.filter((x) => x.s.k === k).length, espera = todas.filter((x) => esperaCliente(x.p, x.f)).length;
     const L = todas.filter((x) => (!B.sit || (B.sit === 'espera' ? esperaCliente(x.p, x.f) : x.s.k === B.sit)) && (!B.quem || x.p.responsavel === B.quem) && (!B.texto || acha(B.texto, x.p.numero, x.p.objeto, x.c?.nome, x.c?.telefone, x.f.serie)))
@@ -36,6 +37,7 @@ export const bancada = {
   },
   acoes: {
     bcSit(b) { B.sit = b.dataset.v; desenhar(true); },
+    bcTermos: () => janelaTermos(),
     // lembrar quem está com o orçamento na mão: WhatsApp com o texto e o link de aprovar; na volta, pergunta se enviou e anota na OS
     bcLembra(b) { const x = linhasB().find((y) => y.p.id === b.dataset.id); if (!x?.c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
       zap(x.c.telefone, msgLembrete(x.p, x.c, S.cfg.nome, S.demo ? '' : linkOrcamento(x.p), diasB(x.f)));
@@ -82,22 +84,28 @@ export const pecas = {
 
 // ---------------------------------------------------------------- produção por técnico no mês (a comissão de cada um fica em Comissões)
 const PR = { mes: hoje().slice(0, 7), d: null };
-const lerPR = () => S.api.rpc('os_producao', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).then((d) => { PR.d = d; if (location.hash.startsWith('#/os-producao')) desenhar(true); });
+// parte 5: diagnóstico, reparo e retrabalho (os_producao_tipos) e a comissão do mês (Comissões), se a empresa usa e a pessoa vê o financeiro
+const lerPR = () => Promise.all([S.api.rpc('os_producao', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }), S.api.rpc('os_producao_tipos', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).catch(() => null),
+  pode('financeiro') && visivel('comissao') ? S.api.rpc('comissoes_mes', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).catch(() => null) : null]).then(([d, t, c]) => {
+  const tp = new Map((t?.pessoas || []).map((x) => [x.usuario, x])), cm = new Map((c?.pessoas || []).map((x) => [x.usuario, x]));
+  PR.d = { ...d, pessoas: (d?.pessoas || []).map((x) => ({ ...x, ...(tp.get(x.usuario) || { reparos: 0, diagnosticos: 0, retrabalho: 0, voltaram: x.retornos }), comissao: cm.get(x.usuario)?.comissao })), comissoes: !!c?.pessoas?.some((x) => Number(x.comissao) > 0) };
+  if (location.hash.startsWith('#/os-producao')) desenhar(true); });
 export const producao = {
   entra() { PR.d = null; lerPR().catch(erro); },
   render() {
     const vCom = pode('financeiro') && visivel('comissao'), L = PR.d?.pessoas || [];
-    const cab = `<header class="cab"><div><h1>Produção por técnico</h1><p class="dica">Aparelhos entregues no mês por quem fez o conserto. Retorno na garantia conta para o técnico da OS original.</p></div><div class="cab-dir"><label class="lado-a">Mês<input type="month" data-pr="mes" value="${PR.mes}" max="${hoje().slice(0, 7)}"></label>${vCom ? `<a class="bt" href="#/comissao">${ico('clientes')}Ver a comissão de cada um</a>` : ''}${L.length ? `<button class="bt" data-a="prCsv">${ico('baixar')}Baixar planilha</button>` : ''}</div></header>`;
+    const cab = `<header class="cab"><div><h1>Produção por técnico</h1><p class="dica">Aparelhos entregues no mês por quem fez. Reparo é o que saiu consertado; diagnóstico, o que voltou sem conserto; retrabalho, o retorno na garantia refeito. “Voltaram” conta para o técnico da OS original.</p></div><div class="cab-dir"><label class="lado-a">Mês<input type="month" data-pr="mes" value="${PR.mes}" max="${hoje().slice(0, 7)}"></label>${vCom ? `<a class="bt" href="#/comissao">${ico('clientes')}Ver a comissão de cada um</a>` : ''}${L.length ? `<button class="bt" data-a="prCsv">${ico('baixar')}Baixar planilha</button>` : ''}</div></header>`;
     if (!PR.d) return `${cab}<p class="nada">Somando…</p>`;
     const s = (k) => L.reduce((a, x) => a + Number(x[k] || 0), 0);
     return `${cab}${PR.d.todos ? '' : '<p class="dica">Você vê só a sua produção. A equipe inteira aparece para o dono e o gerente.</p>'}
     <div class="tres-n"><div><b>${s('entregues')}</b><span>aparelhos entregues</span></div><div><b>${brl(s('servicos'))}</b><span>em serviço (mão de obra)</span></div><div><b>${brl(s('pecas'))}</b><span>em peças e acessórios</span></div></div>
-    <div class="rola"><table class="tab"><thead><tr><th>Técnico</th><th class="d">Entregues</th><th class="d">Serviço</th><th class="d">Peças</th><th class="d">Total</th><th class="d">Voltaram na garantia</th><th class="d">Na bancada agora</th></tr></thead><tbody>${L.map((x) => `<tr>
-      <td>${x.usuario ? `<span class="com-av">${avatar(x.usuario, 'mini')}<b>${esc(nomePessoa(x.usuario))}</b></span>` : '<span class="dica">Sem técnico na OS</span>'}</td><td class="d" data-l="Entregues">${x.entregues}</td><td class="d" data-l="Serviço">${brl(x.servicos)}</td><td class="d" data-l="Peças">${brl(x.pecas)}</td><td class="d" data-l="Total">${brl(x.total)}</td>
-      <td class="d ${Number(x.retornos) > 0 ? 'deve' : ''}" data-l="Voltaram">${x.retornos}</td><td class="d" data-l="Na bancada">${x.na_bancada}</td></tr>`).join('') || '<tr><td colspan="7" class="nada">Nenhum aparelho entregue neste mês.</td></tr>'}</tbody></table></div>
+    <div class="rola"><table class="tab"><thead><tr><th>Técnico</th><th class="d">Reparos</th><th class="d">Diagnósticos</th><th class="d">Retrabalho</th><th class="d">Serviço</th><th class="d">Peças</th><th class="d">Total</th><th class="d">Voltaram na garantia</th><th class="d">Na bancada agora</th>${PR.d.comissoes ? '<th class="d">Comissão</th>' : ''}</tr></thead><tbody>${L.map((x) => `<tr>
+      <td>${x.usuario ? `<span class="com-av">${avatar(x.usuario, 'mini')}<b>${esc(nomePessoa(x.usuario))}</b></span>` : '<span class="dica">Sem técnico na OS</span>'}</td><td class="d" data-l="Reparos">${x.reparos}</td><td class="d" data-l="Diagnósticos">${x.diagnosticos}</td>
+      <td class="d ${Number(x.retrabalho) > 0 ? 'deve' : ''}" data-l="Retrabalho">${x.retrabalho}${Number(x.retrabalho) > 0 ? `<small>${retrabalhoPct(x)}%</small>` : ''}</td><td class="d" data-l="Serviço">${brl(x.servicos)}</td><td class="d" data-l="Peças">${brl(x.pecas)}</td><td class="d" data-l="Total">${brl(x.total)}</td>
+      <td class="d ${Number(x.retornos) > 0 ? 'deve' : ''}" data-l="Voltaram">${x.retornos}</td><td class="d" data-l="Na bancada">${x.na_bancada}</td>${PR.d.comissoes ? `<td class="d" data-l="Comissão">${x.comissao != null ? brl(x.comissao) : '—'}</td>` : ''}</tr>`).join('') || '<tr><td colspan="10" class="nada">Nenhum aparelho entregue neste mês.</td></tr>'}</tbody></table></div>
     ${vCom ? '<p class="dica">A comissão de cada técnico é calculada pelas regras de Comissões e só fica liberada na parte que o cliente já pagou.</p>' : ''}`;
   },
-  acoes: { prCsv() { baixarCSV(`producao-${PR.mes}.csv`, (PR.d?.pessoas || []).map((x) => ({ tecnico: x.usuario ? nomePessoa(x.usuario) : 'Sem técnico', entregues: x.entregues, servico: Number(x.servicos), pecas: Number(x.pecas), total: Number(x.total), voltaram_garantia: x.retornos, na_bancada: x.na_bancada }))); } },
+  acoes: { prCsv() { baixarCSV(`producao-${PR.mes}.csv`, (PR.d?.pessoas || []).map((x) => ({ tecnico: x.usuario ? nomePessoa(x.usuario) : 'Sem técnico', entregues: x.entregues, reparos: Number(x.reparos), diagnosticos: Number(x.diagnosticos), retrabalho: Number(x.retrabalho), comissao: x.comissao != null ? Number(x.comissao) : '', servico: Number(x.servicos), pecas: Number(x.pecas), total: Number(x.total), voltaram_garantia: x.retornos, na_bancada: x.na_bancada }))); } },
   muda(t) { if (t.dataset.pr === 'mes' && t.value) { PR.mes = t.value; PR.d = null; desenhar(true); lerPR().catch(erro); } },
 };
 

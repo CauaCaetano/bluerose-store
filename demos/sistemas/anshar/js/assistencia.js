@@ -6,15 +6,19 @@ import { S, por, pode, tem, carregar, linkOrcamento, nomePessoa, falta, saldo } 
 import { desenhar, ir } from './app.js';
 import { enderecoUn } from './extra.js';
 import { ramo, visivel } from './perfil.js';
-import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega, checkDe, tudoOk, proximoCk, ckDoTipo, FINS, fimDe, msgDevolver, taxaTexto, MOTIVOS_TROCA, esperaCliente, diasDesde, haDias, msgLembrete } from './assistencia-regras.js';
+import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega, checkDe, tudoOk, proximoCk, ckDoTipo, FINS, fimDe, msgDevolver, taxaTexto, MOTIVOS_TROCA, esperaCliente, diasDesde, haDias, msgLembrete, FOTOS_ENTRADA, MAX_FOTOS, imeiOk, garantias, ACEITE } from './assistencia-regras.js';
 import * as telas from './assistencia-telas.js'; // bancada por situação, peças e reservas, produção por técnico
+import * as mais from './assistencia-mais.js'; // parte 5: histórico por IMEI, troca com fornecedor, parados, termos, quem pode retirar
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="assistencia.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assistencia.css'; document.head.append(l); }
 
 const MARCAS = ['Samsung', 'Apple', 'Motorola', 'Xiaomi', 'LG', 'Realme', 'Asus', 'Lenovo', 'Dell', 'Acer', 'HP', 'Positivo', 'Multilaser'];
 const DEFEITOS = ['Tela quebrada', 'Não carrega', 'Não liga', 'Bateria dura pouco', 'Caiu na água', 'Sem som', 'Câmera não funciona', 'Lento, travando'];
 const so = (x) => String(x || '').replace(/\D/g, '');
-const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, ck: {}, ckRap: false, opcoes: null, novoCli: false, fotos: [], assinatura: null, taxaAvisada: false, sujo: false, t0: Date.now(), ok: null, ref: novoId() });
+let tSerie = 0;
+// IMEI com 15 números que não fecha a conta (dígito final) e "já passou aqui": avisa, não trava
+const serieAviso = () => `${['celular', 'tablet'].includes(R.aparelho) && so(R.serie).length === 15 && /^[\d\s-]+$/.test(R.serie) && !imeiOk(R.serie) ? '<p class="dica deve">Confira o IMEI: o último número não bate com os outros.</p>' : ''}${mais.jaVeioHTML(R.javeio, R.serie)}`;
+const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, ck: {}, ckRap: false, opcoes: null, novoCli: false, fotos: [], assinatura: null, taxaAvisada: false, sujo: false, t0: Date.now(), ok: null, ref: novoId(), aut: [], autN: 1, javeio: null });
 let R = zero(), urls = [];
 
 // ---------------------------------------------------------------- tela "Receber aparelho"
@@ -39,8 +43,12 @@ const checkHTML = () => (R.ckRap
   ? `<div class="rc-check rc-rap"><p class="dica">Tudo marcado como OK. Toque só no que tem problema: um toque marca avaria, dois marcam “não testou”.</p><div class="rc-rap-g">${checkDe(R.aparelho).map(botaoRap).join('')}</div><button type="button" class="link" data-a="rcCkLista">Ver item por item</button></div>`
   : `<div class="rc-check"><button type="button" class="bt rc-tudo" data-a="rcCkRapido">${ico('ok')}Tudo OK, exceto…</button>${checkDe(R.aparelho).map(linhaCk).join('')}<button type="button" class="link" data-a="rcCkTudo">Marcar o resto como OK</button></div>`);
 const redesenhaCheck = () => { const g = $('.rc-check'); if (g) g.outerHTML = checkHTML(); const h = $('[data-ck-tit]'); if (h) h.textContent = R.aparelho === 'notebook' ? 'Conferência do notebook na entrada' : 'Conferência na entrada'; };
-function fotosHTML() { urls.forEach((u) => URL.revokeObjectURL(u)); urls = R.fotos.map((f) => URL.createObjectURL(f));
-  return `<div class="fotos rc-fotos">${urls.map((u, i) => `<button type="button" data-a="rcTiraFoto" data-n="${i}" aria-label="Tirar a foto ${i + 1}"><img src="${u}" alt=""><small>Tirar</small></button>`).join('')}${R.fotos.length < 8 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" multiple data-rcfoto class="so-leitor"></label>` : ''}</div>`; }
+// fotos da entrada (parte 5): um toque por lado (tela, traseira, laterais, danos), até 10; cada uma já leva a legenda
+function fotosHTML() { urls.forEach((u) => URL.revokeObjectURL(u)); urls = R.fotos.map((x) => URL.createObjectURL(x.f)); const cabe = R.fotos.length < MAX_FOTOS;
+  return `<div class="rc-fotos"><div class="rc-foto-b">${cabe ? [...FOTOS_ENTRADA, 'Outra'].map((l) => `<label class="poe-foto">${ico('foto')}${esc(l)}${R.fotos.some((x) => x.leg === l) ? ` <b>${R.fotos.filter((x) => x.leg === l).length}</b>` : ''}<input type="file" accept="image/*" capture="environment" ${l === 'Outra' || l === 'Danos' ? 'multiple' : ''} data-rcfoto data-leg="${esc(l)}" class="so-leitor"></label>`).join('') : `<p class="dica">Chegou a ${MAX_FOTOS} fotos. Tire uma para pôr outra.</p>`}</div>
+    ${R.fotos.length ? `<div class="fotos">${urls.map((u, i) => `<button type="button" data-a="rcTiraFoto" data-n="${i}" aria-label="Tirar a foto ${i + 1} (${esc(R.fotos[i].leg)})"><img src="${u}" alt=""><small>${esc(R.fotos[i].leg)} · tirar</small></button>`).join('')}</div>` : ''}<p class="dica">${R.fotos.length}/${MAX_FOTOS} fotos. Saem no comprovante de entrada.</p></div>`; }
+// quem mais pode retirar (opcional): nome e documento; na entrega o balcão confere
+const autHTML = () => { const n = Math.max(1, R.autN || 1); return `<div class="rc-auts">${mais.autorizadosCampos(R.aut, n)}${n < 5 ? '<button type="button" class="link" data-a="rcAutMais">Mais uma pessoa</button>' : ''}</div>`; };
 
 function pronto() {
   const o = R.ok, p = por('pedidos', o.id) || { numero: o.numero };
@@ -65,7 +73,7 @@ export const receber = {
       <section class="rc-bloco"><h2>Aparelho</h2><div class="rc-chips" role="group" aria-label="Tipo de aparelho">${TIPOS.map(([k, t]) => chip('rcTipo', k, R.aparelho === k, t)).join('')}</div>
         <div class="rc-tres"><label>Marca<input id="rmarca" data-r="marca" list="rc-marcas" maxlength="60" value="${esc(R.marca)}" placeholder="Samsung"><datalist id="rc-marcas">${MARCAS.map((m) => `<option>${m}</option>`).join('')}</datalist></label>
         <label>Modelo <b class="rc-obr" aria-hidden="true">*</b><input id="rmodelo" data-r="modelo" maxlength="80" required aria-required="true" value="${esc(R.modelo)}" placeholder="${nb ? 'Inspiron 15' : 'Galaxy A54'}"></label>
-        <label><span data-serie-rot>${rotuloSerie(R)}</span><input id="rserie" data-r="serie" maxlength="40" ${['celular', 'tablet'].includes(R.aparelho) ? 'inputmode="numeric"' : ''} value="${esc(R.serie)}" placeholder="${['celular', 'tablet'].includes(R.aparelho) ? 'Disque *#06#' : 'Na etiqueta de baixo'}"></label></div></section>
+        <label><span data-serie-rot>${rotuloSerie(R)}</span><input id="rserie" data-r="serie" maxlength="40" ${['celular', 'tablet'].includes(R.aparelho) ? 'inputmode="numeric"' : ''} value="${esc(R.serie)}" placeholder="${['celular', 'tablet'].includes(R.aparelho) ? 'Disque *#06#' : 'Na etiqueta de baixo'}"></label></div><div data-javeio>${serieAviso()}</div></section>
       <section class="rc-bloco"><h2>Defeito que o cliente contou <b class="rc-obr" aria-hidden="true">*</b></h2><input id="rdef" data-r="defeito" maxlength="1000" value="${esc(R.defeito)}" placeholder="Ex.: caiu e a tela ficou preta" aria-label="Defeito relatado (obrigatório)" required aria-required="true">
         <div class="rc-chips rc-mini" role="group" aria-label="Defeitos comuns">${DEFEITOS.map((d) => `<button type="button" data-a="rcDef" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></section>
       <section class="rc-bloco"><h2>Senha do aparelho <small>guardada cifrada; só o técnico da OS, o balcão e a gestão abrem; fica anotado quem abriu; apagada na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
@@ -73,12 +81,13 @@ export const receber = {
       <section class="rc-bloco"><h2>Veio junto</h2><div class="rc-chips" role="group" aria-label="Acessórios entregues">${ACESSORIOS.map((a) => chip('rcAc', a, R.ac.includes(a))).join('')}</div>
         </section>
       <section class="rc-bloco rc-cheio"><h2><span data-ck-tit>${nb ? 'Conferência do notebook na entrada' : 'Conferência na entrada'}</span> <small>sem problema nenhum? “Tudo OK, exceto…” e toque só no que tem avaria</small></h2>${checkHTML()}</section>
-      <section class="rc-bloco"><h2>Fotos do aparelho</h2>${fotosHTML()}</section>
+      <section class="rc-bloco rc-cheio"><h2>Fotos do aparelho <small>um toque em cada lado; o cliente vê no comprovante</small></h2>${fotosHTML()}</section>
+      <section class="rc-bloco rc-cheio"><h2>Quem mais pode retirar <small>opcional: na entrega, o balcão confere o nome e o documento</small></h2>${autHTML()}</section>
       <section class="rc-bloco rc-cheio"><div class="rc-tres"><label>Previsão de entrega<input id="rprev" data-r="previsao" type="date" min="${hoje()}" value="${esc(R.previsao)}"></label><label>Valor do orçamento<input id="rvalor" data-r="valor" inputmode="decimal" value="${esc(R.valor)}" placeholder="Opcional"></label>
         <label class="caixinha rc-aprov" ${vVal ? '' : 'hidden'}><input type="checkbox" data-r="aprovado" ${R.aprovado ? 'checked' : ''}><span>Cliente já aprovou<small>Vai direto para a bancada.</small></span></label></div>
         ${taxa > 0 ? `<label class="caixinha rc-taxa"><input type="checkbox" data-r="taxaAvisada" ${R.taxaAvisada ? 'checked' : ''}><span>Avisei o cliente da taxa de diagnóstico<small>${esc(taxaTexto(taxa))} Sai no comprovante e no link.</small></span></label>` : ''}
         <div class="rc-chips rc-mini" role="group" aria-label="Previsão rápida">${[[0, 'Hoje'], [1, 'Amanhã'], [3, 'Em 3 dias'], [7, 'Em 1 semana']].map(([d, t]) => `<button type="button" data-a="rcPrev" data-d="${d}" aria-pressed="${R.previsao === maisDias(hoje(), d)}">${t}</button>`).join('')}</div></section>
-      <section class="rc-bloco rc-cheio"><h2>Assinatura do cliente</h2><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-a="rcLimpaAss">Limpar a assinatura</button></section>
+      <section class="rc-bloco rc-cheio"><h2>Assinatura do cliente</h2><p class="dica rc-aceite">${esc(ACEITE)}</p><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-a="rcLimpaAss">Limpar a assinatura</button></section>
       <footer class="rc-pe"><button class="bt bt-pri" type="submit">${ico('ok')}Abrir OS</button><span class="dica">Enter também abre. Depois você imprime o comprovante.</span></footer>
     </form>`;
   },
@@ -99,14 +108,19 @@ export const receber = {
       else if (l.length > 1 && String(R.opcoes) !== String(l.map((c) => c.id))) { R.opcoes = l.map((c) => c.id); desenhar(true); $('.rc-escolha button')?.focus(); }
       return; }
     if (t.id === 'rnome') { R.nome = t.value; R.sujo = true; return; }
+    if (t.dataset.aut) { const n = Number(t.dataset.n); R.aut[n] = { ...(R.aut[n] || { nome: '', documento: '' }), [t.dataset.aut]: t.value }; R.sujo = true;
+      return; }
     const k = t.dataset.r; if (!k) return; R.sujo = true;
     if (k === 'aprovado') R.aprovado = t.checked; else if (k === 'taxaAvisada') R.taxaAvisada = t.checked; else R[k] = t.value;
     if (k === 'valor') { const a = $('.rc-aprov'); if (a) a.hidden = !(num(t.value) > 0); }
+    if (k === 'serie') { const v = t.value; R.javeio = null; const h = $('[data-javeio]'); if (h) h.innerHTML = serieAviso(); clearTimeout(tSerie);
+      tSerie = setTimeout(() => mais.jaVeio(v).then((l) => { if (R.serie !== v) return; R.javeio = l; const x = $('[data-javeio]'); if (x) x.innerHTML = serieAviso(); }), 500); }
   },
   async muda(t) {
     if (['previsao', 'aprovado', 'taxaAvisada'].includes(t.dataset.r)) return this.digita(t);
-    if (!t.matches('[data-rcfoto]') || !t.files.length) return;
-    R.fotos = [...R.fotos, ...[...t.files]].slice(0, 8); R.sujo = true; const b = $('.rc-fotos'); if (b) b.outerHTML = fotosHTML();
+    if (!t.matches('[data-rcfoto]') || !t.files.length) return; const leg = t.dataset.leg || 'Outra';
+    if (R.fotos.length + t.files.length > MAX_FOTOS) toast(`Cabem ${MAX_FOTOS} fotos. Ficaram as primeiras.`, 'erro');
+    R.fotos = [...R.fotos, ...[...t.files].map((f) => ({ f, leg }))].slice(0, MAX_FOTOS); R.sujo = true; const b = $('.rc-fotos'); if (b) b.outerHTML = fotosHTML();
   },
   buscas: { rcli: (t) => { const d = so(t); return S.D.clientes.filter((c) => c.ativo && (acha(t, c.nome, c.telefone) || (d.length > 3 && so(c.telefone).includes(d)))).slice(0, 6).map((c) => ({ id: c.id, nome: c.nome, det: c.telefone || 'sem telefone' })); } },
   escolhe: { rcli(id) { const c = por('clientes', id); R.cli = c.id; R.nome = c.nome; R.tel = c.telefone || ''; R.sujo = true; desenhar(true); $('#rmarca')?.focus(); } },
@@ -129,6 +143,7 @@ export const receber = {
     rcTiraFoto(b) { R.fotos.splice(Number(b.dataset.n), 1); const x = $('.rc-fotos'); if (x) x.outerHTML = fotosHTML(); },
     rcLimpaAss() { R.assinatura = null; const c = $('.rc-assina'), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); },
     rcOutro() { R = zero(); desenhar(true); $('#rtel')?.focus(); },
+    rcAutMais() { R.autN = Math.min(5, Math.max(1, R.autN || 1) + 1); const b = $('.rc-auts'); if (b) b.outerHTML = autHTML(); $(`[data-aut="nome"][data-n="${R.autN - 1}"]`)?.focus(); },
     rcComp: (b) => imprimir(b.dataset.id, b.dataset.papel),
     async rcZap(b) { const p = por('pedidos', b.dataset.id), c = por('clientes', p?.cliente_id); if (!c?.telefone) throw new Error('O cliente está sem telefone.'); zap(c.telefone, msgRecebido(p, c, S.cfg.nome)); },
   },
@@ -160,7 +175,9 @@ async function salvar() {
     senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: estadoDoCheck(R.ck, R.aparelho), checklist: ckDoTipo(R.aparelho, R.ck), novo_cliente: R.novoCli, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado, taxa_avisada: !!R.taxaAvisada } });
   const seg = segundos(R.t0); let fotos = 0;
   // fotos e assinatura sobem depois: se uma falhar, a OS já está aberta
-  for (const f of R.fotos) try { await S.api.rpc('anexar', { p_pedido: r.id, p_foto: await encolhe(f, 1280, 390000), p_mini: await encolhe(f, 180, 15500, true), p_legenda: 'Entrada' }); fotos++; } catch (e) { toast(`Uma foto não subiu: ${e.message}`, 'erro'); }
+  const aut = R.aut.filter((x) => x && (x.nome?.trim() || x.documento?.trim()));
+  if (aut.length) try { await S.api.rpc('os_autorizar', { p_pedido: r.id, p_lista: aut }); } catch (e) { toast(`Quem pode retirar não foi salvo: ${e.message}`, 'erro'); }
+  for (const x of R.fotos) try { await S.api.rpc('anexar', { p_pedido: r.id, p_foto: await encolhe(x.f, 1280, 390000), p_mini: await encolhe(x.f, 180, 15500, true), p_legenda: `Entrada: ${x.leg}` }); fotos++; } catch (e) { toast(`Uma foto não subiu: ${e.message}`, 'erro'); }
   if (R.assinatura) try { const m = document.createElement('canvas'), i = new Image(); i.src = R.assinatura; await i.decode(); m.width = 240; m.height = 70; const mx = m.getContext('2d'); mx.fillStyle = '#fff'; mx.fillRect(0, 0, 240, 70); mx.drawImage(i, 0, 0, 240, 70); await S.api.rpc('anexar', { p_pedido: r.id, p_foto: R.assinatura, p_mini: m.toDataURL('image/jpeg', 0.6), p_legenda: `Assinatura de ${assinou}`.slice(0, 120) }); } catch (e) { toast(`A assinatura não subiu: ${e.message}`, 'erro'); }
   await carregar('pedidos', 'clientes', 'extras'); ENT.delete(r.id);
   urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
@@ -172,18 +189,19 @@ const pagina80 = (papel) => { document.getElementById('pg-bobina')?.remove(); if
   window.addEventListener('afterprint', () => document.getElementById('pg-bobina')?.remove(), { once: true }); window.print(); };
 async function imprimir(id, papel = 'a4') {
   const p = por('pedidos', id); if (!p) throw new Error('OS não encontrada.');
-  const [x, fs] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id }), S.api.listar('fotos', { eq: { pedido_id: id }, cols: 'id,legenda', ordem: [['criado']] })]); const f = x?.ficha;
+  const [x, fs] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id }), S.api.listar('fotos', { eq: { pedido_id: id }, cols: 'id,mini,legenda', ordem: [['criado']] })]); const f = x?.ficha;
   const as = [...fs].reverse().find((y) => y.legenda?.startsWith('Assinatura de ')), img = as && (await S.api.listar('fotos', { eq: { id: as.id }, cols: 'id,foto' }))[0]?.foto;
   const quem = (S.ctx.equipe || []).find((y) => y.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
   const { senha, padrao, ...semSenha } = f || {}; void senha; void padrao;
-  $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado });
+  $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado, cfg: S.cfg, fotos: fs.filter((y) => /^Entrada/.test(y.legenda || '')) });
   pagina80(papel);
 }
 async function imprimirEntrega(id, papel = 'a4') {
   const p = por('pedidos', id); if (!p) throw new Error('OS não encontrada.');
   const [x, its] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id, p_assinatura: true }), S.api.listar('pedido_itens', { eq: { pedido_id: id }, ordem: [['ordem']] })]); const un = enderecoUn(p.unidade_id) || {};
   if (!x?.retirada) throw new Error('Esta OS ainda não foi entregue.');
-  $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada });
+    const temPeca = its.some((i) => por('itens', i.item_id)?.tipo === 'produto'), cg = garantias(S.cfg);
+  $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada, pecaDias: temPeca && S.cfg.os_garantia_peca != null ? cg.peca : null });
   pagina80(papel);
 }
 
@@ -194,7 +212,7 @@ function entradaDe(P) {
   ENT.set(P.id, null); S.api.rpc('os_ficha', { p_pedido: P.id }).then((x) => { ENT.set(P.id, x || null); if (x && location.hash.includes(P.id)) desenhar(true); }).catch(() => {});
   return null;
 }
-const reler = async (P, msg) => { ENT.delete(P.id); await carregar('pedidos', 'saldos'); if (msg) toast(msg); ir(location.hash); };
+const reler = async (P, msg) => { ENT.delete(P.id); mais.esqueceGarantia(P.id); await carregar('pedidos', 'saldos'); if (msg) toast(msg); ir(location.hash); };
 const ehAssist = (P) => !!entradaDe(P) || ramo() === 'assistencia';
 const COMO = { balcao: 'no balcão', link: 'pelo link', telefone: 'por telefone', whatsapp: 'pelo WhatsApp', equipe: 'marcado pela equipe' };
 const quando = (t) => `${dataBR(t)} às ${horaBR(t)}`;
@@ -221,7 +239,7 @@ function blocoSituacao(P, x) {
     ${P.etapa === 'pronto' && S.ctx.grava && pode('mover') ? `<button class="bt bt-pri bt-cheio" data-a="osEntrega">${ico('ok')}${fim ? 'Devolver ao cliente' : 'Entregar ao cliente'}</button>` : ''}
     ${aberto && !fim && S.ctx.grava ? finsHTML(P, x) : ''}
     ${(x.fim_log || []).map((g) => `<p class="dica">Antes de marcar: ${brl(g.total_anterior)}${g.contas ? `, ${plural(g.contas, 'conta em aberto cancelada', 'contas em aberto canceladas')} (guardadas no financeiro)` : ''}${quemFoi(g.por)}.</p>`).join('')}
-    ${r ? `<p>Retirado por <b>${esc(r.nome)}</b>${r.quem === 'outro' ? ` (outra pessoa${r.documento ? `, documento ${esc(r.documento)}` : ''})` : ''} em ${quando(r.em)}${r.assinou ? ', com assinatura' : ''}.</p>` : ''}
+    ${mais.esperaHTML(x)}${r ? `<p>Retirado por <b>${esc(r.nome)}</b>${r.quem === 'outro' ? ` (outra pessoa${r.documento ? `, documento ${esc(r.documento)}` : ''})` : ''} em ${quando(r.em)}${r.assinou ? ', com assinatura' : ''}.</p>${r.quem === 'outro' && r.autorizado === false ? '<p class="deve">Quem retirou não estava na lista de autorizados da entrada.</p>' : r.quem === 'outro' && r.autorizado ? '<p class="pago">Pessoa autorizada na entrada.</p>' : ''}` : ''}
     ${gr != null ? `<p class="${gr >= 0 ? 'pago' : 'deve'}">${gr > 0 ? `Garantia: faltam ${plural(gr, 'dia', 'dias')}` : gr === 0 ? 'Garantia: vence hoje' : `Garantia venceu há ${plural(-gr, 'dia', 'dias')}`}. Se voltar, use “Voltou em garantia”: a OS nova fica ligada a esta.</p>` : ''}
     ${muda ? `<a class="link" href="#/bancada/${P.id}">Abrir no modo bancada</a>` : ''}</section>`;
 }
@@ -244,7 +262,7 @@ function blocoFicha(P, x) {
     ${ck.length ? `<h3>Conferência na entrada</h3><dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
     ${Number(f.taxa_diagnostico) > 0 ? `<p>Taxa de diagnóstico de ${brl(f.taxa_diagnostico)}: ${f.taxa_avisada ? 'cliente avisado na entrada' : '<span class="deve">o balcão não marcou que avisou o cliente</span>'}.</p>` : ''}
     ${senha}<div class="pilha">${f.tem_senha && abreSenha(P) ? `<button class="bt" data-a="osSenha">${ico('cadeado')}Ver a senha do aparelho</button>` : f.tem_senha ? '<p class="dica">Só o técnico da OS ou a gestão abrem a senha.</p>' : ''}${pode('gestao') && (f.tem_senha || f.senha_apagada_em) ? '<button class="link" data-a="osSenhaQuem">Quem abriu a senha</button>' : ''}</div>
-    <p class="dica">A senha não sai no comprovante, na planilha nem em exportação.</p></section>`;
+    ${f.serie ? `<a class="link" href="#/os-aparelho?q=${encodeURIComponent(f.serie)}">Ver o histórico deste aparelho (${esc(rotuloSerie(f))})</a>` : ''}<p class="dica">A senha não sai no comprovante, na planilha nem em exportação.</p></section>`;
 }
 function blocoPecas(P, x) {
   const ps = pecasDe(P), aberto = ['orcamento', 'fila', 'fazendo', 'pronto'].includes(P.etapa) && !x?.ficha?.fim, soma = aberto && pode('vender') && S.ctx.grava, tr = x?.trocas || [];
@@ -266,7 +284,7 @@ export function blocoOS(P) {
   if (!x?.ficha) { const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone && ehAssist(P);
     if (!fala || !(P.etapa === 'pronto' || (P.etapa === 'orcamento' && Number(P.total) > 0))) return '';
     return `<section class="bloco rc-ficha"><h2>Avisar o cliente</h2><div class="pilha">${P.etapa === 'pronto' ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : `<button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>`}</div></section>`; }
-  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${blocoAvisos(P, x)}`;
+  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}`;
 }
 
 // janelas da OS
@@ -318,14 +336,16 @@ function ligaAssina(c, muda) {
 }
 function janelaEntrega(P, depois) {
   const c = por('clientes', P.cliente_id); let ass = null;
-  const fim = !!entradaDe(P)?.ficha?.fim;
-  janela({ titulo: `${fim ? 'Devolver' : 'Entregar'} a OS ${P.numero}`, botao: fim ? 'Devolver' : 'Entregar', largo: true, corpo: `<fieldset class="rc-radio"><legend>Quem está retirando</legend><label class="caixinha"><input type="radio" name="quem" value="cliente" checked><span>O próprio cliente${c ? `: ${esc(c.nome)}` : ''}</span></label><label class="caixinha"><input type="radio" name="quem" value="outro"><span>Outra pessoa</span></label></fieldset>
-    <div class="dois" data-outro hidden><label>Nome de quem retira<input name="nome" maxlength="120"></label><label>Documento (RG ou CPF)<input name="documento" maxlength="30"></label></div>
+  const fim = !!entradaDe(P)?.ficha?.fim, aut = (entradaDe(P)?.ficha?.autorizados || []).filter((y) => y?.nome);
+  janela({ titulo: `${fim ? 'Devolver' : 'Entregar'} a OS ${P.numero}`, botao: fim ? 'Devolver' : 'Entregar', largo: true, corpo: `<fieldset class="rc-radio"><legend>Quem está retirando</legend><label class="caixinha"><input type="radio" name="quem" value="cliente" checked><span>O próprio cliente${c ? `: ${esc(c.nome)}` : ''}</span></label>${aut.map((y, i) => `<label class="caixinha"><input type="radio" name="quem" value="aut${i}"><span>${esc(y.nome)}<small>autorizado na entrada${y.documento ? `, documento ${esc(y.documento)}` : ''}. Confira o documento.</small></span></label>`).join('')}<label class="caixinha"><input type="radio" name="quem" value="outro"><span>Outra pessoa</span></label></fieldset>
+    <div class="dois" data-outro hidden><label>Nome de quem retira<input name="nome" maxlength="120"></label><label>Documento (RG ou CPF)<input name="documento" maxlength="30"></label></div><p class="deve" data-fora hidden>${aut.length ? 'Esta pessoa não está na lista de autorizados da entrada. Confira com o cliente antes de entregar: fica anotado.' : 'O cliente não deixou ninguém autorizado na entrada. Confira com ele antes de entregar: fica anotado.'}</p>
     <p class="dica">Assinatura de quem retira (vai no comprovante de entrega).</p><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-limpa>Limpar a assinatura</button>
     ${falta(P) > 0 ? `<p class="deve">Falta receber ${brl(falta(P))}. Registre o pagamento antes de entregar.</p>` : ''}`,
-  aoAbrir(d) { const o = d.querySelector('[data-outro]'); d.querySelectorAll('[name=quem]').forEach((r) => { r.onchange = () => { o.hidden = d.querySelector('[name=quem]:checked').value !== 'outro'; }; });
+  aoAbrir(d) { const o = d.querySelector('[data-outro]'), fo = d.querySelector('[data-fora]'); d.querySelectorAll('[name=quem]').forEach((r) => { r.onchange = () => { const v = d.querySelector('[name=quem]:checked').value, y = /^aut\d$/.test(v) ? aut[Number(v.slice(3))] : null; fo.hidden = v !== 'outro'; o.hidden = v !== 'outro' && !(y && !y.documento);
+      if (y) { d.querySelector('[name=nome]').value = y.nome; d.querySelector('[name=documento]').value = ''; } }; });
     const limpa = ligaAssina(d.querySelector('canvas'), (v) => { ass = v; }); d.querySelector('[data-limpa]').onclick = limpa; },
-  async envia(d) { await S.api.rpc('os_entregar', { p_pedido: P.id, p: { quem: d.quem, nome: d.quem === 'outro' ? d.nome : null, documento: d.quem === 'outro' ? d.documento : null, assinatura: ass } }); await (depois ? depois() : reler(P, 'Aparelho entregue'));
+  async envia(d) { const y = /^aut\d$/.test(d.quem) ? aut[Number(d.quem.slice(3))] : null, outro = d.quem !== 'cliente';
+    await S.api.rpc('os_entregar', { p_pedido: P.id, p: { quem: outro ? 'outro' : 'cliente', nome: y ? y.nome : outro ? d.nome : null, documento: y?.documento || (outro ? d.documento : null), assinatura: ass } }); await (depois ? depois() : reler(P, 'Aparelho entregue'));
     setTimeout(() => janela({ titulo: fim ? 'Aparelho devolvido' : 'Aparelho entregue', botao: '', corpo: `<p>A senha do aparelho foi apagada. Quer imprimir o comprovante de entrega?</p><div class="pilha"><button type="button" class="bt bt-pri" data-papel="80">${ico('imprimir')}Comprovante 80 mm</button><button type="button" class="bt" data-papel="a4">${ico('imprimir')}Comprovante A4</button></div>`,
       aoAbrir(j, fecha) { j.querySelectorAll('[data-papel]').forEach((b) => { b.onclick = () => { fecha(); imprimirEntrega(P.id, b.dataset.papel).catch((e) => toast(e.message, 'erro')); }; }); } }), 50); } });
 }
@@ -369,7 +389,9 @@ export const acoesOS = (get) => ({
   osSoma: () => janelaSoma(get()),
   osEntrega: () => janelaEntrega(get()),
   osFim: (b) => janelaFim(get(), b.dataset.v),
-  async osSit(b) { const P = get(); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
+  osAut() { const P = get(); mais.janelaAutorizados(P, entradaDe(P), () => reler(P)); },
+  ...mais.acoesPecas(get, () => reler(get())),
+  async osSit(b) { const P = get(); if (b.dataset.v === 'peca') return mais.janelaPeca(P, entradaDe(P), () => reler(P, 'Situação: Aguardando peça')); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
   osComp: (b) => imprimir(get().id, b.dataset.papel),
   osCompE: (b) => imprimirEntrega(get().id, b.dataset.papel),
   async osSenhaQuem() { const P = get(), l = await S.api.rpc('os_senha_quem', { p_pedido: P.id }), t = { guardou: 'Guardou', viu: 'Abriu', apagou: 'Apagada' };
@@ -404,7 +426,7 @@ const modoBancada = {
     <div class="mb">
       <section class="bloco-p mb-topo"><p class="maior"><b>${esc(P.objeto || P.titulo)}</b></p><p>${esc(c?.nome || 'Sem cliente')}${f?.serie ? ` · ${rotuloSerie(f)} ${esc(f.serie)}` : ''}${P.prazo ? ` · entregar até <b class="${P.prazo < hoje() ? 'deve' : ''}">${dataBR(P.prazo)}</b>` : ''}</p>
         <h2>Defeito que o cliente contou</h2><p class="mb-defeito">${esc(f?.defeito || P.descricao || 'Não anotado')}</p>${f?.fim && f.fim_motivo ? `<p>Motivo: ${esc(f.fim_motivo)}</p>` : ''}${f?.tem_senha && abreSenha(P) ? `<button class="bt" data-a="mbSenha">${ico('cadeado')}Ver a senha</button>` : ''}</section>
-      ${muda ? `<section class="bloco-p"><h2>Mudar a situação</h2><div class="rc-sits grande" role="group" aria-label="Situação">${sitsDe(s, []).map((y) => `<button data-a="mbSit" data-v="${y.k}" aria-pressed="${y.k === s.k}" class="sit-${y.k}">${esc(y.n)}</button>`).join('')}</div>${s.k === 'aprovacao' ? travaAviso : ''}${finsDe(P, MB.x).some((y) => y.k === 'sem_conserto') ? '<button class="bt rc-sem" data-a="mbFim" data-v="sem_conserto">Sem conserto</button>' : ''}</section>` : ''}
+      ${muda ? `<section class="bloco-p"><h2>Mudar a situação</h2><div class="rc-sits grande" role="group" aria-label="Situação">${sitsDe(s, []).map((y) => `<button data-a="mbSit" data-v="${y.k}" aria-pressed="${y.k === s.k}" class="sit-${y.k}">${esc(y.n)}</button>`).join('')}</div>${s.k === 'aprovacao' ? travaAviso : ''}${mais.esperaHTML(MB.x)}${finsDe(P, MB.x).some((y) => y.k === 'sem_conserto') ? '<button class="bt rc-sem" data-a="mbFim" data-v="sem_conserto">Sem conserto</button>' : ''}</section>` : ''}
       <section class="bloco-p"><h2>Conferência na entrada</h2>${ck.length ? `<dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<p class="dica">Não foi feita na entrada.</p>'}${(f?.acessorios || []).length ? `<p>Veio junto: ${esc(f.acessorios.join(', '))}</p>` : ''}</section>
       <section class="bloco-p"><h2>Fotos</h2><div class="fotos">${MB.fotos.filter((x) => !x.legenda?.startsWith('Assinatura')).map((x) => `<img src="${esc(x.mini)}" alt="${esc(x.legenda || 'Foto do aparelho')}">`).join('')}${aberto && S.ctx.grava && MB.fotos.length < 12 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" data-mbfoto class="so-leitor"></label>` : ''}</div></section>
       <section class="bloco-p"><h2>Peças</h2>${ps.length ? `<ul class="curta">${ps.map((i) => `<li><span>${esc(i.descricao)} × ${qtdBR(i.qtd)}<small>${P.etapa === 'concluido' ? 'Saiu do estoque' : 'Reservada para esta OS'}</small></span></li>`).join('')}</ul>` : '<p class="dica">Nenhuma peça na OS.</p>'}
@@ -416,7 +438,7 @@ const modoBancada = {
   },
   acoes: {
     mbSenha: () => verSenha(por('pedidos', MB.id)),
-    async mbSit(b) { await S.api.rpc('os_situacao', { p_pedido: MB.id, p_sit: b.dataset.v }); await voltaMB(); toast(`Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); },
+    async mbSit(b) { if (b.dataset.v === 'peca') return mais.janelaPeca(por('pedidos', MB.id), MB.x, voltaMB); await S.api.rpc('os_situacao', { p_pedido: MB.id, p_sit: b.dataset.v }); await voltaMB(); toast(`Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); },
     mbSoma: () => janelaSoma(por('pedidos', MB.id), voltaMB),
     mbEntrega: () => janelaEntrega(por('pedidos', MB.id), voltaMB),
     mbFim: (b) => janelaFim(por('pedidos', MB.id), b.dataset.v, voltaMB),
@@ -429,8 +451,8 @@ const modoBancada = {
 // #/bancada é a lista por situação; #/bancada/<id da OS> é o modo bancada daquela OS (mesma rota: quem vê a bancada vê a OS)
 let naOS = false; const T = () => (naOS ? modoBancada : telas.bancada);
 const bancadaOuOS = { entra(c) { naOS = !!c?.a; return T().entra(c); }, render: (...x) => T().render(...x), get acoes() { return T().acoes; }, get envia() { return T().envia; }, digita: (...x) => T().digita?.(...x), muda: (...x) => T().muda?.(...x) };
-export const rotas = { receber: ['Receber aparelho', 'chegou', receber], ...telas.rotas, bancada: ['Bancada', 'tarefas', bancadaOuOS] };
-export const menu = [['receber', 'Receber aparelho', 'chegou'], ...telas.menu];
+export const rotas = { receber: ['Receber aparelho', 'chegou', receber], ...telas.rotas, ...mais.rotas, bancada: ['Bancada', 'tarefas', bancadaOuOS] };
+export const menu = [['receber', 'Receber aparelho', 'chegou'], ...telas.menu, ...mais.menu];
 
 // ---------------------------------------------------------------- demonstração: ?ramo=assistencia vira uma assistência de celular e notebook
 export async function demo(api, { ESPACO, id, plano, qtos, db }) {
@@ -458,7 +480,7 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
   await api.rpc('receber', { p_pedido: ve.id, p_valor: 150, p_forma: 'pix' }); await api.rpc('os_entregar', { p_pedido: ve.id, p: { quem: 'outro', nome: 'Renata Andrade', documento: '12.345.678-9' } });
   await db.query("update ans_pedidos set concluido_em = now() - interval '6 days' where id = $1", [ve.id]); await db.query("update ans_os_retiradas set em = now() - interval '6 days' where pedido_id = $1", [ve.id]);
   // parte 2: situação na bancada, aviso de pronto, peças com reserva e dados, película na conta da OS, entregues do mês e um retorno na garantia
-  for (const [r, sit] of [[dc, 'diagnostico'], [rs, 'peca'], [pg, 'peca'], [jl, 'teste']]) try { await api.rpc('os_situacao', { p_pedido: r.id, p_sit: sit }); } catch (e) { console.warn('situação da demonstração:', e.message); }
+  for (const [r, sit] of [[dc, 'diagnostico'], [jl, 'teste']]) try { await api.rpc('os_situacao', { p_pedido: r.id, p_sit: sit }); } catch (e) { console.warn('situação da demonstração:', e.message); }
   await api.rpc('os_avisou', { p_pedido: mv.id, p_tipo: 'pronto' });
   for (const [nome, codigo, preco, custo, qtd, comp, qual, gar] of [['Tela Galaxy A54 OLED', 'P-A54-TELA', 280, 160, 2, 'Galaxy A54', 'oem', 90], ['Conector de carga USB-C Galaxy A', 'P-A-CON', 40, 9, 6, 'Galaxy A14, A24, A34, Tab A8', 'paralela', 90], ['Bateria iPhone 11', 'P-IP11-BAT', 120, 55, 3, 'iPhone 11', 'original', 180], ['Tela Redmi Note 12', 'P-RN12-TELA', 210, 120, 0, 'Redmi Note 12 4G', 'paralela', 90]]) {
     const [x] = await api.inserir('itens', { tipo: 'produto', nome, codigo, preco, custo, categoria: 'Peças', minimo: 1 }); I[nome] = x;
@@ -481,4 +503,17 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
     const sc = await os({ cliente_nome: 'Renan Costa', cliente_telefone: '(21) 98444-5566', aparelho: 'celular', marca: 'LG', modelo: 'K62', serie: '354433221100998', acessorios: [], checklist: { liga: 'avaria', molhado: 'avaria', tela: 'ok', traseira: 'ok', camera: 'nt', botoes: 'nt', som: 'nt', conector: 'nt', biometria: 'nt', riscos: 'ok' }, defeito: 'Caiu na água, não liga', previsao: H }, [], 2, T1);
     await api.rpc('os_fim', { p_pedido: sc.id, p: { fim: 'sem_conserto', motivo: 'Placa oxidada, sem peça no mercado', taxa: true } });
   } catch (e) { console.warn('parte 3 da demonstração:', e.message); }
+  // parte 5: peça esperando com fornecedor e previsão, quem pode retirar, peça com fornecedor e troca aberta, um pronto parado há 40 dias
+  try {
+    await api.rpc('os_aguardar_peca', { p_pedido: rs.id, p: { peca: 'Conector de carga USB-C', fornecedor: 'Distribuidora Sul', previsao: H } });
+    await db.query("update ans_os_espera_peca set previsao = previsao - 2, pedido_em = pedido_em - 6 where pedido_id = $1", [rs.id]); // chegou atrasada
+    await api.rpc('os_aguardar_peca', { p_pedido: pg.id, p: { peca: 'Tela Redmi Note 12', fornecedor: 'Peças Rio', previsao: maisDias(H, 3) } });
+    await api.rpc('os_autorizar', { p_pedido: mv.id, p_lista: [{ nome: 'Fernanda Vinícius', documento: '98.765.432-1' }] });
+    await api.rpc('peca_fornecedor', { p_item: I['Conector de carga USB-C Galaxy A'].id, p: { fornecedor: 'Distribuidora Sul', garantia_forn_dias: 90 } });
+    await api.rpc('peca_fornecedor', { p_item: I['Bateria iPhone 11'].id, p: { fornecedor: 'Peças Rio', garantia_forn_dias: 180 } });
+    await api.rpc('os_rma_abrir', { p_pedido: rs.id, p: { item_id: I['Conector de carga USB-C Galaxy A'].id, motivo: 'Conector novo veio com mau contato' } });
+    const pp = await os({ cliente_nome: 'Wagner Pires', cliente_telefone: '(21) 98222-4455', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy J7', serie: '357711223344556', defeito: 'Não liga', valor: 120, aprovado: true, checklist: { liga: 'avaria' } }, ['fazendo', 'pronto'], 45, T2);
+    await db.query("update ans_pedidos set etapa_desde = now() - interval '40 days' where id = $1", [pp.id]);
+    await api.rpc('os_avisou', { p_pedido: pp.id, p_tipo: 'pronto' }); await db.query("update ans_os_avisos set em = now() - interval '38 days' where pedido_id = $1", [pp.id]);
+  } catch (e) { console.warn('parte 5 da demonstração:', e.message); }
 }

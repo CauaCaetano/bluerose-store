@@ -146,3 +146,41 @@
 .cert-fotos figure { margin: 0; break-inside: avoid; } .cert-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #ccd3e0; }
 .cert-fotos figcaption { font-size: .8125rem; color: #4b5670; }
 @media print { .cert-fotos { grid-template-columns: repeat(4, 1fr); } }
+
+/* parte 5 (dedetizacao5.js): pontos de isca, aplicação parcial, assinatura, recebido na porta */
+.d5 { display: grid; gap: 12px; margin: 12px 0; min-width: 0; }
+.d5 fieldset { margin: 0; padding: 10px 12px 12px; border: 1px solid var(--linha); border-radius: var(--r); display: grid; gap: 10px; min-width: 0; }
+.d5 legend { font-weight: 700; padding: 0 6px; }
+.d5-res { margin: 0; }
+.d5-setor { border: 1px solid var(--linha); border-radius: var(--r); padding: 0 10px; }
+.d5-setor > summary { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.d5-setor > summary span { color: var(--cinza); font-weight: 600; }
+.d5-setor[open] { padding-bottom: 10px; }
+.d5-pl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.d5-pt { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--linha); }
+.d5-cod { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .d5-cod small { color: var(--cinza); }
+.d5-sit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.d5-tq { min-height: 44px; padding: 6px 4px; border: 1px solid var(--linha); border-radius: var(--r); background: var(--branco); color: var(--tinta); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+@media (max-width: 480px) { .d5-sit { grid-template-columns: 1fr 1fr; } }
+.d5-tq[aria-pressed=true] { color: #fff; border-color: transparent; }
+.d5-consumida[aria-pressed=true] { background: var(--verm); } .d5-intacta[aria-pressed=true] { background: var(--verde); }
+.d5-danificada[aria-pressed=true] { background: var(--amb); } .d5-trocada[aria-pressed=true] { background: var(--azul); }
+.d5-s { display: inline-block; padding: 1px 8px; border-radius: 2px; font-weight: 600; font-size: .8125rem; }
+.d5-s.d5-consumida { background: var(--verm-c); color: var(--verm); } .d5-s.d5-intacta { background: var(--verde-c); color: var(--verde); }
+.d5-s.d5-danificada, .d5-s.d5-sem_acesso { background: var(--amb-c); color: var(--amb); } .d5-s.d5-trocada { background: var(--azul-c); color: var(--azul); }
+.d5-parcial { border: 1px solid var(--linha); border-radius: var(--r); padding: 0 12px; }
+.d5-parcial > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.d5-parcial[open] { display: grid; gap: 10px; padding-bottom: 12px; }
+.d5-amb, .d5-formas { display: flex; flex-wrap: wrap; gap: 6px; }
+.d5-assina figure { margin: 0; display: grid; gap: 4px; } .d5-assina img { width: 100%; max-width: 360px; height: auto; border: 1px solid var(--linha); background: #fff; }
+.d5-rl li { gap: 8px; } .d5-rs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.d5-tot { margin: 0 0 8px; }
+.d5-cli { min-width: min(100%, 320px); } .d5-cli select { width: 100%; }
+.d5-link { display: block; overflow-wrap: anywhere; color: #4b5670; }
+.d5-comprar { margin-left: 6px; background: var(--verm-c); color: var(--verm); }
+.d5-folha h3 { margin: 18px 0 6px; font-size: 1rem; } .d5-rt { margin: 0 0 4px; }
+.cert-parcial { margin: 0; padding: 8px 10px; border-left: 4px solid #b26b00; background: #fff6e5; }
+.cert-cli img { display: block; max-width: 220px; height: 60px; object-fit: contain; object-position: left bottom; }
+.cert-assina:has(.cert-cli) { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+@media (max-width: 600px) { .cert-assina:has(.cert-cli) { grid-template-columns: 1fr; } }
+@media print { .cert-assina:has(.cert-cli) { grid-template-columns: repeat(3, 1fr); } }

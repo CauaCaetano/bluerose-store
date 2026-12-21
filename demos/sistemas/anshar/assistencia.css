@@ -108,3 +108,15 @@
 .rc-espera { margin: 6px 0; padding: 8px 10px; background: var(--amb-c); border-radius: var(--r); color: #5c3800; }
 .rc-bancada td small.deve { color: var(--verm); font-weight: 600; }
 .rc-bancada td .link { display: block; margin-top: 2px; text-align: left; }
+/* parte 5 (33-assistencia5.sql): fotos por lado, quem pode retirar, aceite, comprovante com fotos */
+.rc-foto-b { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.rc-foto-b .poe-foto { min-height: 64px; width: auto; height: auto; padding: 8px 4px; }
+.rc-fotos .fotos button { width: 84px; height: 84px; }
+.rc-auts .rc-aut { margin-bottom: 6px; }
+.rc-aceite { max-width: 640px; }
+.rc-javeio { margin-top: 8px; }
+.os-rec .rc-aceite { font-size: .8125rem; margin: 0 0 6px; text-align: left; }
+.rc-fotos-c { display: flex; flex-wrap: wrap; gap: 8px; } .rc-fotos-c figure { margin: 0; width: 96px; text-align: center; font-size: .6875rem; }
+.rc-fotos-c img { width: 96px; height: 96px; object-fit: cover; border: 1px solid #999; }
+.rc-radio .caixinha input { width: 22px; height: 22px; flex: none; margin-top: 2px; } .rc-radio .caixinha span { flex: 1; text-align: left; }
+:is(.t-os-producao, .t-os-paradas, .t-os-rma, .t-os-aparelho, .t-bancada, .t-os-pecas) table.tab.cartao td[data-l]::before { content: attr(data-l) ": "; color: var(--cinza); font-size: .875rem; }
