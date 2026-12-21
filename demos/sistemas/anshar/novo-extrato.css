@@ -27,3 +27,8 @@
   .nx-estados button { min-height: 56px; padding: 6px 10px; }
   .nx-previa { table-layout: auto; }
 }
+/* repasse do provedor de boleto e boleto pago que não caiu (15-conciliacao) */
+.nx-rep { margin-top: 4px; font-size: .875rem; } .nx-rep summary { color: var(--azul); font-weight: 600; cursor: pointer; }
+.nx-rep ul { margin: 4px 0 0; padding: 0; list-style: none; } .nx-rep li { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--linha-2); }
+.nx-rep li span { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; } .nx-rep small { color: var(--cinza); }
+.nx-soma { margin: 10px 0 0; font-size: .9375rem; }

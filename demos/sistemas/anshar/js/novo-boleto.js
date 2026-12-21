@@ -161,14 +161,19 @@ export const acoesBoleto = (P) => {
 };
 
 // ============================================================ tela: Boletos
-const L = { f: { situacao: '', texto: '', de: '', ate: '' }, r: null, erro: '' };
+const L = { f: { situacao: '', texto: '', de: '', ate: '' }, r: null, erro: '', nc: null };
+// boleto pago cujo dinheiro não apareceu no extrato do banco até o prazo (15-conciliacao): só quem é do financeiro e já importa o extrato
+const lerNaoCaiu = async () => { if (!pode('financeiro') || !tem('financeiro')) return; try { L.nc = await S.api.rpc('boletos_nao_caiu', { p_espaco: S.espaco }); } catch { L.nc = null; } desenhar(true); };
+const faixaNaoCaiu = () => { const n = L.nc?.lista?.length; if (!n) return '';
+  const soma = L.nc.lista.reduce((a, x) => a + Number(x.liquido), 0);
+  return `<p class="dica tarde bo-naocaiu">${ico('urgente')}${plural(n, 'boleto pago ainda não caiu', 'boletos pagos ainda não caíram')} no banco depois do prazo (${brl(soma)} líquido). <a href="#/extrato">Ver na conferência do extrato</a></p>`; };
 const lerLista = async (pular = 0) => { try { const r = await S.api.rpc('boletos_lista', { p_espaco: S.espaco, f: { ...L.f, pular, limite: 50 } }); if (pular) L.r.linhas.push(...r.linhas); else L.r = r; L.erro = ''; } catch (e) { L.erro = e.message; } desenhar(true); };
 const lista = {
-  entra({ q } = {}) { if (q?.get('situacao')) L.f.situacao = q.get('situacao'); L.r = null; if (veBoleto()) { estado(true).then(() => desenhar(true)).catch(() => {}); lerLista(); } },
+  entra({ q } = {}) { if (q?.get('situacao')) L.f.situacao = q.get('situacao'); L.r = null; L.nc = null; if (veBoleto()) { estado(true).then(() => desenhar(true)).catch(() => {}); lerLista(); lerNaoCaiu(); } },
   render() {
     if (!veBoleto()) return semCargo('Boletos'); const e = FS.est, r = L.r, s = r?.soma;
     return `<header class="cab"><h1>Boletos</h1><div class="cab-dir">${pode('financeiro') ? `<a class="bt" href="#/contas?aba=receber">${ico('contas')}Contas a receber</a>` : ''}${e?.pode?.config ? `<a class="bt" href="#/boleto-config">${ico('ajustes')}Conta de cobrança</a>` : ''}</div></header>
-    ${faixaAmb(e)}${e && !e.ligado ? desligado(e) : ''}
+    ${faixaAmb(e)}${e && !e.ligado ? desligado(e) : ''}${faixaNaoCaiu()}
     ${s ? `<div class="tres-n"><div><b>${brl(s.aberto)}</b><span>em aberto</span></div><div><b class="${Number(s.vencido) ? 'deve' : ''}">${brl(s.vencido)}</b><span>vencido</span></div><div><b>${brl(s.pago)}</b><span>recebido por boleto e Pix</span></div><div><b class="${s.problema ? 'deve' : ''}">${s.problema}</b><span>com pendência</span></div></div>` : ''}
     <div class="filtros"><label class="so-leitor" for="bo-q">Buscar</label><input id="bo-q" type="search" data-bo-f="texto" placeholder="Cliente, conta, pedido ou nosso número" value="${esc(L.f.texto)}"><label class="bo-data">Vence de<input type="date" data-bo-f="de" value="${L.f.de}"></label><label class="bo-data">até<input type="date" data-bo-f="ate" value="${L.f.ate}"></label></div>
     <div class="filtros"><div class="troca bo-sit" role="group" aria-label="Situação">${[['', 'Todos'], ['aberto', 'Em aberto'], ['vencido', 'Vencidos'], ['pago', 'Pagos'], ['cancelado', 'Cancelados'], ['problema', 'Com pendência']].map(([k, n]) => `<button data-a="sit" data-v="${k}" aria-pressed="${L.f.situacao === k}">${n}</button>`).join('')}</div></div>
@@ -195,6 +200,7 @@ const config = {
       ${g ? `<div class="pilha">${e.ligado ? `<button class="bt ${e.aviso ? '' : 'bt-pri'}" data-a="aviso">${ico('repete')}${e.aviso ? 'Ligar o aviso de novo' : 'Ligar a baixa automática'}</button>` : ''}${e.ambiente === 'producao' ? '<button class="bt" data-a="amb" data-v="sandbox">Voltar para teste</button>' : `<button class="bt ${e.testou && e.token_producao ? 'bt-pri' : ''}" data-a="amb" data-v="producao">Passar para produção</button>`}</div>` : ''}</section>
       <section class="bloco-p"><h2>Como ligar</h2><ol class="bo-passos"><li>Abra a conta da empresa no <b>Asaas</b> (asaas.com), com o CNPJ (ou CPF) da empresa. Para testar antes, abra também uma conta em sandbox.asaas.com.</li><li>No Asaas, entre em Integrações e gere a chave da API. Cole aqui embaixo (a de teste e, depois, a de produção).</li><li>Toque em "Ligar a baixa automática": o Asaas passa a avisar o Anshar quando o cliente paga, e a conta a receber fica paga sozinha.</li><li>Gere um boleto de teste numa conta a receber, confira e passe para produção.</li></ol><p class="dica">${CUSTO} A chave fica guardada só no servidor: depois de colada, ninguém vê de novo.</p></section></div>
     <form class="bloco-p bo-form" data-f="cfg"><h2>Multa, juros e prazo</h2><div class="tres"><label>Multa por atraso (%)<input name="multa" inputmode="decimal" value="${n2(e.multa)}" maxlength="4" ${dis}></label><label>Juros por mês (%)<input name="juros" inputmode="decimal" value="${n2(e.juros)}" maxlength="4" ${dis}></label><label>Aceitar até quantos dias depois do vencimento<input name="dias" type="number" min="1" max="120" value="${e.dias_baixa}" ${dis}></label></div>
+      <label>Avisar quando o boleto pago não cair no banco em (dias úteis)<input name="dcred" type="number" min="1" max="15" value="${e.dias_credito ?? 2}" ${dis}></label>
       <label>Recado no boleto (opcional)<input name="inst" maxlength="200" value="${esc(e.instrucoes || '')}" placeholder="Ex.: Dúvidas pelo WhatsApp (11) 4000-0000" ${dis}></label><p class="dica">A lei limita a multa a 2% e os juros a 1% ao mês. Dá para mudar em cada boleto na hora de gerar.</p>
       ${g ? '<button class="bt bt-pri">Salvar</button>' : ''}</form>
     <form class="bloco-p bo-form" data-f="tk"><h2>Chave da API do Asaas</h2><p>Cole a chave da conta da empresa. Ela é guardada só no servidor e nunca volta para esta tela.</p>
@@ -202,7 +208,7 @@ const config = {
       ${g ? `<div class="pilha"><button class="bt bt-pri">Guardar chave</button>${e.token_sandbox || e.token_producao ? '<button type="button" class="link perigo" data-a="tira">Tirar uma chave</button>' : ''}</div>` : ''}</form>`;
   },
   envia: {
-    async cfg(d) { const n = (t) => Number(String(t).replace(',', '.')); FS.est = await S.api.rpc('boleto_salvar', { p_espaco: S.espaco, p: { ambiente: FS.est.ambiente, multa: n(d.multa), juros: n(d.juros), dias_baixa: Number(d.dias), instrucoes: d.inst } }); desenhar(true); toast('Salvo'); },
+    async cfg(d) { const n = (t) => Number(String(t).replace(',', '.')); FS.est = await S.api.rpc('boleto_salvar', { p_espaco: S.espaco, p: { ambiente: FS.est.ambiente, multa: n(d.multa), juros: n(d.juros), dias_baixa: Number(d.dias), instrucoes: d.inst, dias_credito: Number(d.dcred) || 2 } }); desenhar(true); toast('Salvo'); },
     async tk(d, f) { if (!d.token.trim()) throw new Error('Cole a chave da API.'); FS.est = await S.api.rpc('boleto_token', { p_espaco: S.espaco, p_ambiente: d.amb, p_token: d.token.trim() }); f.reset(); desenhar(true); toast('Guardada no servidor'); },
   },
   acoes: {
@@ -239,6 +245,19 @@ export async function demo(api, ctx) {
     const l3 = await api.rpc('lancar', { p_espaco: ESPACO, p: { tipo: 'entrada', descricao: 'Recarga de gás no restaurante', categoria: 'Vendas', valor: 320, vencimento: mais(1), cliente_id: C['Rosana Teles'] } });
     const r3 = await executar({ acao: 'emitir', lancamento_id: l3, documento: '52998224725' }, deps);
     await api.rpc('lancar', { p_espaco: ESPACO, p: { tipo: 'entrada', descricao: 'Manutenção preventiva trimestral', categoria: 'Contratos', valor: 900, vencimento: mais(12), cliente_id: C['Clínica Sorriso'] } }); // conta para gerar boleto na hora
+    // conciliação com o extrato: dois boletos pagos há 4 dias chegaram ao Itaú num TED só do Asaas (líquido da tarifa de R$ 1,99 cada); um pago há 10 dias ainda não caiu
+    try {
+      const pago = async (desc, valor, cli, doc, forma, d) => { const l = await api.rpc('lancar', { p_espaco: ESPACO, p: { tipo: 'entrada', descricao: desc, categoria: 'Serviços', valor, vencimento: mais(5), cliente_id: C[cli] } });
+        const b = (await executar({ acao: 'emitir', lancamento_id: l, documento: doc }, deps)).boletos[0], x = new Date(`${mais(d)}T10:00:00-03:00`);
+        await receberAviso({ espaco: ESPACO, cabecalhos: { 'asaas-access-token': s.aviso_token }, corpo: PROVEDORES.falso.pagar(b.externo, forma, null, x) }, deps); return valor - PROVEDORES.falso.tarifa; };
+      const liq = (await pago('Revisão do ar da recepção', 480, 'Academia Pulso', '11444777000161', 'pix', -4)) + (await pago('Troca de filtros do salão', 260, 'Condomínio Ipê', '45723174000110', 'boleto', -4));
+      await pago('Visita técnica de orçamento', 150, 'Rosana Teles', '52998224725', 'boleto', -10);
+      // na demonstração o boleto é de teste (sandbox), que a conciliação não usa (dinheiro de mentira); marca como do provedor de simulação, só aqui
+      await db.query("update ans_boletos set provedor = 'falso' where espaco = $1", [ESPACO]);
+      const ct = (await db.query("select c.id, (select saldo_final from ans_extrato_importacoes i where i.conta_id = c.id and saldo_final is not null order by saldo_em desc, criado desc limit 1) saldo from ans_extrato_contas c where c.espaco = $1 order by c.criado limit 1", [ESPACO])).rows[0];
+      if (ct) await api.rpc('importar_extrato', { p_espaco: ESPACO, p: { conta_id: ct.id, arquivo: 'extrato-itau-repasse.ofx', formato: 'ofx', saldo_final: Math.round((Number(ct.saldo) + liq) * 100) / 100, saldo_em: H,
+        linhas: [{ data: mais(-2), valor: Math.round(liq * 100) / 100, descricao: 'TED RECEBIDA ASAAS GESTAO FINANCEIRA S A', documento: '5501', fitid: `ASAAS${mais(-2).replace(/-/g, '')}01`, forma: 'transferencia' }] } });
+    } catch (e) { console.warn('Demonstração do repasse do boleto:', e.message); }
     // um vencido de exemplo (só a demonstração mexe na data direto no banco)
     await db.exec('alter table ans_lancamentos disable trigger boleto_vivo');
     try { await db.query('update ans_boletos set vencimento = $2 where id = $1', [r3.boletos[0].id, mais(-4)]); await db.query('update ans_lancamentos set vencimento = $2 where id = $1', [l3, mais(-4)]); }

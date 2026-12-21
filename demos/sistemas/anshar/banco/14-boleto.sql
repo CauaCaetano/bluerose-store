@@ -312,3 +312,406 @@ do $$ declare f record; begin
 end $$;
 -- a política de leitura dos boletos chama esta
 grant execute on function ans_privado.ve_boleto(uuid, uuid, uuid) to authenticated;
+
+-- ============================================================ 15. conciliação do boleto com o extrato do banco (21/12/2026)
+-- Este bloco é o FIM do 14-boleto.sql e também o arquivo banco/15-conciliacao.sql, com o mesmo texto (o teste confere). Em produção o 13 e o 14 já rodaram: aplique só o 15. Pode rodar de novo.
+-- O problema: o cliente paga o boleto, o aviso do Asaas já dá baixa na conta a receber, e dias depois o Asaas repassa o dinheiro para o banco da empresa
+-- LÍQUIDO da tarifa e, muitas vezes, num crédito só ("TED ASAAS ...") de vários boletos. Na conferência do extrato isso aparecia como "sem par".
+-- Agora: (1) o crédito do repasse casa com o conjunto de boletos pagos (soma do bruto menos as tarifas = valor creditado), com um clique, e a tarifa vira
+-- despesa paga em "Tarifas bancárias"; (2) boleto pago que não caiu no banco até o dia do crédito + N dias úteis aparece como "pago, mas ainda não caiu";
+-- (3) boleto de banco que credita direto (provedor que não repassa) continua casando pela conta a receber, pelo valor, e o nosso número na linha do extrato conta como nome igual.
+-- Do Asaas (docs.asaas.com, cobrança e aviso): netValue = valor líquido depois da tarifa; estimatedCreditDate = data prevista do crédito; creditDate = data em que o crédito ficou disponível.
+-- A cobrança não tem campo de tarifa: a tarifa é o bruto pago menos o líquido.
+
+alter table public.ans_boletos add column if not exists valor_liquido numeric(12,2), add column if not exists credito_previsto date, add column if not exists credito_em date,
+  add column if not exists extrato_linha_id uuid references public.ans_extrato_linhas(id) on delete set null,   -- a linha do extrato em que o repasse caiu
+  add column if not exists juros_lanc_id uuid references public.ans_lancamentos(id) on delete set null;         -- a conta "Juros e multa" que a baixa criou (faz parte do bruto)
+create index if not exists ans_boletos_repassar on public.ans_boletos (espaco, pago_em) where situacao = 'pago' and extrato_linha_id is null;
+create index if not exists ans_boletos_linha on public.ans_boletos (extrato_linha_id) where extrato_linha_id is not null;
+create index if not exists ans_boletos_juros on public.ans_boletos (juros_lanc_id) where juros_lanc_id is not null;
+alter table public.ans_boleto_conf add column if not exists dias_credito int not null default 2 check (dias_credito between 1 and 15); -- dias úteis de folga até o dinheiro aparecer no banco
+alter table public.ans_extrato_linhas add column if not exists repasse uuid[];                                  -- sugestão: os boletos que formam este crédito
+alter table public.ans_extrato_linhas drop constraint if exists ans_extrato_linhas_acao_check;
+alter table public.ans_extrato_linhas add constraint ans_extrato_linhas_acao_check check (acao in ('casou','baixou','criou','repasse'));
+
+-- ------------------------------------------------------------ peças
+-- provedor que recebe na conta dele e depois repassa ao banco da empresa (líquido). Banco que emite o próprio boleto credita direto e não entra aqui.
+create or replace function ans_privado.boleto_repassa(p text) returns boolean language sql immutable set search_path = '' as $$ select coalesce(p in ('asaas','falso'), false) $$;
+-- o nome do provedor na descrição do extrato ("TED RECEBIDA ASAAS GESTAO FINANCEIRA", "PIX RECEBIDO ASAAS IP")
+create or replace function ans_privado.boleto_no_extrato(d text) returns boolean language sql immutable set search_path = '' as $$ select upper(coalesce(d, '')) ~ 'ASAAS' $$;
+-- d + n dias úteis (sem sábado, domingo e feriado nacional fixo)
+create or replace function ans_privado.dias_uteis(d date, n int) returns date language plpgsql immutable set search_path = '' as $$
+declare r date := d; k int := 0;
+begin
+  if r is null then return null; end if;
+  while k < greatest(coalesce(n, 0), 0) loop
+    r := r + 1;
+    if extract(isodow from r) < 6 and to_char(r, 'MM-DD') not in ('01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25') then k := k + 1; end if;
+  end loop;
+  return r;
+end $$;
+-- dia em que o dinheiro do boleto fica livre no provedor: o informado, o previsto ou o dia do pagamento
+create or replace function ans_privado.boleto_credito(b public.ans_boletos) returns date language sql stable set search_path = '' as $$
+  select coalesce(b.credito_em, b.credito_previsto, (b.pago_em at time zone 'America/Sao_Paulo')::date) $$;
+
+-- boletos pagos que o provedor vai repassar e que nenhuma linha do extrato pegou; só das unidades que a pessoa vê. Só produção (o sandbox não manda dinheiro de verdade; o "falso" é a demonstração).
+create or replace function ans_privado.repasse_candidatos(e uuid, p_data date)
+returns table (id uuid, bruto numeric, liquido numeric, credito date) language sql stable security definer set search_path = '' as $$
+  select b.id, b.valor_pago, coalesce(b.valor_liquido, b.valor_pago), ans_privado.boleto_credito(b)
+  from public.ans_boletos b
+  where b.espaco = e and b.situacao = 'pago' and b.extrato_linha_id is null and b.valor_pago > 0 and ans_privado.boleto_repassa(b.provedor) and (b.ambiente = 'producao' or b.provedor = 'falso')
+    and ans_privado.na_unidade(e, b.unidade_id) and (b.pago_em at time zone 'America/Sao_Paulo')::date <= p_data
+    and ans_privado.boleto_credito(b) between p_data - 40 and p_data + 1
+$$;
+-- acha os boletos que formam um crédito: soma do líquido = valor creditado. Em ordem do dia do crédito, procura a sequência seguida de boletos
+-- (o provedor repassa o saldo de um período) que começa mais cedo e, empatando, a mais curta. Um dia só e um boleto só são sequências também.
+-- Com o nome do provedor na descrição, aceita até R$ 5,00 a menos no banco (tarifa da transferência, que também vira tarifa).
+create or replace function ans_privado.repasse_achar(e uuid, p_data date, p_valor numeric, p_desc text, p_fora uuid[] default '{}') returns uuid[] language plpgsql stable security definer set search_path = '' as $$
+declare r uuid[]; fol numeric := case when ans_privado.boleto_no_extrato(p_desc) then 5 else 0.005 end;
+begin
+  if p_valor is null or p_valor <= 0 then return null; end if;
+  with c as (select * from ans_privado.repasse_candidatos(e, p_data) k where not (k.id = any(coalesce(p_fora, '{}'))) order by k.credito, k.id limit 300),
+    o as (select c.id, c.liquido, sum(c.liquido) over (order by c.credito, c.id) acum, row_number() over (order by c.credito, c.id) n from c),
+    w as (select a.n i, b.n j from o a join o b on b.n >= a.n where (b.acum - a.acum + a.liquido) - p_valor between -0.005 and fol order by a.n, b.n limit 1)
+  select array_agg(o.id order by o.n) into r from o, w where o.n between w.i and w.j;
+  return r;
+end $$;
+-- o que a tela mostra de um repasse (sugerido ou já conferido)
+create or replace function ans_privado.repasse_json(e uuid, ids uuid[], p_valor numeric) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('qtd', count(*), 'bruto', coalesce(sum(b.valor_pago), 0), 'tarifa', round(coalesce(sum(b.valor_pago), 0) - abs(p_valor), 2), 'provedor', (array_agg(b.provedor))[1],
+    'todos', count(*) = coalesce(cardinality(ids), 0) and coalesce(bool_and(ans_privado.na_unidade(e, b.unidade_id)), false),
+    'boletos', coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'descricao', b.descricao, 'cliente', c.nome, 'valor_pago', b.valor_pago, 'liquido', coalesce(b.valor_liquido, b.valor_pago),
+      'pago_em', b.pago_em, 'forma', b.forma_paga, 'credito', ans_privado.boleto_credito(b)) order by b.pago_em, b.id) filter (where ans_privado.na_unidade(e, b.unidade_id)), '[]'))
+  from public.ans_boletos b join public.ans_clientes c on c.id = b.cliente_id where b.espaco = e and b.id = any(coalesce(ids, '{}')) $$;
+
+-- boleto pago cujo dinheiro não apareceu em nenhuma linha do extrato até o dia do crédito + N dias úteis (só quem já importa extrato)
+create or replace function ans_privado.boletos_nao_caiu(e uuid) returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(to_jsonb(z) order by z.prazo, z.id), '[]') from (
+    select b.id, b.descricao, c.nome cliente, b.valor_pago, coalesce(b.valor_liquido, b.valor_pago) liquido, b.pago_em, b.forma_paga forma, b.provedor, k.credito, k.prazo, b.lancamento_id
+    from public.ans_boletos b join public.ans_clientes c on c.id = b.cliente_id left join public.ans_boleto_conf f on f.espaco = b.espaco
+      cross join lateral (select ans_privado.boleto_credito(b) credito, ans_privado.dias_uteis(ans_privado.boleto_credito(b), coalesce(f.dias_credito, 2)) prazo) k
+    where b.espaco = e and b.situacao = 'pago' and (b.ambiente = 'producao' or b.provedor = 'falso') and ans_privado.na_unidade(e, b.unidade_id)
+      and b.pago_em >= now() - interval '120 days' and k.prazo < ans_privado.hoje()
+      and exists (select 1 from public.ans_extrato_contas x where x.espaco = e)
+      and case when ans_privado.boleto_repassa(b.provedor) then b.extrato_linha_id is null
+        else not exists (select 1 from public.ans_extrato_linhas x where x.lancamento_id = b.lancamento_id) end
+    order by k.prazo, b.id limit 50) z $$;
+
+-- ------------------------------------------------------------ o aviso do provedor agora guarda o líquido, a data prevista e a data do crédito
+create or replace function public.ans_boleto_resultado(p_boleto uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare b public.ans_boletos; s text := p ->> 'situacao'; l public.ans_lancamentos; u uuid; fp text; pg timestamptz; vp numeric; vl numeric; jl uuid;
+begin
+  select * into b from public.ans_boletos where id = p_boleto for update; if not found then raise exception 'Boleto não encontrado.'; end if;
+  if s is null or s not in ('pendente','emitido','vencido','pago','cancelado','falhou') then raise exception 'Situação inválida.'; end if;
+  if b.situacao = 'pago' then s := 'pago'; end if;                                                 -- pagamento não volta sozinho (devolução é pela conta)
+  if b.situacao = 'cancelado' and s <> 'pago' then s := 'cancelado'; end if;                       -- cancelado só muda se o cliente pagou mesmo assim
+  if b.situacao in ('emitido','vencido') and s in ('pendente','falhou') then s := b.situacao; end if; -- resposta atrasada não desfaz o registro
+  fp := case when p ->> 'forma_paga' in ('boleto','pix') then p ->> 'forma_paga' else 'boleto' end;
+  pg := coalesce(b.pago_em, nullif(p ->> 'pago_em', '')::timestamptz, now()); vp := coalesce(b.valor_pago, nullif(p ->> 'valor_pago', '')::numeric, b.valor);
+  vl := round(nullif(p ->> 'valor_liquido', '')::numeric, 2); if vl is not null and (vl <= 0 or vl > vp) then vl := null; end if;  -- líquido maior que o pago não existe
+  update public.ans_boletos set situacao = s, externo = coalesce(externo, nullif(p ->> 'externo', '')),
+    linha_digitavel = coalesce(nullif(p ->> 'linha_digitavel', ''), linha_digitavel), codigo_barras = coalesce(nullif(p ->> 'codigo_barras', ''), codigo_barras),
+    nosso_numero = coalesce(left(nullif(p ->> 'nosso_numero', ''), 40), nosso_numero), pix_copia = coalesce(left(nullif(p ->> 'pix_copia', ''), 1000), pix_copia),
+    pdf_url = coalesce(nullif(p ->> 'pdf_url', ''), pdf_url), fatura_url = coalesce(nullif(p ->> 'fatura_url', ''), fatura_url),
+    motivo = case when p ? 'motivo' then left(p ->> 'motivo', 1000) else motivo end,
+    valor_pago = case when s = 'pago' then vp end, pago_em = case when s = 'pago' then pg end, forma_paga = case when s = 'pago' then coalesce(forma_paga, fp) end,
+    valor_liquido = case when s = 'pago' then coalesce(vl, valor_liquido) end,
+    credito_previsto = case when s = 'pago' then coalesce(nullif(p ->> 'credito_previsto', '')::date, credito_previsto) end,
+    credito_em = case when s = 'pago' then coalesce(nullif(p ->> 'credito_em', '')::date, credito_em) end,
+    cancelado_em = case when s = 'cancelado' then coalesce(cancelado_em, now()) end, atualizado = now()
+  where id = b.id returning * into b;
+  if nullif(p ->> 'cliente_externo', '') is not null then
+    insert into ans_privado.boleto_clientes (cliente_id, espaco, provedor, ambiente, externo) values (b.cliente_id, b.espaco, b.provedor, b.ambiente, left(p ->> 'cliente_externo', 80))
+    on conflict (cliente_id, provedor, ambiente) do update set externo = excluded.externo;
+  end if;
+  -- baixa automática: a conta a receber fica paga na data em que o cliente pagou (juros e multa entram como outra conta recebida)
+  if s = 'pago' and b.lancamento_id is not null then
+    select * into l from public.ans_lancamentos where id = b.lancamento_id for update;
+    if found and l.pago_em is null then
+      u := coalesce(l.unidade_id, (select id from public.ans_unidades where espaco = l.espaco and ativa order by criado limit 1));
+      update public.ans_lancamentos set pago_em = b.pago_em, forma = b.forma_paga, unidade_id = u where id = l.id;
+      if l.pedido_id is not null then update public.ans_pedidos set pago = pago + l.valor where id = l.pedido_id; end if;
+      if b.valor_pago > l.valor + 0.009 then
+        insert into public.ans_lancamentos (espaco, unidade_id, tipo, descricao, categoria, valor, vencimento, pago_em, forma, cliente_id)
+        values (l.espaco, u, 'entrada', left('Juros e multa: ' || l.descricao, 200), 'Juros e multa', b.valor_pago - l.valor, (b.pago_em at time zone 'America/Sao_Paulo')::date, b.pago_em, b.forma_paga, l.cliente_id) returning id into jl;
+        update public.ans_boletos set juros_lanc_id = jl where id = b.id returning * into b;
+      end if;
+    end if;
+  end if;
+  return ans_privado.boleto_json(b);
+end $$;
+
+-- ------------------------------------------------------------ dias úteis do aviso "pago, mas não caiu" (Administração, Boleto e Pix)
+create or replace function public.ans_boleto_estado(p_espaco uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare f public.ans_boleto_conf; s ans_privado.boleto_segredo; cf public.ans_config; adm boolean := ans_privado.pode(p_espaco, 'admin'); amb text; tk text; rec boolean;
+begin
+  if not nexo_privado.sou_membro(p_espaco) then raise exception 'Você não tem acesso a esta empresa.'; end if;
+  select * into f from public.ans_boleto_conf where espaco = p_espaco; select * into s from ans_privado.boleto_segredo where espaco = p_espaco; select * into cf from public.ans_config where espaco = p_espaco;
+  amb := coalesce(f.ambiente, 'sandbox'); tk := case amb when 'producao' then s.token_producao else s.token_sandbox end;
+  rec := ans_privado.pode(p_espaco, 'receber') or ans_privado.pode(p_espaco, 'financeiro');
+  return jsonb_build_object('configurado', f.espaco is not null, 'provedor', coalesce(f.provedor, 'asaas'), 'ambiente', amb,
+    'multa', coalesce(f.multa, least(coalesce(cf.multa, 2), 2)), 'juros', coalesce(f.juros, least(coalesce(cf.juros, 1), 1)), 'dias_baixa', coalesce(f.dias_baixa, 30), 'instrucoes', f.instrucoes,
+    'dias_credito', coalesce(f.dias_credito, 2),
+    'token_sandbox', s.token_sandbox is not null, 'token_producao', s.token_producao is not null, 'token_fim', case when adm and tk is not null then right(tk, 4) end,
+    'aviso', s.aviso_token is not null and s.aviso_ambiente = amb, 'aviso_em', case when s.aviso_ambiente = amb then s.aviso_em end,
+    'ligado', tk is not null, 'plano', ans_privado.tem(p_espaco, 'financeiro'),
+    'testou', exists (select 1 from public.ans_boletos b where b.espaco = p_espaco and b.ambiente = 'sandbox' and b.externo is not null),
+    'pode', jsonb_build_object('config', adm, 'ver', rec, 'emitir', rec and ans_privado.grava(p_espaco), 'financeiro', ans_privado.pode(p_espaco, 'financeiro')));
+end $$;
+create or replace function public.ans_boleto_salvar(p_espaco uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare amb text := coalesce(nullif(p ->> 'ambiente', ''), 'sandbox'); mu numeric := coalesce(nullif(p ->> 'multa', '')::numeric, 2); ju numeric := coalesce(nullif(p ->> 'juros', '')::numeric, 1); di int := coalesce(nullif(p ->> 'dias_baixa', '')::int, 30);
+  dc int := nullif(p ->> 'dias_credito', '')::int;
+begin
+  perform ans_privado.exige(p_espaco, 'admin');
+  if coalesce(p ->> 'provedor', 'asaas') <> 'asaas' then raise exception 'Nesta etapa o Anshar emite boleto pelo Asaas.'; end if;
+  if amb not in ('sandbox','producao') then raise exception 'Ambiente inválido.'; end if;
+  if mu not between 0 and 2 then raise exception 'A multa por atraso vai de 0 a 2%% (limite do Código de Defesa do Consumidor).'; end if;
+  if ju not between 0 and 1 then raise exception 'Os juros vão de 0 a 1%% ao mês.'; end if;
+  if di not between 1 and 120 then raise exception 'O prazo para pagar depois do vencimento vai de 1 a 120 dias.'; end if;
+  if dc is not null and dc not between 1 and 15 then raise exception 'O aviso de dinheiro que não caiu vai de 1 a 15 dias úteis.'; end if;
+  if amb = 'producao' then
+    if not exists (select 1 from ans_privado.boleto_segredo where espaco = p_espaco and token_producao is not null) then raise exception 'Cole a chave da API de produção antes de passar para produção.'; end if;
+    if not exists (select 1 from public.ans_boletos where espaco = p_espaco and ambiente = 'sandbox' and externo is not null) then raise exception 'Antes de cobrar de verdade, gere pelo menos um boleto de teste (sandbox) e confira.'; end if;
+  end if;
+  insert into public.ans_boleto_conf as f (espaco, provedor, ambiente, multa, juros, dias_baixa, instrucoes, dias_credito, por, atualizado)
+  values (p_espaco, 'asaas', amb, round(mu, 2), round(ju, 2), di, nullif(left(btrim(coalesce(p ->> 'instrucoes', '')), 200), ''), coalesce(dc, 2), auth.uid(), now())
+  on conflict (espaco) do update set ambiente = excluded.ambiente, multa = excluded.multa, juros = excluded.juros, dias_baixa = excluded.dias_baixa, instrucoes = excluded.instrucoes,
+    dias_credito = coalesce(dc, f.dias_credito), por = excluded.por, atualizado = now();
+  return public.ans_boleto_estado(p_espaco);
+end $$;
+-- quem é do financeiro vê a lista de boletos pagos que não caíram (aviso na tela Boletos)
+create or replace function public.ans_boletos_nao_caiu(p_espaco uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'financeiro') then raise exception 'Você não tem acesso a esta empresa.'; end if;
+  return jsonb_build_object('lista', ans_privado.boletos_nao_caiu(p_espaco), 'ultimo', (select max(data) from public.ans_extrato_linhas where espaco = p_espaco));
+end $$;
+
+-- ------------------------------------------------------------ conferência: o par de cada linha agora sabe de boleto
+-- conta paga por boleto que o provedor repassa não casa sozinha com uma linha (o dinheiro vem no repasse). Nosso número do boleto na linha = nome igual.
+create or replace function ans_privado.extrato_candidatos(e uuid, p_data date, p_valor numeric, p_desc text, p_tolera boolean default false)
+returns table (id uuid, pago boolean, dias int, parecido numeric, nota numeric) language sql stable security definer set search_path = '' as $$
+  select z.id, z.pago, z.dias, z.pa, z.dias - 8 * z.pa + case when z.pago then 0 else 1 end
+  from (select l.id, l.pago_em is not null pago, abs(coalesce((l.pago_em at time zone 'America/Sao_Paulo')::date, l.vencimento) - p_data) dias,
+      case when exists (select 1 from public.ans_boletos b where b.lancamento_id = l.id and char_length(regexp_replace(coalesce(b.nosso_numero, ''), '\D', '', 'g')) >= 5
+          and strpos(regexp_replace(coalesce(p_desc, ''), '\D', '', 'g'), regexp_replace(b.nosso_numero, '\D', '', 'g')) > 0) then 1::numeric
+        else ans_privado.extrato_parecido(p_desc, concat_ws('|', l.favorecido, c.nome, l.descricao)) end pa
+    from public.ans_lancamentos l left join public.ans_clientes c on c.id = l.cliente_id
+    where l.espaco = e and l.tipo = case when p_valor > 0 then 'entrada' else 'saida' end and l.estorno_de is null and ans_privado.na_unidade(e, l.unidade_id)
+      and (l.valor = abs(p_valor) or (p_tolera and l.pago_em is null and l.valor > abs(p_valor)))
+      and not exists (select 1 from public.ans_extrato_linhas x where x.lancamento_id = l.id)
+      and not exists (select 1 from public.ans_lancamentos d where d.estorno_de = l.id)
+      and not exists (select 1 from public.ans_boletos b where (b.lancamento_id = l.id or b.juros_lanc_id = l.id) and b.situacao = 'pago' and ans_privado.boleto_repassa(b.provedor))
+      and ((l.pago_em is not null and l.forma is distinct from 'dinheiro' and l.pago_em >= ans_privado.extrato_dia0(p_data - (case when p_tolera then 30 else 5 end)) and l.pago_em < ans_privado.extrato_dia0(p_data + (case when p_tolera then 30 else 5 end) + 1))
+        or (l.pago_em is null and l.vencimento between p_data - (case when p_tolera then 120 else 45 end) and p_data + (case when p_tolera then 60 else 15 end)))) z
+$$;
+-- casa as linhas que faltam conferir. Crédito com o nome do provedor: primeiro procura o repasse. Os outros: primeiro a conta; sem conta, o repasse.
+create or replace function ans_privado.extrato_sugerir(p_conta uuid) returns int language plpgsql security definer set search_path = '' as $$
+declare x record; c record; usados uuid[] := '{}'; bols uuid[] := '{}'; rp uuid[]; n int := 0;
+begin
+  update public.ans_extrato_linhas set sugestao = null, repasse = null where conta_id = p_conta and situacao = 'pendente' and (sugestao is not null or repasse is not null);
+  for x in select id, espaco, data, valor, descricao, documento from public.ans_extrato_linhas where conta_id = p_conta and situacao = 'pendente' order by data, criado, id loop
+    rp := null;
+    if x.valor > 0 and ans_privado.boleto_no_extrato(x.descricao) then rp := ans_privado.repasse_achar(x.espaco, x.data, x.valor, x.descricao, bols); end if;
+    if rp is not null then bols := bols || rp; update public.ans_extrato_linhas set repasse = rp where id = x.id; continue; end if;
+    select k.* into c from (select z.*, count(*) filter (where z.pago and z.dias <= 5) over () pagos from ans_privado.extrato_candidatos(x.espaco, x.data, x.valor, concat_ws(' ', x.descricao, x.documento)) z) k where not (k.id = any(usados)) order by k.nota, k.dias, k.id limit 1;
+    if c.id is null then
+      if x.valor > 0 then rp := ans_privado.repasse_achar(x.espaco, x.data, x.valor, x.descricao, bols); end if;
+      if rp is not null then bols := bols || rp; update public.ans_extrato_linhas set repasse = rp where id = x.id; end if;
+      continue;
+    end if;
+    usados := usados || c.id;
+    if c.pago and c.dias <= 3 and c.pagos = 1 and (c.parecido >= 0.34 or c.dias <= 1) then
+      update public.ans_extrato_linhas set situacao = 'conferida', lancamento_id = c.id, acao = 'casou', automatica = true, conferido_em = now() where id = x.id; n := n + 1;
+    else update public.ans_extrato_linhas set sugestao = c.id where id = x.id; end if;
+  end loop;
+  return n;
+end $$;
+
+-- confirma um repasse: liga os boletos à linha e lança a tarifa (bruto pago menos o que caiu no banco) como despesa paga em "Tarifas bancárias"
+create or replace function ans_privado.repasse_confirmar(x public.ans_extrato_linhas, p_ids uuid[]) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ids uuid[]; q int; bru numeric; tar numeric; us uuid[]; prov text; l uuid; c uuid;
+begin
+  if x.valor <= 0 then raise exception 'Repasse de boleto é dinheiro que entrou. Esta linha é uma saída.'; end if;
+  select array_agg(distinct v) into ids from unnest(coalesce(p_ids, '{}')) v where v is not null;
+  if ids is null then raise exception 'Escolha os boletos deste repasse.'; end if;
+  if cardinality(ids) > 500 then raise exception 'No máximo 500 boletos por repasse.'; end if;
+  perform 1 from public.ans_boletos where id = any(ids) order by id for update;
+  select count(*), sum(b.valor_pago), array_agg(distinct b.unidade_id) filter (where b.unidade_id is not null), (array_agg(b.provedor))[1] into q, bru, us, prov from public.ans_boletos b
+  where b.id = any(ids) and b.espaco = x.espaco and b.situacao = 'pago' and b.extrato_linha_id is null and ans_privado.boleto_repassa(b.provedor) and ans_privado.na_unidade(x.espaco, b.unidade_id);
+  if q <> cardinality(ids) then raise exception 'Algum boleto escolhido não está pago, já foi conferido em outra linha ou é de uma unidade que a sua conta não vê.'; end if;
+  tar := round(bru - x.valor, 2);
+  if tar < 0 then raise exception 'O banco mostra mais (%) do que os boletos pagos (%). Confira os boletos escolhidos.', to_char(x.valor, 'FM999G999G990D00'), to_char(bru, 'FM999G999G990D00'); end if;
+  if tar > greatest(round(bru * 0.15, 2), 10) then raise exception 'A diferença entre os boletos (%) e o que caiu no banco (%) é grande demais para ser tarifa. Confira os boletos escolhidos.', to_char(bru, 'FM999G999G990D00'), to_char(x.valor, 'FM999G999G990D00'); end if;
+  if tar > 0 then
+    l := public.ans_lancar(x.espaco, jsonb_build_object('tipo', 'saida', 'categoria', 'Tarifas bancárias', 'favorecido', case when prov in ('asaas','falso') then 'Asaas' end, 'valor', tar, 'pago', true, 'forma', 'outro', 'vencimento', x.data,
+      'descricao', left(format('Tarifa %s: %s (repasse de %s)', case when prov in ('asaas','falso') then 'do Asaas' else 'do boleto' end, case when q = 1 then '1 boleto' else q || ' boletos' end, to_char(x.data, 'DD/MM/YYYY')), 200),
+      'unidade_id', case when cardinality(us) = 1 then us[1] end));
+    update public.ans_lancamentos set pago_em = ans_privado.extrato_quando(x.data) where id = l;
+  end if;
+  update public.ans_boletos set extrato_linha_id = x.id where id = any(ids);
+  update public.ans_extrato_linhas set situacao = 'conferida', lancamento_id = l, sugestao = null, repasse = null, acao = 'repasse', automatica = false, motivo = null, conferido_por = auth.uid(), conferido_em = now() where id = x.id;
+  -- outra linha (desta ou de outra conta) que sugeria algum destes boletos procura de novo
+  for c in select distinct conta_id from public.ans_extrato_linhas where espaco = x.espaco and situacao = 'pendente' and repasse && ids loop perform ans_privado.extrato_sugerir(c); end loop;
+  return jsonb_build_object('acao', 'repasse', 'boletos', q, 'bruto', bru, 'tarifa', tar, 'lancamento_id', l);
+end $$;
+-- confirmar o repasse com os boletos escolhidos (sem lista: os sugeridos)
+create or replace function public.ans_extrato_confirmar_repasse(p_linha uuid, p_boletos jsonb default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha); ids uuid[];
+begin
+  if x.situacao <> 'pendente' then raise exception 'Esta linha já foi conferida.'; end if;
+  if p_boletos is null then ids := x.repasse;
+  else
+    if jsonb_typeof(p_boletos) <> 'array' or jsonb_array_length(p_boletos) > 500 then raise exception 'Escolha os boletos deste repasse.'; end if;
+    select array_agg(v::uuid) into ids from jsonb_array_elements_text(p_boletos) v where v ~ '^[0-9a-fA-F-]{36}$';
+  end if;
+  return ans_privado.repasse_confirmar(x, ids);
+end $$;
+-- boletos pagos que podem estar neste crédito (escolher à mão)
+create or replace function public.ans_extrato_repasse_procurar(p_linha uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare x public.ans_extrato_linhas;
+begin
+  select * into x from public.ans_extrato_linhas where id = p_linha;
+  if not found or not nexo_privado.sou_membro(x.espaco) or not ans_privado.pode(x.espaco, 'financeiro') then raise exception 'Linha do extrato não encontrada.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'descricao', b.descricao, 'cliente', c.nome, 'valor_pago', b.valor_pago, 'liquido', k.liquido, 'pago_em', b.pago_em, 'forma', b.forma_paga,
+      'credito', k.credito, 'sugerido', b.id = any(coalesce(x.repasse, '{}'))) order by k.credito, b.pago_em, b.id)
+    from (select * from ans_privado.repasse_candidatos(x.espaco, x.data) order by credito, id limit 200) k join public.ans_boletos b on b.id = k.id join public.ans_clientes c on c.id = b.cliente_id), '[]'::jsonb);
+end $$;
+
+-- confirmar: com repasse sugerido (e sem conta escolhida), confirma o repasse; o resto como antes
+create or replace function public.ans_extrato_confirmar(p_linha uuid, p_lanc uuid default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha); l public.ans_lancamentos; a text; v numeric := abs(x.valor);
+begin
+  if x.situacao <> 'pendente' then raise exception 'Esta linha já foi conferida.'; end if;
+  if p_lanc is null and x.sugestao is null and x.repasse is not null then return ans_privado.repasse_confirmar(x, x.repasse); end if;
+  select * into l from public.ans_lancamentos where id = coalesce(p_lanc, x.sugestao) for update;
+  if not found or l.espaco <> x.espaco or not ans_privado.na_unidade(x.espaco, l.unidade_id) then raise exception 'Escolha a conta que corresponde a esta linha.'; end if;
+  if l.tipo <> (case when x.valor > 0 then 'entrada' else 'saida' end) then raise exception 'Esta linha é dinheiro que %. Escolha uma conta a %.', case when x.valor > 0 then 'entrou' else 'saiu' end, case when x.valor > 0 then 'receber' else 'pagar' end; end if;
+  if exists (select 1 from public.ans_extrato_linhas where lancamento_id = l.id) then raise exception 'Esta conta já está ligada a outra linha do extrato.'; end if;
+  if l.estorno_de is not null or exists (select 1 from public.ans_lancamentos where estorno_de = l.id) then raise exception 'Pagamento devolvido não entra na conferência.'; end if;
+  if l.pago_em is not null then
+    if l.valor <> v then raise exception 'O valor não bate: o banco mostra % e a conta é de %.', to_char(v, 'FM999G999G990D00'), to_char(l.valor, 'FM999G999G990D00'); end if;
+    a := 'casou';
+  else
+    if v > l.valor then raise exception 'O banco mostra mais do que a conta. Lance a diferença (juros, multa) à parte e confira de novo.'; end if;
+    if v < l.valor then perform public.ans_baixar_parte(l.id, v, x.forma); else perform public.ans_baixar(l.id, x.forma); end if;
+    update public.ans_lancamentos set pago_em = ans_privado.extrato_quando(x.data) where id = l.id;
+    a := 'baixou';
+  end if;
+  update public.ans_extrato_linhas set situacao = 'conferida', lancamento_id = l.id, sugestao = null, repasse = null, acao = a, automatica = false, motivo = null, conferido_por = auth.uid(), conferido_em = now() where id = x.id;
+  if exists (select 1 from public.ans_extrato_linhas where conta_id = x.conta_id and sugestao = l.id) then perform ans_privado.extrato_sugerir(x.conta_id); end if;
+  return jsonb_build_object('acao', a, 'lancamento_id', l.id);
+end $$;
+create or replace function public.ans_extrato_confirmar_todas(p_espaco uuid, p_conta uuid) returns int language plpgsql security definer set search_path = '' as $$
+declare i uuid; n int := 0;
+begin
+  perform ans_privado.extrato_exige(p_espaco);
+  if not exists (select 1 from public.ans_extrato_contas where id = p_conta and espaco = p_espaco) then raise exception 'Conta do banco não encontrada.'; end if;
+  -- só as sugestões de contas (e de boletos) das unidades que a pessoa vê
+  for i in select x.id from public.ans_extrato_linhas x left join public.ans_lancamentos l on l.id = x.sugestao where x.conta_id = p_conta and x.situacao = 'pendente'
+      and ((x.sugestao is not null and ans_privado.na_unidade(p_espaco, l.unidade_id)) or (x.sugestao is null and x.repasse is not null and (ans_privado.repasse_json(p_espaco, x.repasse, x.valor) ->> 'todos')::boolean))
+      order by x.data limit 300 loop
+    if (select sugestao is not null or repasse is not null from public.ans_extrato_linhas where id = i and situacao = 'pendente') then perform public.ans_extrato_confirmar(i); n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+create or replace function public.ans_extrato_ignorar(p_linha uuid, p_motivo text default null) returns void language plpgsql security definer set search_path = '' as $$
+declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha);
+begin
+  if x.situacao <> 'pendente' then raise exception 'Esta linha já foi conferida.'; end if;
+  update public.ans_extrato_linhas set situacao = 'ignorada', sugestao = null, repasse = null, motivo = left(nullif(btrim(p_motivo), ''), 120), conferido_por = auth.uid(), conferido_em = now() where id = x.id;
+  if x.sugestao is not null or x.repasse is not null then perform ans_privado.extrato_sugerir(x.conta_id); end if;
+end $$;
+-- desfazer um repasse: os boletos voltam a esperar o repasse e a tarifa lançada ali é apagada. Mesmas travas: unidade, caixa fechado, fechamento do dia, devolução.
+create or replace function public.ans_extrato_desfazer(p_linha uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha); l public.ans_lancamentos;
+begin
+  if x.situacao = 'pendente' then raise exception 'Esta linha ainda não foi conferida.'; end if;
+  if x.lancamento_id is not null then select * into l from public.ans_lancamentos where id = x.lancamento_id for update; end if;
+  if l.id is not null then perform ans_privado.exige_unidade(l.espaco, l.unidade_id); end if;
+  if x.acao = 'repasse' and exists (select 1 from public.ans_boletos b where b.extrato_linha_id = x.id and not ans_privado.na_unidade(x.espaco, b.unidade_id)) then raise exception 'A sua conta não tem acesso a esta unidade.'; end if;
+  if l.id is not null and x.acao in ('baixou','criou','repasse') then
+    if l.caixa_id is not null and exists (select 1 from public.ans_caixas where id = l.caixa_id and fechado_em is not null) then raise exception 'O caixa deste lançamento já foi fechado. Não dá para desfazer.'; end if;
+    if l.pago_em is not null and (l.tipo = 'entrada' or l.forma = 'dinheiro') and exists (select 1 from public.ans_fechamentos f where f.unidade_id = l.unidade_id and f.dia = (l.pago_em at time zone 'America/Sao_Paulo')::date
+        and f.usuario = coalesce(l.recebido_por, l.criado_por)) then raise exception 'O fechamento do dia deste lançamento já foi assinado. Reabra o fechamento antes de desfazer.'; end if;
+  end if;
+  update public.ans_extrato_linhas set situacao = 'pendente', lancamento_id = null, acao = null, automatica = false, motivo = null, conferido_por = null, conferido_em = null where id = x.id;
+  if l.id is not null and x.acao = 'baixou' then
+    if exists (select 1 from public.ans_lancamentos where estorno_de = l.id) then raise exception 'Este pagamento já foi devolvido no sistema.'; end if;
+    update public.ans_lancamentos set pago_em = null, forma = null, caixa_id = null where id = l.id;
+    if l.pedido_id is not null then update public.ans_pedidos set pago = pago - l.valor where id = l.pedido_id; end if;
+  elsif l.id is not null and x.acao in ('criou','repasse') then
+    if exists (select 1 from public.ans_lancamentos where estorno_de = l.id) then raise exception 'Este pagamento já foi devolvido no sistema.'; end if;
+    delete from public.ans_lancamentos where id = l.id;
+  end if;
+  if x.acao = 'repasse' then update public.ans_boletos set extrato_linha_id = null where extrato_linha_id = x.id; end if;
+  perform ans_privado.extrato_sugerir(x.conta_id);
+end $$;
+create or replace function public.ans_extrato_apagar_importacao(p_importacao uuid) returns int language plpgsql security definer set search_path = '' as $$
+declare i public.ans_extrato_importacoes; n int;
+begin
+  select * into i from public.ans_extrato_importacoes where id = p_importacao; if not found or not nexo_privado.sou_membro(i.espaco) then raise exception 'Importação não encontrada.'; end if;
+  perform ans_privado.extrato_exige(i.espaco);
+  if exists (select 1 from public.ans_extrato_linhas where importacao_id = i.id and acao in ('baixou','criou','repasse')) then raise exception 'Este arquivo já deu baixa, criou lançamentos ou conferiu repasse de boletos. Desfaça essas linhas antes de apagar.'; end if;
+  delete from public.ans_extrato_linhas where importacao_id = i.id; get diagnostics n = row_count;
+  delete from public.ans_extrato_importacoes where id = i.id;
+  perform ans_privado.extrato_sugerir(i.conta_id);
+  return n;
+end $$;
+
+-- a tela da conferência: estado "sugestão" também para repasse, o repasse de cada linha, os boletos pagos que não caíram e o "pago e não está no extrato" sem os boletos do provedor
+create or replace function public.ans_extrato_conferir(p_espaco uuid, p_conta uuid default null, p_estado text default null, p_pagina int default 0, p_busca text default null) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare ct public.ans_extrato_contas; r jsonb; ult record; b text := nullif(btrim(p_busca), '');
+begin
+  if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'financeiro') then raise exception 'Você não tem acesso a esta empresa.'; end if;
+  perform ans_privado.exige_plano(p_espaco, 'financeiro');
+  if p_conta is not null then select * into ct from public.ans_extrato_contas where id = p_conta and espaco = p_espaco; end if;
+  if ct.id is null then select c.* into ct from public.ans_extrato_contas c left join lateral (select max(criado) m from public.ans_extrato_importacoes i where i.conta_id = c.id) i on true where c.espaco = p_espaco order by i.m desc nulls last, c.criado limit 1; end if;
+  r := jsonb_build_object('contas', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'banco', c.banco, 'agencia', c.agencia, 'numero', c.numero,
+    'pendentes', (select count(*) from public.ans_extrato_linhas l where l.conta_id = c.id and l.situacao = 'pendente')) order by c.nome) from public.ans_extrato_contas c where c.espaco = p_espaco), '[]'::jsonb),
+    'nao_caiu', ans_privado.boletos_nao_caiu(p_espaco), 'ultimo', (select max(data) from public.ans_extrato_linhas where espaco = p_espaco));
+  if ct.id is null then return r || jsonb_build_object('conta', null); end if;
+  select saldo_final, saldo_em into ult from public.ans_extrato_importacoes where conta_id = ct.id and saldo_final is not null order by saldo_em desc, criado desc limit 1;
+  return r || jsonb_build_object(
+    'conta', jsonb_build_object('id', ct.id, 'nome', ct.nome, 'banco', ct.banco, 'agencia', ct.agencia, 'numero', ct.numero, 'saldo_inicial', ct.saldo_inicial, 'saldo_inicial_em', ct.saldo_inicial_em),
+    'saldo', (select jsonb_build_object('banco', ult.saldo_final, 'banco_em', ult.saldo_em,
+        'sistema', ct.saldo_inicial + coalesce(sum(valor) filter (where situacao = 'conferida' and data <= coalesce(ult.saldo_em, data)), 0),
+        'extrato', ct.saldo_inicial + coalesce(sum(valor) filter (where data <= coalesce(ult.saldo_em, data)), 0),
+        'pendente', coalesce(sum(valor) filter (where situacao = 'pendente' and data <= coalesce(ult.saldo_em, data)), 0),
+        'ignorada', coalesce(sum(valor) filter (where situacao = 'ignorada' and data <= coalesce(ult.saldo_em, data)), 0),
+        'inicio', min(data), 'fim', max(data)) from public.ans_extrato_linhas where conta_id = ct.id),
+    'conta_estados', (select jsonb_build_object('bateu', count(*) filter (where situacao = 'conferida'), 'sugestao', count(*) filter (where situacao = 'pendente' and (sugestao is not null or repasse is not null)),
+        'sem_par', count(*) filter (where situacao = 'pendente' and sugestao is null and repasse is null), 'ignorada', count(*) filter (where situacao = 'ignorada'), 'todas', count(*),
+        'repasse', count(*) filter (where situacao = 'pendente' and sugestao is null and repasse is not null)) from public.ans_extrato_linhas where conta_id = ct.id),
+    'importacoes', coalesce((select jsonb_agg(to_jsonb(i) order by i.criado desc) from (select id, arquivo, formato, inicio, fim, saldo_final, linhas, novas, casadas, criado from public.ans_extrato_importacoes where conta_id = ct.id order by criado desc limit 10) i), '[]'::jsonb),
+    'pagina', p_pagina,
+    'linhas', coalesce((select jsonb_agg(z order by z.ord) from (
+      select row_number() over (order by l.data desc, l.criado desc, l.id) ord, l.id, l.data, l.valor, l.descricao, l.documento, l.forma, l.motivo, l.acao, l.automatica,
+        case when l.situacao = 'conferida' then 'bateu' when l.situacao = 'ignorada' then 'ignorada' when l.sugestao is not null or l.repasse is not null then 'sugestao' else 'sem_par' end estado,
+        case when l.situacao = 'pendente' and l.sugestao is null and l.repasse is not null then ans_privado.repasse_json(p_espaco, l.repasse, l.valor)
+          when l.acao = 'repasse' then ans_privado.repasse_json(p_espaco, (select array_agg(x.id) from public.ans_boletos x where x.extrato_linha_id = l.id), l.valor) end repasse,
+        (select jsonb_build_object('id', x.id, 'descricao', x.descricao, 'favorecido', x.favorecido, 'cliente', c.nome, 'categoria', x.categoria, 'valor', x.valor, 'vencimento', x.vencimento, 'pago_em', x.pago_em, 'pedido_id', x.pedido_id,
+           'parecido', ans_privado.extrato_parecido(l.descricao, concat_ws('|', x.favorecido, c.nome, x.descricao)))
+          from public.ans_lancamentos x left join public.ans_clientes c on c.id = x.cliente_id where x.id = coalesce(l.lancamento_id, l.sugestao) and ans_privado.na_unidade(p_espaco, x.unidade_id)) par
+      from public.ans_extrato_linhas l where l.conta_id = ct.id
+        and (p_estado is null or p_estado = 'todas' or (p_estado = 'conferir' and l.situacao = 'pendente') or (p_estado = 'bateu' and l.situacao = 'conferida') or (p_estado = 'ignorada' and l.situacao = 'ignorada')
+          or (p_estado = 'sugestao' and l.situacao = 'pendente' and (l.sugestao is not null or l.repasse is not null)) or (p_estado = 'sem_par' and l.situacao = 'pendente' and l.sugestao is null and l.repasse is null))
+        and (b is null or l.descricao ilike '%' || b || '%' or l.documento ilike '%' || b || '%' or abs(l.valor)::text = replace(replace(b, '.', ''), ',', '.'))
+      order by l.data desc, l.criado desc, l.id offset greatest(p_pagina, 0) * 100 limit 101) z), '[]'::jsonb),
+    -- pago pelo banco no sistema (Pix, transferência, boleto) no período do extrato e que não apareceu em nenhuma linha. Boleto do provedor que repassa fica de fora: ele aparece em "pago, mas não caiu".
+    'fora', coalesce((select jsonb_agg(to_jsonb(f)) from (select l.id, l.tipo, l.descricao, l.favorecido, l.valor, l.forma, l.pago_em from public.ans_lancamentos l
+        where l.espaco = p_espaco and l.pago_em is not null and l.forma in ('pix','transferencia','boleto') and l.estorno_de is null
+          and l.pago_em >= ans_privado.extrato_dia0((select min(data) from public.ans_extrato_linhas where conta_id = ct.id)) and l.pago_em < ans_privado.extrato_dia0((select max(data) from public.ans_extrato_linhas where conta_id = ct.id) + 1)
+          and not exists (select 1 from public.ans_extrato_linhas x where x.lancamento_id = l.id or (x.sugestao = l.id and x.situacao = 'pendente')) and ans_privado.na_unidade(p_espaco, l.unidade_id)
+          and not exists (select 1 from public.ans_boletos bo where (bo.lancamento_id = l.id or bo.juros_lanc_id = l.id) and bo.situacao = 'pago' and ans_privado.boleto_repassa(bo.provedor))
+        order by l.pago_em desc limit 30) f), '[]'::jsonb));
+end $$;
+
+-- ------------------------------------------------------------ quem pode chamar o quê (as funções que já existiam mantêm as permissões no "create or replace")
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s, ns.nspname e from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+    where (ns.nspname = 'public' and p.proname in ('ans_extrato_confirmar_repasse','ans_extrato_repasse_procurar','ans_boletos_nao_caiu'))
+       or (ns.nspname = 'ans_privado' and p.proname in ('boleto_repassa','boleto_no_extrato','dias_uteis','boleto_credito','repasse_candidatos','repasse_achar','repasse_json','boletos_nao_caiu','repasse_confirmar')) loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.s);
+    if f.e = 'public' then execute format('grant execute on function %s to authenticated', f.s); end if;
+  end loop;
+end $$;

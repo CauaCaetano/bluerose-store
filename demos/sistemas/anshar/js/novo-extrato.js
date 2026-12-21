@@ -13,7 +13,7 @@ const assinado = (v) => (Number(v) > 0 ? '+' : Number(v) < 0 ? '−' : '') + brl
 const trancado = (texto, rec) => { const p = PLANOS[planoDe(rec)]; return `<h1>Extrato do banco</h1><div class="vazio"><p>${texto}</p><p>Faz parte do plano ${p.nome}, R$ ${p.mensal} por mês. Tudo o que você já cadastrou continua igual.</p>${pode('dono') ? '<a class="bt bt-pri" href="#/ajustes?aba=plano">Ver os planos</a>' : ''}</div>`; };
 const ESTADOS = [['conferir', 'A conferir'], ['sugestao', 'Sugestão'], ['sem_par', 'Sem par'], ['bateu', 'Bateu'], ['ignorada', 'Ignoradas'], ['todas', 'Todas']];
 const ETQ = { bateu: ['Bateu', 'nx-bateu'], sugestao: ['Sugestão', 'nx-sug'], sem_par: ['Sem par', 'nx-sem'], ignorada: ['Ignorada', 'nx-ign'] };
-const CATS = ['Vendas', 'Fornecedores', 'Tarifas do banco', 'Impostos', 'Aluguel', 'Contas da loja', 'Salários', 'Combustível', 'Marketing', 'Juros e multas', 'Retirada dos sócios', 'Outros'];
+const CATS = ['Vendas', 'Fornecedores', 'Tarifas bancárias', 'Impostos', 'Aluguel', 'Contas da loja', 'Salários', 'Combustível', 'Marketing', 'Juros e multas', 'Retirada dos sócios', 'Outros'];
 const MOTIVOS = ['Transferência entre contas da empresa', 'Aplicação ou resgate', 'Estorno do próprio banco', 'Já lançado de outro jeito'];
 const LIMITE_ARQ = 5 * 1024 * 1024;
 
@@ -76,7 +76,7 @@ const linha = (id) => EX.d.linhas.find((l) => l.id === id);
 const parTxt = (p, comValor) => !p ? '' : `${p.pago_em ? 'Pago' : p.vencimento < hoje() ? 'Venceu' : 'Vence'} ${dataBR(p.pago_em || p.vencimento)}: ${esc(p.descricao)}${p.cliente ? `, ${esc(p.cliente)}` : p.favorecido ? `, ${esc(p.favorecido)}` : ''}${comValor ? ` (${brl(p.valor)})` : ''}`;
 function lancar(l) {
   const cats = [...new Set([...CATS, ...(S.D.lancamentos || []).map((x) => x.categoria)])].sort((a, b) => a.localeCompare(b, 'pt-BR')), sai = l.valor < 0;
-  const sug = /TARIFA|TAR\b|PACOTE|MANUT|ANUIDADE|IOF/i.test(l.descricao) ? 'Tarifas do banco' : /JUROS|MULTA/i.test(l.descricao) ? 'Juros e multas' : sai ? '' : 'Vendas';
+  const sug = /TARIFA|TAR\b|PACOTE|MANUT|ANUIDADE|IOF/i.test(l.descricao) ? 'Tarifas bancárias' : /JUROS|MULTA/i.test(l.descricao) ? 'Juros e multas' : sai ? '' : 'Vendas';
   janela({ titulo: sai ? 'Lançar esta saída' : 'Lançar esta entrada', botao: 'Lançar como pago', corpo: `<p>${dataBR(l.data)}, <b class="${sai ? 'deve' : 'pago'}">${assinado(l.valor)}</b>: ${esc(l.descricao)}</p>
     <label>Descrição<input name="descricao" maxlength="200" required value="${esc(l.descricao)}"></label>
     <div class="dois"><label>Categoria<input name="categoria" list="nx-cats" maxlength="60" required value="${esc(sug)}" placeholder="Ex.: Fornecedores"><datalist id="nx-cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
@@ -91,6 +91,34 @@ async function procurar(l) {
       <small>${brl(c.valor)} · ${c.pago_em ? `pago em ${dataBR(c.pago_em)}` : `${c.vencimento < hoje() ? 'venceu' : 'vence'} em ${dataBR(c.vencimento)}`}${Number(c.parecido) >= 0.5 ? ' · nome parecido' : ''}${c.parcial ? ` · baixa de parte: ${brl(Math.abs(l.valor))}, o resto continua em aberto` : ''}</small></span></label></li>`).join('')}</ul>`
     : `<p class="vazio">Nenhuma conta ${l.valor > 0 ? 'a receber' : 'a pagar'} com esse valor perto dessa data. Use “Lançar” para criar o lançamento a partir da linha.</p>`}`,
   async envia(d) { const r = await S.api.rpc('extrato_confirmar', { p_linha: l.id, p_lanc: d.lanc }); await recarrega(r.acao === 'baixou' ? 'Baixa feita com a data do banco' : 'Conferido', true); } });
+}
+// repasse do provedor de boleto (Asaas): o crédito do banco é a soma dos boletos pagos menos as tarifas
+const repTxt = (l) => { const r = l.repasse, feito = l.estado === 'bateu', t = Number(r.tarifa);
+  return `<span class="nx-par">${feito ? 'Repasse conferido: ' : 'Repasse do Asaas: '}${plural(r.qtd, 'boleto pago', 'boletos pagos')}, ${brl(r.bruto)}${t > 0 ? ` − tarifa ${brl(t)}` : ''} = ${brl(Math.abs(l.valor))}.${feito && t > 0 ? ' Tarifa lançada em Tarifas bancárias.' : ''}</span>
+    ${r.boletos.length ? `<details class="nx-rep"><summary>Ver os boletos</summary><ul>${r.boletos.map((b) => `<li><span>${esc(b.cliente)} · ${esc(b.descricao)} <small>pago em ${dataBR(b.pago_em)}${b.forma === 'pix' ? ' por Pix' : ''}</small></span><b>${brl(b.valor_pago)}</b></li>`).join('')}</ul></details>` : ''}${r.todos ? '' : '<span class="dica">Há boletos de unidades que a sua conta não vê.</span>'}`;
+};
+async function escolherBoletos(l) {
+  let L; try { L = await S.api.rpc('extrato_repasse_procurar', { p_linha: l.id }); } catch (e) { toast(amigavel(e), 'erro'); return; }
+  const v = Math.abs(l.valor);
+  janela({ titulo: 'Boletos deste crédito', botao: L.length ? 'Conferir o repasse' : '', largo: true, corpo: `<p>${dataBR(l.data)}, <b class="pago">${assinado(l.valor)}</b>: ${esc(l.descricao)}</p>
+    ${L.length ? `<p class="dica">Marque os boletos pagos que vieram neste crédito. O que os clientes pagaram menos o que caiu no banco é a tarifa, que entra paga em Tarifas bancárias.</p>
+      <ul class="nx-cands">${L.map((b) => `<li><label class="caixinha"><input type="checkbox" name="b" value="${b.id}" data-v="${b.valor_pago}" ${b.sugerido ? 'checked' : ''}><span><b>${esc(b.cliente)}</b>, ${esc(b.descricao)}
+        <small>${brl(b.valor_pago)} pago em ${dataBR(b.pago_em)} · líquido ${brl(b.liquido)} · livre no Asaas em ${dataBR(b.credito)}</small></span></label></li>`).join('')}</ul><p class="nx-soma" data-soma aria-live="polite"></p>`
+      : '<p class="vazio">Nenhum boleto pago esperando repasse perto dessa data.</p>'}`,
+  aoAbrir(dl) {
+    const conta = () => { const m = [...dl.querySelectorAll('[name=b]:checked')], bru = m.reduce((s, x) => s + Number(x.dataset.v), 0), t = Math.round((bru - v) * 100) / 100, el = dl.querySelector('[data-soma]'); if (!el) return;
+      el.innerHTML = m.length ? `${plural(m.length, 'boleto', 'boletos')}: ${brl(bru)} pagos − ${brl(v)} no banco = <b class="${t < 0 ? 'deve' : ''}">${t < 0 ? `faltam ${brl(-t)} nos boletos marcados` : `tarifa de ${brl(t)}`}</b>` : 'Nenhum boleto marcado.'; };
+    dl.querySelectorAll('[name=b]').forEach((x) => { x.onchange = conta; }); conta();
+  },
+  async envia(_, f) { const ids = [...f.querySelectorAll('[name=b]:checked')].map((x) => x.value); if (!ids.length) throw new Error('Marque pelo menos um boleto.');
+    const r = await S.api.rpc('extrato_confirmar_repasse', { p_linha: l.id, p_boletos: ids }); await recarrega(msgRepasse(r), true); } });
+}
+const msgRepasse = (r) => `Repasse conferido: ${plural(r.boletos, 'boleto', 'boletos')}${Number(r.tarifa) > 0 ? `, tarifa de ${brl(r.tarifa)} lançada` : ''}`;
+function naoCaiu(d) {
+  if (!d.nao_caiu?.length) return '';
+  const ult = d.ultimo, velho = (x) => ult && x.prazo > ult;
+  return `<section class="bloco nx-fora nx-naocaiu"><h2>Boleto pago, mas o dinheiro ainda não caiu</h2><p class="dica">O cliente pagou e a conta já está recebida no sistema, mas o repasse não apareceu em nenhuma linha do extrato até o prazo (dia em que o dinheiro fica livre no Asaas mais os dias úteis de folga). Confira no Asaas se a transferência para o banco saiu.</p>
+    <ul>${d.nao_caiu.map((x) => `<li><span>${esc(x.cliente)} · ${esc(x.descricao)} <small>pago em ${dataBR(x.pago_em)} · devia cair até ${dataBR(x.prazo)}${velho(x) ? ' · importe o extrato mais novo para conferir' : ''}</small></span><b class="${velho(x) ? '' : 'deve'}">${brl(x.liquido)}</b></li>`).join('')}</ul></section>`;
 }
 function ignorar(l) {
   janela({ titulo: 'Ignorar esta linha', botao: 'Ignorar', corpo: `<p>${dataBR(l.data)}, ${assinado(l.valor)}: ${esc(l.descricao)}</p><p class="dica">A linha sai da conferência e não vira lançamento. Dá para desfazer depois.</p>
@@ -108,13 +136,16 @@ function editarConta() {
 // ---------------------------------------------------------------- a tela
 function acoesLinha(l, grava) {
   if (!grava) return '';
+  const bol = l.valor > 0 ? `<button class="link" data-a="repasse" data-id="${l.id}">${l.repasse ? 'Escolher os boletos' : 'Repasse de boletos'}</button>` : '';
+  if (l.estado === 'sugestao' && l.repasse) return `<button class="bt bt-mini bt-pri" data-a="confirma" data-id="${l.id}">${ico('ok')}Confirmar</button>${bol}<button class="link" data-a="ignora" data-id="${l.id}">Ignorar</button>`;
   if (l.estado === 'sugestao') return `<button class="bt bt-mini bt-pri" data-a="confirma" data-id="${l.id}">${ico('ok')}Confirmar</button><button class="link" data-a="procura" data-id="${l.id}">Outra conta</button><button class="link" data-a="ignora" data-id="${l.id}">Ignorar</button>`;
-  if (l.estado === 'sem_par') return `<button class="bt bt-mini bt-pri" data-a="lanca" data-id="${l.id}">Lançar</button><button class="link" data-a="procura" data-id="${l.id}">Procurar conta</button><button class="link" data-a="ignora" data-id="${l.id}">Ignorar</button>`;
+  if (l.estado === 'sem_par') return `<button class="bt bt-mini bt-pri" data-a="lanca" data-id="${l.id}">Lançar</button><button class="link" data-a="procura" data-id="${l.id}">Procurar conta</button>${bol}<button class="link" data-a="ignora" data-id="${l.id}">Ignorar</button>`;
   return `<button class="link" data-a="desfaz" data-id="${l.id}">Desfazer</button>`;
 }
 function linhaTab(l, grava) {
   const [nome, cls] = ETQ[l.estado], p = l.par;
   const sis = l.estado === 'ignorada' ? `<span class="dica">${esc(l.motivo || 'Ignorada')}</span>`
+    : l.repasse ? repTxt(l)
     : p ? `<span class="nx-par">${l.estado === 'sugestao' ? (p.pago_em ? 'Já pago no sistema: ' : `Dar baixa na conta ${l.valor > 0 ? 'a receber' : 'a pagar'}: `) : l.acao === 'baixou' ? 'Baixa dada aqui. ' : l.acao === 'criou' ? 'Lançado daqui. ' : ''}${parTxt(p, Number(p.valor) !== Math.abs(l.valor))}${Number(p.parecido) >= 0.5 && l.estado === 'sugestao' ? ' <span class="etq nx-nome">nome parecido</span>' : ''}${l.automatica ? ' <span class="dica">(conferido sozinho)</span>' : ''}</span>`
     : `<span class="dica">Nenhuma conta com esse valor perto dessa data.</span>`;
   return `<tr class="nx-l nx-${l.estado}"><td class="nx-data">${dataCurta(l.data)}<span class="so-leitor">/${l.data.slice(0, 4)}</span></td><td class="nx-desc"><span class="etq ${cls}">${nome}</span> ${esc(l.descricao)}${l.documento ? ` <small>doc. ${esc(l.documento)}</small>` : ''}</td>
@@ -155,6 +186,7 @@ const extrato = {
     ${L.length ? `<table class="tab nx-tab"><thead><tr><th>Data</th><th>No banco</th><th class="d">Valor</th><th>No sistema</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>${L.map((l) => linhaTab(l, grava)).join('')}</tbody></table>`
       : `<p class="vazio">${EX.busca ? 'Nada encontrado com essa busca.' : EX.estado === 'conferir' ? 'Tudo conferido nesta conta. Quando sair um extrato novo, é só importar.' : 'Nenhuma linha aqui.'}</p>`}
     ${EX.pagina || d.linhas.length > 100 ? `<div class="nx-pag">${EX.pagina ? '<button class="bt" data-a="pag" data-v="-1">Anteriores</button>' : ''}<span class="dica">Linhas ${EX.pagina * 100 + 1} a ${EX.pagina * 100 + L.length}</span>${d.linhas.length > 100 ? '<button class="bt" data-a="pag" data-v="1">Próximas 100</button>' : ''}</div>` : ''}
+    ${naoCaiu(d)}
     ${d.fora.length ? `<section class="bloco nx-fora"><h2>Pago no sistema e não está no extrato</h2><p class="dica">Pix, transferência e boleto marcados como pagos entre ${dataBR(d.saldo.inicio)} e ${dataBR(d.saldo.fim)} que não apareceram em nenhuma linha${d.contas.length > 1 ? ' desta conta (podem ser de outra conta)' : ''}. Confira se a data ou o valor estão certos.</p>
       <ul>${d.fora.map((f) => `<li><span>${dataBR(f.pago_em)} · ${esc(f.descricao)}${f.favorecido ? `, ${esc(f.favorecido)}` : ''} <small>${FORMAS[f.forma] || ''}</small></span><b class="${f.tipo === 'saida' ? 'deve' : 'pago'}">${f.tipo === 'saida' ? '−' : '+'}${brl(f.valor)}</b></li>`).join('')}</ul></section>` : ''}
     <details class="nx-arqs"><summary>Arquivos importados nesta conta (${d.importacoes.length})</summary><ul>${d.importacoes.map((i) => `<li><span>${esc(i.arquivo || 'arquivo')} <small>${i.formato.toUpperCase()} · ${dataBR(i.inicio)} a ${dataBR(i.fim)} · ${plural(i.novas, 'linha nova', 'linhas novas')} de ${i.linhas}${i.casadas ? `, ${i.casadas} bateram sozinhas` : ''} · importado em ${dataBR(i.criado)}</small></span>${grava ? `<button class="link" data-a="apagaImp" data-id="${i.id}">Apagar</button>` : ''}</li>`).join('')}</ul>${S.demo ? '<button class="bt bt-mini" data-a="exemplo">Baixar o extrato de exemplo</button>' : ''}</details>
@@ -169,15 +201,16 @@ const extrato = {
     tenta() { EX.d = null; desenhar(true); ler(); },
     estado(b) { EX.estado = b.dataset.v; EX.pagina = 0; ler(); },
     pag(b) { EX.pagina = Math.max(0, EX.pagina + Number(b.dataset.v)); ler(); },
-    async confirma(b) { const r = await S.api.rpc('extrato_confirmar', { p_linha: b.dataset.id }); await recarrega(r.acao === 'baixou' ? 'Baixa feita com a data do banco' : 'Conferido', r.acao === 'baixou'); },
+    async confirma(b) { const r = await S.api.rpc('extrato_confirmar', { p_linha: b.dataset.id }); await recarrega(r.acao === 'repasse' ? msgRepasse(r) : r.acao === 'baixou' ? 'Baixa feita com a data do banco' : 'Conferido', r.acao === 'baixou' || r.acao === 'repasse'); },
+    repasse(b) { escolherBoletos(linha(b.dataset.id)); },
     async todas() { const n = EX.d.conta_estados.sugestao; if (!(await confirma(`Confirmar ${plural(n, 'sugestão', 'sugestões')}?`, 'As contas em aberto ganham a baixa com a data do banco; as já pagas só ficam ligadas à linha. Dá para desfazer uma por uma.', 'Confirmar todas', false))) return;
       const r = await S.api.rpc('extrato_confirmar_todas', { p_espaco: S.espaco, p_conta: EX.conta }); await recarrega(`${plural(r, 'linha conferida', 'linhas conferidas')}`, true); },
     async recasa() { const r = await S.api.rpc('extrato_recasar', { p_espaco: S.espaco, p_conta: EX.conta }); await recarrega(r ? `${plural(r, 'linha bateu', 'linhas bateram')} agora` : 'Procurado de novo'); },
     lanca(b) { lancar(linha(b.dataset.id)); },
     procura(b) { procurar(linha(b.dataset.id)); },
     ignora(b) { ignorar(linha(b.dataset.id)); },
-    async desfaz(b) { const l = linha(b.dataset.id), t = l.acao === 'baixou' ? 'A conta volta a ficar em aberto no sistema.' : l.acao === 'criou' ? 'O lançamento criado a partir desta linha é apagado.' : 'A linha volta para a conferência.';
-      if (!(await confirma('Desfazer a conferência?', t, 'Desfazer', l.acao === 'criou'))) return; await S.api.rpc('extrato_desfazer', { p_linha: l.id }); await recarrega('Desfeito', l.acao === 'baixou' || l.acao === 'criou'); },
+    async desfaz(b) { const l = linha(b.dataset.id), t = l.acao === 'baixou' ? 'A conta volta a ficar em aberto no sistema.' : l.acao === 'criou' ? 'O lançamento criado a partir desta linha é apagado.' : l.acao === 'repasse' ? 'Os boletos voltam a esperar o repasse e a tarifa lançada daqui é apagada.' : 'A linha volta para a conferência.';
+      if (!(await confirma('Desfazer a conferência?', t, 'Desfazer', l.acao === 'criou' || l.acao === 'repasse'))) return; await S.api.rpc('extrato_desfazer', { p_linha: l.id }); await recarrega('Desfeito', ['baixou', 'criou', 'repasse'].includes(l.acao)); },
     conta() { editarConta(); },
     async apagaImp(b) { if (!(await confirma('Apagar este arquivo?', 'As linhas dele saem da conferência (as que deram baixa ou criaram lançamento precisam ser desfeitas antes). Use quando importou na conta errada.', 'Apagar'))) return;
       const n = await S.api.rpc('extrato_apagar_importacao', { p_importacao: b.dataset.id }); await recarrega(`${plural(n, 'linha apagada', 'linhas apagadas')}`); },

@@ -14,6 +14,9 @@ export function iguais(a, b) {
 // token do aviso: 48 letras aleatórias (o Asaas pede de 32 a 255, sem espaço e sem sequência simples)
 export function novoToken() { const a = new Uint8Array(36); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const diaSP = (d) => (d ? `${String(d).slice(0, 10)}T12:00:00-03:00` : null);
+const dia = (d) => (/^\d{4}-\d{2}-\d{2}/.test(String(d ?? '')) ? String(d).slice(0, 10) : null);
+// dia útil seguinte (sem sábado e domingo): só para a simulação prever o crédito
+const util1 = (d) => { const x = new Date(`${d}T12:00:00Z`); do x.setUTCDate(x.getUTCDate() + 1); while ([0, 6].includes(x.getUTCDay())); return x.toISOString().slice(0, 10); };
 
 // ============================================================ camada de provedor. Todos devolvem o mesmo formato:
 // { situacao: emitido|vencido|pago|cancelado|pendente|falhou, externo, linha_digitavel, codigo_barras, nosso_numero, pix_copia, pdf_url, fatura_url, valor_pago, pago_em, forma_paga, motivo } ou { erro }.
@@ -34,7 +37,9 @@ function normAsaas(st, j) {
   if (j.deleted) return { situacao: 'cancelado', externo: j.id };
   const situacao = SIT_ASAAS[j.status] || 'emitido', pago = situacao === 'pago';
   return { situacao, externo: j.id, nosso_numero: j.nossoNumero || null, pdf_url: /^https:\/\//.test(j.bankSlipUrl || '') ? j.bankSlipUrl : null, fatura_url: /^https:\/\//.test(j.invoiceUrl || '') ? j.invoiceUrl : null,
-    ...(pago ? { valor_pago: Number(j.value), pago_em: diaSP(j.clientPaymentDate || j.paymentDate || j.confirmedDate), forma_paga: j.billingType === 'PIX' ? 'pix' : 'boleto' } : {}),
+    // netValue = líquido depois da tarifa do Asaas; estimatedCreditDate = quando o dinheiro deve ficar livre; creditDate = quando ficou (a conciliação com o extrato usa os três)
+    ...(pago ? { valor_pago: Number(j.value), pago_em: diaSP(j.clientPaymentDate || j.paymentDate || j.confirmedDate), forma_paga: j.billingType === 'PIX' ? 'pix' : 'boleto',
+      valor_liquido: Number(j.netValue) > 0 ? Number(j.netValue) : null, credito_previsto: dia(j.estimatedCreditDate), credito_em: dia(j.creditDate) } : {}),
     ...(AVISO_DEVOLVIDO[j.status] ? { motivo: AVISO_DEVOLVIDO[j.status] } : {}) };
 }
 
@@ -113,16 +118,19 @@ export const PROVEDORES = {
     },
     async codigos({ externo }) { const b = this.bol.get(externo); return b ? { linha_digitavel: b.linha_digitavel, pix_copia: b.pix_copia } : {}; },
     async consultar({ externo, ref }) { const b = externo ? this.bol.get(externo) : null; void ref; if (!b) return externo ? { situacao: 'cancelado', motivo: 'O boleto não existe mais no provedor.' } : { situacao: 'falhou', motivo: 'O boleto não chegou ao provedor. Pode gerar de novo.' };
-      return { situacao: b.situacao, externo, ...(b.situacao === 'pago' ? { valor_pago: b.valor_pago, pago_em: b.pago_em, forma_paga: b.forma_paga } : {}) }; },
+      return { situacao: b.situacao, externo, ...(b.situacao === 'pago' ? { valor_pago: b.valor_pago, pago_em: b.pago_em, forma_paga: b.forma_paga, valor_liquido: b.valor_liquido, credito_previsto: b.credito_previsto, credito_em: b.credito_em } : {}) }; },
     async cancelar({ externo }) { const b = this.bol.get(externo); if (b?.situacao === 'pago') return { erro: 'O provedor não cancelou: o boleto já foi pago.' }; if (b) b.situacao = 'cancelado'; return { situacao: 'cancelado' }; },
     async registrarAviso({ url, aviso_token }) { this.avisos.push({ url, aviso_token }); return { ok: true }; },
     validarAviso(cab, segredo) { return iguais(cab['asaas-access-token'], segredo?.aviso_token); },
     lerAviso(corpo) { return PROVEDORES.asaas.lerAviso(corpo); },
-    // só da simulação: o cliente "paga" (Pix ou boleto) e o provedor monta o aviso que mandaria
+    // só da simulação: o cliente "paga" (Pix ou boleto) e o provedor monta o aviso que mandaria. Tarifa de R$ 1,99 como a do Asaas;
+    // o dinheiro fica livre no mesmo dia (Pix) ou no dia útil seguinte (boleto)
+    tarifa: 1.99,
     pagar(externo, forma = 'pix', valor = null, quando = new Date()) {
       const b = this.bol.get(externo); if (!b || b.situacao !== 'emitido') throw new Error('Este boleto não está em aberto.');
-      Object.assign(b, { situacao: 'pago', valor_pago: Number(valor ?? b.valor), pago_em: quando.toISOString(), forma_paga: forma });
-      return { id: `evt_sim_${Date.now()}`, event: 'PAYMENT_RECEIVED', payment: { id: externo, status: 'RECEIVED', value: b.valor_pago, billingType: forma === 'pix' ? 'PIX' : 'BOLETO' } };
+      const vp = Number(valor ?? b.valor), d = new Date(quando.getTime() - 3 * 3600e3).toISOString().slice(0, 10), cred = forma === 'pix' ? d : util1(d);
+      Object.assign(b, { situacao: 'pago', valor_pago: vp, pago_em: quando.toISOString(), forma_paga: forma, valor_liquido: Math.round((vp - this.tarifa) * 100) / 100, credito_previsto: cred, credito_em: cred });
+      return { id: `evt_sim_${Date.now()}`, event: 'PAYMENT_RECEIVED', payment: { id: externo, status: 'RECEIVED', value: b.valor_pago, netValue: b.valor_liquido, billingType: forma === 'pix' ? 'PIX' : 'BOLETO' } };
     },
   },
 };
