@@ -1153,3 +1153,238 @@ do $$ declare f record; begin
     execute format('grant execute on function %s to authenticated', f.s);
   end loop;
 end $$;
+
+-- ============================================================ 12d · SUBSTITUIÇÃO TRIBUTÁRIA (ICMS-ST) no Simples Nacional: revenda de mercadoria com ST já retido (CSOSN 500) (21/12/2026)
+-- Idempotente: roda em cima do 12, 12b e 12c já aplicados (add column if not exists, create or replace, drop ... if exists). Este bloco está no fim do 12-fiscal.sql
+-- e também sozinho em banco/12d-st.sql (só ele vai para a produção). Manter os três iguais.
+-- Regra da casa: o Anshar NÃO calcula imposto. CSOSN, CEST e os valores do ST retido anteriormente vêm do contador e da nota de compra (por unidade);
+-- na venda o Anshar só multiplica o valor por unidade pela quantidade vendida e manda ao emissor.
+-- O que é obrigatório (doc. de campos do Focus NFe; NT 2018.005; Convênio ICMS 142/2018):
+--   · CEST: obrigatório em produto com ST (cláusula vigésima do Convênio 142/2018). Sem CEST, venda com CSOSN 500 não sai com nota.
+--   · Grupo do ST retido anteriormente (vBCSTRet, pST, vICMSSubstituto, vICMSSTRet): vai junto, os quatro. A SEFAZ rejeita (938) a NF-e para quem não é
+--     consumidor final (revenda) sem ele; na NFC-e e na NF-e para consumidor final fica a critério da UF. A empresa escolhe em st_exigir:
+--     'revenda' = exige só na NF-e para contribuinte (padrão nacional); 'sempre' = exige em toda nota com CSOSN 500 (UF que pede; o contador confirma).
+--   · FCP-ST retido (vBCFCPSTRet, pFCPSTRet, vFCPSTRet): opcional, os três juntos, quando houve FCP na compra.
+--   · Fora desta etapa: ICMS efetivo (pRedBCEfet, vBCEfet, pICMSEfet, vICMSEfet, opcional a critério da UF), CSOSN 201/202/203 (a loja como substituta: pede MVA e base do ST), regime normal.
+
+-- ------------------------------------------------------------ 1. produto: ST retido anteriormente, por unidade (vem da nota de compra)
+alter table public.ans_itens_fiscal add column if not exists st_bc numeric check (st_bc >= 0);                            -- base do ST retido (vBCSTRet) por unidade
+alter table public.ans_itens_fiscal add column if not exists st_aliq numeric check (st_aliq between 0 and 100);            -- alíquota suportada pelo consumidor final (pST), com o FCP
+alter table public.ans_itens_fiscal add column if not exists st_substituto numeric check (st_substituto >= 0);            -- ICMS próprio do substituto (vICMSSubstituto) por unidade
+alter table public.ans_itens_fiscal add column if not exists st_valor numeric check (st_valor >= 0);                      -- ICMS-ST retido (vICMSSTRet) por unidade
+alter table public.ans_itens_fiscal add column if not exists fcp_bc numeric check (fcp_bc >= 0);                          -- base do FCP-ST retido (vBCFCPSTRet) por unidade
+alter table public.ans_itens_fiscal add column if not exists fcp_aliq numeric check (fcp_aliq between 0 and 100);         -- pFCPSTRet
+alter table public.ans_itens_fiscal add column if not exists fcp_valor numeric check (fcp_valor >= 0);                    -- vFCPSTRet por unidade
+alter table public.ans_itens_fiscal add column if not exists st_fonte text check (st_fonte in ('manual','nota_compra'));
+alter table public.ans_itens_fiscal add column if not exists st_nota text check (char_length(st_nota) <= 60);             -- chave ou número da nota de compra de onde veio
+alter table public.ans_itens_fiscal add column if not exists st_quando timestamptz;
+-- os grupos vão inteiros ou não vão (o XML da SEFAZ pede os quatro do ST juntos e os três do FCP juntos)
+alter table public.ans_itens_fiscal drop constraint if exists ans_itens_fiscal_st_grupo;
+alter table public.ans_itens_fiscal add constraint ans_itens_fiscal_st_grupo check (num_nulls(st_bc, st_aliq, st_substituto, st_valor) in (0, 4) and num_nulls(fcp_bc, fcp_aliq, fcp_valor) in (0, 3));
+create index if not exists ans_itens_fiscal_st on public.ans_itens_fiscal (espaco) where csosn = '500' and cest is null;
+
+-- ------------------------------------------------------------ 2. empresa: quando a nota precisa levar o ST retido
+alter table public.ans_fiscal add column if not exists st_exigir text not null default 'revenda';
+alter table public.ans_fiscal drop constraint if exists ans_fiscal_st_exigir;
+alter table public.ans_fiscal add constraint ans_fiscal_st_exigir check (st_exigir in ('revenda','sempre'));
+
+create or replace function public.ans_fiscal_st_regra(p_espaco uuid, p_exigir text) returns text language plpgsql security definer set search_path = '' as $$
+begin
+  perform ans_privado.exige(p_espaco);
+  if not ans_privado.pode(p_espaco, 'admin') then raise exception 'Só o administrador muda esta regra.'; end if;
+  if p_exigir is null or p_exigir not in ('revenda','sempre') then raise exception 'Escolha quando a nota leva o ST retido.'; end if;
+  if not exists (select 1 from public.ans_fiscal where espaco = p_espaco) then raise exception 'Preencha os dados fiscais da empresa primeiro: Administração, Nota fiscal.'; end if;
+  update public.ans_fiscal set st_exigir = p_exigir, atualizado = now() where espaco = p_espaco;
+  return p_exigir;
+end $$;
+
+-- ------------------------------------------------------------ 3. lista dos produtos: filtros "com ST" e "com ST sem CEST", e os valores do ST
+create or replace function public.ans_fiscal_produtos(p_espaco uuid, f jsonb default '{}') returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare q text := nullif(btrim(coalesce(f ->> 'texto', '')), ''); qual text := coalesce(f ->> 'qual', 'faltando'); lim int := least(greatest(coalesce((f ->> 'limite')::int, 100), 1), 300); pul int := greatest(coalesce((f ->> 'pular')::int, 0), 0); r jsonb;
+begin
+  if not nexo_privado.sou_membro(p_espaco) or not (ans_privado.pode(p_espaco, 'estoque') or ans_privado.pode(p_espaco, 'admin')) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  with base as (select i.id, i.nome, i.codigo, i.unidade, i.categoria, x.ncm, x.cfop, x.csosn, x.origem, x.unidade unid_fiscal, x.cest, x.gtin, x.item_id is not null tem,
+      x.st_bc, x.st_aliq, x.st_substituto, x.st_valor, x.fcp_bc, x.fcp_aliq, x.fcp_valor, x.st_fonte, x.st_nota, x.st_quando
+    from public.ans_itens i left join public.ans_itens_fiscal x on x.item_id = i.id
+    where i.espaco = p_espaco and i.tipo = 'produto' and i.ativo
+      and case qual when 'faltando' then x.item_id is null when 'st' then x.csosn = '500' when 'st_sem_cest' then x.csosn = '500' and x.cest is null else true end
+      and (q is null or i.nome ilike '%' || q || '%' or i.codigo ilike '%' || q || '%' or x.ncm like q || '%' or x.cest like q || '%' or i.categoria ilike '%' || q || '%'))
+  select jsonb_build_object('total', (select count(*) from base)::int,
+    'faltando', (select count(*) from public.ans_itens i where i.espaco = p_espaco and i.tipo = 'produto' and i.ativo and not exists (select 1 from public.ans_itens_fiscal x where x.item_id = i.id))::int,
+    'st', (select count(*) from public.ans_itens_fiscal x join public.ans_itens i on i.id = x.item_id where x.espaco = p_espaco and x.csosn = '500' and i.ativo)::int,
+    'st_sem_cest', (select count(*) from public.ans_itens_fiscal x join public.ans_itens i on i.id = x.item_id where x.espaco = p_espaco and x.csosn = '500' and x.cest is null and i.ativo)::int,
+    'st_exigir', coalesce((select st_exigir from public.ans_fiscal where espaco = p_espaco), 'revenda'),
+    'admin', ans_privado.pode(p_espaco, 'admin'),
+    'linhas', coalesce((select jsonb_agg(to_jsonb(b) order by b.nome) from (select * from base order by nome, id limit lim offset pul) b), '[]')) into r;
+  return r;
+end $$;
+
+-- ------------------------------------------------------------ 4. salvar: CEST conferido; ST retido por unidade (os campos que não vierem ficam como estavam)
+-- CSOSN 500 sem CEST pode ser salvo (para preencher aos poucos), mas a venda com ele não sai com nota até ter o CEST.
+create or replace function public.ans_fiscal_produtos_salvar(p_espaco uuid, p_linhas jsonb) returns int language plpgsql security definer set search_path = '' as $$
+declare x jsonb; nm text; n int := 0; ncm text; cfop text; cs text; org int; un text; ce text; gt text; o public.ans_itens_fiscal; v numeric[]; k text; i int;
+  st text[] := array['st_bc','st_aliq','st_substituto','st_valor','fcp_bc','fcp_aliq','fcp_valor']; mexeu boolean;
+begin
+  perform ans_privado.exige(p_espaco);
+  if not (ans_privado.pode(p_espaco, 'estoque') or ans_privado.pode(p_espaco, 'admin')) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  if jsonb_typeof(p_linhas) is distinct from 'array' or jsonb_array_length(p_linhas) not between 1 and 500 then raise exception 'Escolha de 1 a 500 produtos.'; end if;
+  for x in select * from jsonb_array_elements(p_linhas) loop
+    select it.nome into nm from public.ans_itens it where it.id = (x ->> 'item_id')::uuid and it.espaco = p_espaco and it.tipo = 'produto';
+    if nm is null then raise exception 'Produto não encontrado.'; end if;
+    select * into o from public.ans_itens_fiscal where item_id = (x ->> 'item_id')::uuid;
+    ncm := ans_privado.so_numeros(x ->> 'ncm'); cfop := ans_privado.so_numeros(x ->> 'cfop'); cs := ans_privado.so_numeros(x ->> 'csosn'); org := coalesce(nullif(x ->> 'origem', '')::int, 0);
+    un := upper(coalesce(nullif(btrim(coalesce(x ->> 'unidade', '')), ''), 'UN')); ce := ans_privado.so_numeros(x ->> 'cest'); gt := ans_privado.so_numeros(x ->> 'gtin');
+    if ncm is null or ncm !~ '^[0-9]{8}$' then raise exception 'Confira o NCM de "%": são 8 números (o contador informa).', nm; end if;
+    if cfop is null or cfop !~ '^5[0-9]{3}$' then raise exception 'Confira o CFOP de "%": 4 números começando com 5 (venda dentro do estado).', nm; end if;
+    if cs in ('201','202','203') then raise exception 'O CSOSN de "%" (%) é de quem RETÉM o ST e pede cálculo de MVA e base do ST, que o Anshar não faz. Na revenda de mercadoria que já veio com ST, o comum é 500 — confirme com o contador. Se for mesmo %, emita essa nota no site do seu emissor.', nm, cs, cs; end if;
+    if cs is null or cs not in ('102','103','300','400','500') then raise exception 'O CSOSN de "%" precisa ser 102, 103, 300, 400 ou 500. Os outros (com crédito ou cálculo de ST) ainda não saem pelo Anshar.', nm; end if;
+    if org not between 0 and 8 then raise exception 'Confira a origem de "%".', nm; end if;
+    if un !~ '^[A-Z0-9]{1,6}$' then raise exception 'Confira a unidade de "%": até 6 letras, como UN, KG, CX.', nm; end if;
+    if ce is not null and ce !~ '^[0-9]{7}$' then raise exception 'Confira o CEST de "%": são 7 números (ex.: 01.001.00). O contador informa, pela tabela do Convênio ICMS 142/2018.', nm; end if;
+    if gt is not null and gt !~ '^([0-9]{8}|[0-9]{12,14})$' then raise exception 'Confira o código de barras de "%": 8, 12, 13 ou 14 números.', nm; end if;
+    -- ST retido: só os campos que vieram mudam; número com vírgula ou ponto; vazio = tira
+    v := array[o.st_bc, o.st_aliq, o.st_substituto, o.st_valor, o.fcp_bc, o.fcp_aliq, o.fcp_valor]; mexeu := false;
+    for i in 1..7 loop k := st[i];
+      if x ? k then mexeu := true;
+        begin v[i] := nullif(replace(btrim(coalesce(x ->> k, '')), ',', '.'), '')::numeric; exception when others then raise exception 'Confira os valores do ST retido de "%": use só números.', nm; end;
+        if v[i] < 0 or (k in ('st_aliq','fcp_aliq') and v[i] > 100) then raise exception 'Confira os valores do ST retido de "%".', nm; end if;
+      end if;
+    end loop;
+    if num_nulls(v[1], v[2], v[3], v[4]) not in (0, 4) then raise exception 'O ST retido de "%" vai inteiro na nota: base, alíquota, ICMS do substituto e ICMS-ST retido (os quatro vêm da nota de compra). Preencha os quatro ou deixe os quatro vazios.', nm; end if;
+    if num_nulls(v[5], v[6], v[7]) not in (0, 3) then raise exception 'O FCP-ST retido de "%" vai inteiro: base, percentual e valor. Preencha os três ou deixe vazio.', nm; end if;
+    insert into public.ans_itens_fiscal as t (item_id, espaco, ncm, cfop, csosn, origem, unidade, cest, gtin, por, atualizado, st_bc, st_aliq, st_substituto, st_valor, fcp_bc, fcp_aliq, fcp_valor, st_fonte, st_nota, st_quando)
+    values ((x ->> 'item_id')::uuid, p_espaco, ncm, cfop, cs, org, un, ce, gt, auth.uid(), now(), v[1], v[2], v[3], v[4], v[5], v[6], v[7],
+      case when mexeu then coalesce(nullif(x ->> 'st_fonte', ''), 'manual') else o.st_fonte end, case when mexeu then left(nullif(btrim(coalesce(x ->> 'st_nota', '')), ''), 60) else o.st_nota end, case when mexeu then now() else o.st_quando end)
+    on conflict (item_id) do update set ncm = excluded.ncm, cfop = excluded.cfop, csosn = excluded.csosn, origem = excluded.origem, unidade = excluded.unidade, cest = excluded.cest, gtin = excluded.gtin, por = excluded.por, atualizado = now(),
+      st_bc = excluded.st_bc, st_aliq = excluded.st_aliq, st_substituto = excluded.st_substituto, st_valor = excluded.st_valor, fcp_bc = excluded.fcp_bc, fcp_aliq = excluded.fcp_aliq, fcp_valor = excluded.fcp_valor,
+      st_fonte = excluded.st_fonte, st_nota = excluded.st_nota, st_quando = excluded.st_quando;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- ------------------------------------------------------------ 5. ler a nota de compra: acha os produtos pelo código de barras ou pelo código (o navegador lê o XML; o banco só procura)
+-- p_itens: [{ n, gtin, codigo, nome }]. Devolve [{ n, id, nome, unidade, tem, csosn, cest }] para os que achou.
+create or replace function public.ans_fiscal_produtos_casar(p_espaco uuid, p_itens jsonb) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  if not nexo_privado.sou_membro(p_espaco) or not (ans_privado.pode(p_espaco, 'estoque') or ans_privado.pode(p_espaco, 'admin')) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  if jsonb_typeof(p_itens) is distinct from 'array' or jsonb_array_length(p_itens) > 990 then raise exception 'A nota tem itens demais.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('n', q.n, 'id', m.id, 'nome', m.nome, 'unidade', coalesce(m.uf, m.unidade), 'tem', m.tem, 'csosn', m.csosn, 'cest', m.cest) order by q.n), '[]') into r
+  from jsonb_to_recordset(p_itens) q(n int, gtin text, codigo text, nome text)
+  cross join lateral (select i.id, i.nome, i.unidade, x.unidade uf, x.item_id is not null tem, x.csosn, x.cest from public.ans_itens i left join public.ans_itens_fiscal x on x.item_id = i.id
+    where i.espaco = p_espaco and i.tipo = 'produto' and i.ativo
+      and ((ans_privado.so_numeros(q.gtin) is not null and (x.gtin = ans_privado.so_numeros(q.gtin) or i.codigo = ans_privado.so_numeros(q.gtin)))
+        or (nullif(btrim(q.codigo), '') is not null and i.codigo = btrim(q.codigo))
+        or (nullif(btrim(q.nome), '') is not null and lower(i.nome) = lower(btrim(q.nome))))
+    order by (x.gtin = ans_privado.so_numeros(q.gtin)) desc nulls last, (i.codigo = ans_privado.so_numeros(q.gtin)) desc nulls last, (i.codigo = btrim(q.codigo)) desc nulls last limit 1) m;
+  return r;
+end $$;
+
+-- p_linhas: [{ item_id, cest, st_bc, st_aliq, st_substituto, st_valor, fcp_bc, fcp_aliq, fcp_valor }] por unidade, da nota de compra p_nota (chave ou número).
+-- Só produto que já tem dados fiscais (NCM, CFOP, CSOSN); não muda o CSOSN (quem decide é o contador). CEST em branco = mantém o que estava.
+create or replace function public.ans_fiscal_st_importar(p_espaco uuid, p_linhas jsonb, p_nota text default null) returns int language plpgsql security definer set search_path = '' as $$
+declare x jsonb; nm text; n int := 0; ce text; v numeric[]; k text; i int; st text[] := array['st_bc','st_aliq','st_substituto','st_valor','fcp_bc','fcp_aliq','fcp_valor'];
+begin
+  perform ans_privado.exige(p_espaco);
+  if not (ans_privado.pode(p_espaco, 'estoque') or ans_privado.pode(p_espaco, 'admin')) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  if jsonb_typeof(p_linhas) is distinct from 'array' or jsonb_array_length(p_linhas) not between 1 and 990 then raise exception 'Escolha pelo menos um produto da nota.'; end if;
+  for x in select * from jsonb_array_elements(p_linhas) loop
+    select it.nome into nm from public.ans_itens it where it.id = (x ->> 'item_id')::uuid and it.espaco = p_espaco and it.tipo = 'produto';
+    if nm is null then raise exception 'Produto não encontrado.'; end if;
+    if not exists (select 1 from public.ans_itens_fiscal where item_id = (x ->> 'item_id')::uuid) then raise exception '"%" ainda não tem dados fiscais (NCM, CFOP, CSOSN). Preencha primeiro com o que o contador passar e leia a nota de novo.', nm; end if;
+    ce := ans_privado.so_numeros(x ->> 'cest');
+    if ce is not null and ce !~ '^[0-9]{7}$' then raise exception 'Confira o CEST de "%": são 7 números.', nm; end if;
+    v := array[]::numeric[];
+    for i in 1..7 loop k := st[i];
+      begin v[i] := nullif(replace(btrim(coalesce(x ->> k, '')), ',', '.'), '')::numeric; exception when others then raise exception 'Confira os valores do ST retido de "%": use só números.', nm; end;
+      if v[i] < 0 or (k in ('st_aliq','fcp_aliq') and v[i] > 100) then raise exception 'Confira os valores do ST retido de "%".', nm; end if;
+    end loop;
+    if num_nulls(v[1], v[2], v[3], v[4]) <> 0 then raise exception 'Falta valor do ST retido de "%": base, alíquota, ICMS do substituto e ICMS-ST retido vão juntos. Complete com o contador.', nm; end if;
+    if num_nulls(v[5], v[6], v[7]) not in (0, 3) then raise exception 'O FCP-ST retido de "%" vai inteiro: base, percentual e valor.', nm; end if;
+    update public.ans_itens_fiscal set cest = coalesce(ce, cest), st_bc = v[1], st_aliq = v[2], st_substituto = v[3], st_valor = v[4], fcp_bc = v[5], fcp_aliq = v[6], fcp_valor = v[7],
+      st_fonte = 'nota_compra', st_nota = left(nullif(btrim(coalesce(p_nota, '')), ''), 60), st_quando = now(), por = auth.uid(), atualizado = now()
+    where item_id = (x ->> 'item_id')::uuid;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- ------------------------------------------------------------ 6. preparar a nota: CSOSN 500 sem CEST não sai; os valores do ST e a regra da empresa vão para o núcleo
+create or replace function public.ans_nota_preparar(p_pedido uuid, p_tipo text, p_dest jsonb default '{}') returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v public.ans_pedidos; f public.ans_fiscal; c public.ans_clientes; cf public.ans_clientes_fiscal; tk text; n public.ans_fiscal_notas; nid uuid := gen_random_uuid(); faltam text; fora text; its jsonb; pags jsonb; d jsonb := coalesce(p_dest, '{}'); doc text; dest jsonb; ie text; ind int; semcest text;
+begin
+  if p_tipo = 'nfse' then return public.ans_nfse_preparar(p_pedido, null, p_dest); end if;
+  select * into v from public.ans_pedidos where id = p_pedido for update;
+  if not found or not nexo_privado.sou_membro(v.espaco) or not ans_privado.vejo_pedido(v.id) then raise exception 'Venda não encontrada.'; end if;
+  perform ans_privado.exige(v.espaco);
+  if not ans_privado.emite_nota(v.espaco) then raise exception 'O seu cargo não permite emitir nota. Peça para quem vende ou para o administrador.'; end if;
+  if p_tipo is null or p_tipo not in ('nfce','nfe') then raise exception 'Escolha NFC-e (cupom) ou NF-e.'; end if;
+  select * into f from public.ans_fiscal where espaco = v.espaco;
+  if f.espaco is null or f.cnpj is null or f.uf is null then raise exception 'Ligue o emissor da empresa primeiro: Administração, Nota fiscal.'; end if;
+  select case f.ambiente when 'producao' then s.token_producao else s.token_homologacao end into tk from ans_privado.fiscal_segredo s where s.espaco = v.espaco;
+  if tk is null then raise exception 'Falta o token do emissor (%). Quem cola é o administrador, em Administração, Nota fiscal.', case f.ambiente when 'producao' then 'produção' else 'homologação' end; end if;
+  if (p_tipo = 'nfce' and not f.nfce) or (p_tipo = 'nfe' and not f.nfe) then raise exception 'A empresa desligou este tipo de nota na configuração fiscal.'; end if;
+  if v.etapa in ('orcamento','cancelado') then raise exception 'Só dá para emitir nota de venda fechada (não de orçamento nem de venda cancelada).'; end if;
+  if v.trava is not null then raise exception 'Esta venda espera liberação de desconto. Libere antes de emitir a nota.'; end if;
+  select * into n from public.ans_fiscal_notas where pedido_id = v.id and tipo in ('nfce','nfe') and situacao in ('pendente','autorizada') limit 1;
+  if found then raise exception '%', case n.situacao when 'autorizada' then format('Esta venda já tem nota autorizada (número %s).', n.numero) else 'Esta venda já tem uma nota esperando a resposta do emissor. Toque em "Atualizar situação".' end; end if;
+  select string_agg(x.descricao, ', ' order by x.ordem) into fora from public.ans_pedido_itens x where x.pedido_id = v.id and x.item_id is null;
+  if fora is not null then raise exception 'Item fora do cadastro não tem dados fiscais: %. Cadastre o produto e refaça a venda para emitir a nota.', fora; end if;
+  select string_agg(i.nome, ', ' order by x.ordem) into faltam from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id
+    where x.pedido_id = v.id and i.tipo = 'produto' and not exists (select 1 from public.ans_itens_fiscal t where t.item_id = i.id);
+  if faltam is not null then raise exception 'Faltam os dados fiscais de: %. Preencha em "Dados fiscais dos produtos" (a regra vem do seu contador).', faltam; end if;
+  select string_agg(i.nome, ', ' order by x.ordem) into semcest from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id join public.ans_itens_fiscal t on t.item_id = i.id
+    where x.pedido_id = v.id and i.tipo = 'produto' and t.csosn = '500' and t.cest is null;
+  if semcest is not null then raise exception 'Falta o CEST de: %. Produto com substituição tributária (CSOSN 500) só sai na nota com o CEST (Convênio ICMS 142/2018). Preencha em "Dados fiscais dos produtos" com o código que o contador passar.', semcest; end if;
+  if not exists (select 1 from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id where x.pedido_id = v.id and i.tipo = 'produto') then
+    raise exception 'Esta venda só tem serviço. Use "Emitir nota de serviço" (NFS-e).'; end if;
+  select jsonb_agg(jsonb_build_object('ordem', x.ordem, 'item_id', x.item_id, 'codigo', i.codigo, 'descricao', x.descricao, 'qtd', x.qtd, 'preco', x.preco, 'servico', i.tipo = 'servico',
+    'ncm', t.ncm, 'cfop', t.cfop, 'csosn', t.csosn, 'origem', t.origem, 'unidade', t.unidade, 'cest', t.cest, 'gtin', t.gtin,
+    'st_bc', t.st_bc, 'st_aliq', t.st_aliq, 'st_substituto', t.st_substituto, 'st_valor', t.st_valor, 'fcp_bc', t.fcp_bc, 'fcp_aliq', t.fcp_aliq, 'fcp_valor', t.fcp_valor) order by x.ordem, x.id) into its
+    from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id left join public.ans_itens_fiscal t on t.item_id = i.id where x.pedido_id = v.id;
+  select coalesce(jsonb_agg(jsonb_build_object('forma', l.forma, 'valor', l.valor, 'pago', l.pago_em is not null) order by l.criado), '[]') into pags
+    from public.ans_lancamentos l where l.pedido_id = v.id and l.tipo = 'entrada' and l.estorno_de is null and not exists (select 1 from public.ans_lancamentos e where e.estorno_de = l.id);
+  doc := ans_privado.so_numeros(d ->> 'documento');
+  if v.cliente_id is not null then select * into c from public.ans_clientes where id = v.cliente_id; select * into cf from public.ans_clientes_fiscal where cliente_id = v.cliente_id; end if;
+  if p_tipo = 'nfe' then
+    doc := coalesce(doc, ans_privado.so_numeros(c.documento));
+    if doc is null then raise exception 'A NF-e precisa do CPF ou CNPJ do cliente.'; end if;
+    if not (ans_privado.cpf_ok(doc) or ans_privado.cnpj_ok(doc)) then raise exception 'Confira o CPF ou CNPJ do cliente: os números não batem.'; end if;
+    dest := jsonb_build_object('documento', doc, 'nome', coalesce(nullif(btrim(coalesce(d ->> 'nome', '')), ''), c.nome),
+      'logradouro', coalesce(nullif(btrim(coalesce(d ->> 'logradouro', '')), ''), cf.logradouro), 'numero', coalesce(nullif(btrim(coalesce(d ->> 'numero', '')), ''), cf.numero, 'S/N'),
+      'complemento', coalesce(nullif(btrim(coalesce(d ->> 'complemento', '')), ''), cf.complemento), 'bairro', coalesce(nullif(btrim(coalesce(d ->> 'bairro', '')), ''), cf.bairro),
+      'municipio', coalesce(nullif(btrim(coalesce(d ->> 'municipio', '')), ''), cf.municipio), 'uf', upper(coalesce(nullif(btrim(coalesce(d ->> 'uf', '')), ''), cf.uf)),
+      'cep', coalesce(ans_privado.so_numeros(d ->> 'cep'), cf.cep), 'email', coalesce(nullif(btrim(coalesce(d ->> 'email', '')), ''), cf.email, c.email));
+    if dest ->> 'nome' is null or dest ->> 'logradouro' is null or dest ->> 'bairro' is null or dest ->> 'municipio' is null or dest ->> 'uf' is null or dest ->> 'cep' is null then
+      raise exception 'A NF-e precisa do nome e do endereço completo do cliente: rua, número, bairro, cidade, estado e CEP.'; end if;
+    if (dest ->> 'cep') !~ '^[0-9]{8}$' then raise exception 'Confira o CEP do cliente: são 8 números.'; end if;
+    if dest ->> 'uf' <> f.uf then raise exception 'Nota para outro estado ainda não sai pelo Anshar (tem regra de imposto diferente). Emita esta no site do seu emissor.'; end if;
+    ie := upper(nullif(btrim(coalesce(d ->> 'ie', '')), '')); if ie is not null and ie <> 'ISENTO' then ie := ans_privado.so_numeros(ie); end if; ie := coalesce(ie, cf.ie);
+    if ie is not null and ie !~ '^([0-9]{2,14}|ISENTO)$' then raise exception 'Confira a inscrição estadual do cliente.'; end if;
+    ind := case when length(doc) = 14 and ie is not null and ie <> 'ISENTO' then 1 when length(doc) = 14 and ie = 'ISENTO' then 2 else 9 end;
+    dest := dest || jsonb_build_object('ie', case when ind = 1 then ie end, 'indicador_ie', ind);
+    if v.cliente_id is not null then
+      insert into public.ans_clientes_fiscal as t (cliente_id, espaco, ie, logradouro, numero, complemento, bairro, municipio, uf, cep, email)
+      values (v.cliente_id, v.espaco, ie, left(dest ->> 'logradouro', 60), left(dest ->> 'numero', 10), left(dest ->> 'complemento', 60), left(dest ->> 'bairro', 60), left(dest ->> 'municipio', 60), dest ->> 'uf', dest ->> 'cep', left(dest ->> 'email', 160))
+      on conflict (cliente_id) do update set ie = excluded.ie, logradouro = excluded.logradouro, numero = excluded.numero, complemento = excluded.complemento, bairro = excluded.bairro, municipio = excluded.municipio, uf = excluded.uf, cep = excluded.cep, email = excluded.email, atualizado = now();
+    end if;
+  else
+    if doc is not null and not (ans_privado.cpf_ok(doc) or ans_privado.cnpj_ok(doc)) then raise exception 'Confira o CPF ou CNPJ do cliente: os números não batem.'; end if;
+    dest := jsonb_strip_nulls(jsonb_build_object('documento', doc, 'nome', case when doc is not null then coalesce(nullif(btrim(coalesce(d ->> 'nome', '')), ''), c.nome) end));
+  end if;
+  insert into public.ans_fiscal_notas (id, espaco, pedido_id, tipo, ambiente, provedor, ref, destinatario, valor)
+  values (nid, v.espaco, v.id, p_tipo, f.ambiente, f.provedor, replace(nid::text, '-', ''), jsonb_strip_nulls(dest), v.total) returning * into n;
+  return jsonb_build_object('nota', jsonb_build_object('id', n.id, 'ref', n.ref, 'tipo', n.tipo, 'ambiente', n.ambiente, 'provedor', n.provedor, 'espaco', n.espaco),
+    'emitente', jsonb_build_object('cnpj', f.cnpj, 'uf', f.uf, 'ie', f.ie, 'natureza', f.natureza, 'serie', case p_tipo when 'nfce' then f.serie_nfce else f.serie_nfe end, 'pis_cofins', f.pis_cofins, 'regime', f.regime, 'st_exigir', f.st_exigir),
+    'pedido', jsonb_build_object('id', v.id, 'numero', v.numero, 'tipo', v.tipo, 'subtotal', v.subtotal, 'desconto', v.desconto, 'total', v.total, 'descricao', v.descricao),
+    'itens', its, 'pagamentos', pags, 'destinatario', jsonb_strip_nulls(dest));
+end $$;
+
+-- ------------------------------------------------------------ 7. permissões das funções novas (create or replace mantém as das trocadas)
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = 'public' and p.proname in ('ans_fiscal_st_regra','ans_fiscal_produtos_casar','ans_fiscal_st_importar') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.s);
+    execute format('grant execute on function %s to authenticated', f.s);
+  end loop;
+end $$;

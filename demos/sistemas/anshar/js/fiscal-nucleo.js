@@ -3,6 +3,7 @@
 // Mantenha as duas cópias iguais (o teste testes/novo-fiscal.test.mjs confere). Sem import: só JavaScript puro, fetch e btoa.
 // Regra da casa: a empresa liga a conta de emissor DELA; o token chega aqui só dentro da função (service_role) e nunca volta para o navegador.
 // Só Simples Nacional nesta etapa. O Anshar não calcula imposto: manda o NCM, o CFOP e o CSOSN que o contador passou, e o emissor confere com a SEFAZ.
+// ICMS-ST (12d): revenda com o ST já retido (CSOSN 500) leva o CEST e, quando a SEFAZ pede, o ST retido anteriormente (valores por unidade da nota de compra × quantidade).
 // NFS-e (nota de serviço): a rota sai do modo da empresa e fica gravada na nota. Padrão nacional = /v2/nfsen do Focus (montarNfse); sistema próprio da prefeitura = /v2/nfse (montarNfseMunicipal).
 // Código do serviço, item da lista, código tributário do município, alíquota do ISS e retenção vêm do cadastro (o contador informa).
 
@@ -36,15 +37,18 @@ export function montarFocus(d, agora = new Date()) {
   if (!['nfce', 'nfe'].includes(tipo)) throw new Error('Tipo de nota inválido.');
   if (e.regime !== 'simples') throw new Error('Nesta etapa o Anshar emite nota só para empresa do Simples Nacional.');
   const rat = ratear(todos, ped.desconto), avisos = [], items = [];
+  const exigeSt = e.st_exigir === 'sempre' || (tipo === 'nfe' && d.destinatario?.indicador_ie === 1); // NF-e para contribuinte = revenda (rejeição 938 da SEFAZ)
   todos.forEach((i, n) => {
     if (i.servico) { avisos.push(`"${i.descricao}" é serviço e fica fora desta nota.`); return; }
     if (!i.ncm || !i.cfop || !i.csosn) throw new Error(`Faltam os dados fiscais de "${i.descricao}".`);
+    if (['201', '202', '203'].includes(String(i.csosn))) throw new Error(`"${i.descricao}" está com CSOSN ${i.csosn} (a loja retendo o ST), que pede cálculo de MVA e base do ST. O Anshar não faz esse cálculo: confirme com o contador e emita essa nota no site do seu emissor.`);
     const q = Number(i.qtd), un = String(i.unidade || 'UN').toUpperCase(), gt = so(i.gtin) || 'SEM GTIN', vu = Number(i.preco);
     const x = { numero_item: items.length + 1, codigo_produto: String(i.codigo || i.item_id || n + 1).slice(0, 60), descricao: String(i.descricao).slice(0, 120), codigo_ncm: i.ncm, cfop: i.cfop,
       unidade_comercial: un, quantidade_comercial: q, valor_unitario_comercial: vu, valor_bruto: rat[n].bruto, unidade_tributavel: un, quantidade_tributavel: q, valor_unitario_tributavel: vu,
       codigo_barras_comercial: gt, codigo_barras_tributavel: gt, icms_origem: Number(i.origem || 0), icms_situacao_tributaria: i.csosn };
     if (rat[n].desconto > 0) x.valor_desconto = rat[n].desconto;
     if (i.cest) x.cest = i.cest;
+    if (String(i.csosn) === '500') Object.assign(x, stRetido(i, q, exigeSt, avisos));
     if (tipo === 'nfe') { x.pis_situacao_tributaria = e.pis_cofins || '49'; x.cofins_situacao_tributaria = e.pis_cofins || '49'; }
     items.push(x);
   });
@@ -69,6 +73,66 @@ export function montarFocus(d, agora = new Date()) {
     if (dest.email) corpo.email_destinatario = dest.email;
   }
   return { corpo, valor, avisos };
+}
+
+// ============================================================ ICMS-ST no Simples Nacional: revenda de mercadoria com o ST já retido (CSOSN 500)
+// Campos do Focus (campos.focusnfe.com.br/nfe/NotaFiscalXML.html, iguais na NFC-e): cest; icms_base_calculo_retido_st (vBCSTRet), icms_aliquota_final (pST),
+// icms_valor_substituto (vICMSSubstituto), icms_valor_retido_st (vICMSSTRet); fcp_base_calculo_retido_st, fcp_percentual_retido_st, fcp_valor_retido_st.
+// O Anshar não calcula imposto: os valores por unidade vêm da nota de compra (ou do contador); aqui só se multiplica pela quantidade vendida.
+const vazio = (v) => v == null || v === '';
+export const CEST_OK = (c) => /^\d{7}$/.test(so(c));
+export const fmtCest = (c) => { c = so(c); return c.length === 7 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5)}` : c; };
+export function stRetido(i, q, exige, avisos = []) {
+  const nome = i.descricao || i.nome || 'produto';
+  if (!CEST_OK(i.cest)) throw new Error(`Falta o CEST de "${nome}". Produto com substituição tributária (CSOSN 500) só sai na nota com o CEST (Convênio ICMS 142/2018). O contador informa.`);
+  const st = ['st_bc', 'st_aliq', 'st_substituto', 'st_valor'], fcp = ['fcp_bc', 'fcp_aliq', 'fcp_valor'], x = {};
+  const nSt = st.filter((k) => !vazio(i[k])).length, nFcp = fcp.filter((k) => !vazio(i[k])).length;
+  if (nSt && nSt < 4) throw new Error(`O ST retido de "${nome}" está incompleto: base, alíquota, ICMS do substituto e ICMS-ST retido vão juntos (da nota de compra).`);
+  if (nFcp && nFcp < 3) throw new Error(`O FCP-ST retido de "${nome}" está incompleto: base, percentual e valor vão juntos.`);
+  if (nSt === 4) Object.assign(x, { icms_base_calculo_retido_st: r2(Number(i.st_bc) * q), icms_aliquota_final: Number(i.st_aliq), icms_valor_substituto: r2(Number(i.st_substituto) * q), icms_valor_retido_st: r2(Number(i.st_valor) * q) });
+  else if (exige) throw new Error(`Esta nota precisa do ICMS-ST retido anteriormente de "${nome}" (base, alíquota, ICMS do substituto e ICMS-ST retido). Preencha em "Dados fiscais dos produtos" com os valores da nota de compra, ou leia o XML da compra.`);
+  else avisos.push(`"${nome}" saiu sem o ST retido anteriormente (a SEFAZ do seu estado pode pedir; confirme com o contador).`);
+  if (nFcp === 3) Object.assign(x, { fcp_base_calculo_retido_st: r2(Number(i.fcp_bc) * q), fcp_percentual_retido_st: Number(i.fcp_aliq), fcp_valor_retido_st: r2(Number(i.fcp_valor) * q) });
+  return x;
+}
+
+// Nota de compra (XML da NF-e do fornecedor): lê sem DOM (roda no navegador, no Deno e no teste). Devolve a chave, o número, o fornecedor e os itens com o ICMS de cada um.
+const tag = (t, n) => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(t); return m ? m[1].trim().replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'") : null; };
+const numX = (t, n) => { const v = tag(t, n); return v == null || v === '' || isNaN(Number(v)) ? null : Number(v); };
+export function lerNotaCompra(xml) {
+  const t = String(xml || '');
+  if (!/<(?:\w+:)?infNFe[\s>]/.test(t)) throw new Error('Este arquivo não parece o XML de uma NF-e. Peça ao fornecedor o XML da nota (o arquivo que termina em .xml).');
+  const id = /<(?:\w+:)?infNFe[^>]*\bId="NFe(\d{44})"/.exec(t), emit = tag(t, 'emit') || '', ide = tag(t, 'ide') || '';
+  const dets = [...t.matchAll(/<(?:\w+:)?det\b[^>]*\bnItem="(\d+)"[^>]*>([\s\S]*?)<\/(?:\w+:)?det>/g)].map(([, n, d]) => {
+    const prod = tag(d, 'prod') || '', icms = tag(d, 'ICMS') || '', gt = so(tag(prod, 'cEAN')), cst = tag(icms, 'CSOSN') || tag(icms, 'CST');
+    const o = { n: Number(n), codigo: tag(prod, 'cProd'), gtin: /^(\d{8}|\d{12,14})$/.test(gt) ? gt : null, nome: tag(prod, 'xProd'), ncm: tag(prod, 'NCM'), cest: so(tag(prod, 'CEST')) || null, cfop: tag(prod, 'CFOP'),
+      unidade: (tag(prod, 'uCom') || '').toUpperCase(), qtd: numX(prod, 'qCom'), cst };
+    for (const k of ['vBCSTRet', 'pST', 'vICMSSubstituto', 'vICMSSTRet', 'vBCFCPSTRet', 'pFCPSTRet', 'vFCPSTRet', 'vBCST', 'pICMSST', 'vICMSST', 'vICMS', 'vBCFCPST', 'pFCPST', 'vFCPST']) o[k] = numX(icms, k);
+    return o;
+  });
+  if (!dets.length) throw new Error('Não achei produtos neste XML.');
+  return { chave: id ? id[1] : null, numero: tag(ide, 'nNF'), fornecedor: tag(emit, 'xNome'), cnpj: so(tag(emit, 'CNPJ')) || null, data: (tag(ide, 'dhEmi') || '').slice(0, 10) || null, itens: dets };
+}
+
+// item da nota de compra -> ST retido POR UNIDADE (da unidade de compra). Dois casos:
+// a) o fornecedor revendeu com o ST já retido (CST 60 / CSOSN 500): copia vBCSTRet, pST, vICMSSubstituto, vICMSSTRet (e o FCP-ST retido);
+// b) o fornecedor foi o substituto e reteve o ST nesta nota (CST 10/30/70, CSOSN 201/202/203): base e valor do ST da nota, pST = alíquota do ST + FCP-ST,
+//    ICMS do substituto = ICMS próprio dele (vICMS). Fornecedor do Simples não destaca vICMS: fica em branco para o contador informar.
+const r6 = (v) => Math.round((Number(v) + Number.EPSILON) * 1e6) / 1e6;
+export function stDaCompra(it) {
+  const q = Number(it.qtd), avisos = [], por = (v) => (v == null ? null : r6(v / q)); let st = null, fcp = null, caso = null;
+  if (!(q > 0)) return { caso, st, fcp, avisos: ['Quantidade da nota zerada.'] };
+  if (it.vBCSTRet != null || it.vICMSSTRet != null) {
+    caso = 'retido'; st = { st_bc: por(it.vBCSTRet), st_aliq: it.pST, st_substituto: por(it.vICMSSubstituto), st_valor: por(it.vICMSSTRet) };
+    if (it.vBCFCPSTRet != null && it.pFCPSTRet != null && it.vFCPSTRet != null) fcp = { fcp_bc: por(it.vBCFCPSTRet), fcp_aliq: it.pFCPSTRet, fcp_valor: por(it.vFCPSTRet) };
+  } else if (it.vBCST != null && it.vICMSST != null) {
+    caso = 'substituto'; st = { st_bc: por(it.vBCST), st_aliq: it.pICMSST == null ? null : r6(it.pICMSST + (it.pFCPST || 0)), st_substituto: por(it.vICMS), st_valor: por(it.vICMSST) };
+    if (it.vBCFCPST != null && it.pFCPST != null && it.vFCPST != null) fcp = { fcp_bc: por(it.vBCFCPST), fcp_aliq: it.pFCPST, fcp_valor: por(it.vFCPST) };
+    avisos.push('O fornecedor reteve o ST nesta nota: confira os valores com o contador.');
+  } else return { caso, st, fcp, avisos: ['A nota não traz o ST deste item. Se o produto tem ST, os valores vêm do contador.'] };
+  const falta = Object.entries(st).filter(([, v]) => v == null).map(([k]) => ({ st_bc: 'base', st_aliq: 'alíquota', st_substituto: 'ICMS do substituto', st_valor: 'ICMS-ST retido' })[k]);
+  if (falta.length) avisos.push(`A nota não traz: ${falta.join(', ')}. Complete com o contador.`);
+  return { caso, st, fcp, avisos };
 }
 
 // NFS-e Nacional (Focus /v2/nfsen, campos em campos.focusnfe.com.br/nfse_nacional/EmissaoDPSXml.html). d = o que ans_nfse_preparar devolve.

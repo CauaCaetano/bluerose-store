@@ -51,3 +51,16 @@
 .curta li:has([data-nf-v]) { flex-wrap: wrap; } .curta li:has([data-nf-v]) > span:first-child { flex: 1 1 180px; min-width: 0; }
 .nf-cidade { margin: 12px 0; padding: 12px; border: 1px solid var(--linha, #d9dde3); border-radius: 8px; } .nf-cidade h3 { margin: 0 0 8px; font-size: 1rem; } .nf-cidade .fatos { margin-bottom: 8px; } .nf-cidade dd { overflow-wrap: anywhere; }
 [data-modo][hidden] { display: none; }
+/* ICMS-ST (12d): bloco de explicação, CEST na coluna do CSOSN, ST retido na janela "Mais", leitura do XML da nota de compra */
+.nf-st-bloco { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--linha, #d9dde3); border-radius: var(--r); }
+.nf-st-bloco summary { cursor: pointer; font-weight: 600; color: var(--marinho); } .nf-st-bloco p { margin: 8px 0; }
+.nf-st-regra { display: flex; flex-wrap: wrap; max-width: 100%; } .nf-st-regra button { flex: 1 1 auto; }
+.nf-st-201 { display: flex; align-items: flex-start; gap: 8px; } .nf-st-201 .ico { flex: none; color: var(--amb); }
+.nf-ptab .nf-cest { display: block; margin-top: 4px; width: 128px; } .nf-falta-in { border-color: var(--verm) !important; }
+.nf-st-r { overflow-wrap: anywhere; }
+.nf-st { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--linha, #d9dde3); border-radius: var(--r); } .nf-st legend { font-weight: 600; padding: 0 4px; }
+.nf-st-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 12px; } .nf-st-g label { margin: 4px 0; font-size: .875rem; }
+.nf-xml { list-style: none; margin: 8px 0 0; padding: 0; } .nf-xml-i { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--linha, #d9dde3); }
+.nf-xml-i > div:first-child { flex: 1 1 260px; min-width: 0; } .nf-xml-i small { display: block; color: var(--cinza); overflow-wrap: anywhere; } .nf-xml-i small.tarde { color: var(--verm); }
+.nf-xml-fora { opacity: .85; } .nf-xml-c { display: flex; flex-direction: column; gap: 6px; } .nf-xml-c label { margin: 0; font-size: .875rem; } .nf-xml-c input[type=checkbox] { width: auto; min-height: 0; }
+@media (max-width: 700px) { .nf-ptab .nf-cest { width: 100%; } }
