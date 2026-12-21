@@ -299,7 +299,8 @@ begin
   insert into public.ans_pedido_itens (espaco, pedido_id, item_id, ordem, descricao, qtd, preco, custo)
     values (v.espaco, v.id, i.id, coalesce((select max(ordem) from public.ans_pedido_itens where pedido_id = v.id), 0) + 1, left(i.nome, 200), p_qtd, i.preco, i.custo);
   select coalesce(sum(round(qtd * preco, 2)), 0) into s from public.ans_pedido_itens where pedido_id = v.id;
-  perform set_config('ans.os_acessorio', v.id::text, true);
+  -- só produto (acessório, peça) entra sem nova aprovação; serviço somado depois volta para o cliente aprovar (os_valor_subiu)
+  if i.tipo = 'produto' then perform set_config('ans.os_acessorio', v.id::text, true); end if;
   update public.ans_pedidos set subtotal = s, total = s - desconto where id = v.id;
   perform set_config('ans.os_acessorio', '', true);
   insert into public.ans_notas (espaco, pedido_id, tipo, texto) values (v.espaco, v.id, 'evento', 'Somou na OS: ' || left(i.nome, 120));
