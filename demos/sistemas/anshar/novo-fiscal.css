@@ -49,3 +49,5 @@
 .nf-sit { display: flex; flex-wrap: wrap; max-width: 100%; } .nf-sit button { flex: 1 1 auto; }
 /* vendas de hoje (venda rápida): com o botão da nota, a linha quebra no celular */
 .curta li:has([data-nf-v]) { flex-wrap: wrap; } .curta li:has([data-nf-v]) > span:first-child { flex: 1 1 180px; min-width: 0; }
+.nf-cidade { margin: 12px 0; padding: 12px; border: 1px solid var(--linha, #d9dde3); border-radius: 8px; } .nf-cidade h3 { margin: 0 0 8px; font-size: 1rem; } .nf-cidade .fatos { margin-bottom: 8px; } .nf-cidade dd { overflow-wrap: anywhere; }
+[data-modo][hidden] { display: none; }

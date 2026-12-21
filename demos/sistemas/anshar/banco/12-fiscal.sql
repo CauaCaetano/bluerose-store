@@ -799,3 +799,357 @@ do $$ declare f record; begin
 end $$;
 -- a política de leitura das notas chama estas
 grant execute on function ans_privado.vejo_nota_de(uuid, uuid), ans_privado.vejo_lanc(uuid) to authenticated;
+
+-- ============================================================ 12c · NFS-e MUNICIPAL (prefeitura com sistema próprio, fora do padrão nacional) pelo Focus NFe da empresa (21/12/2026)
+-- Idempotente: roda em cima do 12 e do 12b já aplicados (add column if not exists, create or replace). Este bloco está no fim do 12-fiscal.sql
+-- e também sozinho em banco/12c-nfse-municipal.sql (só ele vai para a produção). Manter os três iguais.
+-- O modo da empresa (nfse_padrao) agora escolhe a rota em vez de bloquear: 'nacional' = /v2/nfsen do Focus; 'municipal' = /v2/nfse (layout da prefeitura).
+-- Regra da casa: item da lista de serviços (LC 116), código tributário do município, CNAE, alíquota, natureza da operação e retenção vêm do contador.
+-- Login e senha do portal da prefeitura, série e número do RPS ficam no painel do Focus (o emissor numera o RPS sozinho); o Anshar não guarda senha de prefeitura.
+-- Junto (pedido do coordenador, pesquisa-2/contingencia-nfce.md, opção A): NFC-e que o Focus emitiu em contingência quando a SEFAZ caiu fica marcada na nota
+-- (contingencia_offline / contingencia_offline_efetivada da resposta do Focus), com contagem no estado para avisar perto do prazo de transmissão.
+
+-- ------------------------------------------------------------ 1. empresa: dados da NFS-e da prefeitura
+alter table public.ans_fiscal add column if not exists nfse_item_lista text check (nfse_item_lista ~ '^[0-9A-Za-z.-]{1,10}$');               -- item da lista de serviços (LC 116), ex.: 14.01
+alter table public.ans_fiscal add column if not exists nfse_codigo_tributario text check (nfse_codigo_tributario ~ '^[0-9A-Za-z./-]{1,20}$'); -- código tributário do município (tabela da prefeitura)
+alter table public.ans_fiscal add column if not exists nfse_cnae text check (nfse_cnae ~ '^[0-9]{7}$');
+alter table public.ans_fiscal add column if not exists nfse_natureza text not null default '1' check (nfse_natureza in ('1','2','3','4','5','6'));
+alter table public.ans_fiscal add column if not exists nfse_regime_especial text check (nfse_regime_especial in ('1','2','3','4','5','6')); -- em branco = pelo enquadramento (MEI 5, ME/EPP 6)
+alter table public.ans_fiscal add column if not exists nfse_cidade jsonb; -- o que a prefeitura exige, lido do emissor (GET /v2/municipios/{ibge})
+
+-- dados de cada serviço para a prefeitura (em branco = padrão da empresa)
+alter table public.ans_itens_servico_fiscal add column if not exists item_lista text check (item_lista ~ '^[0-9A-Za-z.-]{1,10}$');
+alter table public.ans_itens_servico_fiscal add column if not exists codigo_tributario text check (codigo_tributario ~ '^[0-9A-Za-z./-]{1,20}$');
+alter table public.ans_itens_servico_fiscal add column if not exists cnae text check (cnae ~ '^[0-9]{7}$');
+
+-- a nota guarda por qual rota saiu: consultar e cancelar vão pela mesma, mesmo que a empresa mude o modo depois
+alter table public.ans_fiscal_notas add column if not exists rota text check (rota in ('nfsen','nfse'));
+update public.ans_fiscal_notas set rota = 'nfsen' where tipo = 'nfse' and rota is null;
+
+-- NFC-e emitida em contingência pelo emissor (SEFAZ fora): o emissor transmite depois; o Anshar só mostra e avisa
+alter table public.ans_fiscal_notas add column if not exists contingencia boolean not null default false;
+alter table public.ans_fiscal_notas add column if not exists contingencia_efetivada boolean;
+create index if not exists ans_fiscal_notas_conting on public.ans_fiscal_notas (espaco, autorizada_em) where contingencia and contingencia_efetivada is not true and situacao = 'autorizada';
+
+-- ------------------------------------------------------------ 2. estado e salvar: o modo escolhe a rota
+create or replace function public.ans_fiscal_estado(p_espaco uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare f public.ans_fiscal; s ans_privado.fiscal_segredo; adm boolean := ans_privado.pode(p_espaco, 'admin'); tk text; mun boolean;
+begin
+  if not nexo_privado.sou_membro(p_espaco) then raise exception 'Você não tem acesso a esta empresa.'; end if;
+  select * into f from public.ans_fiscal where espaco = p_espaco; select * into s from ans_privado.fiscal_segredo where espaco = p_espaco;
+  tk := case coalesce(f.ambiente, 'homologacao') when 'producao' then s.token_producao else s.token_homologacao end;
+  mun := coalesce(f.nfse_padrao, 'nacional') = 'municipal';
+  return jsonb_build_object(
+    'configurado', f.espaco is not null, 'provedor', coalesce(f.provedor, 'focus'), 'ambiente', coalesce(f.ambiente, 'homologacao'), 'regime', 'simples',
+    'cnpj', f.cnpj, 'ie', f.ie, 'im', f.im, 'razao', f.razao, 'uf', f.uf, 'nfce', coalesce(f.nfce, true), 'nfe', coalesce(f.nfe, true),
+    'serie_nfce', coalesce(f.serie_nfce, 1), 'serie_nfe', coalesce(f.serie_nfe, 1), 'natureza', coalesce(f.natureza, 'Venda de mercadoria'), 'pis_cofins', coalesce(f.pis_cofins, '49'), 'csc_id', f.csc_id,
+    'nfse', coalesce(f.nfse, false), 'municipio_ibge', f.municipio_ibge, 'nfse_padrao', coalesce(f.nfse_padrao, 'nacional'), 'nfse_simples', coalesce(f.nfse_simples, '3'),
+    'nfse_codigo', f.nfse_codigo, 'nfse_codigo_municipal', f.nfse_codigo_municipal, 'nfse_aliquota', f.nfse_aliquota, 'nfse_retem_pj', coalesce(f.nfse_retem_pj, false),
+    'nfse_item_lista', f.nfse_item_lista, 'nfse_codigo_tributario', f.nfse_codigo_tributario, 'nfse_cnae', f.nfse_cnae, 'nfse_natureza', coalesce(f.nfse_natureza, '1'),
+    'nfse_regime_especial', f.nfse_regime_especial, 'nfse_cidade', case when f.nfse_cidade ->> 'codigo' = f.municipio_ibge then f.nfse_cidade end,
+    'nfse_rota', case when mun then 'nfse' else 'nfsen' end,
+    'token_homologacao', s.token_homologacao is not null, 'token_producao', s.token_producao is not null, 'csc', s.csc is not null,
+    'token_fim', case when adm and tk is not null then right(tk, 4) end,
+    'ligado', f.cnpj is not null and f.uf is not null and tk is not null,
+    'nfse_ligada', f.cnpj is not null and f.uf is not null and tk is not null and coalesce(f.nfse, false) and f.municipio_ibge is not null and (not mun or f.im is not null),
+    'testou', exists (select 1 from public.ans_fiscal_notas n where n.espaco = p_espaco and n.ambiente = 'homologacao' and n.situacao in ('autorizada','cancelada')),
+    'contingencia_pendente', case when ans_privado.ve_nota(p_espaco) then (select count(*) from public.ans_fiscal_notas n where n.espaco = p_espaco and n.contingencia and n.contingencia_efetivada is not true and n.situacao = 'autorizada')::int else 0 end,
+    'contingencia_perto', case when ans_privado.ve_nota(p_espaco) then (select count(*) from public.ans_fiscal_notas n where n.espaco = p_espaco and n.contingencia and n.contingencia_efetivada is not true and n.situacao = 'autorizada'
+      and coalesce(n.autorizada_em, n.criado) < now() - interval '20 hours')::int else 0 end,
+    'sem_fiscal', (select count(*) from public.ans_itens i where i.espaco = p_espaco and i.tipo = 'produto' and i.ativo and not exists (select 1 from public.ans_itens_fiscal x where x.item_id = i.id))::int,
+    'servico_sem_codigo', case when (case when mun then f.nfse_item_lista else f.nfse_codigo end) is null then (select count(*) from public.ans_itens i where i.espaco = p_espaco and i.tipo = 'servico' and i.ativo
+      and not exists (select 1 from public.ans_itens_servico_fiscal x where x.item_id = i.id and (case when mun then x.item_lista else x.codigo end) is not null))::int else 0 end,
+    'pode', jsonb_build_object('config', adm, 'emitir', ans_privado.emite_nota(p_espaco), 'cancelar', ans_privado.pode(p_espaco, 'gestao') and ans_privado.acao(p_espaco, 'cancelar'),
+      'produtos', ans_privado.pode(p_espaco, 'estoque') or adm, 'ver', ans_privado.ve_nota(p_espaco), 'arquivo', ans_privado.pode(p_espaco, 'financeiro') or adm,
+      'servicos', ans_privado.cuida_servico_fiscal(p_espaco), 'mensal', ans_privado.emite_nfse_mensal(p_espaco)));
+end $$;
+
+create or replace function public.ans_fiscal_salvar(p_espaco uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare c text := ans_privado.so_numeros(p ->> 'cnpj'); ie text := upper(nullif(btrim(coalesce(p ->> 'ie', '')), '')); amb text := coalesce(p ->> 'ambiente', 'homologacao'); uf text := upper(nullif(btrim(coalesce(p ->> 'uf', '')), ''));
+  vende boolean := coalesce((p ->> 'nfce')::boolean, true) or coalesce((p ->> 'nfe')::boolean, true); f0 public.ans_fiscal; im text := nullif(btrim(coalesce(p ->> 'im', '')), '');
+  ns boolean; mun text; pad text; sim text; cod text; codm text; ali numeric; ret boolean; il text; ct text; cn text; nat text; reg text; cid jsonb;
+begin
+  perform ans_privado.exige(p_espaco, 'admin');
+  select * into f0 from public.ans_fiscal where espaco = p_espaco;
+  -- a parte de serviço: o que não veio fica como estava
+  ns := coalesce((p ->> 'nfse')::boolean, f0.nfse, false);
+  mun := case when p ? 'municipio_ibge' then ans_privado.so_numeros(p ->> 'municipio_ibge') else f0.municipio_ibge end;
+  pad := coalesce(nullif(p ->> 'nfse_padrao', ''), f0.nfse_padrao, 'nacional'); sim := coalesce(nullif(p ->> 'nfse_simples', ''), f0.nfse_simples, '3');
+  cod := case when p ? 'nfse_codigo' then ans_privado.so_numeros(p ->> 'nfse_codigo') else f0.nfse_codigo end;
+  codm := case when p ? 'nfse_codigo_municipal' then nullif(btrim(coalesce(p ->> 'nfse_codigo_municipal', '')), '') else f0.nfse_codigo_municipal end;
+  ali := case when p ? 'nfse_aliquota' then nullif(replace(coalesce(p ->> 'nfse_aliquota', ''), ',', '.'), '')::numeric else f0.nfse_aliquota end;
+  ret := coalesce((p ->> 'nfse_retem_pj')::boolean, f0.nfse_retem_pj, false);
+  il := case when p ? 'nfse_item_lista' then nullif(btrim(coalesce(p ->> 'nfse_item_lista', '')), '') else f0.nfse_item_lista end;
+  ct := case when p ? 'nfse_codigo_tributario' then nullif(btrim(coalesce(p ->> 'nfse_codigo_tributario', '')), '') else f0.nfse_codigo_tributario end;
+  cn := case when p ? 'nfse_cnae' then ans_privado.so_numeros(p ->> 'nfse_cnae') else f0.nfse_cnae end;
+  nat := coalesce(nullif(p ->> 'nfse_natureza', ''), f0.nfse_natureza, '1');
+  reg := case when p ? 'nfse_regime_especial' then nullif(p ->> 'nfse_regime_especial', '') else f0.nfse_regime_especial end;
+  cid := case when mun is not distinct from f0.municipio_ibge then f0.nfse_cidade end; -- trocou a cidade: o que a prefeitura exige precisa ser consultado de novo
+  if coalesce(p ->> 'regime', 'simples') <> 'simples' then raise exception 'Nesta etapa o Anshar emite nota só para empresa do Simples Nacional.'; end if;
+  if c is not null and not ans_privado.cnpj_ok(c) then raise exception 'Confira o CNPJ: os números não batem.'; end if;
+  if ie is not null and ie <> 'ISENTO' then ie := ans_privado.so_numeros(ie); end if;
+  if ie is not null and ie !~ '^([0-9]{2,14}|ISENTO)$' then raise exception 'Confira a inscrição estadual: só números, ou ISENTO.'; end if;
+  if uf is not null and uf not in ('AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO') then raise exception 'Escolha o estado da empresa.'; end if;
+  if amb not in ('homologacao','producao') then raise exception 'Ambiente inválido.'; end if;
+  if mun is not null and mun !~ '^[0-9]{7}$' then raise exception 'Confira o código da cidade no IBGE: são 7 números.'; end if;
+  if pad not in ('nacional','municipal') then raise exception 'Escolha se a sua cidade está no padrão nacional da NFS-e ou no sistema da prefeitura.'; end if;
+  if sim not in ('2','3') then raise exception 'Escolha MEI ou Microempresa/EPP.'; end if;
+  if cod is not null and cod !~ '^[0-9]{6}$' then raise exception 'Confira o código do serviço (tributação nacional): são 6 números, o contador informa.'; end if;
+  if codm is not null and codm !~ '^[0-9A-Za-z]{1,3}$' then raise exception 'Confira o código municipal do serviço: até 3 letras ou números.'; end if;
+  if ali is not null and ali not between 0 and 5 then raise exception 'A alíquota do ISS vai de 0 a 5%%. Confira com o contador.'; end if;
+  if il is not null and il !~ '^[0-9A-Za-z.-]{1,10}$' then raise exception 'Confira o item da lista de serviços: até 10 números e pontos (ex.: 14.01), o contador informa.'; end if;
+  if ct is not null and ct !~ '^[0-9A-Za-z./-]{1,20}$' then raise exception 'Confira o código tributário do município: até 20 letras, números, pontos ou traços.'; end if;
+  if cn is not null and cn !~ '^[0-9]{7}$' then raise exception 'Confira o CNAE: são 7 números.'; end if;
+  if nat not in ('1','2','3','4','5','6') then raise exception 'Escolha a natureza da operação da NFS-e.'; end if;
+  if reg is not null and reg not in ('1','2','3','4','5','6') then raise exception 'Escolha o regime especial de tributação da NFS-e.'; end if;
+  if ns and mun is null then raise exception 'Para a nota de serviço, informe o código da sua cidade no IBGE.'; end if;
+  if ns and pad = 'municipal' and im is null then raise exception 'A NFS-e da prefeitura pede a inscrição municipal da empresa. Preencha em "Dados fiscais da empresa".'; end if;
+  if amb = 'producao' then
+    if c is null or uf is null or (vende and ie is null) then raise exception 'Para emitir de verdade, preencha CNPJ, inscrição estadual e estado.'; end if;
+    if not exists (select 1 from ans_privado.fiscal_segredo where espaco = p_espaco and token_producao is not null) then raise exception 'Cole o token de produção do seu emissor antes de passar para produção.'; end if;
+    if not exists (select 1 from public.ans_fiscal_notas where espaco = p_espaco and ambiente = 'homologacao' and situacao in ('autorizada','cancelada')) then raise exception 'Antes de emitir de verdade, emita pelo menos uma nota de teste (homologação) e confira com o seu contador.'; end if;
+  end if;
+  insert into public.ans_fiscal as f (espaco, ambiente, cnpj, ie, im, razao, uf, nfce, nfe, serie_nfce, serie_nfe, natureza, pis_cofins, csc_id, por, atualizado,
+    nfse, municipio_ibge, nfse_padrao, nfse_simples, nfse_codigo, nfse_codigo_municipal, nfse_aliquota, nfse_retem_pj, nfse_item_lista, nfse_codigo_tributario, nfse_cnae, nfse_natureza, nfse_regime_especial, nfse_cidade)
+  values (p_espaco, amb, c, ie, im, nullif(btrim(coalesce(p ->> 'razao', '')), ''), uf, coalesce((p ->> 'nfce')::boolean, true), coalesce((p ->> 'nfe')::boolean, true),
+    coalesce((p ->> 'serie_nfce')::int, 1), coalesce((p ->> 'serie_nfe')::int, 1), coalesce(nullif(btrim(coalesce(p ->> 'natureza', '')), ''), 'Venda de mercadoria'),
+    coalesce(nullif(btrim(coalesce(p ->> 'pis_cofins', '')), ''), '49'), ans_privado.so_numeros(p ->> 'csc_id'), auth.uid(), now(), ns, mun, pad, sim, cod, codm, ali, ret, il, ct, cn, nat, reg, cid)
+  on conflict (espaco) do update set ambiente = excluded.ambiente, cnpj = excluded.cnpj, ie = excluded.ie, im = excluded.im, razao = excluded.razao, uf = excluded.uf, nfce = excluded.nfce, nfe = excluded.nfe,
+    serie_nfce = excluded.serie_nfce, serie_nfe = excluded.serie_nfe, natureza = excluded.natureza, pis_cofins = excluded.pis_cofins, csc_id = excluded.csc_id, por = excluded.por, atualizado = now(),
+    nfse = excluded.nfse, municipio_ibge = excluded.municipio_ibge, nfse_padrao = excluded.nfse_padrao, nfse_simples = excluded.nfse_simples, nfse_codigo = excluded.nfse_codigo,
+    nfse_codigo_municipal = excluded.nfse_codigo_municipal, nfse_aliquota = excluded.nfse_aliquota, nfse_retem_pj = excluded.nfse_retem_pj, nfse_item_lista = excluded.nfse_item_lista,
+    nfse_codigo_tributario = excluded.nfse_codigo_tributario, nfse_cnae = excluded.nfse_cnae, nfse_natureza = excluded.nfse_natureza, nfse_regime_especial = excluded.nfse_regime_especial, nfse_cidade = excluded.nfse_cidade;
+  return public.ans_fiscal_estado(p_espaco);
+end $$;
+
+-- o que a prefeitura da empresa exige, como o emissor informa (a função anshar-fiscal consulta o Focus e chama esta). Só o administrador; só campos conhecidos.
+create or replace function public.ans_fiscal_cidade_salvar(p_espaco uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare f public.ans_fiscal; b text[] := array['habilitada','certificado','homologacao','cancelamento','exige_endereco','exige_documento','exige_cnae','exige_item_lista','exige_codigo_tributario']; k text; c jsonb;
+begin
+  perform ans_privado.exige(p_espaco, 'admin');
+  select * into f from public.ans_fiscal where espaco = p_espaco;
+  if f.municipio_ibge is null then raise exception 'Salve primeiro o código da cidade da empresa no IBGE.'; end if;
+  if ans_privado.so_numeros(p ->> 'codigo') is distinct from f.municipio_ibge then raise exception 'A cidade consultada não é a da empresa.'; end if;
+  c := jsonb_build_object('codigo', f.municipio_ibge, 'nome', left(p ->> 'nome', 80), 'uf', left(p ->> 'uf', 2), 'status', left(p ->> 'status', 30), 'provedor', left(p ->> 'provedor', 80),
+    'previsao', case when p ->> 'previsao' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then left(p ->> 'previsao', 10) end, 'simulada', coalesce((p ->> 'simulada')::boolean, false), 'consultado', now());
+  foreach k in array b loop c := c || jsonb_build_object(k, case when jsonb_typeof(p -> k) = 'boolean' then p -> k else 'null'::jsonb end); end loop;
+  update public.ans_fiscal set nfse_cidade = c, atualizado = now() where espaco = p_espaco;
+  return public.ans_fiscal_estado(p_espaco);
+end $$;
+
+-- ------------------------------------------------------------ 3. dados fiscais dos serviços com os campos da prefeitura
+create or replace function public.ans_fiscal_servicos(p_espaco uuid, f jsonb default '{}') returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare q text := nullif(btrim(coalesce(f ->> 'texto', '')), ''); lim int := least(greatest(coalesce((f ->> 'limite')::int, 100), 1), 300); pul int := greatest(coalesce((f ->> 'pular')::int, 0), 0); r jsonb;
+begin
+  if not ans_privado.cuida_servico_fiscal(p_espaco) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  with base as (select i.id, i.nome, i.codigo cod_item, i.categoria, i.preco, x.codigo, x.codigo_municipal, x.aliquota, x.retem_pj, x.nbs, x.item_lista, x.codigo_tributario, x.cnae, x.item_id is not null tem
+    from public.ans_itens i left join public.ans_itens_servico_fiscal x on x.item_id = i.id
+    where i.espaco = p_espaco and i.tipo = 'servico' and i.ativo and (q is null or i.nome ilike '%' || q || '%' or i.codigo ilike '%' || q || '%' or x.codigo like q || '%' or x.item_lista like q || '%' or i.categoria ilike '%' || q || '%'))
+  select jsonb_build_object('total', (select count(*) from base)::int,
+    'padrao', (select jsonb_build_object('codigo', nfse_codigo, 'codigo_municipal', nfse_codigo_municipal, 'aliquota', nfse_aliquota, 'retem_pj', nfse_retem_pj,
+      'item_lista', nfse_item_lista, 'codigo_tributario', nfse_codigo_tributario, 'cnae', nfse_cnae, 'modo', coalesce(nfse_padrao, 'nacional')) from public.ans_fiscal where espaco = p_espaco),
+    'linhas', coalesce((select jsonb_agg(to_jsonb(b) order by b.nome) from (select * from base order by nome, id limit lim offset pul) b), '[]')) into r;
+  return r;
+end $$;
+
+-- cada linha manda só os campos que a tela mostra; o que não veio fica como estava
+create or replace function public.ans_fiscal_servicos_salvar(p_espaco uuid, p_linhas jsonb) returns int language plpgsql security definer set search_path = '' as $$
+declare x jsonb; nm text; n int := 0; o public.ans_itens_servico_fiscal; cod text; codm text; ali numeric; nbs text; ret boolean; il text; ct text; cn text;
+begin
+  perform ans_privado.exige(p_espaco);
+  if not ans_privado.cuida_servico_fiscal(p_espaco) then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  if jsonb_typeof(p_linhas) is distinct from 'array' or jsonb_array_length(p_linhas) not between 1 and 500 then raise exception 'Escolha de 1 a 500 serviços.'; end if;
+  for x in select * from jsonb_array_elements(p_linhas) loop
+    select i.nome into nm from public.ans_itens i where i.id = (x ->> 'item_id')::uuid and i.espaco = p_espaco and i.tipo = 'servico';
+    if nm is null then raise exception 'Serviço não encontrado.'; end if;
+    o := null; select * into o from public.ans_itens_servico_fiscal where item_id = (x ->> 'item_id')::uuid;
+    cod := case when x ? 'codigo' then ans_privado.so_numeros(x ->> 'codigo') else o.codigo end;
+    codm := case when x ? 'codigo_municipal' then nullif(btrim(coalesce(x ->> 'codigo_municipal', '')), '') else o.codigo_municipal end;
+    nbs := case when x ? 'nbs' then ans_privado.so_numeros(x ->> 'nbs') else o.nbs end;
+    ali := case when x ? 'aliquota' then nullif(replace(coalesce(x ->> 'aliquota', ''), ',', '.'), '')::numeric else o.aliquota end;
+    ret := case when x ? 'retem_pj' then nullif(x ->> 'retem_pj', '')::boolean else o.retem_pj end;
+    il := case when x ? 'item_lista' then nullif(btrim(coalesce(x ->> 'item_lista', '')), '') else o.item_lista end;
+    ct := case when x ? 'codigo_tributario' then nullif(btrim(coalesce(x ->> 'codigo_tributario', '')), '') else o.codigo_tributario end;
+    cn := case when x ? 'cnae' then ans_privado.so_numeros(x ->> 'cnae') else o.cnae end;
+    if cod is not null and cod !~ '^[0-9]{6}$' then raise exception 'Confira o código de "%": são 6 números (código de tributação nacional, o contador informa).', nm; end if;
+    if codm is not null and codm !~ '^[0-9A-Za-z]{1,3}$' then raise exception 'Confira o código municipal de "%": até 3 letras ou números.', nm; end if;
+    if ali is not null and ali not between 0 and 5 then raise exception 'A alíquota do ISS de "%" vai de 0 a 5%%.', nm; end if;
+    if nbs is not null and nbs !~ '^[0-9]{9}$' then raise exception 'Confira o NBS de "%": são 9 números.', nm; end if;
+    if il is not null and il !~ '^[0-9A-Za-z.-]{1,10}$' then raise exception 'Confira o item da lista de serviços de "%": até 10 números e pontos (ex.: 14.01).', nm; end if;
+    if ct is not null and ct !~ '^[0-9A-Za-z./-]{1,20}$' then raise exception 'Confira o código tributário do município de "%": até 20 letras, números, pontos ou traços.', nm; end if;
+    if cn is not null and cn !~ '^[0-9]{7}$' then raise exception 'Confira o CNAE de "%": são 7 números.', nm; end if;
+    insert into public.ans_itens_servico_fiscal as t (item_id, espaco, codigo, codigo_municipal, aliquota, retem_pj, nbs, item_lista, codigo_tributario, cnae, por, atualizado)
+    values ((x ->> 'item_id')::uuid, p_espaco, cod, codm, ali, ret, nbs, il, ct, cn, auth.uid(), now())
+    on conflict (item_id) do update set codigo = excluded.codigo, codigo_municipal = excluded.codigo_municipal, aliquota = excluded.aliquota, retem_pj = excluded.retem_pj, nbs = excluded.nbs,
+      item_lista = excluded.item_lista, codigo_tributario = excluded.codigo_tributario, cnae = excluded.cnae, por = excluded.por, atualizado = now();
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- ------------------------------------------------------------ 4. preparar a NFS-e: a rota (nacional ou prefeitura) sai do modo da empresa e fica gravada na nota
+create or replace function public.ans_nfse_preparar(p_pedido uuid default null, p_lancamento uuid default null, p_dest jsonb default '{}') returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v public.ans_pedidos; l public.ans_lancamentos; k public.ans_contratos; f public.ans_fiscal; c public.ans_clientes; cf public.ans_clientes_fiscal; tk text; n public.ans_fiscal_notas; nid uuid := gen_random_uuid();
+  e uuid; cli uuid; its jsonb; sv jsonb; fora text; falta text; d jsonb := coalesce(p_dest, '{}'); doc text; dest jsonb; descr text; comp date; ret boolean; qtd_cod int; valor numeric; ped jsonb;
+  rota text; mun boolean; cid jsonb; pref text;
+begin
+  if (p_pedido is null) = (p_lancamento is null) then raise exception 'Escolha o pedido ou a mensalidade.'; end if;
+  if p_pedido is not null then
+    select * into v from public.ans_pedidos where id = p_pedido for update;
+    if not found or not nexo_privado.sou_membro(v.espaco) or not ans_privado.vejo_pedido(v.id) then raise exception 'Pedido não encontrado.'; end if;
+    e := v.espaco; cli := v.cliente_id; perform ans_privado.exige(e);
+    if not ans_privado.emite_nota(e) then raise exception 'O seu cargo não permite emitir nota. Peça para quem vende ou para o administrador.'; end if;
+    if v.etapa in ('orcamento','cancelado') then raise exception 'Só dá para emitir nota de serviço de pedido fechado (não de orçamento nem de pedido cancelado).'; end if;
+    if v.trava is not null then raise exception 'Este pedido espera liberação de desconto. Libere antes de emitir a nota.'; end if;
+    if exists (select 1 from public.ans_fiscal_notas x where x.pedido_id = v.id and x.tipo = 'nfse' and x.situacao in ('pendente','autorizada')) then
+      raise exception 'Este pedido já tem nota de serviço valendo (autorizada ou esperando a resposta). Toque em "Ver a nota".'; end if;
+    select string_agg(x.descricao, ', ' order by x.ordem) into fora from public.ans_pedido_itens x where x.pedido_id = v.id and x.item_id is null;
+    if fora is not null then raise exception 'Item fora do cadastro não tem dados fiscais: %. Cadastre o serviço e refaça o pedido para emitir a nota.', fora; end if;
+    select jsonb_agg(jsonb_build_object('ordem', x.ordem, 'item_id', x.item_id, 'descricao', x.descricao, 'qtd', x.qtd, 'preco', x.preco, 'servico', i.tipo = 'servico',
+      'codigo', coalesce(t.codigo, f2.nfse_codigo), 'codigo_municipal', coalesce(t.codigo_municipal, f2.nfse_codigo_municipal), 'aliquota', coalesce(t.aliquota, f2.nfse_aliquota),
+      'retem_pj', coalesce(t.retem_pj, f2.nfse_retem_pj, false), 'nbs', t.nbs,
+      'item_lista', coalesce(t.item_lista, f2.nfse_item_lista), 'codigo_tributario', coalesce(t.codigo_tributario, f2.nfse_codigo_tributario), 'cnae', coalesce(t.cnae, f2.nfse_cnae)) order by x.ordem, x.id) into its
+      from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id left join public.ans_itens_servico_fiscal t on t.item_id = i.id left join public.ans_fiscal f2 on f2.espaco = v.espaco where x.pedido_id = v.id;
+    if not exists (select 1 from jsonb_array_elements(coalesce(its, '[]')) z where (z ->> 'servico')::boolean) then raise exception 'Este pedido não tem serviço. Para produto, use "Emitir nota" (NFC-e ou NF-e).'; end if;
+    descr := left(concat_ws(E'\n', v.titulo, (select string_agg(format('%s x %s', trim(to_char(z.qtd, 'FM999999990.###')), z.descricao), '; ') from jsonb_to_recordset(its) z(qtd numeric, descricao text, servico boolean) where z.servico), case when v.objeto is not null then 'Equipamento: ' || v.objeto end, 'Pedido ' || v.numero), 2000);
+    comp := coalesce((v.concluido_em at time zone 'America/Sao_Paulo')::date, ans_privado.hoje());
+    ped := jsonb_build_object('id', v.id, 'numero', v.numero, 'tipo', v.tipo, 'subtotal', v.subtotal, 'desconto', v.desconto, 'total', v.total);
+  else
+    select * into l from public.ans_lancamentos where id = p_lancamento for update;
+    if not found or not ans_privado.vejo_lanc(l.id) then raise exception 'Mensalidade não encontrada.'; end if;
+    e := l.espaco; cli := l.cliente_id; perform ans_privado.exige(e);
+    if not ans_privado.emite_nfse_mensal(e) then raise exception 'O seu cargo não permite emitir a nota da mensalidade. Peça para o financeiro ou para o administrador.'; end if;
+    select * into k from public.ans_contratos where espaco = e and fixo_id = l.fixo_id and l.fixo_id is not null order by criado limit 1;
+    if l.tipo <> 'entrada' or k.id is null then raise exception 'Esta conta não é mensalidade de contrato de manutenção.'; end if;
+    if l.estorno_de is not null or exists (select 1 from public.ans_lancamentos x where x.estorno_de = l.id) then raise exception 'Esta mensalidade foi devolvida: não sai nota.'; end if;
+    if exists (select 1 from public.ans_fiscal_notas x where x.lancamento_id = l.id and x.situacao in ('pendente','autorizada')) then raise exception 'Esta mensalidade já tem nota de serviço valendo.'; end if;
+    comp := coalesce(l.competencia, l.vencimento); cli := coalesce(l.cliente_id, k.cliente_id);
+    -- o código vem do 1º serviço do contrato com código (nacional ou da prefeitura); sem nenhum, o padrão da empresa
+    select jsonb_agg(jsonb_build_object('ordem', 0, 'item_id', null, 'descricao', l.descricao, 'qtd', 1, 'preco', l.valor, 'servico', true,
+      'codigo', coalesce(t.codigo, f2.nfse_codigo), 'codigo_municipal', coalesce(t.codigo_municipal, f2.nfse_codigo_municipal), 'aliquota', coalesce(t.aliquota, f2.nfse_aliquota), 'retem_pj', coalesce(t.retem_pj, f2.nfse_retem_pj, false), 'nbs', t.nbs,
+      'item_lista', coalesce(t.item_lista, f2.nfse_item_lista), 'codigo_tributario', coalesce(t.codigo_tributario, f2.nfse_codigo_tributario), 'cnae', coalesce(t.cnae, f2.nfse_cnae))) into its
+      from public.ans_fiscal f2 left join lateral (select s.* from jsonb_array_elements(k.itens) z join public.ans_itens_servico_fiscal s on s.item_id = (z ->> 'item_id')::uuid
+        and (case when f2.nfse_padrao = 'municipal' then s.item_lista else s.codigo end) is not null limit 1) t on true where f2.espaco = e;
+    descr := left(concat_ws(E'\n', format('Contrato de manutenção nº %s: %s', k.numero, k.titulo), 'Mensalidade de ' || to_char(comp, 'MM/YYYY'), (select string_agg(format('%s x %s', trim(to_char((z ->> 'qtd')::numeric, 'FM999999990.###')), z ->> 'descricao'), '; ') from jsonb_array_elements(k.itens) z)), 2000);
+    ped := jsonb_build_object('id', null, 'numero', null, 'tipo', 'servico', 'subtotal', l.valor, 'desconto', 0, 'total', l.valor, 'contrato', k.numero);
+  end if;
+  select * into f from public.ans_fiscal where espaco = e;
+  if f.espaco is null or f.cnpj is null or f.uf is null then raise exception 'Ligue o emissor da empresa primeiro: Administração, Nota fiscal.'; end if;
+  if not coalesce(f.nfse, false) or f.municipio_ibge is null then raise exception 'A nota de serviço (NFS-e) ainda não foi ligada. O administrador liga em Administração, Nota fiscal: emissor.'; end if;
+  -- a rota: padrão nacional (/v2/nfsen) ou sistema próprio da prefeitura (/v2/nfse)
+  mun := f.nfse_padrao = 'municipal'; rota := case when mun then 'nfse' else 'nfsen' end;
+  cid := case when mun and f.nfse_cidade ->> 'codigo' = f.municipio_ibge then f.nfse_cidade else '{}'::jsonb end;
+  pref := coalesce('a prefeitura de ' || (cid ->> 'nome'), 'a sua prefeitura');
+  if mun and f.im is null then raise exception 'A NFS-e da prefeitura pede a inscrição municipal da empresa. O administrador preenche em Administração, Nota fiscal: emissor.'; end if;
+  if mun and cid ->> 'habilitada' = 'false' then raise exception 'O emissor ainda não emite NFS-e na sua cidade (%). Emita esta no portal da prefeitura e confira com o contador.', coalesce(cid ->> 'nome', f.municipio_ibge); end if;
+  if mun and cid ->> 'status' in ('fora_do_ar','pausado') then raise exception 'O sistema de NFS-e da sua cidade está % no emissor agora. Tente mais tarde ou emita no portal da prefeitura.', case cid ->> 'status' when 'pausado' then 'pausado' else 'fora do ar' end; end if;
+  select case f.ambiente when 'producao' then s.token_producao else s.token_homologacao end into tk from ans_privado.fiscal_segredo s where s.espaco = e;
+  if tk is null then raise exception 'Falta o token do emissor (%). Quem cola é o administrador, em Administração, Nota fiscal.', case f.ambiente when 'producao' then 'produção' else 'homologação' end; end if;
+  if mun then
+    select string_agg(z ->> 'descricao', ', ') into falta from jsonb_array_elements(its) z where (z ->> 'servico')::boolean and z ->> 'item_lista' is null;
+    if falta is not null then raise exception 'Falta o item da lista de serviços (LC 116) de: %. Preencha em "Dados fiscais dos serviços" com o que o contador passar.', falta; end if;
+    if cid ->> 'exige_codigo_tributario' = 'true' then
+      select string_agg(z ->> 'descricao', ', ') into falta from jsonb_array_elements(its) z where (z ->> 'servico')::boolean and z ->> 'codigo_tributario' is null;
+      if falta is not null then raise exception '% exige o código tributário do município. Falta em: %. O contador informa.', initcap(left(pref, 1)) || substr(pref, 2), falta; end if;
+    end if;
+    if cid ->> 'exige_cnae' = 'true' then
+      select string_agg(z ->> 'descricao', ', ') into falta from jsonb_array_elements(its) z where (z ->> 'servico')::boolean and z ->> 'cnae' is null;
+      if falta is not null then raise exception '% exige o CNAE do serviço. Falta em: %. O contador informa.', initcap(left(pref, 1)) || substr(pref, 2), falta; end if;
+    end if;
+    select count(distinct concat_ws('|', z ->> 'item_lista', z ->> 'codigo_tributario', z ->> 'cnae')) into qtd_cod from jsonb_array_elements(its) z where (z ->> 'servico')::boolean;
+  else
+    select string_agg(z ->> 'descricao', ', ') into falta from jsonb_array_elements(its) z where (z ->> 'servico')::boolean and z ->> 'codigo' is null;
+    if falta is not null then raise exception 'Falta o código do serviço (tributação nacional) de: %. Preencha em "Dados fiscais dos serviços" com o que o contador passar.', falta; end if;
+    select count(distinct z ->> 'codigo') into qtd_cod from jsonb_array_elements(its) z where (z ->> 'servico')::boolean;
+  end if;
+  if qtd_cod > 1 then raise exception 'Este pedido tem serviços com códigos diferentes. A NFS-e leva um código por nota: separe em pedidos ou emita uma delas no painel do emissor.'; end if;
+  select z into sv from jsonb_array_elements(its) z where (z ->> 'servico')::boolean limit 1;
+  -- tomador (cliente)
+  doc := ans_privado.so_numeros(d ->> 'documento');
+  if cli is not null then select * into c from public.ans_clientes where id = cli; select * into cf from public.ans_clientes_fiscal where cliente_id = cli; end if;
+  doc := coalesce(doc, ans_privado.so_numeros(c.documento));
+  if doc is not null and not (ans_privado.cpf_ok(doc) or ans_privado.cnpj_ok(doc)) then raise exception 'Confira o CPF ou CNPJ do cliente: os números não batem.'; end if;
+  if doc is null and cid ->> 'exige_documento' = 'true' then raise exception '% exige o CPF ou CNPJ do cliente na nota de serviço.', initcap(left(pref, 1)) || substr(pref, 2); end if;
+  dest := jsonb_build_object('documento', doc, 'nome', coalesce(nullif(btrim(coalesce(d ->> 'nome', '')), ''), c.nome),
+    'logradouro', coalesce(nullif(btrim(coalesce(d ->> 'logradouro', '')), ''), cf.logradouro), 'numero', coalesce(nullif(btrim(coalesce(d ->> 'numero', '')), ''), cf.numero),
+    'complemento', coalesce(nullif(btrim(coalesce(d ->> 'complemento', '')), ''), cf.complemento), 'bairro', coalesce(nullif(btrim(coalesce(d ->> 'bairro', '')), ''), cf.bairro),
+    'municipio', coalesce(nullif(btrim(coalesce(d ->> 'municipio', '')), ''), cf.municipio), 'municipio_ibge', coalesce(ans_privado.so_numeros(d ->> 'municipio_ibge'), cf.municipio_ibge),
+    'uf', upper(coalesce(nullif(btrim(coalesce(d ->> 'uf', '')), ''), cf.uf)), 'cep', coalesce(ans_privado.so_numeros(d ->> 'cep'), cf.cep),
+    'email', coalesce(nullif(btrim(coalesce(d ->> 'email', '')), ''), cf.email, c.email), 'telefone', coalesce(ans_privado.so_numeros(d ->> 'telefone'), ans_privado.so_numeros(c.telefone)));
+  if dest ->> 'municipio_ibge' is not null and dest ->> 'municipio_ibge' !~ '^[0-9]{7}$' then raise exception 'Confira o código da cidade do cliente no IBGE: são 7 números.'; end if;
+  if dest ->> 'cep' is not null and dest ->> 'cep' !~ '^[0-9]{8}$' then raise exception 'Confira o CEP do cliente: são 8 números.'; end if;
+  if length(doc) = 14 and (dest ->> 'nome' is null or dest ->> 'logradouro' is null or dest ->> 'bairro' is null or dest ->> 'cep' is null or dest ->> 'municipio_ibge' is null) then
+    raise exception 'Cliente empresa (CNPJ): a NFS-e precisa da razão social e do endereço completo: rua, número, bairro, CEP e o código da cidade no IBGE.'; end if;
+  if doc is not null and cid ->> 'exige_endereco' = 'true' and (dest ->> 'logradouro' is null or dest ->> 'bairro' is null or dest ->> 'cep' is null or dest ->> 'municipio_ibge' is null) then
+    raise exception '% exige o endereço do cliente: rua, número, bairro, CEP e o código da cidade no IBGE.', initcap(left(pref, 1)) || substr(pref, 2); end if;
+  if doc is null and dest ->> 'logradouro' is not null then dest := dest - 'logradouro' - 'numero' - 'complemento' - 'bairro' - 'cep' - 'municipio_ibge'; end if; -- sem documento o tomador não vai na nota
+  if dest ->> 'logradouro' is not null and (dest ->> 'cep' is null or dest ->> 'municipio_ibge' is null) then raise exception 'Endereço do cliente incompleto: falta o CEP ou o código da cidade no IBGE.'; end if;
+  -- retenção do ISS: a regra do cadastro (o contador informa) vale para cliente empresa; quem emite pode confirmar ou tirar na hora
+  ret := case when d ? 'iss_retido' then coalesce((d ->> 'iss_retido')::boolean, false) else coalesce((sv ->> 'retem_pj')::boolean, false) and coalesce(length(doc), 0) = 14 end;
+  if ret and length(coalesce(doc, '')) <> 14 then raise exception 'Só cliente empresa (CNPJ) retém o ISS.'; end if;
+  if ret and (sv ->> 'aliquota') is null then raise exception 'ISS retido pelo cliente precisa da alíquota. Preencha a alíquota (o contador informa) nos dados fiscais do serviço.'; end if;
+  dest := jsonb_strip_nulls(dest || jsonb_build_object('iss_retido', ret));
+  if cli is not null and doc is not null and dest ->> 'logradouro' is not null then
+    insert into public.ans_clientes_fiscal as t (cliente_id, espaco, logradouro, numero, complemento, bairro, municipio, municipio_ibge, uf, cep, email)
+    values (cli, e, left(dest ->> 'logradouro', 60), left(dest ->> 'numero', 10), left(dest ->> 'complemento', 60), left(dest ->> 'bairro', 60), left(dest ->> 'municipio', 60), dest ->> 'municipio_ibge', nullif(dest ->> 'uf', ''), dest ->> 'cep', left(dest ->> 'email', 160))
+    on conflict (cliente_id) do update set logradouro = excluded.logradouro, numero = excluded.numero, complemento = excluded.complemento, bairro = excluded.bairro, municipio = coalesce(excluded.municipio, t.municipio),
+      municipio_ibge = excluded.municipio_ibge, uf = coalesce(excluded.uf, t.uf), cep = excluded.cep, email = coalesce(excluded.email, t.email), atualizado = now();
+  end if;
+  valor := case when p_pedido is not null then v.total else l.valor end;
+  insert into public.ans_fiscal_notas (id, espaco, pedido_id, lancamento_id, contrato_id, competencia, tipo, ambiente, provedor, ref, destinatario, valor, rota)
+  values (nid, e, p_pedido, p_lancamento, case when p_pedido is not null then v.contrato_id else k.id end, comp, 'nfse', f.ambiente, f.provedor, replace(nid::text, '-', ''), dest, valor, rota) returning * into n;
+  return jsonb_build_object('nota', jsonb_build_object('id', n.id, 'ref', n.ref, 'tipo', 'nfse', 'rota', rota, 'ambiente', n.ambiente, 'provedor', n.provedor, 'espaco', n.espaco),
+    'emitente', jsonb_build_object('cnpj', f.cnpj, 'im', f.im, 'uf', f.uf, 'municipio_ibge', f.municipio_ibge, 'nfse_simples', f.nfse_simples, 'regime', f.regime,
+      'natureza', coalesce(f.nfse_natureza, '1'), 'regime_especial', f.nfse_regime_especial, 'cidade', cid),
+    'servico', jsonb_build_object('codigo', sv ->> 'codigo', 'codigo_municipal', sv ->> 'codigo_municipal', 'aliquota', (sv ->> 'aliquota')::numeric, 'nbs', sv ->> 'nbs', 'retido', ret, 'descricao', descr, 'competencia', comp,
+      'item_lista', sv ->> 'item_lista', 'codigo_tributario', sv ->> 'codigo_tributario', 'cnae', sv ->> 'cnae'),
+    'pedido', ped, 'itens', its, 'destinatario', dest);
+end $$;
+
+-- consultar e cancelar devolvem a rota gravada na nota (nota antiga sem rota = padrão nacional)
+create or replace function public.ans_nota_acesso(p_nota uuid, p_acao text, p_motivo text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare n public.ans_fiscal_notas; f public.ans_fiscal; m text := btrim(p_motivo);
+begin
+  select * into n from public.ans_fiscal_notas where id = p_nota for update;
+  if not found or not ans_privado.ve_nota(n.espaco) or not ans_privado.vejo_nota_de(n.pedido_id, n.lancamento_id) then raise exception 'Nota não encontrada.'; end if;
+  select * into f from public.ans_fiscal where espaco = n.espaco;
+  if p_acao = 'consultar' then null;
+  elsif p_acao = 'cancelar' then
+    perform ans_privado.exige(n.espaco);
+    if not ans_privado.pode(n.espaco, 'gestao') or not ans_privado.acao(n.espaco, 'cancelar') then raise exception 'O seu cargo não permite cancelar nota. Peça para alguém da gestão.'; end if;
+    if n.situacao <> 'autorizada' then raise exception 'Só dá para cancelar nota autorizada.'; end if;
+    if m is null or char_length(m) not between 15 and 255 then raise exception 'Escreva o motivo do cancelamento com 15 a 255 letras (a SEFAZ exige).'; end if;
+  else raise exception 'Ação inválida.'; end if;
+  return jsonb_build_object('id', n.id, 'espaco', n.espaco, 'ref', n.ref, 'tipo', n.tipo, 'rota', case when n.tipo = 'nfse' then coalesce(n.rota, 'nfsen') end,
+    'ambiente', n.ambiente, 'provedor', n.provedor, 'situacao', n.situacao, 'cnpj', f.cnpj, 'motivo', m);
+end $$;
+
+-- ------------------------------------------------------------ 5. resposta do emissor: guarda também a contingência (uma vez em contingência, fica marcada; efetivada não volta)
+create or replace function public.ans_nota_resultado(p_nota uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare n public.ans_fiscal_notas; s text := p ->> 'situacao';
+begin
+  select * into n from public.ans_fiscal_notas where id = p_nota for update; if not found then raise exception 'Nota não encontrada.'; end if;
+  if s is null or s not in ('pendente','autorizada','rejeitada','cancelada') then raise exception 'Situação inválida.'; end if;
+  if n.situacao = 'cancelada' and s <> 'cancelada' then raise exception 'Nota cancelada não volta.'; end if;
+  if s = 'cancelada' and n.situacao <> 'autorizada' and n.situacao <> 'cancelada' then raise exception 'Só nota autorizada pode ser cancelada.'; end if;
+  if n.situacao = 'autorizada' and s in ('pendente','rejeitada') then s := 'autorizada'; end if;
+  update public.ans_fiscal_notas set situacao = s,
+    numero = coalesce(nullif(p ->> 'numero', '')::int, numero), serie = coalesce(nullif(p ->> 'serie', '')::int, serie), chave = coalesce(nullif(p ->> 'chave', ''), chave), protocolo = coalesce(left(nullif(p ->> 'protocolo', ''), 30), protocolo),
+    motivo = case when p ? 'motivo' then left(p ->> 'motivo', 2000) else motivo end, valor = coalesce(nullif(p ->> 'valor', '')::numeric, valor), enviado = coalesce(p -> 'enviado', enviado),
+    xml_url = coalesce(nullif(p ->> 'xml_url', ''), xml_url), danfe_url = coalesce(nullif(p ->> 'danfe_url', ''), danfe_url), xml_cancelamento_url = coalesce(nullif(p ->> 'xml_cancelamento_url', ''), xml_cancelamento_url),
+    codigo_verificacao = coalesce(left(nullif(p ->> 'codigo_verificacao', ''), 60), codigo_verificacao), url = coalesce(nullif(p ->> 'url', ''), url),
+    cancel_motivo = coalesce(left(nullif(p ->> 'cancel_motivo', ''), 255), cancel_motivo),
+    contingencia = contingencia or coalesce(case when jsonb_typeof(p -> 'contingencia') = 'boolean' then (p ->> 'contingencia')::boolean end, false),
+    contingencia_efetivada = case when jsonb_typeof(p -> 'contingencia_efetivada') = 'boolean' then coalesce(contingencia_efetivada, false) or (p ->> 'contingencia_efetivada')::boolean else contingencia_efetivada end,
+    autorizada_em = case when s = 'autorizada' and autorizada_em is null then now() else autorizada_em end, cancelada_em = case when s = 'cancelada' and cancelada_em is null then now() else cancelada_em end, atualizado = now()
+  where id = n.id returning * into n;
+  return ans_privado.nota_json(n);
+end $$;
+
+-- ------------------------------------------------------------ 6. permissões (create or replace mantém as antigas; a função nova precisa das suas)
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = 'public' and p.proname = 'ans_fiscal_cidade_salvar' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.s);
+    execute format('grant execute on function %s to authenticated', f.s);
+  end loop;
+end $$;
