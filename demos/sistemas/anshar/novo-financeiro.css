@@ -1,0 +1,73 @@
+/* Anshar · estilos das funções novas de Financeiro (Comissões, Quem me deve, Orçamento do mês, Lucro por pedido, Fechamento por pessoa) */
+.nf-mes input { min-height: 44px; }
+.nf-h3 { margin: 16px 0 6px; font-size: 1rem; }
+.nf-linha { margin: 0 0 14px; }
+.nf-acoes { white-space: nowrap; text-align: right; } .nf-acoes .bt { margin-left: 8px; }
+.nf-sel td { background: #f0f4fc; }
+.etq.nf-ok { background: var(--verde-c); color: var(--verde); } .etq.nf-perto { background: var(--amb-c); color: var(--amb); } .etq.nf-passou { background: var(--verm-c); color: var(--verm); }
+.etq .ico { width: 15px; height: 15px; margin-right: 4px; vertical-align: -3px; }
+#nf-extrato .cab-dir { margin-bottom: 10px; }
+
+/* Quem me deve: faixas por idade da dívida */
+.nf-faixas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin-bottom: 12px; background: var(--linha); border: 1px solid var(--linha); }
+.nf-faixas button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: 10px 14px; border: 0; border-top: 4px solid transparent; background: #fff; text-align: left; color: var(--tinta); }
+.nf-faixas button span { font-size: .875rem; font-weight: 600; } .nf-faixas button b { font-size: 1.2rem; } .nf-faixas button small { color: var(--cinza); font-size: .8125rem; }
+.nf-faixas .nf-f-avencer { border-top-color: var(--azul); } .nf-faixas .nf-f-d1 { border-top-color: #c9a227; } .nf-faixas .nf-f-d16 { border-top-color: var(--amb); } .nf-faixas .nf-f-d31 { border-top-color: #c2410c; } .nf-faixas .nf-f-d60 { border-top-color: var(--verm); }
+.nf-faixas button[aria-pressed="true"] { background: #f0f4fc; box-shadow: inset 0 0 0 2px var(--azul); }
+.nf-faixas button:hover { background: #f6f8fc; }
+.nf-dev { margin: 0; padding: 0; list-style: none; border: 1px solid var(--linha); background: #fff; }
+.nf-dev > li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(220px, auto); gap: 6px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--linha-2); }
+.nf-dev > li:last-child { border-bottom: 0; }
+.nf-dev > li.nf-cobrar { box-shadow: inset 4px 0 var(--amb); }
+.nf-dev small { display: block; color: var(--cinza); font-size: .8125rem; }
+.nf-dev-v { text-align: right; } .nf-dev-v b { font-size: 1.05rem; }
+.nf-dev-a { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: flex-end; text-align: right; }
+.nf-dev-a small { flex-basis: 100%; }
+.nf-dev details { grid-column: 1 / -1; } .nf-dev summary { cursor: pointer; color: var(--azul); font-size: .875rem; font-weight: 600; } .nf-dev details .rola { margin-top: 8px; }
+.nf-msg { white-space: pre-wrap; padding: 10px 12px; background: var(--fundo); border-left: 3px solid var(--azul); }
+.nf-textos summary { cursor: pointer; color: var(--azul); font-weight: 600; margin: 8px 0; } .nf-textos textarea { width: 100%; }
+
+/* Orçamento do mês */
+.nf-alerta { margin-bottom: 14px; padding: 10px 14px; border: 1px solid var(--amb); border-left-width: 5px; background: var(--amb-c); }
+.nf-alerta p { margin: 2px 0; color: var(--tinta); } .nf-alerta p.deve { color: var(--verm); }
+.nf-metas { margin: 0 0 18px; padding: 0; list-style: none; border: 1px solid var(--linha); background: #fff; }
+.nf-metas > li { padding: 14px 16px; border-bottom: 1px solid var(--linha-2); } .nf-metas > li:last-child { border-bottom: 0; }
+.nf-m-top { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; } .nf-m-top b { font-size: 1.05rem; }
+.nf-m-v { margin-left: auto; font-weight: 600; } .nf-m-v small { color: var(--cinza); font-weight: 400; margin-left: 4px; }
+.nf-barra { position: relative; display: flex; height: 14px; overflow: hidden; background: #e7ebf2; border-radius: 2px; }
+.nf-barra i { display: block; height: 100%; background: var(--azul); }
+.nf-barra i.nf-ab { background: repeating-linear-gradient(135deg, #8ea3d1 0 5px, #c3cee6 5px 10px); }
+.nf-barra em { position: absolute; top: 0; bottom: 0; left: 90%; width: 2px; background: var(--amb); }
+li:has(.nf-passou) .nf-barra i:first-child { background: var(--verm); }
+li:has(.nf-perto) .nf-barra i:first-child { background: var(--amb); }
+.nf-m-pe { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; align-items: baseline; margin: 8px 0 0; } .nf-m-pe small { color: var(--cinza); flex: 1 1 260px; }
+
+/* Lucro por pedido */
+.nf-lp tr.nf-prej td { background: #fdf1f0; }
+.nf-lp td small, .nf-cm td small { display: block; color: var(--cinza); font-size: .8125rem; }
+.nf-extra { color: var(--tinta) !important; } .nf-extra .link { font-size: .8125rem; padding: 0 2px; min-height: 0; }
+
+/* Fechamento por pessoa */
+.nf-pessoas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.nf-pessoa h2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.nf-pessoa .cab-dir { margin-top: 12px; }
+.nf-orig summary { cursor: pointer; color: var(--azul); font-weight: 600; margin: 10px 0 4px; font-size: .9375rem; }
+.nf-assina { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha-2); }
+.nf-assina img { width: 120px; height: auto; border: 1px solid var(--linha); background: #fff; } .nf-assina p { margin: 0; } .nf-assina small { display: block; color: var(--cinza); }
+.nf-formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+
+@media (max-width: 860px) {
+  .nf-faixas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nf-faixas button:first-child { grid-column: 1 / -1; }
+  .nf-dev > li { grid-template-columns: minmax(0, 1fr) auto; } .nf-dev-a { grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
+  .nf-acoes { white-space: normal; text-align: left; } .nf-acoes .bt { margin: 6px 8px 0 0; }
+}
+@media (max-width: 480px) {
+  .nf-m-v { margin-left: 0; flex-basis: 100%; }
+  .nf-assina { flex-direction: column; align-items: flex-start; }
+}
+/* tabela que virou cartão (tela estreita): cada valor mostra o nome da coluna */
+table.tab.cartao.nf-t td[data-l]::before { content: attr(data-l) ": "; color: var(--cinza); font-size: .8125rem; }
+table.tab.cartao.nf-t td.d { text-align: left; }
+/* período do Lucro por pedido: as datas e a troca na mesma linha, sem esticar */
+.filtros.nf-per { align-items: flex-end; } .filtros.nf-per label { flex: 0 1 180px; margin: 0; } .filtros.nf-per input { flex: none; width: 100%; } .filtros.nf-per .troca { width: auto; }
+@media (max-width: 480px) { .filtros.nf-per label { flex: 1 1 140px; } .filtros.nf-per .troca { width: 100%; } }

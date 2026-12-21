@@ -1,0 +1,41 @@
+/* Anshar · estilos das funções novas de Serviços */
+.serv-ok, .serv-alerta { padding: 10px 12px; border-radius: var(--r, 4px); font-weight: 600; }
+.serv-ok { background: var(--verde-c); color: #0e4529; }
+.serv-alerta { background: var(--amb-c); color: #5c3b00; }
+label.caixinha.serv-alerta { font-weight: 400; }
+.serv-tag { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 2px; background: var(--azul-c); color: var(--azul); font-size: .75rem; font-weight: 600; }
+.etq.serv-atr { background: var(--verm-c); color: var(--verm); }
+.etq.serv-vence { background: var(--amb-c); color: #5c3b00; }
+.etq + .etq { margin-left: 4px; }
+.serv-tab td small, .serv-tab td .link { display: block; }
+.serv-tab td .link { text-align: left; font-weight: 600; }
+.serv-tab .etq { white-space: normal; }
+.serv-off td { color: var(--cinza); }
+.serv-ac { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.serv-cli h2 a { color: inherit; }
+.serv-cli > .link { margin-top: 8px; }
+.serv-eqs { border: 1px solid var(--linha); padding: 8px 12px; margin: 0; min-width: 0; }
+.serv-eqs legend { padding: 0 4px; font-weight: 600; }
+.serv-pz { display: grid; gap: 8px; }
+.serv-pz label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.serv-pz .lado-a input { width: 80px !important; }
+.serv-fatos { margin-bottom: 12px; }
+.serv-acoes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; }
+.serv-acomp .pilha .link { text-align: left; }
+.serv-loc0 { align-self: end; }
+/* acompanhamento público */
+.serv-trilha { display: grid; grid-template-columns: repeat(5, 1fr); margin: 16px 0; border: 1px solid var(--linha); font-size: .875rem; font-weight: 600; text-align: center; }
+.serv-trilha li { padding: 10px 4px; color: var(--cinza); overflow-wrap: anywhere; }
+.serv-trilha li + li { border-left: 1px solid var(--linha); }
+.serv-trilha .foi { background: var(--azul-c); color: var(--azul); }
+.serv-trilha .aqui { background: var(--marinho); color: #fff; }
+.serv-passos li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--linha-2); }
+.serv-passos small { color: var(--cinza); white-space: nowrap; }
+@media (max-width: 560px) {
+  .serv-trilha { grid-template-columns: 1fr; text-align: left; }
+  .serv-trilha li + li { border-left: 0; border-top: 1px solid var(--linha); }
+  .serv-trilha li { padding: 8px 12px; }
+}
+.serv-barras i { display: block; height: 10px; background: var(--linha-2); }
+.serv-barras em { display: block; height: 100%; background: var(--azul); }
+.serv-barras b { white-space: nowrap; font-size: .9375rem; }

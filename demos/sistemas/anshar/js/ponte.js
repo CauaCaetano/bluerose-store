@@ -32,7 +32,8 @@ export function receberPedido(p, depois) {
     async envia(d) {
       const v = r2(num(d.valor)); if (!(v > 0)) throw new Error('Digite o valor.');
       if (d.forma !== 'prazo') await S.api.rpc('receber', { p_pedido: p.id, p_valor: v, p_forma: d.forma });
-      else { const n = Math.max(1, Math.min(24, Number(d.parc) || 1)), base = Math.floor((v * 100) / n) / 100; if (!d.venc) throw new Error('Escolha o vencimento.');
+      else { if (p.cliente_id) { const { confereFiado } = await import('./novo-vendas.js'); if (!(await confereFiado(p.cliente_id, v))) throw new Error('Venda a prazo cancelada.'); }
+        const n = Math.max(1, Math.min(24, Number(d.parc) || 1)), base = Math.floor((v * 100) / n) / 100; if (!d.venc) throw new Error('Escolha o vencimento.');
         for (let i = 0; i < n; i++) { const x = new Date(d.venc + 'T12:00:00'), dia = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + i); x.setDate(Math.min(dia, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); await S.api.rpc('receber', { p_pedido: p.id, p_valor: i === n - 1 ? r2(v - base * (n - 1)) : base, p_forma: null, p_vencimento: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }); } }
       await depois(); toast(d.forma === 'prazo' ? 'Prazo combinado' : 'Pagamento registrado');
     } });

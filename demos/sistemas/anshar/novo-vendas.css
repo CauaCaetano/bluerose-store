@@ -1,0 +1,39 @@
+/* Anshar · estilos das funções novas de Vendas (troca, crédito e fiado, tabela de preço, comanda, vendas por item) */
+.vd-ok { color: var(--verde); }
+/* venda rápida: preço da tabela e resumo do cliente */
+.vd-tab { color: var(--azul); }
+.vd-cli { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; font-size: .875rem; color: var(--cinza); }
+/* ficha do cliente */
+.vd-ficha { margin-top: 14px; } .vd-ficha h2 { margin-bottom: 8px; } .vd-ficha .pilha { margin-top: 10px; } .vd-ficha .dica { margin-top: 8px; }
+.vd-mov { margin-top: 10px; font-size: .875rem; } .vd-mov summary { cursor: pointer; color: var(--azul); } .vd-mov li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+/* janela de troca */
+.vd-dev li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linha-2); }
+.vd-q { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .875rem; } .vd-q input { width: 76px; margin: 0; text-align: right; }
+.vd-chk { display: inline-flex !important; align-items: center; gap: 6px; margin: 0; font-size: .875rem; font-weight: 400; } .vd-chk input { width: auto; margin: 0; min-height: 0; }
+.vd-dest { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 10px; padding: 0; border: 0; } .vd-dest legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.vd-dest label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; } .vd-dest input { width: auto; margin: 0; min-height: 0; }
+.vd-res { margin-top: 10px; padding: 10px 12px; background: var(--azul-c); border-radius: var(--r); font-size: .9375rem; }
+.vd-novo { margin-bottom: 0; }
+@media (max-width: 560px) { .vd-dev li { grid-template-columns: minmax(0, 1fr) auto; } .vd-dev li > span { grid-column: 1 / -1; } }
+/* crédito e fiado */
+.vd-regra { margin-bottom: 14px; } .vd-regra h2 { margin-bottom: 8px; } .vd-regra .troca { flex-wrap: wrap; max-width: 100%; } .vd-regra .dica { margin-top: 8px; }
+/* tabelas de preço */
+.vd-tabs { flex-wrap: wrap; max-width: 100%; margin-bottom: 12px; } .vd-tabs small { display: inline; color: inherit; opacity: .8; }
+.vd-fx .dois { margin-bottom: 0; }
+.vd-pct { display: flex; align-items: center; gap: 6px; } .vd-pct input { width: 110px; margin: 0; }
+/* comandas */
+.vd-num { font-size: 3rem; font-weight: 800; letter-spacing: .04em; line-height: 1.1; color: var(--marinho); text-align: center; margin: 6px 0 10px; }
+.vd-num-p { font-size: 1.125rem; letter-spacing: .03em; }
+/* vendas por item */
+.vd-salvos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px; font-size: .875rem; color: var(--cinza); }
+.vd-salvo { display: inline-flex; align-items: center; gap: 2px; }
+.vd-filtros > label, .vd-filtros > .campo { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: .8125rem; color: var(--cinza); flex: 0 1 200px; min-width: 0; }
+.vd-filtros > label input, .vd-filtros > label select, .vd-filtros .campo input { flex: none; width: 100%; margin: 0; font-size: 1rem; color: var(--tinta); }
+.vd-filtros .rot { font-size: .8125rem; }
+.vd-cols { margin-bottom: 12px; font-size: .875rem; } .vd-cols summary { cursor: pointer; color: var(--azul); } .vd-cols div { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 0; }
+.filtros > label:has(> input[type=date]) { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: .8125rem; color: var(--cinza); flex: 0 1 170px; } .filtros > label > input[type=date] { flex: none; width: 100%; margin: 0; font-size: 1rem; color: var(--tinta); }
+@media (max-width: 560px) { .vd-filtros > label, .vd-filtros > .campo, .filtros > label:has(> input[type=date]) { flex: 1 1 140px; } }
+/* grupos de botões longos quebram linha em vez de esconder o último */
+.t-fiado .filtros .troca, .t-precos .filtros .troca, .t-trocas .filtros .troca { flex-wrap: wrap; max-width: 100%; }
+/* tabela que virou cartão: cada valor com o nome da coluna */
+:is(.t-precos, .t-fiado, .t-comandas, .t-trocas, .t-vendaitens) table.tab.cartao td[data-l]::before { content: attr(data-l) ': '; color: var(--cinza); font-size: .875rem; }

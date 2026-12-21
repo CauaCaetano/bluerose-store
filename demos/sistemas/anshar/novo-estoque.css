@@ -1,0 +1,28 @@
+/* Anshar · estilos das funções novas de Estoque */
+.rev-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0; margin-bottom: 14px; border-top: 1px solid var(--linha); border-left: 1px solid var(--linha); }
+.rev-n button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 64px; padding: 10px 14px; border: 0; border-right: 1px solid var(--linha); border-bottom: 1px solid var(--linha); background: #fff; color: var(--tinta); text-align: left; }
+.rev-n button b { font-size: 1.25rem; overflow-wrap: anywhere; } .rev-n button span { color: var(--cinza); font-size: .875rem; }
+.rev-n button[aria-pressed=true] { box-shadow: inset 0 -3px var(--azul); background: var(--azul-c); } .rev-n button.zero b { color: var(--cinza); font-weight: 400; } .rev-n button:hover { background: var(--azul-c); }
+.venc-n b { font-size: 1.125rem; } .sem-q { white-space: nowrap; } .t-est-transf .abas { flex-wrap: wrap; overflow: visible; }
+.etq.e-ruim { background: var(--verm-c); color: var(--verm); } .etq.e-olho { background: #fdf0d5; color: #6b4a00; } .etq.e-ok { background: #e3f1e8; color: var(--verde); }
+.rev-t td.rev-d { min-width: 220px; white-space: normal; } .rev-t td.ac .link { margin-left: 8px; }
+.alerta-c { margin: 0; } .alerta-c label { flex: 0 1 auto; } .alerta-c input { width: 72px; }
+.mes-n { align-items: center; } .mes-n b { padding: 0 14px; white-space: nowrap; } .mes-n .bt { min-width: 44px; border: 0; border-radius: 0; }
+.pm-dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 18px; } .pm-dois .bloco { background: #fff; border: 1px solid var(--linha); padding: 14px 16px; }
+.pm-dois .lista-s small { display: block; color: var(--cinza); font-size: .8125rem; } .pm-dois .lista-s span { min-width: 0; overflow-wrap: anywhere; } .pm-dois .lista-s b { white-space: nowrap; }
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .barras li { display: grid; grid-template-columns: minmax(90px, 9rem) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.barras i { display: block; height: 14px; background: var(--linha-2); } .barras em { display: block; height: 100%; background: var(--verm); } .barras b { white-space: nowrap; font-size: .9375rem; }
+.sub-t { margin: 4px 0 10px; font-size: 1.125rem; }
+.barc { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; height: 190px; align-items: end; margin-top: 8px; }
+.barc div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; min-width: 0; } .barc i { display: block; width: min(44px, 80%); background: #8ea3d1; } .barc div:last-child i { background: var(--azul); }
+.barc b { font-size: .75rem; font-weight: 600; white-space: nowrap; } .barc span { font-size: .8125rem; color: var(--cinza); }
+.t-est-custos .bloco { background: #fff; border: 1px solid var(--linha); padding: 14px 16px; margin-bottom: 16px; }
+@media (max-width: 700px) {
+  .rev-n { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rev-n button { min-height: 58px; padding: 8px 10px; }
+  .barras li { grid-template-columns: minmax(0, 1fr) auto; } .barras i { grid-column: 1 / -1; grid-row: 2; }
+  .barc { gap: 3px; } .barc b { font-size: .625rem; white-space: normal; text-align: center; line-height: 1.1; } .barc span { font-size: .6875rem; }
+  .rev-t td.rev-d { min-width: 0; flex-basis: 100%; } .alerta-c { flex-wrap: wrap; }
+  /* tabela dentro de janela também vira cartão no celular, sem rolagem para o lado */
+  .janela .tab thead { display: none; } .janela .tab, .janela .tab tbody { display: block; } .janela .tab tr { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 10px 12px; border-bottom: 1px solid var(--linha); }
+  .janela .tab td { padding: 0; border: 0; } .janela .tab td:first-child { flex-basis: 100%; } .janela .tab td[data-l]::before { content: attr(data-l) ': '; color: var(--cinza); font-size: .875rem; } .janela .tab select { max-width: 100%; }
+}

@@ -12,8 +12,8 @@ let aberta = null; // trocar de pessoa mantém a mesma empresa; trocar de plano 
 export async function abrirDemo(plano, pessoa = 0) {
   if (aberta?.plano === plano) { aberta.vira(pessoa); return aberta.api; }
   const t = async (f) => { const r = await fetch(new URL('../banco/' + f, import.meta.url)); if (!r.ok) throw new Error('Não deu para abrir a demonstração. Recarregue a página.'); return r.text(); };
-  const [db, s0, s1, s2, s4, s5] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql')]);
-  await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5);
+  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin'].map((n) => t(n + '.sql'))]);
+  await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5); await db.exec(s6); for (const s of sNovos) await db.exec(s);
   const qtos = plano === 'essencial' ? 3 : G.length; let uid = id(9, 0);
   const como = (sql, args = [], anon = false) => db.transaction(async (x) => { await x.query("select set_config('app.uid', $1, true)", [anon ? '' : uid]); await x.exec(`set local role ${anon ? 'anon' : 'authenticated'}`); return (await x.query(sql, args)).rows; })
     .catch((e) => { throw new Error(amigavel(e)); });
@@ -25,10 +25,10 @@ export async function abrirDemo(plano, pessoa = 0) {
     async inserir(t2, l) { const out = []; for (const x of Array.isArray(l) ? l : [l]) { const y = { ...x, espaco: ESPACO }, k = Object.keys(y); out.push(...(await como(`insert into ans_${t2} (${k}) values (${k.map((_, i) => '$' + (i + 1))}) returning id`, k.map((c) => val(y[c]))))); } const ids = out.map((x) => x.id); return (await api.listar(t2)).filter((x) => ids.includes(x.id)); },
     async alterar(t2, i, p) { const k = Object.keys(p), c = t2 === 'config' ? 'espaco' : 'id'; const r = await como(`update ans_${t2} set ${k.map((x, n) => `${x} = $${n + 2}`)} where ${c} = $1 returning ${c}`, [i, ...k.map((x) => val(p[x]))]); if (!r.length) throw new Error('Não deu para gravar. O seu cargo não permite.'); return (await api.listar(t2, { eq: { [c]: i } }))[0]; },
     async apagar(t2, i) { await como(`delete from ans_${t2} where id = $1`, [i]); },
-    async rpc(nome, args = {}) { const k = Object.keys(args), anon = ['orcamento', 'responder_orcamento'].includes(nome), cham = `ans_${nome}(${k.map((x, i) => `${x} => $${i + 1}`)})`, v = k.map((x) => val(args[x]));
+    async rpc(nome, args = {}) { const k = Object.keys(args), anon = ['orcamento', 'responder_orcamento', 'acompanhar'].includes(nome), cham = `ans_${nome}(${k.map((x, i) => `${x} => $${i + 1}`)})`, v = k.map((x) => val(args[x]));
       return TABELA.includes(nome) ? json(`select * from ${cham}`, v, anon) : (await como(`select to_jsonb(${cham}) r`, v, anon))[0]?.r ?? null; },
   };
-  await semear(db, api, plano, qtos); const vira = (n) => { uid = id(9, Math.min(n, qtos - 1)); }; vira(pessoa); aberta = { plano, api, vira };
+  await semear(db, api, plano, qtos); for (const m of await Promise.all(['vendas', 'servicos', 'estoque', 'financeiro', 'admin'].map((n) => import(`./novo-${n}.js`)))) try { await m.demo?.(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo de uma área não montou:', e.message); } const vira = (n) => { uid = id(9, Math.min(n, qtos - 1)); }; vira(pessoa); aberta = { plano, api, vira };
   return api;
 }
 
