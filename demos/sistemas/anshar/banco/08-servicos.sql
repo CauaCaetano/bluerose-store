@@ -66,14 +66,19 @@ create trigger mesmo_espaco before insert or update on public.ans_locais for eac
 create trigger mesmo_espaco before insert or update on public.ans_contratos for each row execute function ans_privado.mesmo_espaco();
 create trigger anota after insert or update or delete on public.ans_contratos for each row execute function ans_privado.anota();
 
--- etapa: guarda desde quando, de onde veio e quem cancelou. Visita de contrato e retorno dentro da garantia não cobram: não esperam liberação de desconto
+-- contrato com produto (mercadoria que sai do estoque): só a gestão monta, muda ou renova. Contrato só de serviço segue com quem vende
+create function ans_privado.contrato_tem_produto(e uuid, its jsonb) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from jsonb_array_elements(coalesce(its, '[]')) x join public.ans_itens i on i.id = nullif(x ->> 'item_id', '')::uuid and i.espaco = e where i.tipo <> 'servico') $$;
+-- etapa: guarda desde quando, de onde veio e quem cancelou. Visita de contrato e retorno dentro da garantia não cobram serviço: não esperam liberação de desconto.
+-- Produto a preço baixo continua esperando o gerente (a visita gerada de contrato aprovado pela gestão já sai liberada em gerar_visitas_de)
 create function ans_privado.etapa_muda() returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.etapa is distinct from old.etapa then
     new.etapa_desde := now(); new.etapa_antes := old.etapa;
     if new.etapa = 'cancelado' then new.cancelado_por := auth.uid(); new.cancelado_em := now(); else new.motivo_tipo := null; new.cancelado_por := null; new.cancelado_em := null; end if;
   end if;
-  if new.trava is not null and (new.contrato_id is not null or (new.garantia_de is not null and not new.garantia_cobra)) then new.trava := null; end if;
+  if new.trava is not null and (new.contrato_id is not null or (new.garantia_de is not null and not new.garantia_cobra))
+    and not exists (select 1 from public.ans_pedido_itens x join public.ans_itens i on i.id = x.item_id where x.pedido_id = new.id and i.tipo <> 'servico') then new.trava := null; end if;
   return new;
 end $$;
 create trigger etapa_muda before update on public.ans_pedidos for each row execute function ans_privado.etapa_muda();
@@ -139,6 +144,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('item_id', nullif(x ->> 'item_id', ''), 'descricao', left(btrim(x ->> 'descricao'), 200), 'qtd', (x ->> 'qtd')::numeric)), '[]') into its from jsonb_array_elements(coalesce(p -> 'itens', '[]')) x where btrim(coalesce(x ->> 'descricao', '')) <> '';
   if exists (select 1 from jsonb_array_elements(its) x where coalesce((x ->> 'qtd')::numeric, 0) <= 0) then raise exception 'Confira a quantidade de cada serviço do contrato.'; end if;
   if exists (select 1 from jsonb_array_elements(its) x where x ->> 'item_id' is not null and not exists (select 1 from public.ans_itens i where i.id = (x ->> 'item_id')::uuid and i.espaco = p_espaco)) then raise exception 'Vínculo inválido: registro de outra empresa.'; end if;
+  if ans_privado.contrato_tem_produto(p_espaco, its) and not ans_privado.pode(p_espaco, 'gestao') then raise exception 'Contrato com produto sai de graça do estoque: só a gestão monta. Deixe só os serviços ou peça ao gerente.'; end if;
   if novo then
     un := coalesce(nullif(p ->> 'unidade_id', '')::uuid, (select id from public.ans_unidades where espaco = p_espaco and ativa and ans_privado.na_unidade(p_espaco, id) order by criado limit 1)); perform ans_privado.exige_unidade(p_espaco, un);
     perform pg_advisory_xact_lock(hashtext('contrato' || p_espaco::text)); select coalesce(max(numero), 0) + 1 into n from public.ans_contratos where espaco = p_espaco;
@@ -208,6 +214,7 @@ begin
   select * into c from public.ans_contratos where id = p_contrato for update;
   if not found or not nexo_privado.sou_membro(c.espaco) or not ans_privado.na_unidade(c.espaco, c.unidade_id) then raise exception 'Contrato não encontrado.'; end if;
   perform ans_privado.exige(c.espaco, 'vender'); perform ans_privado.exige_plano(c.espaco, 'agenda');
+  if ans_privado.contrato_tem_produto(c.espaco, c.itens) and not ans_privado.pode(c.espaco, 'gestao') then raise exception 'Contrato com produto: só a gestão renova.'; end if;
   if c.situacao = 'encerrado' then raise exception 'Este contrato foi encerrado.'; end if;
   if p_meses is null or p_meses not between 1 and 60 then raise exception 'Renove por 1 a 60 meses.'; end if;
   if coalesce(p_reajuste, 0) not between -50 and 100 then raise exception 'Confira o reajuste (entre -50%% e 100%%).'; end if;
@@ -291,7 +298,7 @@ create function public.ans_achar_entregue(p_espaco uuid, p_texto text) returns j
     order by p.concluido_em desc limit 20) x $$;
 -- retrabalho: quantos voltaram, de quem e de qual serviço, e quanto custou (custo só para quem vê custo)
 create function public.ans_retornos(p_espaco uuid, p_ini date, p_fim date) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare i timestamptz := p_ini::timestamp at time zone 'America/Sao_Paulo'; f timestamptz := (p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'; ve boolean := ans_privado.pode(p_espaco, 'financeiro') or ans_privado.pode(p_espaco, 'estoque'); r jsonb;
+declare i timestamptz := p_ini::timestamp at time zone 'America/Sao_Paulo'; f timestamptz := (p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'; ve boolean := (ans_privado.pode(p_espaco, 'financeiro') or ans_privado.pode(p_espaco, 'estoque')) and ans_privado.acao(p_espaco, 'custo'); r jsonb; -- acao: 11-admin
 begin
   if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'vertudo') then raise exception 'O seu cargo não permite fazer isso.'; end if;
   if p_ini is null or p_fim is null or p_fim < p_ini or p_fim - p_ini > 400 then raise exception 'Escolha um período de até um ano.'; end if;
@@ -364,7 +371,7 @@ create function public.ans_cancelados(p_espaco uuid, p_ini date, p_fim date) ret
 do $$ declare f record; begin
   for f in select p.oid::regprocedure s, p.proname n, ns.nspname e from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where (ns.nspname = 'public' and p.proname in ('ans_servico_dados','ans_salvar_contrato','ans_gerar_visitas','ans_renovar_contrato','ans_encerrar_contrato','ans_contratos_painel','ans_voltou_garantia','ans_achar_entregue','ans_retornos','ans_acompanhar','ans_cancelar','ans_reabrir','ans_cancelados'))
-       or (ns.nspname = 'ans_privado' and p.proname in ('servico_vinculos','etapa_muda','fixo_contrato','gerar_visitas_de','cron_visitas')) loop
+       or (ns.nspname = 'ans_privado' and p.proname in ('servico_vinculos','etapa_muda','fixo_contrato','gerar_visitas_de','cron_visitas','contrato_tem_produto')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.e = 'public' then execute format('grant execute on function %s to authenticated', f.s); end if;
     if f.n = 'ans_acompanhar' then execute format('grant execute on function %s to anon', f.s); end if;

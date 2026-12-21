@@ -287,6 +287,14 @@ begin
   return n;
 end $$;
 select ans_privado.embrulha('ans_custos', 'filtra'), ans_privado.embrulha('ans_resultado', 'exige');
+-- as outras funções que mostram custo, lucro ou perda em R$ (07 a 10) já conferem ans_privado.acao(p_espaco, 'custo') por dentro: recusam ou saem sem o campo.
+-- leitura direta por tabela: histórico de custo, perdas (pelo custo) e custos extras do pedido só para quem vê custo; o custo do lote sai da leitura direta
+-- (a tela lê o lote sem a coluna custo; ans_pedido_itens.custo e ans_itens.custo já ficam fora da leitura direta desde o 01)
+alter policy le on public.ans_custo_hist using ((espaco in (select ans_privado.meus('estoque')) or espaco in (select ans_privado.meus('financeiro'))) and ans_privado.acao(espaco, 'custo'));
+alter policy le on public.ans_perdas using ((espaco in (select ans_privado.meus('estoque')) or espaco in (select ans_privado.meus('financeiro'))) and unidade_id in (select ans_privado.minhas_unidades()) and ans_privado.acao(espaco, 'custo'));
+alter policy le on public.ans_pedido_custos using (espaco in (select ans_privado.meus('financeiro')) and ans_privado.vejo_pedido(pedido_id) and ans_privado.acao(espaco, 'custo'));
+revoke select on public.ans_lotes from authenticated;
+grant select (id, espaco, item_id, unidade_id, lote, validade, entrou, saldo, fornecedor, origem, criado_por, criado) on public.ans_lotes to authenticated;
 
 -- ============================================================ 1. equipe grande
 -- pessoa e convite na mesma lista. Busca, filtro e página saem do banco: com mil pessoas, o aparelho recebe só 50
@@ -458,3 +466,5 @@ do $$ declare f record; begin
     if f.e = 'public' then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop;
 end $$;
+-- a regra "ver custo e lucro" entra nas políticas de leitura (ans_custo_hist, ans_perdas, ans_pedido_custos): quem lê a tabela precisa chamar. Só responde sobre a própria pessoa
+grant execute on function ans_privado.acao(uuid, text) to authenticated;

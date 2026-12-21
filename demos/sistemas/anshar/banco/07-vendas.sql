@@ -346,6 +346,7 @@ begin
     if (select trava from public.ans_pedidos where id = novo) is not null then raise exception 'O preço do que vai levar passou do desconto permitido. Use o preço da tabela ou peça ao gerente.'; end if;
     select total into nt from public.ans_pedidos where id = novo;
     usa := least(resto, nt);
+    if usa > 0 then perform ans_privado.exige(v.espaco, 'receber'); end if; -- o valor devolvido paga o pedido novo: é receber
     if usa > 0 then update public.ans_pedidos set pago = pago + usa where id = novo; end if;
     resto := resto - usa;
     if nt > usa then for x in select * from jsonb_array_elements(coalesce(p -> 'pagamentos', '[]')) loop perform public.ans_receber(novo, (x ->> 'valor')::numeric, nullif(x ->> 'forma', ''), nullif(x ->> 'vencimento', '')::date); end loop; end if;
@@ -356,6 +357,7 @@ begin
     fs := case when dest = 'troca' then coalesce(nullif(p ->> 'sobra', ''), case when v.cliente_id is null then 'dinheiro' else 'credito' end) else dest end;
     if fs = 'credito' then
       if v.cliente_id is null then raise exception 'Para deixar como crédito, a venda precisa ter cliente. Escolha devolver o dinheiro.'; end if;
+      perform ans_privado.exige(v.espaco, 'receber'); -- virar crédito do cliente é mexer em dinheiro dele
       insert into public.ans_credito_mov (espaco, cliente_id, valor, motivo, devolucao_id, pedido_id) values (v.espaco, v.cliente_id, resto, 'Devolução da venda ' || v.numero, d, v.id); cred := resto;
     else
       if f is null or f not in ('dinheiro','pix','debito','credito','transferencia','outro') then raise exception 'Escolha como o dinheiro volta para o cliente.'; end if;
@@ -453,6 +455,7 @@ begin
   end if;
   if cred < 0 then raise exception 'Confira o crédito.'; end if;
   if cred > 0 and nullif(p ->> 'cliente_id', '') is null then raise exception 'Para usar crédito, escolha o cliente.'; end if;
+  if cred > 0 then perform ans_privado.exige(p_espaco, 'receber'); end if; -- usar crédito é receber (como ans_usar_credito)
   v := public.ans_salvar_pedido(p_espaco, p || '{"etapa":"fila","tipo":"balcao"}');
   if p_comanda is not null then update public.ans_comandas set cobrada_em = now(), cobrada_por = auth.uid(), pedido_id = v where id = p_comanda; end if;
   if exists (select 1 from public.ans_pedidos where id = v and trava is not null) then return v; end if; -- desconto espera o gerente: fica na fila
@@ -468,7 +471,7 @@ create function public.ans_vendas_itens(p_espaco uuid, f jsonb) returns jsonb la
 declare i timestamptz; fim timestamptz; vt boolean; vc boolean; lim int := least(greatest(coalesce(nullif(f ->> 'limite', '')::int, 300), 1), 5000); pul int := greatest(coalesce(nullif(f ->> 'pular', '')::int, 0), 0); r jsonb; h date := ans_privado.hoje();
 begin
   if not nexo_privado.sou_membro(p_espaco) or not (ans_privado.pode(p_espaco, 'vender') or ans_privado.pode(p_espaco, 'vertudo')) then raise exception 'O seu cargo não permite fazer isso.'; end if;
-  vt := ans_privado.pode(p_espaco, 'vertudo'); vc := ans_privado.pode(p_espaco, 'financeiro') or ans_privado.pode(p_espaco, 'estoque');
+  vt := ans_privado.pode(p_espaco, 'vertudo'); vc := (ans_privado.pode(p_espaco, 'financeiro') or ans_privado.pode(p_espaco, 'estoque')) and ans_privado.acao(p_espaco, 'custo'); -- acao: 11-admin
   i := coalesce(nullif(f ->> 'de', '')::date, h - 30)::timestamp at time zone 'America/Sao_Paulo'; fim := (coalesce(nullif(f ->> 'ate', '')::date, h) + 1)::timestamp at time zone 'America/Sao_Paulo';
   if fim <= i then raise exception 'A data final vem antes da inicial.'; end if;
   if fim - i > interval '400 days' then raise exception 'Escolha um período de até 13 meses.'; end if;

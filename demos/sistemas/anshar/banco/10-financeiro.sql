@@ -123,29 +123,30 @@ language sql stable security definer set search_path = '' as $$
 -- extrato do mês: por pessoa, vendido, base, comissão, liberado (na proporção do que o cliente já pagou), pago e a pagar.
 -- Com p_usuario, vem também linha por linha. Quem não é do Financeiro vê só a própria comissão.
 create function public.ans_comissoes_mes(p_espaco uuid, p_mes date, p_usuario uuid default null) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare m date := date_trunc('month', coalesce(p_mes, ans_privado.hoje()))::date; i timestamptz; f timestamptz; ve boolean; ids uuid[]; r jsonb;
+declare m date := date_trunc('month', coalesce(p_mes, ans_privado.hoje()))::date; i timestamptz; f timestamptz; ve boolean; vb boolean; ids uuid[]; r jsonb;
 begin
   if not nexo_privado.sou_membro(p_espaco) then raise exception 'Você não tem acesso a esta empresa.'; end if;
   perform ans_privado.exige_plano(p_espaco, 'financeiro');
   i := m::timestamp at time zone 'America/Sao_Paulo'; f := (m + interval '1 month')::timestamp at time zone 'America/Sao_Paulo';
   ve := ans_privado.pode(p_espaco, 'financeiro'); if not ve then p_usuario := auth.uid(); end if;
+  vb := ve and ans_privado.acao(p_espaco, 'custo'); -- base de comissão sobre lucro mostra o lucro: só para quem vê custo e lucro (acao: 11-admin)
   select coalesce(array_agg(x.id), '{}') into ids from public.ans_pedidos x where x.espaco = p_espaco and x.etapa = 'concluido' and x.concluido_em >= i and x.concluido_em < f
     and (not ve or x.unidade_id in (select ans_privado.minhas_unidades()))
     and (p_usuario is null or coalesce(x.responsavel, x.criado_por) = p_usuario or exists (select 1 from public.ans_comissao_partes cp where cp.pedido_id = x.id and cp.usuario = p_usuario));
   with l as (select * from ans_privado.comissao_linhas(p_espaco, ids) x where x.usuario is not null and (p_usuario is null or x.usuario = p_usuario)),
   pp as (select l.pedido_id, l.usuario, sum(l.venda * l.parte / 100) venda, sum(l.devolvido * l.parte / 100) devolvido, sum(l.base) base, sum(l.valor) comissao from l group by 1, 2),
   pz as (select pp.*, case when p.total > 0 then least(1, greatest(0, p.pago / p.total)) else 1 end fp from pp join public.ans_pedidos p on p.id = pp.pedido_id),
-  pe as (select z.usuario, count(*) pedidos, round(sum(z.venda), 2) vendido, round(sum(z.devolvido), 2) devolvido, round(sum(z.base), 2) base, round(sum(z.comissao), 2) comissao, round(sum(z.comissao * z.fp), 2) liberado from pz z group by 1),
+  pe as (select z.usuario, count(*) pedidos, round(sum(z.venda), 2) vendido, round(sum(z.devolvido), 2) devolvido, case when vb or not exists (select 1 from l where l.usuario = z.usuario and l.tipo = 'lucro') then round(sum(z.base), 2) end base, round(sum(z.comissao), 2) comissao, round(sum(z.comissao * z.fp), 2) liberado from pz z group by 1),
   pg as (select c.usuario, round(sum(c.valor) filter (where x.pago_em is not null), 2) pago, round(sum(c.valor) filter (where x.pago_em is null), 2) agendado from public.ans_comissao_pagas c join public.ans_lancamentos x on x.id = c.lancamento_id
     where c.espaco = p_espaco and c.mes = m and (p_usuario is null or c.usuario = p_usuario) and not exists (select 1 from public.ans_lancamentos y where y.estorno_de = c.lancamento_id) group by 1),
   gente as (select usuario from pe union select usuario from pg)
   select jsonb_build_object('mes', m, 'todos', ve,
     'pessoas', coalesce((select jsonb_agg(jsonb_build_object('usuario', g.usuario, 'nome', ans_privado.nome_de(p_espaco, g.usuario), 'pedidos', coalesce(pe.pedidos, 0), 'vendido', coalesce(pe.vendido, 0), 'devolvido', coalesce(pe.devolvido, 0),
-      'base', coalesce(pe.base, 0), 'comissao', coalesce(pe.comissao, 0), 'liberado', coalesce(pe.liberado, 0), 'pago', coalesce(pg.pago, 0), 'agendado', coalesce(pg.agendado, 0),
+      'base', case when pe.usuario is null then 0 else pe.base end, 'comissao', coalesce(pe.comissao, 0), 'liberado', coalesce(pe.liberado, 0), 'pago', coalesce(pg.pago, 0), 'agendado', coalesce(pg.agendado, 0),
       'a_pagar', coalesce(pe.liberado, 0) - coalesce(pg.pago, 0) - coalesce(pg.agendado, 0), 'falta_cliente', coalesce(pe.comissao, 0) - coalesce(pe.liberado, 0)) order by coalesce(pe.comissao, 0) desc)
       from gente g left join pe on pe.usuario = g.usuario left join pg on pg.usuario = g.usuario), '[]'),
     'linhas', case when p_usuario is not null then coalesce((select jsonb_agg(jsonb_build_object('pedido_id', l.pedido_id, 'numero', p.numero, 'titulo', p.titulo, 'cliente', c.nome, 'dia', (p.concluido_em at time zone 'America/Sao_Paulo')::date,
-      'item', l.item, 'parte', l.parte, 'venda', round(l.venda * l.parte / 100, 2), 'devolvido', round(l.devolvido * l.parte / 100, 2), 'base', case when ve or l.tipo <> 'lucro' then round(l.base, 2) end, 'tipo', l.tipo, 'pct', l.pct, 'regra', l.regra,
+      'item', l.item, 'parte', l.parte, 'venda', round(l.venda * l.parte / 100, 2), 'devolvido', round(l.devolvido * l.parte / 100, 2), 'base', case when vb or l.tipo <> 'lucro' then round(l.base, 2) end, 'tipo', l.tipo, 'pct', l.pct, 'regra', l.regra,
       'comissao', round(l.valor, 2), 'pago_cliente', case when p.total > 0 then round(least(1, greatest(0, p.pago / p.total)) * 100) else 100 end, 'liberado', round(l.valor * case when p.total > 0 then least(1, greatest(0, p.pago / p.total)) else 1 end, 2))
       order by p.concluido_em, p.numero) from l join public.ans_pedidos p on p.id = l.pedido_id left join public.ans_clientes c on c.id = p.cliente_id), '[]') end,
     'pagamentos', case when p_usuario is not null then coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'valor', c.valor, 'criado', c.criado, 'por', ans_privado.nome_de(p_espaco, c.por), 'pago_em', x.pago_em, 'vencimento', x.vencimento, 'forma', x.forma,
@@ -346,6 +347,7 @@ create function public.ans_lucro_pedidos(p_espaco uuid, p_ini date, p_fim date, 
 declare i timestamptz := p_ini::timestamp at time zone 'America/Sao_Paulo'; f timestamptz := (p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'; ids uuid[]; r jsonb;
 begin
   if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'financeiro') then raise exception 'O seu cargo não permite fazer isso.'; end if;
+  if not ans_privado.acao(p_espaco, 'custo') then raise exception 'O seu cargo não permite ver custo e lucro.'; end if; -- acao: 11-admin
   perform ans_privado.exige_plano(p_espaco, 'resultado');
   if p_ini is null or p_fim is null or p_fim < p_ini or p_fim - p_ini > 400 then raise exception 'Escolha um período de até um ano.'; end if;
   select coalesce(array_agg(x.id), '{}') into ids from public.ans_pedidos x where x.espaco = p_espaco and x.etapa = 'concluido' and x.concluido_em >= i and x.concluido_em < f

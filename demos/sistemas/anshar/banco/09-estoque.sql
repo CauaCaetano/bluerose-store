@@ -156,6 +156,7 @@ create function public.ans_custo_produto(p_espaco uuid, p_item uuid) returns jso
 declare r jsonb;
 begin
   perform ans_privado.exige_estoque(p_espaco);
+  if not ans_privado.acao(p_espaco, 'custo') then raise exception 'O seu cargo não permite ver custo e lucro.'; end if; -- acao: 11-admin
   select jsonb_build_object('item_id', i.id, 'ultimo', i.custo, 'preco', i.preco, 'medio', coalesce((select h.medio from public.ans_custo_hist h where h.item_id = i.id order by h.criado desc limit 1), i.custo),
     'entradas', (select count(*) from public.ans_custo_hist h where h.item_id = i.id and h.origem = 'compra'),
     'linhas', coalesce((select jsonb_agg(x order by x.criado desc) from (select h.id, h.criado, h.origem, h.fornecedor, h.unidade_id, h.qtd, h.custo, h.custo_antes, h.medio, h.conferido, h.criado_por from public.ans_custo_hist h where h.item_id = i.id order by h.criado desc limit 120) x), '[]'))
@@ -167,6 +168,7 @@ end $$;
 create function public.ans_custos_mudaram(p_espaco uuid, p_dias int) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   perform ans_privado.exige_estoque(p_espaco);
+  if not ans_privado.acao(p_espaco, 'custo') then raise exception 'O seu cargo não permite ver custo e lucro.'; end if; -- acao: 11-admin
   if p_dias is null or p_dias not between 1 and 730 then raise exception 'Escolha de 1 a 730 dias.'; end if;
   return coalesce((select jsonb_agg(x order by abs(x.muda) desc nulls first, x.criado desc) from (
     select distinct on (h.item_id) h.item_id, h.criado, h.fornecedor, h.custo_antes, h.custo, h.qtd, h.conferido, case when h.custo_antes > 0 then round((h.custo - h.custo_antes) * 100 / h.custo_antes, 1) end muda
@@ -192,7 +194,7 @@ end $$;
 
 -- ------------------------------------------------------------ E2: estoque para revisar
 create function public.ans_revisar_estoque(p_espaco uuid, p_unidade uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare lim numeric := coalesce((select est_alerta_custo from public.ans_config where espaco = p_espaco), 15); r jsonb;
+declare lim numeric := coalesce((select est_alerta_custo from public.ans_config where espaco = p_espaco), 15); r jsonb; vc boolean := ans_privado.acao(p_espaco, 'custo'); -- acao: 11-admin
 begin
   if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'estoque') then raise exception 'O seu cargo não permite fazer isso.'; end if;
   perform ans_privado.exige_plano(p_espaco, 'estoque'); perform ans_privado.exige_unidade(p_espaco, p_unidade);
@@ -208,7 +210,7 @@ begin
     union all select 'sem_entrada', pr.id, coalesce(sd.qtd, 0), null, mv.ultima_venda, null, null from pr join mv on mv.item_id = pr.id left join sd on sd.item_id = pr.id where mv.vendeu and not mv.entrou
     union all select 'custo_zero', pr.id, coalesce(sd.qtd, 0), null, null, null, null from pr left join sd on sd.item_id = pr.id left join mv on mv.item_id = pr.id where pr.custo = 0 and (sd.item_id is not null or mv.item_id is not null)
     union all select 'custo_saltou', pr.id, coalesce(sd.qtd, 0), round((uh.custo - uh.custo_antes) * 100 / uh.custo_antes, 1), uh.criado, uh.custo, uh.custo_antes from pr join uh on uh.item_id = pr.id left join sd on sd.item_id = pr.id
-      where not uh.conferido and uh.custo > 0 and uh.custo_antes > 0 and abs(uh.custo - uh.custo_antes) * 100 / uh.custo_antes > lim
+      where vc and not uh.conferido and uh.custo > 0 and uh.custo_antes > 0 and abs(uh.custo - uh.custo_antes) * 100 / uh.custo_antes > lim
     union all select 'sem_minimo', pr.id, coalesce(sd.qtd, 0), null, null, null, null from pr join mv on mv.item_id = pr.id left join sd on sd.item_id = pr.id
       where pr.minimo = 0 and not exists (select 1 from public.ans_est_dispensa d where d.item_id = pr.id and d.tipo = 'sem_minimo')
     union all select 'contagem', pr.id, sd.qtd, null, ct.em, null, null from pr join sd on sd.item_id = pr.id left join ct on ct.item_id = pr.id left join mv on mv.item_id = pr.id
@@ -245,6 +247,7 @@ create function public.ans_perdas_mes(p_espaco uuid, p_unidade uuid, p_ini date,
 declare i timestamptz := p_ini::timestamp at time zone 'America/Sao_Paulo'; f timestamptz := (p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'; i0 timestamptz := (p_ini - interval '1 month')::timestamp at time zone 'America/Sao_Paulo'; r jsonb;
 begin
   perform ans_privado.exige_estoque(p_espaco);
+  if not ans_privado.acao(p_espaco, 'custo') then raise exception 'O seu cargo não permite ver custo e lucro.'; end if; -- acao: 11-admin -- as perdas são contadas pelo custo
   if p_ini is null or p_fim is null or p_fim < p_ini or p_fim - p_ini > 400 then raise exception 'Confira o período.'; end if;
   if p_unidade is not null then perform ans_privado.exige_unidade(p_espaco, p_unidade); end if;
   with un as (select u.id from public.ans_unidades u where u.espaco = p_espaco and ans_privado.na_unidade(p_espaco, u.id) and (p_unidade is null or u.id = p_unidade)),
@@ -265,19 +268,19 @@ end $$;
 
 -- ------------------------------------------------------------ E4: vencendo e rastreio do lote
 create function public.ans_vencendo(p_espaco uuid, p_unidade uuid, p_dias int) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare h date := ans_privado.hoje(); r jsonb;
+declare h date := ans_privado.hoje(); r jsonb; vc boolean := ans_privado.acao(p_espaco, 'custo'); -- acao: 11-admin. Sem ver custo: sai sem custo e sem valor
 begin
   if not nexo_privado.sou_membro(p_espaco) or not ans_privado.pode(p_espaco, 'estoque') then raise exception 'O seu cargo não permite fazer isso.'; end if;
   perform ans_privado.exige_plano(p_espaco, 'estoque'); perform ans_privado.exige_unidade(p_espaco, p_unidade);
-  with lt as (select l.*, coalesce(nullif(l.custo, 0), i.custo) cu, row_number() over (partition by l.item_id order by l.validade nulls last, l.criado) ordem, count(*) over (partition by l.item_id) lotes
+  with lt as (select l.*, case when vc then coalesce(nullif(l.custo, 0), i.custo) end cu, row_number() over (partition by l.item_id order by l.validade nulls last, l.criado) ordem, count(*) over (partition by l.item_id) lotes
     from public.ans_lotes l join public.ans_itens i on i.id = l.item_id where l.espaco = p_espaco and l.unidade_id = p_unidade and l.saldo > 0)
   select jsonb_build_object('hoje', h,
     'faixas', (select jsonb_build_object(
-      'vencido', jsonb_build_object('n', count(*) filter (where validade < h), 'qtd', coalesce(sum(saldo) filter (where validade < h), 0), 'valor', coalesce(round(sum(saldo * cu) filter (where validade < h), 2), 0)),
-      'd30', jsonb_build_object('n', count(*) filter (where validade between h and h + 30), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 30), 0), 'valor', coalesce(round(sum(saldo * cu) filter (where validade between h and h + 30), 2), 0)),
-      'd60', jsonb_build_object('n', count(*) filter (where validade between h and h + 60), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 60), 0), 'valor', coalesce(round(sum(saldo * cu) filter (where validade between h and h + 60), 2), 0)),
-      'd90', jsonb_build_object('n', count(*) filter (where validade between h and h + 90), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 90), 0), 'valor', coalesce(round(sum(saldo * cu) filter (where validade between h and h + 90), 2), 0)),
-      'todos', jsonb_build_object('n', count(*), 'qtd', coalesce(sum(saldo), 0), 'valor', coalesce(round(sum(saldo * cu), 2), 0))) from lt),
+      'vencido', jsonb_build_object('n', count(*) filter (where validade < h), 'qtd', coalesce(sum(saldo) filter (where validade < h), 0), 'valor', case when vc then coalesce(round(sum(saldo * cu) filter (where validade < h), 2), 0) end),
+      'd30', jsonb_build_object('n', count(*) filter (where validade between h and h + 30), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 30), 0), 'valor', case when vc then coalesce(round(sum(saldo * cu) filter (where validade between h and h + 30), 2), 0) end),
+      'd60', jsonb_build_object('n', count(*) filter (where validade between h and h + 60), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 60), 0), 'valor', case when vc then coalesce(round(sum(saldo * cu) filter (where validade between h and h + 60), 2), 0) end),
+      'd90', jsonb_build_object('n', count(*) filter (where validade between h and h + 90), 'qtd', coalesce(sum(saldo) filter (where validade between h and h + 90), 0), 'valor', case when vc then coalesce(round(sum(saldo * cu) filter (where validade between h and h + 90), 2), 0) end),
+      'todos', jsonb_build_object('n', count(*), 'qtd', coalesce(sum(saldo), 0), 'valor', case when vc then coalesce(round(sum(saldo * cu), 2), 0) end)) from lt),
     'lotes', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'item_id', item_id, 'lote', lote, 'validade', validade, 'saldo', saldo, 'entrou', entrou, 'custo', cu, 'valor', round(saldo * cu, 2), 'fornecedor', fornecedor, 'criado', criado, 'primeiro', ordem = 1 and lotes > 1) order by validade nulls last, criado)
       from (select * from lt where p_dias is null or validade <= h + p_dias order by validade nulls last, criado limit 1000) z), '[]')) into r;
   return r;
@@ -286,7 +289,7 @@ create function public.ans_lote(p_lote uuid) returns jsonb language plpgsql stab
 declare l public.ans_lotes; r jsonb;
 begin
   select * into l from public.ans_lotes where id = p_lote; if not found or not nexo_privado.sou_membro(l.espaco) or not ans_privado.pode(l.espaco, 'estoque') or not ans_privado.na_unidade(l.espaco, l.unidade_id) then raise exception 'Lote não encontrado.'; end if;
-  select jsonb_build_object('lote', to_jsonb(l), 'saidas', coalesce((select jsonb_agg(x order by x.criado desc) from (
+  select jsonb_build_object('lote', to_jsonb(l) - case when ans_privado.acao(l.espaco, 'custo') then '' else 'custo' end, 'saidas', coalesce((select jsonb_agg(x order by x.criado desc) from (
     select s.criado, s.tipo, s.qtd, p.numero, case when ans_privado.pode(l.espaco, 'vertudo') then c.nome end cliente, case when ans_privado.vejo_pedido(p.id) then p.id end pedido_id, m.motivo
     from public.ans_lote_saidas s left join public.ans_pedidos p on p.id = s.pedido_id left join public.ans_clientes c on c.id = p.cliente_id left join public.ans_movimentos m on m.id = s.movimento_id
     where s.lote_id = l.id order by s.criado desc limit 300) x), '[]')) into r;

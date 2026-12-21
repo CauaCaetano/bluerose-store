@@ -18,7 +18,7 @@ export const minhasAreas = () => [...Object.keys(AREAS).filter((k) => k !== 'adm
 export const unidades = () => S.D.unidades.filter((u) => u.ativa);
 export const ETAPAS = { orcamento: 'Orçamento', fila: 'Na fila', fazendo: 'Fazendo', pronto: 'Pronto', concluido: 'Entregue', cancelado: 'Cancelado' };
 export const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', boleto: 'Boleto', transferencia: 'Transferência', outro: 'Outro' };
-export const COLS = { itens: 'id,espaco,tipo,nome,codigo,unidade,categoria,fornecedor,local,preco,minimo,controla,ativo,criado', pedido_itens: 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco', caixas: 'id,espaco,unidade_id,aberto_em,aberto_por,fundo,fechado_em,fechado_por,obs', perfis: 'espaco,usuario,foto,funcao,telefone', fotos: 'id,espaco,pedido_id,mini,legenda,criado_por,criado' };
+export const COLS = { itens: 'id,espaco,tipo,nome,codigo,unidade,categoria,fornecedor,local,preco,minimo,controla,ativo,criado', pedido_itens: 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco', caixas: 'id,espaco,unidade_id,aberto_em,aberto_por,fundo,fechado_em,fechado_por,obs', perfis: 'espaco,usuario,foto,funcao,telefone', fotos: 'id,espaco,pedido_id,mini,legenda,criado_por,criado', lotes: 'id,espaco,item_id,unidade_id,lote,validade,entrou,saldo,fornecedor,origem,criado_por,criado' };
 export const TABELA = ['custos', 'caixas_gestao', 'contas_pedido', 'comissoes', 'encerrados', 'resumo_clientes', 'giro']; // funções que devolvem linhas
 
 export function amigavel(e) {
