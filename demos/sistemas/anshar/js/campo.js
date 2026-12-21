@@ -2,6 +2,8 @@
 // Sem internet, a agenda e a OS continuam abrindo, e marcar a lista, deixar recado, tirar foto e mudar a etapa entram numa fila aqui.
 // A fila sobe sozinha quando a internet volta, na ordem em que foi feita. Cada alteração leva um código (ref): se o celular mandar
 // duas vezes, entra uma só. Quem decide é o banco (ans_campo_enviar chama as mesmas funções de sempre); o que ele recusar aparece na faixa.
+// Refrigeração (24-refrigeracao2.sql): marcar rotina do PMOC e "não consegui concluir" vão pela mesma fila, por ans_campo_rf.
+// Cada OS e cada item mostram se já foi enviado ou se espera a internet; fechar o app com coisa esperando pede confirmação.
 import { esc, plural, horaBR, novoId, janela, hoje, maisDias, diaDe } from './util.js';
 import { S, por, novidades, abrirEmpresa, EXTRAS, ETAPAS } from './dados.js';
 
@@ -22,27 +24,41 @@ export async function carregarCampo() { const [f, c, d] = await Promise.all([ler
 
 // ---------------------------------------------------------------- o que o técnico fez, aplicado na hora na cópia em memória
 const COLS_PI = 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco,un,fator,qtd_un,preco_un'; // igual ao novo-grade.js
-const ROT = { marcar: (p) => `${p.ok ? 'marcou' : 'desmarcou'} “${p.t || 'item da lista'}”`, foto: () => 'foto', nota: () => 'recado', mover: (p) => `passar para “${ETAPAS[p.para] || p.para}”` };
+const SIT = { feito: 'feito', nao_aplica: 'não se aplica', pendente: 'pendente' };
+const ROT = { marcar: (p) => `${p.ok ? 'marcou' : 'desmarcou'} “${p.t || 'item da lista'}”`, foto: () => 'foto', nota: () => 'recado', mover: (p) => `passar para “${ETAPAS[p.para] || p.para}”`,
+  rotina: (p) => `rotina “${String(p.rotina || '').slice(0, 40)}” ${SIT[p.situacao] || ''}`, falhou: () => 'não consegui concluir' };
+const RF = new Set(['rotina', 'falhou']); const fn = (tipo) => (RF.has(tipo) ? 'campo_rf' : 'campo_enviar');
+const VIS = new Map(), HIS = new Map(); // o que já veio do banco nesta sessão (rotinas da visita e histórico do aparelho)
+const enviados = new Set(); let ultimoEnvio = null;
 export const rotulo = (op) => `Pedido ${por('pedidos', op.p.pedido)?.numero ?? ''}: ${ROT[op.tipo](op.p)}`.replace('Pedido : ', '');
 export function aplica(op) {
   const p = por('pedidos', op.p.pedido); if (!p) return;
   if (op.tipo === 'marcar') { const l = structuredClone(p.lista || []); let n = op.p.t ? l.findIndex((x) => x.t === op.p.t) : -1; if (n < 0) n = op.p.n; if (l[n]) { l[n].ok = !!op.p.ok; p.lista = l; } }
   else if (op.tipo === 'mover') { p.etapa = op.p.para; p.etapa_desde = op.quando; if (op.p.para === 'concluido') p.concluido_em = op.quando; }
 }
+// as rotinas da visita como o técnico deixou, com o que ainda espera a internet
+export function comPendentes(v) {
+  if (!v?.pedido) return v; const r = structuredClone(v); r.marcas ||= [];
+  for (const op of pendentes().filter((x) => x.tipo === 'rotina' && x.p.pedido === v.pedido)) { r.marcas = r.marcas.filter((m) => !((m.aparelho || null) === (op.p.aparelho || null) && m.rotina === op.p.rotina)); r.marcas.push({ aparelho: op.p.aparelho || null, rotina: op.p.rotina, situacao: op.p.situacao, por: 'você', em: op.quando, espera: true }); }
+  return r;
+}
+const visitaLocal = (id) => { const v = C.dia?.os?.[id]?.visita || VIS.get(id); if (!v) throw semRede(); return comPendentes(v); };
+const histLocal = (id) => { const h = C.dia?.hist?.[id] || HIS.get(id); if (!h) throw semRede(); return h; };
 // pedido do banco -> parâmetros da alteração guardada
 export function opDe(tipo, a) {
   const p = por('pedidos', a.p_pedido);
+  if (RF.has(tipo)) return { ...(a.p || {}), pedido: a.p_pedido, quando: new Date().toISOString() };
   if (tipo === 'marcar') return { pedido: a.p_pedido, n: a.p_n, ok: !!a.p_ok, t: p?.lista?.[a.p_n]?.t || null };
   if (tipo === 'foto') return { pedido: a.p_pedido, foto: a.p_foto, mini: a.p_mini, legenda: a.p_legenda || null };
   return { pedido: a.p_pedido, para: a.p_etapa, de: p?.etapa || null };
 }
-const OPS = { marcar: 'marcar', anexar: 'foto', mover_pedido: 'mover' };
+const OPS = { marcar: 'marcar', anexar: 'foto', mover_pedido: 'mover', pmoc_marcar: 'rotina', nao_concluiu: 'falhou' };
 let cru = null; // a conexão sem a fila (para subir o que está guardado)
 
 async function mandar(a, tipo, p) {
   const op = { ref: novoId(), tipo, p, eu: S.ctx.eu, quando: new Date().toISOString() };
   if (!pendentes().length && !fora()) {
-    try { await a.rpc('campo_enviar', { p_espaco: S.espaco, p_ref: op.ref, p_tipo: tipo, p }); return null; } catch (e) { if (!e.rede) throw e; }
+    try { await a.rpc(fn(tipo), { p_espaco: S.espaco, p_ref: op.ref, p_tipo: tipo, p }); enviados.add(p.pedido); ultimoEnvio = new Date().toISOString(); return null; } catch (e) { if (!e.rede) throw e; }
   }
   if (tipo === 'nota') op.p = { ...p, texto: `${String(p.texto).slice(0, 1950)} (anotado sem internet às ${horaBR(op.quando)})` };
   op.rotulo = rotulo(op); C.fila.push(op); aplica(op); await gravar(kF(), C.fila); avisa();
@@ -50,7 +66,7 @@ async function mandar(a, tipo, p) {
   return null;
 }
 // o que está esperando aparece na OS como se já tivesse ido (com o aviso de que espera a internet)
-const notasPend = (id) => pendentes().filter((x) => x.tipo === 'nota' && x.p.pedido === id).reverse().map((x) => ({ id: 'local-' + x.ref, pedido_id: id, tipo: 'nota', texto: x.p.texto, criado_por: x.eu, criado: x.quando }));
+const notasPend = (id) => pendentes().filter((x) => (x.tipo === 'nota' || x.tipo === 'falhou') && x.p.pedido === id).reverse().map((x) => ({ id: 'local-' + x.ref, pedido_id: id, tipo: 'nota', texto: x.tipo === 'falhou' ? `Não consegui concluir${x.p.texto ? `: ${x.p.texto}` : ''} (esperando internet)` : x.p.texto, criado_por: x.eu, criado: x.quando }));
 const fotosPend = (id) => pendentes().filter((x) => x.tipo === 'foto' && x.p.pedido === id).map((x) => ({ id: 'local-' + x.ref, pedido_id: id, mini: x.p.mini, legenda: `${x.p.legenda || 'Foto'} (esperando internet)`, criado_por: x.eu, criado: x.quando }));
 const daOS = (id) => C.dia?.os?.[id] || {};
 const LOCAL = {
@@ -66,7 +82,14 @@ const LOCAL = {
 const SUBST = {
   novidades: () => ({ agora: S.visto, apagados: [] }), extras: () => Object.fromEntries(EXTRAS.map((k) => [k, S.D[k] || []])),
   contas_pedido: () => [], custos: () => [], contexto: () => S.ctx, perfil_ler: () => C.dia?.perfil ?? S.perfil ?? null,
+  pmoc_visita: (a) => visitaLocal(a.p_pedido), aparelho_historico: (a) => histLocal(a.p_equipamento), rf_listas: () => C.dia?.listas || {},
 };
+// guarda o que veio do banco para abrir sem internet
+function lembraRpc(nome, args, r) {
+  if (nome === 'pmoc_visita' && r) { VIS.set(args.p_pedido, r); const o = C.dia?.os?.[args.p_pedido]; if (o) { o.visita = r; clearTimeout(C.tg); C.tg = setTimeout(() => gravar(kD(), C.dia), 800); } return comPendentes(r); }
+  if (nome === 'aparelho_historico' && r) { HIS.set(args.p_equipamento, r); if (C.dia?.hist) C.dia.hist[args.p_equipamento] = r; }
+  return r;
+}
 const semRede = () => { const e = new Error('Sem internet agora. Confira a conexão e tente de novo.'); e.rede = true; return e; };
 // com internet, o que a OS leu do banco também fica guardado (vale para os pedidos do dia do técnico)
 function lembra(t, f, r) {
@@ -79,7 +102,7 @@ export function comCampo(api) {
   const embrulha = (a) => ({ ...a,
     async rpc(nome, args = {}) {
       const tipo = OPS[nome]; if (tipo && !args.p_motivo) return mandar(a, tipo, opDe(tipo, args));
-      try { if (fora() && SUBST[nome]) throw semRede(); return await a.rpc(nome, args); } catch (e) { if (e.rede && SUBST[nome]) return SUBST[nome](args); throw e; }
+      try { if (fora() && SUBST[nome]) throw semRede(); return lembraRpc(nome, args, await a.rpc(nome, args)); } catch (e) { if (e.rede && SUBST[nome]) return SUBST[nome](args); throw e; }
     },
     async listar(t, f = {}) {
       if (String(f.eq?.id || '').startsWith('local-')) return LOCAL[t]?.(f) || [];
@@ -100,7 +123,7 @@ export async function enviarCampo() {
   if (C.enviando || fora() || !cru || !pendentes().length) return 0; C.enviando = true; let n = 0, r = 0;
   try {
     for (const op of pendentes()) {
-      try { await cru.rpc('campo_enviar', { p_espaco: S.espaco, p_ref: op.ref, p_tipo: op.tipo, p: op.p }); n++; }
+      try { await cru.rpc(fn(op.tipo), { p_espaco: S.espaco, p_ref: op.ref, p_tipo: op.tipo, p: op.p }); n++; enviados.add(op.p.pedido); ultimoEnvio = new Date().toISOString(); }
       catch (e) { if (e.rede) break; const { foto, ...p } = op.p; C.conf.push({ ...op, p, motivo: e.message, em: new Date().toISOString() }); r++; }
       C.fila = C.fila.filter((x) => x.ref !== op.ref); await gravar(kF(), C.fila);
     }
@@ -123,11 +146,18 @@ export async function guardarDia() {
   try {
     const os = {};
     for (const p of meus) {
-      try { const [itens, notas, fotos] = await Promise.all([cru.listar('pedido_itens', { eq: { pedido_id: p.id }, ordem: [['ordem']], cols: COLS_PI }), cru.listar('notas', { eq: { pedido_id: p.id }, ordem: [['criado', 'desc']], limite: 60 }), cru.listar('fotos', { eq: { pedido_id: p.id }, ordem: [['criado']] })]); os[p.id] = { itens, notas, fotos }; }
+      try { const [itens, notas, fotos] = await Promise.all([cru.listar('pedido_itens', { eq: { pedido_id: p.id }, ordem: [['ordem']], cols: COLS_PI }), cru.listar('notas', { eq: { pedido_id: p.id }, ordem: [['criado', 'desc']], limite: 60 }), cru.listar('fotos', { eq: { pedido_id: p.id }, ordem: [['criado']] })]); os[p.id] = { itens, notas, fotos };
+        if (p.contrato_id) { try { os[p.id].visita = await cru.rpc('pmoc_visita', { p_pedido: p.id }); } catch (e) { if (e.rede) throw e; } } }
       catch (e) { if (C.dia?.os?.[p.id]) os[p.id] = C.dia.os[p.id]; if (e.rede) break; }
     }
+    // histórico dos aparelhos das visitas (o do pedido e os do contrato), para abrir a um toque sem internet
+    const hist = {}, nomes = new Set(meus.map((p) => String(p.objeto || '').toLowerCase()).filter(Boolean)), daVis = new Set(Object.values(os).flatMap((o) => (o.visita?.aparelhos || []).map((a) => a.id)));
+    for (const e of (S.D.equipamentos || []).filter((x) => daVis.has(x.id) || nomes.has(String(x.nome).toLowerCase())).slice(0, 20)) {
+      try { hist[e.id] = await cru.rpc('aparelho_historico', { p_equipamento: e.id }); } catch (x) { if (C.dia?.hist?.[e.id]) hist[e.id] = C.dia.hist[e.id]; if (x.rede) break; }
+    }
+    let listas = C.dia?.listas || {}; try { listas = (await cru.rpc('rf_listas', { p_espaco: S.espaco })) || {}; } catch { /* fica a que tinha */ }
     const cs = new Set(meus.map((p) => p.cliente_id).filter(Boolean));
-    C.dia = { v: 1, quando: new Date().toISOString(), eu: S.ctx.eu, ctx: S.ctx, cfg: S.cfg, perfil: S.perfil ?? null, unidade: S.unidade, unidades: S.D.unidades, pedidos: meus, clientes: S.D.clientes.filter((c) => cs.has(c.id)), equipamentos: (S.D.equipamentos || []).filter((e) => cs.has(e.cliente_id)), os };
+    C.dia = { v: 1, quando: new Date().toISOString(), eu: S.ctx.eu, ctx: S.ctx, cfg: S.cfg, perfil: S.perfil ?? null, unidade: S.unidade, unidades: S.D.unidades, pedidos: meus, clientes: S.D.clientes.filter((c) => cs.has(c.id)), equipamentos: (S.D.equipamentos || []).filter((e) => cs.has(e.cliente_id)), os, hist, listas };
     await gravar(kD(), C.dia); marca(true); return true;
   } finally { C.guardando = false; }
 }
@@ -149,12 +179,36 @@ export function faixaCampo() {
 function verRecusadas() {
   janela({ titulo: 'O que o sistema não aceitou', botao: 'Entendi', corpo: `<p>Enquanto você estava sem internet, estes pedidos mudaram no escritório. Vale o que está no sistema.</p><ul class="curta">${recusadas().map((x) => `<li><span><b>${esc(x.rotulo)}</b><small>${esc(x.motivo)}</small><small>Feito às ${horaBR(x.quando)}</small></span></li>`).join('')}</ul>`, envia: () => esquecerRecusadas() });
 }
+// ---------------------------------------------------------------- enviado ou esperando: por OS e por item
+const daqui = (id) => pendentes().filter((x) => x.p.pedido === id);
+const verSelo = () => S.ctx?.cargo === 'tecnico' || pendentes().length > 0 || S.semSinal || fora();
+// um item da lista de conferência (x = { t, ok }) do pedido P
+export function seloItem(P, x) {
+  if (!P?.id || !verSelo()) return '';
+  if (daqui(P.id).some((o) => o.tipo === 'marcar' && o.p.t === x.t)) return '<small class="campo-selo espera">esperando internet</small>';
+  return x.ok && por('pedidos', P.id)?.lista?.find((y) => y.t === x.t)?.ok ? '<small class="campo-selo ok">enviado</small>' : '';
+}
+// uma rotina do PMOC (m = marcação que veio de comPendentes)
+export const seloMarca = (m) => (!m ? '' : m.espera ? '<small class="campo-selo espera">esperando internet</small>' : '<small class="campo-selo ok">enviado</small>');
+// o quadro da OS
+export function seloOS(P) {
+  if (!P?.id || !verSelo()) return '';
+  const l = daqui(P.id);
+  if (l.length) return `<section class="bloco campo-os espera" role="status"><h2>Esperando internet <span>${l.length}</span></h2><p>${plural(l.length, 'alteração desta OS ainda não foi enviada', 'alterações desta OS ainda não foram enviadas')}. Sobem sozinhas quando a internet voltar. Não apague o app nem limpe os dados do navegador.</p><ul class="curta">${l.slice(0, 6).map((o) => `<li><span>${esc(ROT[o.tipo](o.p))}<small>feito às ${horaBR(o.quando)}</small></span></li>`).join('')}</ul></section>`;
+  return `<p class="campo-os ok" role="status">Tudo desta OS foi enviado${enviados.has(P.id) && ultimoEnvio ? ` (último envio às ${horaBR(ultimoEnvio)})` : ''}.</p>`;
+}
+// na agenda: quantas coisas da OS esperam
+export function seloAgenda(id) { const n = daqui(id).length; return n ? `<small class="campo-selo espera">${plural(n, 'alteração esperando internet', 'alterações esperando internet')}</small>` : enviados.has(id) ? '<small class="campo-selo ok">enviado</small>' : ''; }
+// fechar ou recarregar com coisa esperando: o navegador pergunta antes
+export function avisoSaida(e) { if (!pendentes().length) return undefined; e.preventDefault(); e.returnValue = 'Tem alteração esperando a internet. Se apagar os dados do navegador, ela se perde.'; return e.returnValue; }
+
 let ligado = false;
 export function ligarCampo() {
   if (ligado) return; ligado = true;
   document.addEventListener('click', (e) => { const s = (q) => e.target.closest?.(q); if (s('[data-campo-envia]')) enviarCampo().catch(() => {}); else if (s('[data-campo-ver]')) verRecusadas(); else if (s('[data-campo-ok]')) esquecerRecusadas(); });
   window.addEventListener('online', () => { enviarCampo().then(() => (S.semSinal ? abrirEmpresa().then(() => { S.semSinal = false; avisa(true); }) : null)).catch(() => {}).finally(() => guardarDia().catch(() => {})); });
   window.addEventListener('offline', () => avisa());
+  window.addEventListener('beforeunload', avisoSaida);
   setInterval(() => { if (pendentes().length) enviarCampo().catch(() => {}); }, 30000);
   setInterval(() => guardarDia().catch(() => {}), 10 * 60000);
   setTimeout(() => guardarDia().catch(() => {}), 3000);

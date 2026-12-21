@@ -1,19 +1,20 @@
 // Anshar · assistência técnica: "Receber aparelho" numa tela só (abre a OS em menos de 1 minuto), comprovante A4 e bobina 80 mm,
 // ficha de entrada na folha da OS, senha do aparelho guardada à parte, aviso de pronto e de orçamento no WhatsApp sem digitar.
 // Textos e contas sem tela: assistencia-regras.js. Banco: banco/20-assistencia.sql.
-import { esc, $, $$, ico, brl, num, campoNum, hoje, maisDias, dataBR, toast, janela, zap, encolhe, acha, plural, novoId } from './util.js';
-import { S, por, pode, carregar, linkOrcamento } from './ponte.js';
-import { desenhar } from './app.js';
+import { esc, $, $$, ico, brl, num, qtdBR, hoje, maisDias, dataBR, horaBR, toast, janela, zap, encolhe, acha, plural, novoId } from './util.js';
+import { S, por, pode, tem, carregar, linkOrcamento, nomePessoa, falta, saldo } from './ponte.js';
+import { desenhar, ir } from './app.js';
 import { enderecoUn } from './extra.js';
 import { ramo, visivel } from './perfil.js';
-import { TIPOS, ACESSORIOS, ESTADOS, ficha, msgPronto, msgOrcamento, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie } from './assistencia-regras.js';
+import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, CHECK, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega } from './assistencia-regras.js';
+import * as telas from './assistencia-telas.js'; // bancada por situação, peças e reservas, produção por técnico
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="assistencia.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assistencia.css'; document.head.append(l); }
 
 const MARCAS = ['Samsung', 'Apple', 'Motorola', 'Xiaomi', 'LG', 'Realme', 'Asus', 'Lenovo', 'Dell', 'Acer', 'HP', 'Positivo', 'Multilaser'];
 const DEFEITOS = ['Tela quebrada', 'Não carrega', 'Não liga', 'Bateria dura pouco', 'Caiu na água', 'Sem som', 'Câmera não funciona', 'Lento, travando'];
 const so = (x) => String(x || '').replace(/\D/g, '');
-const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, fotos: [], assinatura: null, sujo: false, t0: Date.now(), ok: null, ref: novoId() });
+const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, ck: {}, opcoes: null, novoCli: false, fotos: [], assinatura: null, sujo: false, t0: Date.now(), ok: null, ref: novoId() });
 let R = zero(), urls = [];
 
 // ---------------------------------------------------------------- tela "Receber aparelho"
@@ -21,12 +22,18 @@ const chip = (a, v, on, txt = v) => `<button type="button" data-a="${a}" data-v=
 function cliHTML() {
   const c = R.cli && por('clientes', R.cli);
   if (c) return `<div class="escolhido rc-cli-ok"><span><b>${esc(c.nome)}</b>${c.telefone ? `<small>${esc(c.telefone)}</small>` : ''}</span><button type="button" class="link" data-a="rcSemCli">Trocar</button></div>`;
-  return `<div class="rc-dois"><label>Telefone (WhatsApp)<input id="rtel" type="tel" inputmode="tel" autocomplete="off" maxlength="30" value="${esc(R.tel)}" placeholder="(21) 99999-0000"></label>
+  const ops = (R.opcoes || []).map((id) => por('clientes', id)).filter(Boolean);
+  const esc2 = ops.length > 1 ? `<div class="rc-escolha" role="group" aria-label="Clientes com este telefone"><p><b>${ops.length} clientes têm esse telefone.</b> Qual é?</p>${ops.map((c) => `<button type="button" class="bt" data-a="rcEscolhe" data-id="${c.id}">${esc(c.nome)}${c.documento ? `<small>${esc(c.documento)}</small>` : ''}</button>`).join('')}<button type="button" class="link" data-a="rcOutraPessoa">É outra pessoa: cadastrar nova</button></div>`
+    : R.novoCli ? '<p class="dica">Vai cadastrar como cliente novo, com o mesmo telefone. <button type="button" class="link" data-a="rcSemCli">Desfazer</button></p>' : '';
+  return `${esc2}<div class="rc-dois"><label>Telefone (WhatsApp)<input id="rtel" type="tel" inputmode="tel" autocomplete="off" maxlength="30" value="${esc(R.tel)}" placeholder="(21) 99999-0000"></label>
     <div class="campo" data-busca="rcli"><label for="rnome">Nome do cliente</label><input id="rnome" autocomplete="off" maxlength="120" value="${esc(R.nome)}" placeholder="Nome ou busca de quem já é cliente"><ul hidden></ul></div></div>`;
 }
 const padraoHTML = () => `<div class="rc-padrao" data-padrao role="group" aria-label="Padrão de desbloqueio: toque nos pontos na ordem">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => { const i = R.padrao.indexOf(n); return `<button type="button" data-pt="${n}" aria-pressed="${i >= 0}" aria-label="Ponto ${n}">${i >= 0 ? `<b>${i + 1}</b>` : ''}</button>`; }).join('')}</div>
   <p class="dica" data-padrao-t>${R.padrao.length ? `Padrão: ${padraoTexto(R.padrao.join('-'))}${R.padrao.length < 4 ? ' (faltam pontos: mínimo 4)' : ''}` : 'Toque ou arraste nos pontos na ordem do desenho.'}</p>${R.padrao.length ? '<button type="button" class="link" data-a="rcPadraoLimpa">Apagar o padrão</button>' : ''}`;
 
+// conferência de entrada: uma linha por item, três botões (ok, avaria, não testou)
+const linhaCk = ([k, n]) => `<div class="rc-ck" role="group" aria-label="${esc(n.replace('?', ''))}"><span>${esc(n)}</span><span class="rc-ck-b">${[['ok', checkTexto(k, 'ok')], ['avaria', checkTexto(k, 'avaria')], ['nt', 'Não testou']].map(([v, t]) => `<button type="button" data-a="rcCk" data-k="${k}" data-v="${v}" class="ck-${v}" aria-pressed="${R.ck[k] === v}">${esc(t)}</button>`).join('')}</span></div>`;
+const checkHTML = () => `<div class="rc-check">${CHECK.map(linhaCk).join('')}<button type="button" class="link" data-a="rcCkTudo">Marcar o resto como OK</button></div>`;
 function fotosHTML() { urls.forEach((u) => URL.revokeObjectURL(u)); urls = R.fotos.map((f) => URL.createObjectURL(f));
   return `<div class="fotos rc-fotos">${urls.map((u, i) => `<button type="button" data-a="rcTiraFoto" data-n="${i}" aria-label="Tirar a foto ${i + 1}"><img src="${u}" alt=""><small>Tirar</small></button>`).join('')}${R.fotos.length < 8 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" multiple data-rcfoto class="so-leitor"></label>` : ''}</div>`; }
 
@@ -54,10 +61,11 @@ export const receber = {
         <div class="rc-tres"><label>Marca<input id="rmarca" data-r="marca" list="rc-marcas" maxlength="60" value="${esc(R.marca)}" placeholder="Samsung"><datalist id="rc-marcas">${MARCAS.map((m) => `<option>${m}</option>`).join('')}</datalist></label>
         <label>Modelo<input id="rmodelo" data-r="modelo" maxlength="80" value="${esc(R.modelo)}" placeholder="${nb ? 'Inspiron 15' : 'Galaxy A54'}"></label>
         <label><span data-serie-rot>${rotuloSerie(R)}</span><input id="rserie" data-r="serie" maxlength="40" ${['celular', 'tablet'].includes(R.aparelho) ? 'inputmode="numeric"' : ''} value="${esc(R.serie)}" placeholder="${['celular', 'tablet'].includes(R.aparelho) ? 'Disque *#06#' : 'Na etiqueta de baixo'}"></label></div></section>
-      <section class="rc-bloco"><h2>Senha do aparelho <small>só quem abre a OS vê; some na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
+      <section class="rc-bloco"><h2>Senha do aparelho <small>só quem abre a OS vê, e fica anotado quem abriu; apagada na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
         <details class="rc-pad" ${R.padrao.length ? 'open' : ''}><summary>Desenhar o padrão</summary>${padraoHTML()}</details></div></section>
       <section class="rc-bloco"><h2>Veio junto</h2><div class="rc-chips" role="group" aria-label="Acessórios entregues">${ACESSORIOS.map((a) => chip('rcAc', a, R.ac.includes(a))).join('')}</div>
-        <h2>Estado ao receber</h2><div class="rc-chips" role="group" aria-label="Estado do aparelho">${ESTADOS.map((a) => chip('rcEs', a, R.es.includes(a))).join('')}</div></section>
+        </section>
+      <section class="rc-bloco rc-cheio"><h2>Conferência na entrada <small>toque em cada item; o que não der para testar, marque “Não testou”</small></h2>${checkHTML()}</section>
       <section class="rc-bloco"><h2>Defeito que o cliente contou</h2><input id="rdef" data-r="defeito" maxlength="1000" value="${esc(R.defeito)}" placeholder="Ex.: caiu e a tela ficou preta" aria-label="Defeito relatado">
         <div class="rc-chips rc-mini" role="group" aria-label="Defeitos comuns">${DEFEITOS.map((d) => `<button type="button" data-a="rcDef" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></section>
       <section class="rc-bloco"><h2>Fotos do aparelho</h2>${fotosHTML()}</section>
@@ -80,7 +88,10 @@ export const receber = {
     ligaPadrao(t);
   },
   digita(t) {
-    if (t.id === 'rtel') { R.tel = t.value; R.sujo = true; const d = so(t.value); if (d.length >= 10) { const c = S.D.clientes.find((x) => x.ativo && so(x.telefone) === d || (x.ativo && d.length > 10 && so(x.telefone).endsWith(d.slice(-9)))); if (c) { R.cli = c.id; R.nome = c.nome; desenhar(true); toast(`Já é cliente: ${c.nome}`); $('#rmarca')?.focus(); } } return; }
+    if (t.id === 'rtel') { R.tel = t.value; R.sujo = true; const d = so(t.value); if (d.length < 10 || R.novoCli) return; const l = S.D.clientes.filter((x) => x.ativo && (so(x.telefone) === d || (d.length > 10 && so(x.telefone).endsWith(d.slice(-9)))));
+      if (l.length === 1) { const c = l[0]; R.cli = c.id; R.nome = c.nome; R.opcoes = null; desenhar(true); toast(`Já é cliente: ${c.nome}`); $('#rmarca')?.focus(); }
+      else if (l.length > 1 && String(R.opcoes) !== String(l.map((c) => c.id))) { R.opcoes = l.map((c) => c.id); desenhar(true); $('.rc-escolha button')?.focus(); }
+      return; }
     if (t.id === 'rnome') { R.nome = t.value; R.sujo = true; return; }
     const k = t.dataset.r; if (!k) return; R.sujo = true;
     if (k === 'aprovado') R.aprovado = t.checked; else R[k] = t.value;
@@ -95,10 +106,13 @@ export const receber = {
   escolhe: { rcli(id) { const c = por('clientes', id); R.cli = c.id; R.nome = c.nome; R.tel = c.telefone || ''; R.sujo = true; desenhar(true); $('#rmarca')?.focus(); } },
   envia: { rcSalva: () => salvar() },
   acoes: {
-    rcSemCli() { R.cli = null; R.nome = ''; R.tel = ''; desenhar(true); $('#rtel')?.focus(); },
+    rcEscolhe(b) { const c = por('clientes', b.dataset.id); R.cli = c.id; R.nome = c.nome; R.opcoes = null; R.novoCli = false; R.sujo = true; desenhar(true); $('#rmarca')?.focus(); },
+    rcOutraPessoa() { R.opcoes = null; R.novoCli = true; desenhar(true); $('#rnome')?.focus(); },
+    rcCk(b) { const k = b.dataset.k, v = b.dataset.v; if (R.ck[k] === v) delete R.ck[k]; else R.ck[k] = v; R.sujo = true; const g = b.closest('.rc-ck'); g.outerHTML = linhaCk(CHECK.find(([x]) => x === k)); },
+    rcCkTudo() { for (const [k] of CHECK) if (!R.ck[k]) R.ck[k] = 'ok'; R.sujo = true; const g = $('.rc-check'); if (g) g.outerHTML = checkHTML(); },
+    rcSemCli() { R.cli = null; R.nome = ''; R.tel = ''; R.opcoes = null; R.novoCli = false; desenhar(true); $('#rtel')?.focus(); },
     rcTipo(b) { R.aparelho = b.dataset.v; R.sujo = true; marca(b.parentElement, b); const s = $('[data-serie-rot]'); if (s) s.textContent = rotuloSerie(R); const i = $('#rserie'); if (i) { const num1 = ['celular', 'tablet'].includes(R.aparelho); i.placeholder = num1 ? 'Disque *#06#' : 'Na etiqueta de baixo'; if (num1) i.setAttribute('inputmode', 'numeric'); else i.removeAttribute('inputmode'); } $('#rmarca')?.focus(); },
     rcAc(b) { troca(R.ac, b.dataset.v); R.sujo = true; liga(b, R.ac.includes(b.dataset.v)); },
-    rcEs(b) { troca(R.es, b.dataset.v); R.sujo = true; liga(b, R.es.includes(b.dataset.v)); },
     rcDef(b) { const i = $('#rdef'), v = b.dataset.v; R.defeito = R.defeito && !R.defeito.includes(v) ? `${R.defeito}, ${v.toLowerCase()}` : R.defeito || v; i.value = R.defeito; R.sujo = true; i.focus(); },
     rcPrev(b) { R.previsao = maisDias(hoje(), Number(b.dataset.d)); $('#rprev').value = R.previsao; R.sujo = true; $$('[data-a=rcPrev]').forEach((x) => x.setAttribute('aria-pressed', x === b)); },
     rcVerSenha(b) { const i = $('#rsenha'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.setAttribute('aria-label', ver ? 'Esconder a senha' : 'Mostrar a senha'); },
@@ -132,7 +146,7 @@ async function salvar() {
   if (R.padrao.length && !padraoOk(R.padrao.join('-'))) throw new Error('O padrão precisa ligar pelo menos 4 pontos.');
   const assinou = R.assinatura ? (c?.nome || R.nome.trim()) : '';
   const r = await S.api.rpc('receber_aparelho', { p_espaco: S.espaco, p: { ref: R.ref, unidade_id: S.unidade, cliente_id: c?.id || null, cliente_nome: R.nome.trim(), cliente_telefone: R.tel.trim(), aparelho: R.aparelho, marca: R.marca, modelo: R.modelo, serie: R.serie,
-    senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: R.es, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado } });
+    senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: estadoDoCheck(R.ck), checklist: R.ck, novo_cliente: R.novoCli, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado } });
   const seg = segundos(R.t0); let fotos = 0;
   // fotos e assinatura sobem depois: se uma falhar, a OS já está aberta
   for (const f of R.fotos) try { await S.api.rpc('anexar', { p_pedido: r.id, p_foto: await encolhe(f, 1280, 390000), p_mini: await encolhe(f, 180, 15500, true), p_legenda: 'Entrada' }); fotos++; } catch (e) { toast(`Uma foto não subiu: ${e.message}`, 'erro'); }
@@ -142,57 +156,204 @@ async function salvar() {
   R = { ...zero(), ok: { id: r.id, numero: r.numero, seg, fotos, assinou } }; desenhar(true); toast(`OS ${r.numero} aberta`);
 }
 
-// ---------------------------------------------------------------- comprovante: A4 ou bobina de 80 mm (sem a senha)
+// ---------------------------------------------------------------- comprovantes: recebimento e entrega, A4 ou bobina de 80 mm (sem a senha). Reimprime a qualquer hora pela OS.
+const pagina80 = (papel) => { document.getElementById('pg-bobina')?.remove(); if (papel === '80') document.head.insertAdjacentHTML('beforeend', '<style id="pg-bobina">@page { size: 80mm auto; margin: 3mm; }</style>');
+  window.addEventListener('afterprint', () => document.getElementById('pg-bobina')?.remove(), { once: true }); window.print(); };
 async function imprimir(id, papel = 'a4') {
   const p = por('pedidos', id); if (!p) throw new Error('OS não encontrada.');
-  const [[f], fs] = await Promise.all([S.api.listar('os_entrada', { eq: { pedido_id: id } }), S.api.listar('fotos', { eq: { pedido_id: id }, cols: 'id,legenda', ordem: [['criado']] })]);
-  const as = [...fs].reverse().find((x) => x.legenda?.startsWith('Assinatura de ')), img = as && (await S.api.listar('fotos', { eq: { id: as.id }, cols: 'id,foto' }))[0]?.foto;
-  const quem = (S.ctx.equipe || []).find((x) => x.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
+  const [x, fs] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id }), S.api.listar('fotos', { eq: { pedido_id: id }, cols: 'id,legenda', ordem: [['criado']] })]); const f = x?.ficha;
+  const as = [...fs].reverse().find((y) => y.legenda?.startsWith('Assinatura de ')), img = as && (await S.api.listar('fotos', { eq: { id: as.id }, cols: 'id,foto' }))[0]?.foto;
+  const quem = (S.ctx.equipe || []).find((y) => y.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
   const { senha, padrao, ...semSenha } = f || {}; void senha; void padrao;
   $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado });
-  document.getElementById('pg-bobina')?.remove(); if (papel === '80') document.head.insertAdjacentHTML('beforeend', '<style id="pg-bobina">@page { size: 80mm auto; margin: 3mm; }</style>');
-  window.addEventListener('afterprint', () => document.getElementById('pg-bobina')?.remove(), { once: true }); window.print();
+  pagina80(papel);
+}
+async function imprimirEntrega(id, papel = 'a4') {
+  const p = por('pedidos', id); if (!p) throw new Error('OS não encontrada.');
+  const [x, its] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id, p_assinatura: true }), S.api.listar('pedido_itens', { eq: { pedido_id: id }, ordem: [['ordem']] })]); const un = enderecoUn(p.unidade_id) || {};
+  if (!x?.retirada) throw new Error('Esta OS ainda não foi entregue.');
+  $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada });
+  pagina80(papel);
 }
 
-// ---------------------------------------------------------------- na folha da OS (t-pedidos.js): ficha, senha, comprovante e avisos
-const ENT = new Map(); // pedido -> ficha (null = não tem)
+// ---------------------------------------------------------------- na folha da OS (t-pedidos.js): situação, orçamento, ficha, senha, peças, avisos, entrega e comprovantes
+const ENT = new Map(); // pedido -> { ficha, aprovacoes, avisos, retirada } (null = não é OS de aparelho)
 function entradaDe(P) {
   if (!P?.id) return null; if (ENT.has(P.id)) return ENT.get(P.id);
-  ENT.set(P.id, null); S.api.listar('os_entrada', { eq: { pedido_id: P.id } }).then(([f]) => { ENT.set(P.id, f || null); if (f && location.hash.includes(P.id)) desenhar(true); }).catch(() => {});
+  ENT.set(P.id, null); S.api.rpc('os_ficha', { p_pedido: P.id }).then((x) => { ENT.set(P.id, x || null); if (x && location.hash.includes(P.id)) desenhar(true); }).catch(() => {});
   return null;
 }
+const reler = async (P, msg) => { ENT.delete(P.id); await carregar('pedidos', 'saldos'); if (msg) toast(msg); ir(location.hash); };
 const ehAssist = (P) => !!entradaDe(P) || ramo() === 'assistencia';
-export function blocoOS(P) {
-  if (!P?.id) return ''; const f = entradaDe(P), c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone;
-  const zapP = fala && P.etapa === 'pronto' && ehAssist(P), zapO = fala && P.etapa === 'orcamento' && Number(P.total) > 0 && ehAssist(P);
-  if (!f && !zapP && !zapO) return '';
-  return `<section class="bloco rc-ficha"><h2>${f ? 'Ficha de entrada' : 'Avisar o cliente'}</h2>${f ? `<dl>${ficha(f).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-    <div class="pilha">${zapP ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : ''}${zapO ? `<button class="bt bt-pri" data-a="osOrc">${ico('zap')}Mandar orçamento para aprovar</button>` : ''}
-    ${f?.tem_senha ? `<button class="bt" data-a="osSenha">${ico('cadeado')}Ver a senha do aparelho</button>` : ''}${f ? `<button class="bt" data-a="osComp" data-papel="80">${ico('imprimir')}Comprovante 80 mm</button><button class="bt" data-a="osComp" data-papel="a4">${ico('imprimir')}Comprovante A4</button>` : ''}
-    ${visivel('venda') && pode('vender') && ehAssist(P) ? `<a class="bt" href="#/venda">${ico('venda')}Vender acessório</a>` : ''}</div></section>`;
+const COMO = { balcao: 'no balcão', link: 'pelo link', telefone: 'por telefone', whatsapp: 'pelo WhatsApp', equipe: 'marcado pela equipe' };
+const quando = (t) => `${dataBR(t)} às ${horaBR(t)}`;
+const quemFoi = (u) => (u ? `, por ${esc(nomePessoa(u).split(' ')[0])}` : '');
+const pecasDe = (P) => (P.itens || []).filter((i) => por('itens', i.item_id)?.tipo === 'produto');
+const ruim = (v) => /Avaria|Não liga|Molhado|Com riscos|defeito|não funciona/.test(v);
+export const ultimoAviso = (x, tipo) => (x?.avisos || []).filter((a) => a.tipo === tipo).at(-1);
+
+function blocoSituacao(P, x) {
+  const s = situacaoDe(P, x.ficha), aberto = ['orcamento', 'fila', 'fazendo', 'pronto'].includes(P.etapa), muda = aberto && S.ctx.grava && pode('mover');
+  const r = x.retirada, gr = garantiaResta(P);
+  return `<section class="bloco rc-sit"><h2>Situação na bancada</h2><p class="maior"><span class="etq sit-${s.k}">${esc(s.n)}</span></p>
+    ${muda ? `<div class="rc-sits mini" role="group" aria-label="Mudar a situação">${SITUACOES.filter((y) => !['entregue', s.k].includes(y.k)).map((y) => `<button data-a="osSit" data-v="${y.k}">${esc(y.n)}</button>`).join('')}</div>` : ''}
+    ${P.etapa === 'pronto' && S.ctx.grava && pode('mover') ? `<button class="bt bt-pri bt-cheio" data-a="osEntrega">${ico('ok')}Entregar ao cliente</button>` : ''}
+    ${r ? `<p>Retirado por <b>${esc(r.nome)}</b>${r.quem === 'outro' ? ` (outra pessoa${r.documento ? `, documento ${esc(r.documento)}` : ''})` : ''} em ${quando(r.em)}${r.assinou ? ', com assinatura' : ''}.</p>` : ''}
+    ${gr != null ? `<p class="${gr >= 0 ? 'pago' : 'deve'}">${gr > 0 ? `Garantia: faltam ${plural(gr, 'dia', 'dias')}` : gr === 0 ? 'Garantia: vence hoje' : `Garantia venceu há ${plural(-gr, 'dia', 'dias')}`}. Se voltar, use “Voltou em garantia”: a OS nova fica ligada a esta.</p>` : ''}
+    ${muda ? `<a class="link" href="#/bancada/${P.id}">Abrir no modo bancada</a>` : ''}</section>`;
 }
+function blocoOrcamento(P, x) {
+  const ap = x.aprovacoes || [], espera = P.etapa === 'orcamento' && Number(P.total) > 0, venc = P.validade && P.validade < hoje(), av = ultimoAviso(x, 'orcamento');
+  if (!ap.length && !espera) return '';
+  return `<section class="bloco ${espera ? '' : 'bom'}"><h2>Orçamento</h2>${ap.length ? `<ul class="curta">${ap.map((a) => `<li><span>Aprovado ${brl(a.valor)} ${COMO[a.como] || ''}${a.nome ? ` (${esc(a.nome)})` : ''}<small>${quando(a.em)}${quemFoi(a.por)}</small></span></li>`).join('')}</ul>` : ''}
+    ${espera ? `<p class="${venc ? 'deve' : ''}">${ap.length ? 'O valor subiu: precisa de nova aprovação. ' : ''}${P.validade ? `${venc ? 'Venceu em' : 'Vale até'} ${dataBR(P.validade)}.` : ''}</p>${av ? `<p class="dica">Enviado no WhatsApp em ${quando(av.em)}.</p>` : ''}
+      ${pode('vender') && S.ctx.grava ? `<div class="pilha"><button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button><button class="bt" data-a="osAprovou">${ico('ok')}Cliente aprovou (WhatsApp, telefone ou balcão)</button></div>` : ''}` : ''}</section>`;
+}
+function blocoFicha(P, x) {
+  const f = x.ficha, ck = conferencia(f);
+  const senha = f.tem_senha ? `<p>${ico('cadeado')} Senha guardada. <b>Apagada na entrega</b> (ou se cancelar). Cada vez que alguém abre, fica anotado quem e quando.</p>`
+    : f.senha_apagada_em ? `<p>${ico('cadeado')} Senha apagada ${f.senha_apagada_por === 'cancelamento' ? 'no cancelamento' : 'na entrega'} em ${quando(f.senha_apagada_em)}.</p>` : '';
+  return `<section class="bloco rc-ficha"><h2>Ficha de entrada</h2><dl>${ficha(f).filter(([k]) => k !== 'Senha').map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${ck.length ? `<h3>Conferência na entrada</h3><dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+    ${senha}<div class="pilha">${f.tem_senha ? `<button class="bt" data-a="osSenha">${ico('cadeado')}Ver a senha do aparelho</button>` : ''}${pode('gestao') && (f.tem_senha || f.senha_apagada_em) ? '<button class="link" data-a="osSenhaQuem">Quem abriu a senha</button>' : ''}</div>
+    <p class="dica">A senha não sai no comprovante, na planilha nem em exportação.</p></section>`;
+}
+function blocoPecas(P) {
+  const ps = pecasDe(P), aberto = ['orcamento', 'fila', 'fazendo', 'pronto'].includes(P.etapa), soma = aberto && pode('vender') && S.ctx.grava;
+  if (!ps.length && !soma) return '';
+  return `<section class="bloco"><h2>Peças e acessórios desta OS</h2>${ps.length ? `<ul class="curta">${ps.map((i) => `<li><span>${esc(i.descricao)} × ${qtdBR(i.qtd)}<small>${P.etapa === 'concluido' ? 'Saiu do estoque na entrega' : P.etapa === 'cancelado' ? 'Voltou a ficar livre' : 'Reservada para esta OS'}</small></span><b>${brl(i.qtd * i.preco)}</b></li>`).join('')}</ul>` : '<p class="dica">Nenhuma peça ainda. Peça posta aqui fica reservada no estoque.</p>'}
+    ${soma ? `<button class="bt" data-a="osSoma">${ico('mais')}Somar película ou acessório nesta OS</button>` : ''}${visivel('os-pecas') ? '<a class="link" href="#/os-pecas">Ver peças e reservas</a>' : ''}</section>`;
+}
+function blocoAvisos(P, x) {
+  const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone, avP = ultimoAviso(x, 'pronto'), r = x.retirada;
+  return `<section class="bloco"><h2>Avisos e comprovantes</h2>${avP ? `<p class="pago">Aviso de pronto enviado em ${quando(avP.em)}${quemFoi(avP.por)}.</p>` : P.etapa === 'pronto' ? '<p class="deve">O cliente ainda não foi avisado que está pronto.</p>' : ''}
+    <div class="pilha">${fala && P.etapa === 'pronto' ? `<button class="bt ${avP ? '' : 'bt-pri'}" data-a="osPronto">${ico('zap')}${avP ? 'Avisar de novo' : 'Avisar: pronto para retirar'}</button>` : ''}
+    <button class="bt" data-a="osComp" data-papel="80">${ico('imprimir')}Recebimento 80 mm</button><button class="bt" data-a="osComp" data-papel="a4">${ico('imprimir')}Recebimento A4</button>
+    ${r ? `<button class="bt" data-a="osCompE" data-papel="80">${ico('imprimir')}Entrega 80 mm</button><button class="bt" data-a="osCompE" data-papel="a4">${ico('imprimir')}Entrega A4</button>` : ''}
+    ${visivel('venda') && pode('vender') && ehAssist(P) ? `<a class="bt" href="#/venda">${ico('venda')}Vender acessório à parte</a>` : ''}</div></section>`;
+}
+export function blocoOS(P) {
+  if (!P?.id) return ''; const x = entradaDe(P);
+  if (!x?.ficha) { const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone && ehAssist(P);
+    if (!fala || !(P.etapa === 'pronto' || (P.etapa === 'orcamento' && Number(P.total) > 0))) return '';
+    return `<section class="bloco rc-ficha"><h2>Avisar o cliente</h2><div class="pilha">${P.etapa === 'pronto' ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : `<button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>`}</div></section>`; }
+  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P)}${blocoAvisos(P, x)}`;
+}
+
+// janelas da OS
+function janelaSoma(P, depois) {
+  const ps = S.D.itens.filter((i) => i.tipo === 'produto' && i.ativo).sort((a, b) => (a.categoria || '~').localeCompare(b.categoria || '~') || a.nome.localeCompare(b.nome));
+  if (!ps.length) throw new Error('Cadastre os acessórios e as peças em Itens, como produto.');
+  janela({ titulo: `Somar na OS ${P.numero}`, botao: 'Somar na OS', corpo: `<p>Entra na mesma conta do conserto, fica reservado e sai do estoque na entrega. Não pede nova aprovação do cliente.</p>
+    <label>Produto<select name="item" required>${ps.map((i) => `<option value="${i.id}">${esc(i.nome)}, ${brl(i.preco)}${tem('estoque') && i.controla ? ` (estoque ${qtdBR(saldo(i.id, P.unidade_id))})` : ''}</option>`).join('')}</select></label><label>Quantidade<input name="qtd" type="number" min="1" max="99" value="1" inputmode="numeric"></label>`,
+  async envia(d) { await S.api.rpc('os_somar_item', { p_pedido: P.id, p_item: d.item, p_qtd: Number(d.qtd) || 1 }); await (depois ? depois() : reler(P, 'Somado na OS')); } });
+}
+function janelaAprovou(P) {
+  const c = por('clientes', P.cliente_id);
+  janela({ titulo: `Cliente aprovou a OS ${P.numero}`, botao: 'Registrar aprovação', corpo: `<p>Valor aprovado: <b>${brl(P.total)}</b>. Fica anotado na OS com data, hora e quem marcou.</p>
+    <fieldset class="rc-radio"><legend>Como aprovou</legend>${[['whatsapp', 'Pelo WhatsApp'], ['telefone', 'Por telefone'], ['balcao', 'No balcão']].map(([k, n], i) => `<label class="caixinha"><input type="radio" name="como" value="${k}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</fieldset>
+    <label>Quem aprovou<input name="nome" maxlength="80" value="${esc(c?.nome || '')}"></label>`,
+  async envia(d) { await S.api.rpc('os_aprovar', { p_pedido: P.id, p: { como: d.como, nome: d.nome } }); await reler(P, 'Aprovação registrada: OS na fila da bancada'); } });
+}
+// canvas de assinatura (dedo ou mouse); avisa a imagem a cada traço
+function ligaAssina(c, muda) {
+  const x = c.getContext('2d'); let on = false; const base = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0c1a38'; }; base();
+  const p = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * c.width, ((e.clientY - r.top) / r.height) * c.height]; };
+  c.onpointerdown = (e) => { on = true; try { c.setPointerCapture(e.pointerId); } catch { /* sem captura */ } x.beginPath(); x.moveTo(...p(e)); }; c.onpointermove = (e) => { if (!on) return; x.lineTo(...p(e)); x.stroke(); };
+  c.onpointerup = c.onpointercancel = () => { if (!on) return; on = false; muda(c.toDataURL('image/png')); };
+  return () => { base(); muda(null); };
+}
+function janelaEntrega(P, depois) {
+  const c = por('clientes', P.cliente_id); let ass = null;
+  janela({ titulo: `Entregar a OS ${P.numero}`, botao: 'Entregar', largo: true, corpo: `<fieldset class="rc-radio"><legend>Quem está retirando</legend><label class="caixinha"><input type="radio" name="quem" value="cliente" checked><span>O próprio cliente${c ? `: ${esc(c.nome)}` : ''}</span></label><label class="caixinha"><input type="radio" name="quem" value="outro"><span>Outra pessoa</span></label></fieldset>
+    <div class="dois" data-outro hidden><label>Nome de quem retira<input name="nome" maxlength="120"></label><label>Documento (RG ou CPF)<input name="documento" maxlength="30"></label></div>
+    <p class="dica">Assinatura de quem retira (vai no comprovante de entrega).</p><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-limpa>Limpar a assinatura</button>
+    ${falta(P) > 0 ? `<p class="deve">Falta receber ${brl(falta(P))}. Registre o pagamento antes de entregar.</p>` : ''}`,
+  aoAbrir(d) { const o = d.querySelector('[data-outro]'); d.querySelectorAll('[name=quem]').forEach((r) => { r.onchange = () => { o.hidden = d.querySelector('[name=quem]:checked').value !== 'outro'; }; });
+    const limpa = ligaAssina(d.querySelector('canvas'), (v) => { ass = v; }); d.querySelector('[data-limpa]').onclick = limpa; },
+  async envia(d) { await S.api.rpc('os_entregar', { p_pedido: P.id, p: { quem: d.quem, nome: d.quem === 'outro' ? d.nome : null, documento: d.quem === 'outro' ? d.documento : null, assinatura: ass } }); await (depois ? depois() : reler(P, 'Aparelho entregue'));
+    setTimeout(() => janela({ titulo: 'Aparelho entregue', botao: '', corpo: `<p>A senha do aparelho foi apagada. Quer imprimir o comprovante de entrega?</p><div class="pilha"><button type="button" class="bt bt-pri" data-papel="80">${ico('imprimir')}Comprovante 80 mm</button><button type="button" class="bt" data-papel="a4">${ico('imprimir')}Comprovante A4</button></div>`,
+      aoAbrir(j, fecha) { j.querySelectorAll('[data-papel]').forEach((b) => { b.onclick = () => { fecha(); imprimirEntrega(P.id, b.dataset.papel).catch((e) => toast(e.message, 'erro')); }; }); } }), 50); } });
+}
+// t-pedidos.js chama ao tocar em "Entregar": OS de aparelho pede quem retirou (devolve true quando cuidou)
+export function entregaOS(P) { if (!entradaDe(P)?.ficha) return false; janelaEntrega(P); return true; }
+async function mandaPronto(P) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
+  zap(c.telefone, msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix })); if (entradaDe(P)?.ficha) { await S.api.rpc('os_avisou', { p_pedido: P.id, p_tipo: 'pronto' }).catch(() => {}); ENT.delete(P.id); desenhar(true); } }
+async function mandaOrcamento(P, comLink) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
+  const itens = P.itens?.length ? P.itens : await S.api.listar('pedido_itens', { eq: { pedido_id: P.id }, ordem: [['ordem']] });
+  zap(c.telefone, msgOrcamentoTexto(P, c, S.cfg.nome, { itens, link: comLink && !S.demo ? linkOrcamento(P) : '' }));
+  if (entradaDe(P)?.ficha) { await S.api.rpc('os_avisou', { p_pedido: P.id, p_tipo: 'orcamento' }).catch(() => {}); ENT.delete(P.id); desenhar(true); } }
+async function verSenha(P) { const s = await S.api.rpc('os_senha', { p_pedido: P.id }); if (!s) throw new Error('A senha já foi apagada: ela some quando o aparelho é entregue.');
+  const pad = s.padrao ? s.padrao.split('-').map(Number) : [];
+  janela({ titulo: `Senha do aparelho, OS ${P.numero}`, botao: '', corpo: `${s.senha ? `<p class="rc-senha-v" data-sem-termos>${esc(s.senha)}</p>` : ''}${pad.length ? `<div class="rc-padrao so-ver" aria-label="Padrão: ${esc(padraoTexto(s.padrao))}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<span class="${pad.includes(n) ? 'on' : ''}">${pad.includes(n) ? pad.indexOf(n) + 1 : ''}</span>`).join('')}</div><p class="dica">Ordem: ${esc(padraoTexto(s.padrao))}</p>` : ''}<p class="dica">Não anote em papel. Esta abertura ficou anotada com o seu nome. A senha é apagada quando o aparelho for entregue.</p>` }); }
 export const acoesOS = (get) => ({
-  osPronto() { const P = get(), c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, msgPronto(P, c, S.cfg.nome)); },
-  osOrc() { const P = get(), c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, msgOrcamento(P, c, S.cfg.nome, S.demo ? '' : linkOrcamento(P))); },
+  osPronto: () => mandaPronto(get()),
+  osOrc: () => mandaOrcamento(get(), true),
+  osOrcTexto() { const P = get(); janela({ titulo: `Orçamento da OS ${P.numero} no WhatsApp`, botao: 'Abrir o WhatsApp', corpo: `<p>Vai escrito na mensagem: aparelho, serviço, valor, prazo e validade. O cliente aprova respondendo SIM.</p><label class="caixinha"><input type="checkbox" name="link"><span>Mandar também o link de aprovar<small>Bom para quem abre link. Quem não abre aprova respondendo.</small></span></label><p class="dica">Quando ele responder SIM, toque em “Cliente aprovou” e escolha “Pelo WhatsApp”.</p>`, envia: (d) => mandaOrcamento(P, !!d.link) }); },
+  osAprovou: () => janelaAprovou(get()),
+  osSoma: () => janelaSoma(get()),
+  osEntrega: () => janelaEntrega(get()),
+  async osSit(b) { const P = get(); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
   osComp: (b) => imprimir(get().id, b.dataset.papel),
-  async osSenha() { const P = get(), s = await S.api.rpc('os_senha', { p_pedido: P.id }); if (!s) throw new Error('A senha já foi apagada: ela some quando o aparelho é entregue.');
-    const pad = s.padrao ? s.padrao.split('-').map(Number) : [];
-    janela({ titulo: `Senha do aparelho, OS ${P.numero}`, botao: '', corpo: `${s.senha ? `<p class="rc-senha-v" data-sem-termos>${esc(s.senha)}</p>` : ''}${pad.length ? `<div class="rc-padrao so-ver" aria-label="Padrão: ${esc(padraoTexto(s.padrao))}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<span class="${pad.includes(n) ? 'on' : ''}">${pad.includes(n) ? pad.indexOf(n) + 1 : ''}</span>`).join('')}</div><p class="dica">Ordem: ${esc(padraoTexto(s.padrao))}</p>` : ''}<p class="dica">Não anote em papel. A senha é apagada quando o aparelho for entregue.</p>` }); },
+  osCompE: (b) => imprimirEntrega(get().id, b.dataset.papel),
+  async osSenhaQuem() { const P = get(), l = await S.api.rpc('os_senha_quem', { p_pedido: P.id }), t = { guardou: 'Guardou', viu: 'Abriu', apagou: 'Apagada' };
+    janela({ titulo: `Quem abriu a senha, OS ${P.numero}`, botao: '', corpo: l.length ? `<ul class="curta">${l.map((x) => `<li><span>${t[x.acao]}${x.acao === 'apagou' ? (x.motivo === 'cancelamento' ? ' no cancelamento' : ' na entrega') : ''}${x.usuario ? ` por ${esc(nomePessoa(x.usuario))}` : ''}<small>${quando(x.em)}</small></span></li>`).join('')}</ul>` : '<p>Ninguém abriu.</p>' }); },
+  osSenha: () => verSenha(get()),
 });
-// mudou para "Pronto": já oferece o aviso no WhatsApp com o texto feito
+// mudou para "Pronto": já oferece o aviso no WhatsApp com o texto da empresa (Administração, Mensagens)
 export function avisoPronto(P) {
   const c = por('clientes', P?.cliente_id); if (!P || !c?.telefone || !pode('vender') || !ehAssist(P)) return;
-  const t = msgPronto(P, c, S.cfg.nome);
-  janela({ titulo: 'Avisar o cliente que está pronto?', botao: 'Abrir o WhatsApp', corpo: `<p class="rc-msg">${esc(t)}</p><p class="dica">Abre a conversa com ${esc(c.nome)} e o texto já escrito. É só enviar.</p>`, envia() { zap(c.telefone, t); } });
+  const t = msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix });
+  janela({ titulo: 'Avisar o cliente que está pronto?', botao: 'Abrir o WhatsApp', corpo: `<p class="rc-msg">${esc(t)}</p><p class="dica">Abre a conversa com ${esc(c.nome)} e o texto já escrito. É só enviar. O texto muda em Administração, Mensagens.</p>`, envia: () => mandaPronto(P) });
 }
 // no quadro da bancada: receber e vender acessório a um toque
 export function botoesBancada() {
   if (ramo() !== 'assistencia' || !pode('vender')) return '';
-  return `${visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}${visivel('venda') ? `<a class="bt" href="#/venda">${ico('venda')}Vender acessório</a>` : ''}`;
+  return `${visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}${visivel('bancada') ? `<a class="bt" href="#/bancada">${ico('tarefas')}Bancada por situação</a>` : ''}${visivel('venda') ? `<a class="bt" href="#/venda">${ico('venda')}Vender acessório</a>` : ''}`;
 }
 
-export const rotas = { receber: ['Receber aparelho', 'chegou', receber] };
-export const menu = [['receber', 'Receber aparelho', 'chegou']];
+// ---------------------------------------------------------------- modo bancada: uma tela só da OS para o técnico (celular e tablet)
+let MB = { id: null, x: null, itens: [], fotos: [], notas: [], ok: false };
+async function lerMB(id) { const [x, itens, fotos, notas] = await Promise.all([S.api.rpc('os_ficha', { p_pedido: id }), S.api.listar('pedido_itens', { eq: { pedido_id: id }, ordem: [['ordem']] }), S.api.listar('fotos', { eq: { pedido_id: id }, cols: 'id,mini,legenda', ordem: [['criado']] }), S.api.listar('notas', { eq: { pedido_id: id }, ordem: [['criado', 'desc']], limite: 30 })]);
+  if (MB.id !== id) return; MB = { id, x, itens, fotos, notas, ok: true }; desenhar(true); }
+const voltaMB = async () => { ENT.delete(MB.id); await carregar('pedidos', 'saldos'); await lerMB(MB.id); };
+const modoBancada = {
+  entra({ a }) { MB = { id: a, x: null, itens: [], fotos: [], notas: [], ok: false }; lerMB(a).catch((e) => toast(e.message, 'erro')); },
+  render() {
+    const P = por('pedidos', MB.id); if (!P) return '<h1>OS não encontrada</h1><p class="vazio"><a href="#/bancada">Voltar para a bancada</a></p>';
+    if (!MB.ok) return '<p class="nada">Abrindo a OS…</p>';
+    const f = MB.x?.ficha, s = situacaoDe(P, f), aberto = ['orcamento', 'fila', 'fazendo', 'pronto'].includes(P.etapa), muda = aberto && S.ctx.grava && pode('mover'), c = por('clientes', P.cliente_id), ck = conferencia(f);
+    const ps = MB.itens.filter((i) => por('itens', i.item_id)?.tipo === 'produto');
+    return `<header class="cab"><div><a class="volta" href="#/bancada">${ico('voltar')}Bancada</a><h1>OS ${P.numero}</h1><span class="etq sit-${s.k}">${esc(s.n)}</span>${P.prioridade ? ' <span class="urgente">Urgente</span>' : ''}</div><div class="cab-dir"><a class="bt" href="#/pedido/${P.id}">${ico('pedidos')}Folha completa</a></div></header>
+    <div class="mb">
+      <section class="bloco-p mb-topo"><p class="maior"><b>${esc(P.objeto || P.titulo)}</b></p><p>${esc(c?.nome || 'Sem cliente')}${f?.serie ? ` · ${rotuloSerie(f)} ${esc(f.serie)}` : ''}${P.prazo ? ` · entregar até <b class="${P.prazo < hoje() ? 'deve' : ''}">${dataBR(P.prazo)}</b>` : ''}</p>
+        <h2>Defeito que o cliente contou</h2><p class="mb-defeito">${esc(f?.defeito || P.descricao || 'Não anotado')}</p>${f?.tem_senha ? `<button class="bt" data-a="mbSenha">${ico('cadeado')}Ver a senha</button>` : ''}</section>
+      ${muda ? `<section class="bloco-p"><h2>Mudar a situação</h2><div class="rc-sits grande" role="group" aria-label="Situação">${SITUACOES.filter((y) => y.k !== 'entregue').map((y) => `<button data-a="mbSit" data-v="${y.k}" aria-pressed="${y.k === s.k}" class="sit-${y.k}">${esc(y.n)}</button>`).join('')}</div></section>` : ''}
+      <section class="bloco-p"><h2>Conferência na entrada</h2>${ck.length ? `<dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<p class="dica">Não foi feita na entrada.</p>'}${(f?.acessorios || []).length ? `<p>Veio junto: ${esc(f.acessorios.join(', '))}</p>` : ''}</section>
+      <section class="bloco-p"><h2>Fotos</h2><div class="fotos">${MB.fotos.filter((x) => !x.legenda?.startsWith('Assinatura')).map((x) => `<img src="${esc(x.mini)}" alt="${esc(x.legenda || 'Foto do aparelho')}">`).join('')}${aberto && S.ctx.grava && MB.fotos.length < 12 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" data-mbfoto class="so-leitor"></label>` : ''}</div></section>
+      <section class="bloco-p"><h2>Peças</h2>${ps.length ? `<ul class="curta">${ps.map((i) => `<li><span>${esc(i.descricao)} × ${qtdBR(i.qtd)}<small>${P.etapa === 'concluido' ? 'Saiu do estoque' : 'Reservada para esta OS'}</small></span></li>`).join('')}</ul>` : '<p class="dica">Nenhuma peça na OS.</p>'}
+        ${aberto && pode('vender') && S.ctx.grava ? `<button class="bt" data-a="mbSoma">${ico('mais')}Pôr peça ou acessório</button>` : '<p class="dica">Faltou peça? Escreva no recado e marque “Aguardando peça”.</p>'}</section>
+      <section class="bloco-p"><h2>Recado</h2>${S.ctx.grava ? '<form data-f="mbNota" class="mb-nota"><label class="so-leitor" for="mbn">Recado</label><textarea id="mbn" name="texto" rows="2" maxlength="2000" placeholder="Ex.: troquei o conector, testei carga e áudio" required></textarea><button class="bt bt-pri">Anotar</button></form>' : ''}
+        <ul class="curta">${MB.notas.slice(0, 12).map((n) => `<li><span>${esc(n.texto)}<small>${quando(n.criado)}${n.tipo === 'nota' && n.criado_por ? quemFoi(n.criado_por) : ''}</small></span></li>`).join('')}</ul></section>
+      ${P.etapa === 'pronto' && S.ctx.grava && pode('mover') ? `<button class="bt bt-pri bt-cheio" data-a="mbEntrega">${ico('ok')}Entregar ao cliente</button>` : ''}
+    </div>`;
+  },
+  acoes: {
+    mbSenha: () => verSenha(por('pedidos', MB.id)),
+    async mbSit(b) { await S.api.rpc('os_situacao', { p_pedido: MB.id, p_sit: b.dataset.v }); await voltaMB(); toast(`Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); },
+    mbSoma: () => janelaSoma(por('pedidos', MB.id), voltaMB),
+    mbEntrega: () => janelaEntrega(por('pedidos', MB.id), voltaMB),
+  },
+  envia: { async mbNota(d, f) { const t = d.texto.trim(); if (!t) return; await S.api.inserir('notas', { pedido_id: MB.id, texto: t }); f.reset(); await lerMB(MB.id); toast('Recado anotado'); } },
+  async muda(t) { if (!t.matches('[data-mbfoto]') || !t.files.length) return; const f = t.files[0];
+    await S.api.rpc('anexar', { p_pedido: MB.id, p_foto: await encolhe(f, 1280, 390000), p_mini: await encolhe(f, 180, 15500, true), p_legenda: 'Bancada' }); await lerMB(MB.id); toast('Foto guardada'); },
+};
+
+// #/bancada é a lista por situação; #/bancada/<id da OS> é o modo bancada daquela OS (mesma rota: quem vê a bancada vê a OS)
+let naOS = false; const T = () => (naOS ? modoBancada : telas.bancada);
+const bancadaOuOS = { entra(c) { naOS = !!c?.a; return T().entra(c); }, render: (...x) => T().render(...x), get acoes() { return T().acoes; }, get envia() { return T().envia; }, digita: (...x) => T().digita?.(...x), muda: (...x) => T().muda?.(...x) };
+export const rotas = { receber: ['Receber aparelho', 'chegou', receber], ...telas.rotas, bancada: ['Bancada', 'tarefas', bancadaOuOS] };
+export const menu = [['receber', 'Receber aparelho', 'chegou'], ...telas.menu];
 
 // ---------------------------------------------------------------- demonstração: ?ramo=assistencia vira uma assistência de celular e notebook
 export async function demo(api, { ESPACO, id, plano, qtos, db }) {
@@ -210,13 +371,31 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
     if (tipo === 'produto' && plano !== 'essencial') await api.rpc('mover_estoque', { p_item: x.id, p_unidade: u.id, p_tipo: 'compra', p_qtd: nome.startsWith('Película') ? 40 : 12, p_motivo: 'Estoque inicial' });
   }
   const os = async (o, ir, dias, quem) => { const r = await api.rpc('receber_aparelho', { p_espaco: ESPACO, p: { unidade_id: u.id, responsavel: quem || null, ...o } }); for (const e of ir) await api.rpc('mover_pedido', { p_pedido: r.id, p_etapa: e }); await db.query("update ans_pedidos set criado = now() - $2 * interval '1 hour' where id = $1", [r.id, dias * 24 + 2]); await db.query("update ans_os_entrada set criado = now() - $2 * interval '1 hour' where pedido_id = $1", [r.id, dias * 24 + 2]); return r; };
-  const jl = await os({ cliente_nome: 'Júlia Ramos', cliente_telefone: '(21) 99876-1234', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy A54', serie: '356789104512334', senha: '2580', acessorios: ['Capinha', 'Chip'], estado: ['Tela trincada'], defeito: 'Caiu e a tela ficou preta', previsao: maisDias(H, 1), valor: 350, aprovado: true }, ['fazendo'], 1, T1);
-  await os({ cliente_nome: 'Marcos Vinícius', cliente_telefone: '(21) 98123-4567', aparelho: 'celular', marca: 'Apple', modelo: 'iPhone 11', serie: '353912110987654', padrao: null, senha: '140790', acessorios: ['Carregador'], estado: ['Riscos'], defeito: 'Bateria dura pouco', previsao: H, valor: 180, aprovado: true }, ['fazendo', 'pronto'], 2, T2);
-  await os({ cliente_nome: 'Dona Cida Ferreira', cliente_telefone: '(21) 97654-3210', aparelho: 'celular', marca: 'Motorola', modelo: 'Moto G52', serie: '359876543210987', padrao: '1-4-7-8-9', acessorios: [], estado: ['Molhado', 'Não liga'], defeito: 'Caiu na água', previsao: maisDias(H, 2) }, [], 0);
+  const jl = await os({ cliente_nome: 'Júlia Ramos', checklist: { tela: 'avaria', traseira: 'ok', camera: 'nt', botoes: 'ok', som: 'nt', conector: 'ok', biometria: 'nt', liga: 'ok', molhado: 'ok', riscos: 'ok' }, cliente_telefone: '(21) 99876-1234', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy A54', serie: '356789104512334', senha: '2580', acessorios: ['Capinha', 'Chip'], estado: ['Tela trincada'], defeito: 'Caiu e a tela ficou preta', previsao: maisDias(H, 1), valor: 350, aprovado: true }, ['fazendo'], 1, T1);
+  const mv = await os({ cliente_nome: 'Marcos Vinícius', checklist: { tela: 'ok', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'ok', biometria: 'ok', liga: 'ok', molhado: 'ok', riscos: 'avaria' }, cliente_telefone: '(21) 98123-4567', aparelho: 'celular', marca: 'Apple', modelo: 'iPhone 11', serie: '353912110987654', padrao: null, senha: '140790', acessorios: ['Carregador'], estado: ['Riscos'], defeito: 'Bateria dura pouco', previsao: H, valor: 180, aprovado: true }, ['fazendo', 'pronto'], 2, T2);
+  const dc = await os({ cliente_nome: 'Dona Cida Ferreira', checklist: { tela: 'ok', traseira: 'ok', camera: 'nt', botoes: 'nt', som: 'nt', conector: 'nt', biometria: 'nt', liga: 'avaria', molhado: 'avaria', riscos: 'ok' }, cliente_telefone: '(21) 97654-3210', aparelho: 'celular', marca: 'Motorola', modelo: 'Moto G52', serie: '359876543210987', padrao: '1-4-7-8-9', acessorios: [], estado: ['Molhado', 'Não liga'], defeito: 'Caiu na água', previsao: maisDias(H, 2) }, [], 0);
   await os({ cliente_nome: 'Escritório Lima Contábil', cliente_telefone: '(21) 3222-8890', aparelho: 'notebook', marca: 'Dell', modelo: 'Inspiron 15 3520', serie: 'BR0J7K3', senha: 'lima2024', acessorios: ['Carregador'], estado: ['Riscos'], defeito: 'Lento, travando. Quer formatar sem perder os arquivos', previsao: maisDias(H, 3), valor: 150 }, [], 1);
-  await os({ cliente_nome: 'Rafael Souza', cliente_telefone: '(21) 99001-2233', aparelho: 'tablet', marca: 'Samsung', modelo: 'Galaxy Tab A8', serie: '352211009988776', acessorios: ['Capinha', 'Caneta'], estado: [], defeito: 'Não carrega', previsao: maisDias(H, -1), valor: 150, aprovado: true }, ['fazendo'], 4, T1);
-  await os({ cliente_nome: 'Patrícia Gomes', cliente_telefone: '(21) 98555-7788', aparelho: 'celular', marca: 'Xiaomi', modelo: 'Redmi Note 12', serie: '861234567890123', senha: '0000', acessorios: ['Chip', 'Cartão de memória'], estado: ['Tela trincada', 'Riscos'], defeito: 'Tela quebrada, touch não responde', previsao: maisDias(H, 1), valor: 290, aprovado: true }, [], 0, T2);
-  const ve = await os({ cliente_nome: 'Lucas Andrade', cliente_telefone: '(21) 97000-1122', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy A14', serie: '357700112233445', acessorios: ['Capinha'], estado: [], defeito: 'Não carrega', valor: 150, aprovado: true }, ['fazendo', 'pronto'], 8);
-  await api.rpc('receber', { p_pedido: ve.id, p_valor: 150, p_forma: 'pix' }); await api.rpc('mover_pedido', { p_pedido: ve.id, p_etapa: 'concluido' });
+  const rs = await os({ cliente_nome: 'Rafael Souza', checklist: { tela: 'ok', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'avaria', liga: 'ok', molhado: 'ok', riscos: 'ok' }, cliente_telefone: '(21) 99001-2233', aparelho: 'tablet', marca: 'Samsung', modelo: 'Galaxy Tab A8', serie: '352211009988776', acessorios: ['Capinha', 'Caneta'], estado: [], defeito: 'Não carrega', previsao: maisDias(H, -1), valor: 150, aprovado: true }, ['fazendo'], 4, T1);
+  const pg = await os({ cliente_nome: 'Patrícia Gomes', checklist: { tela: 'avaria', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'ok', biometria: 'ok', liga: 'ok', molhado: 'ok', riscos: 'avaria' }, cliente_telefone: '(21) 98555-7788', aparelho: 'celular', marca: 'Xiaomi', modelo: 'Redmi Note 12', serie: '861234567890123', senha: '0000', acessorios: ['Chip', 'Cartão de memória'], estado: ['Tela trincada', 'Riscos'], defeito: 'Tela quebrada, touch não responde', previsao: maisDias(H, 1), valor: 290, aprovado: true }, [], 0, T2);
+  const ve = await os({ cliente_nome: 'Lucas Andrade', checklist: { tela: 'ok', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'avaria', biometria: 'ok', liga: 'ok', molhado: 'ok', riscos: 'ok' }, cliente_telefone: '(21) 97000-1122', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy A14', serie: '357700112233445', acessorios: ['Capinha'], estado: [], defeito: 'Não carrega', valor: 150, aprovado: true }, ['fazendo', 'pronto'], 8, T2);
+  await api.rpc('receber', { p_pedido: ve.id, p_valor: 150, p_forma: 'pix' }); await api.rpc('os_entregar', { p_pedido: ve.id, p: { quem: 'outro', nome: 'Renata Andrade', documento: '12.345.678-9' } });
+  await db.query("update ans_pedidos set concluido_em = now() - interval '6 days' where id = $1", [ve.id]); await db.query("update ans_os_retiradas set em = now() - interval '6 days' where pedido_id = $1", [ve.id]);
+  // parte 2: situação na bancada, aviso de pronto, peças com reserva e dados, película na conta da OS, entregues do mês e um retorno na garantia
+  for (const [r, sit] of [[dc, 'diagnostico'], [rs, 'peca'], [pg, 'peca'], [jl, 'teste']]) try { await api.rpc('os_situacao', { p_pedido: r.id, p_sit: sit }); } catch (e) { console.warn('situação da demonstração:', e.message); }
+  await api.rpc('os_avisou', { p_pedido: mv.id, p_tipo: 'pronto' });
+  for (const [nome, codigo, preco, custo, qtd, comp, qual, gar] of [['Tela Galaxy A54 OLED', 'P-A54-TELA', 280, 160, 2, 'Galaxy A54', 'oem', 90], ['Conector de carga USB-C Galaxy A', 'P-A-CON', 40, 9, 6, 'Galaxy A14, A24, A34, Tab A8', 'paralela', 90], ['Bateria iPhone 11', 'P-IP11-BAT', 120, 55, 3, 'iPhone 11', 'original', 180], ['Tela Redmi Note 12', 'P-RN12-TELA', 210, 120, 0, 'Redmi Note 12 4G', 'paralela', 90]]) {
+    const [x] = await api.inserir('itens', { tipo: 'produto', nome, codigo, preco, custo, categoria: 'Peças', minimo: 1 }); I[nome] = x;
+    if (qtd && plano !== 'essencial') await api.rpc('mover_estoque', { p_item: x.id, p_unidade: u.id, p_tipo: 'compra', p_qtd: qtd, p_motivo: 'Estoque inicial' });
+    await api.rpc('salvar_peca', { p_item: x.id, p: { compativel: comp, qualidade: qual, garantia_dias: gar } });
+  }
+  await api.rpc('os_somar_item', { p_pedido: rs.id, p_item: I['Conector de carga USB-C Galaxy A'].id, p_qtd: 1 });
+  await api.rpc('os_somar_item', { p_pedido: mv.id, p_item: I['Película de vidro 3D'].id, p_qtd: 1 });
+  await api.rpc('os_somar_item', { p_pedido: pg.id, p_item: I['Tela Redmi Note 12'].id, p_qtd: 1 });
+  for (const [nome, tel, ap, mar, mod, ser, def, val, quem, dias] of [['Bruno Teixeira', '(21) 98777-1010', 'celular', 'Samsung', 'Galaxy A34', '351122334455667', 'Tela quebrada', 320, T1, 12], ['Carla Menezes', '(21) 99666-2020', 'notebook', 'Lenovo', 'IdeaPad 3', 'PF3XK21', 'Formatação com backup', 150, T2, 9], ['Sérgio Lopes', '(21) 97555-3030', 'celular', 'Motorola', 'Moto G32', '358899001122334', 'Não carrega', 150, T1, 4]]) {
+    const r = await os({ cliente_nome: nome, cliente_telefone: tel, aparelho: ap, marca: mar, modelo: mod, serie: ser, defeito: def, valor: val, aprovado: true, checklist: { liga: 'ok', tela: def.startsWith('Tela') ? 'avaria' : 'ok' } }, ['fazendo', 'pronto'], dias + 2, quem);
+    await api.rpc('receber', { p_pedido: r.id, p_valor: val, p_forma: 'pix' }); await api.rpc('os_entregar', { p_pedido: r.id, p: { quem: 'cliente' } });
+    await db.query("update ans_pedidos set concluido_em = now() - $2 * interval '1 day' where id = $1", [r.id, dias]);
+    if (nome === 'Sérgio Lopes') await api.rpc('voltou_garantia', { p_pedido: r.id, p: { motivo: 'Voltou a não carregar direito' } });
+  }
   await api.inserir('notas', { pedido_id: jl.id, texto: 'Tela original em falta. Pedi a paralela premium, chega amanhã.' });
 }

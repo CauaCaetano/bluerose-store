@@ -44,3 +44,41 @@
 .os-rec .rc-termos { margin: 6px 0 0; padding-left: 18px; font-size: .8125rem; } .os-rec .rc-termos li { margin-bottom: 3px; }
 .os-rec .rc-ass { margin-top: 24px; text-align: center; } .os-rec .rc-linha { height: 64px; margin: 0 10%; border-bottom: 1px solid #000; display: flex; align-items: flex-end; justify-content: center; } .os-rec .rc-linha img { max-height: 62px; max-width: 100%; display: block; } .os-rec .rc-ass span { display: block; padding-top: 3px; font-size: .8rem; }
 .recibo.os-rec td { font-size: 11px; } .recibo.os-rec td.d { text-align: right; overflow-wrap: anywhere; } .recibo.os-rec .rc-num { margin: 4px 0; } .recibo.os-rec .rc-termos { font-size: 10px; padding-left: 14px; }
+
+/* parte 2 (22-assistencia2.sql): conferência de entrada, situação da bancada, escolha de cliente, modo bancada */
+.rc-check { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; }
+.rc-check > .link { grid-column: 1 / -1; justify-self: start; }
+.rc-ck { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linha); min-width: 0; }
+.rc-ck > span:first-child { font-size: .9rem; font-weight: 600; }
+.rc-ck-b { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.rc-ck-b button { min-height: 40px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--linha); border-radius: 8px; background: #fff; color: var(--tinta); font: inherit; font-size: .8rem; cursor: pointer; }
+.rc-ck-b .ck-ok[aria-pressed=true] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.rc-ck-b .ck-avaria[aria-pressed=true] { background: var(--verm); border-color: var(--verm); color: #fff; }
+.rc-ck-b .ck-nt[aria-pressed=true] { background: var(--cinza); border-color: var(--cinza); color: #fff; }
+.rc-escolha { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: var(--amb-c); border-radius: var(--r); }
+.rc-escolha p { margin: 0; width: 100%; } .rc-escolha .bt small { display: block; font-weight: 400; }
+.rc-conf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; margin: 0 0 8px; font-size: .85rem; }
+.rc-conf div { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px dotted var(--linha); } .rc-conf dt { color: var(--cinza); } .rc-conf dd { margin: 0; font-weight: 600; }
+.rc-conf .deve dd { color: var(--verm); }
+.rc-ficha h3 { font-size: .85rem; margin: 10px 0 4px; }
+.rc-radio { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; } .rc-radio legend { font-weight: 600; margin-bottom: 4px; }
+.rc-sits { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.rc-sits button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 999px; background: #fff; color: var(--tinta); font: inherit; font-size: .875rem; cursor: pointer; }
+.rc-sits button b { margin-left: 4px; }
+.rc-sits button[aria-pressed=true] { background: var(--marinho); border-color: var(--marinho); color: #fff; }
+.rc-sits.mini button { min-height: 34px; padding: 3px 10px; font-size: .8rem; color: var(--azul); }
+.rc-sits.grande { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .rc-sits.grande button { min-height: 52px; border-radius: 10px; font-weight: 600; }
+.etq.sit-recebido, .etq.sit-diagnostico { background: var(--azul-c); color: var(--azul); }
+.etq.sit-aprovacao, .etq.sit-peca { background: var(--amb-c); color: #7a4a00; }
+.etq.sit-fila, .etq.sit-reparo, .etq.sit-teste { background: var(--fundo); color: var(--marinho); border: 1px solid var(--linha); }
+.etq.sit-pronto, .etq.sit-entregue { background: var(--verde-c); color: var(--verde); }
+.rc-bancada td small, .rc-pecas td small { display: block; color: var(--cinza); font-size: .8rem; }
+.mb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.mb .mb-topo { grid-column: 1 / -1; } .mb > .bt-cheio { grid-column: 1 / -1; min-height: 56px; font-size: 1.05rem; }
+.mb h2 { font-size: .95rem; margin: 10px 0 6px; } .mb-defeito { font-size: 1.1rem; background: var(--fundo); padding: 10px 12px; border-radius: var(--r); margin: 0 0 8px; }
+.mb .fotos img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; }
+.mb-nota { display: grid; gap: 6px; } .mb-nota textarea { width: 100%; }
+@media (max-width: 700px) {
+  .rc-check, .rc-conf, .mb { grid-template-columns: minmax(0, 1fr); }
+  .rc-ck { flex-wrap: wrap; } .rc-ck-b { width: 100%; justify-content: stretch; } .rc-ck-b button { flex: 1; }
+}

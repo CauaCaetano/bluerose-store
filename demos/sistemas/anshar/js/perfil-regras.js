@@ -71,9 +71,10 @@ export const REGRAS = [
   [(r) => tem(r, 'pessoas=ate5'), ['permissoes'], 'equipe pequena'],
 ];
 // telas que o ramo sempre quer, mesmo que outra resposta esconda
-export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], construcao: ['venda', 'entrada'] };
+export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos', 'dedet-rota', 'dedet-produtos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], construcao: ['venda', 'entrada'] };
 // telas de um ramo só: fora dele não aparecem no menu nem no portal (continuam abrindo pelo endereço)
-export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao', pmoc: 'refrigeracao' };
+export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao', 'dedet-rota': 'dedetizacao', 'dedet-produtos': 'dedetizacao', pmoc: 'refrigeracao' };
+Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-producao': 'assistencia' }); // assistência parte 2 (22-assistencia2.sql)
 export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];

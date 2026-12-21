@@ -1,15 +1,18 @@
 // Página que o cliente da empresa abre pelo link: o certificado de execução e garantia da dedetização. Sem login. Imprime em A4 ou vira PDF pelo navegador.
-import { esc } from './util.js';
+// Também é a página de conferência do QR: mostra a versão do link e avisa se ela foi substituída por uma correção (com o link da versão que vale).
+import { esc, dataBR } from './util.js';
 import { amigavel } from './dados.js';
-import { certificadoHTML } from './certificado-folha.js';
+import { certificadoHTML, linkCertificado } from './certificado-folha.js';
 
 const t = new URLSearchParams(location.search).get('c') || '', c = window.NEXO_NUVEM, m = document.getElementById('cert-main');
-const rpc = async (nome, args) => { const r = await fetch(`${c.url}/rest/v1/rpc/ans_${nome}`, { method: 'POST', headers: { apikey: c.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); const j = await r.json().catch(() => null); if (!r.ok) throw new Error(amigavel(j || {})); return j; };
+const rpc = async (nome, args) => { const r = await fetch(`${c.url}/rest/v1/rpc/ans_${nome}`, { method: 'POST', headers: { apikey: c.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); const j = await r.json().catch(() => null); if (!r.ok) { const e = new Error(amigavel(j || {})); e.cod = j?.code; throw e; } return j; };
 async function mostra() {
   if (!/^[0-9a-f-]{36}$/i.test(t)) throw new Error('Este link está incompleto. Peça o link de novo para a empresa.');
-  const o = await rpc('certificado', { p_token: t }); if (!o) throw new Error('Este certificado não está disponível. Fale com a empresa.');
-  document.title = `Certificado ${o.numero} · ${o.empresa}`;
-  m.innerHTML = `<div class="cert-barra"><p>Certificado da aplicação feita por <b>${esc(o.empresa)}</b>.</p><button type="button" class="bt bt-pri" data-imprime>Imprimir ou salvar em PDF</button></div>${certificadoHTML(o)}`;
+  let o; try { o = await rpc('certificado_ver', { p_token: t }); } catch (e) { if (e.cod !== 'PGRST202') throw e; o = await rpc('certificado', { p_token: t }); } // banco sem a parte 2: o certificado antigo
+  if (!o) throw new Error('Este certificado ainda não foi emitido ou não existe. Fale com a empresa.');
+  document.title = `Certificado ${o.numero}${o.codigo ? ` (${o.codigo})` : ''} · ${o.empresa}`;
+  const sub = o.situacao === 'substituido', vale = o.vigente ? linkCertificado(o.vigente.token, location.href) : '';
+  m.innerHTML = `<div class="cert-barra"><p>${o.codigo ? `${sub ? '<b>Atenção: versão substituída.</b>' : '<b>Certificado válido.</b>'} Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}, emitido em ${dataBR(o.emitido)} por <b>${esc(o.empresa)}</b>.` : `Certificado da aplicação feita por <b>${esc(o.empresa)}</b>.`}</p>${sub && vale ? `<a class="bt bt-pri" href="${esc(vale)}">Abrir a versão que vale</a>` : ''}<button type="button" class="bt ${sub ? '' : 'bt-pri'}" data-imprime>Imprimir ou salvar em PDF</button></div>${certificadoHTML(o, { link: o.codigo ? linkCertificado(o.token, location.href) : '' })}`;
   m.querySelector('[data-imprime]').onclick = () => window.print();
 }
 mostra().catch((e) => { m.innerHTML = `<h1>Não deu para abrir</h1><p>${esc(e.message)}</p>`; });

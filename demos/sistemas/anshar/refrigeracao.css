@@ -46,3 +46,42 @@
   #impresso .pm-tab { font-size: 8.5pt; } #impresso .pm-tab tr, #impresso .pm-assina { break-inside: avoid; }
   #impresso .pmoc-folha thead { display: table-header-group; }
 }
+
+/* refrigeração parte 2: tipo de serviço, outro livre, rotinas do PMOC na visita, enviado ou esperando, resumo do contrato */
+.rf-serv { display: grid; gap: 6px; margin-top: 6px; } .rf-serv .rot small { font-weight: 400; color: var(--cinza); }
+.rf-serv .rf-chip { flex: 0 1 auto; flex-direction: row; align-items: center; }
+.rf-livre { display: block; margin-top: 6px; font-weight: 400; color: var(--cinza); } .rf-livre input { max-width: 280px; }
+.rf-col { flex-direction: column; } .rf-col .rf-chip { width: 100%; }
+.rf-lt { margin: 0 0 14px; } .rf-lt textarea { width: 100%; } .rf-lt legend small { font-weight: 400; color: var(--cinza); }
+.rf-vers { margin: 0 0 12px; } .rf-vers summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.rf-art { margin-bottom: 12px; }
+.rf-ap { border: 1px solid var(--linha); border-radius: var(--r, 4px); margin-bottom: 10px; }
+.rf-ap > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; cursor: pointer; background: var(--azul-c); }
+.rf-ap > summary span { font-weight: 700; white-space: nowrap; } .rf-ap > summary .rf-tudo { color: #17663a; }
+.rf-ap > .link { margin: 8px 12px 0; }
+.rf-rots { list-style: none; margin: 0; padding: 4px 12px 10px; }
+.rf-rots li { padding: 10px 0; border-bottom: 1px solid var(--linha); display: grid; gap: 6px; } .rf-rots li:last-child { border-bottom: 0; }
+.rf-rots p { margin: 0; } .rf-per { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 3px; background: var(--azul-c); color: var(--azul); font-weight: 700; font-size: .75rem; }
+.rf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rf-seg button { min-height: 44px; padding: 4px 6px; border: 1px solid var(--campo); border-radius: var(--r, 4px); background: #fff; color: var(--tinta); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.rf-seg button:disabled { cursor: default; opacity: .7; }
+.rf-seg .rf-s-feito[aria-pressed=true] { background: #17663a; border-color: #17663a; color: #fff; }
+.rf-seg .rf-s-nao_aplica[aria-pressed=true] { background: #4a5568; border-color: #4a5568; color: #fff; }
+.rf-seg .rf-s-pendente[aria-pressed=true] { background: #a61b1b; border-color: #a61b1b; color: #fff; }
+.rf-quem { color: var(--cinza); font-size: .8125rem; }
+.campo-selo { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px; font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.campo-selo.espera { background: var(--amb-c, #fff4e0); color: #5c3b00; } .campo-selo.ok { background: #e6f4ea; color: #17663a; }
+.campo-os.espera { border-left: 4px solid #b26a00; } .campo-os.ok { color: #17663a; font-weight: 600; margin: 0 0 10px; }
+.rf-ag { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .rf-ag .bt-mini { min-height: 40px; }
+.rf-kres { margin: 12px 0; } .rf-situ { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .rf-aps { margin: 6px 0 0; overflow-wrap: anywhere; } .rf-aps small { color: var(--cinza); }
+.rf-hist { margin-bottom: 16px; } .rf-hist h3 { margin-bottom: 2px; }
+.rf-linha { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--linha); }
+.rf-linha li { position: relative; display: grid; gap: 1px; padding: 0 0 12px; } .rf-linha li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--azul); }
+.rf-linha li.rf-aberto::before { background: #b26a00; } .rf-linha small { color: var(--cinza); }
+.rf-fal small.tarde { display: block; }
+.pmoc-folha .num small { display: block; font-size: .8125rem; color: #333; }
+.pm-grade th, .pm-grade td { text-align: center; white-space: nowrap; } .pm-grade td:first-child, .pm-grade th:first-child { text-align: left; white-space: normal; }
+.pm-ok { color: #17663a; font-weight: 700; } .pm-sem { color: #888; } .pm-leg { color: #444; font-size: .75rem; margin: 0 0 4px; }
+.pm-atraso ul { list-style: disc; padding-left: 18px; } .pm-atraso li { color: #a61b1b; }
+@media (max-width: 700px) { .rf-previa .pm-grade { font-size: .6875rem; } .rf-ag .bt-mini { flex: 1 1 100%; } }
+.pm-grade td small { display: block; font-size: .6875rem; font-weight: 400; }

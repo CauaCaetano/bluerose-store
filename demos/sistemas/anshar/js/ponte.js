@@ -11,6 +11,7 @@ export const TEXTOS = {
   visita: ['Confirmar dia e hora', 'Olá, {cliente}! Aqui é da {empresa}. Confirmando: {servico}, {data}. Pode ser?'],
   caminho: ['Avisar que está a caminho', 'Olá, {cliente}! Aqui é da {empresa}. {pessoa} está a caminho para fazer: {servico}.'],
   pronto: ['Avisar que está pronto', 'Olá, {cliente}! O seu pedido {numero} ({servico}) está pronto. {falta} {empresa}'],
+  aparelho_pronto: ['Aparelho pronto para retirar (assistência: use {aparelho}, {conta}, {garantia}, {pix})', 'Olá, {cliente}! Seu {aparelho} está pronto. {conta} {garantia} {pix} Pode retirar aqui na {empresa}. OS {numero}.'],
   resumo: ['Enviar o pedido', 'Olá, {cliente}! Segue o seu pedido {numero} na {empresa}: {valor}. {link}'],
   cobranca: ['Cobrar', 'Olá, {cliente}! Aqui é da {empresa}. Passando para lembrar de {valor} ({servico}), com vencimento em {vencimento}. {pix} Se já pagou, pode desconsiderar.'],
   retorno: ['Procurar o cliente de novo', 'Olá, {cliente}! Aqui é da {empresa}. Deu tudo certo com o último serviço? Se precisar de algo, é só responder aqui.'],

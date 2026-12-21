@@ -1,6 +1,6 @@
 // Anshar · assistência técnica: textos e contas sem tela (ficha de entrada, mensagens do WhatsApp, comprovante). Fácil de ler e testar.
 // A senha do aparelho nunca passa por aqui: o comprovante e as listas não recebem esse campo.
-import { esc, brl, dataBR, horaBR } from './util.js';
+import { esc, brl, dataBR, horaBR, qtdBR, maisDias, diaDe, hoje } from './util.js';
 
 export const TIPOS = [['celular', 'Celular'], ['notebook', 'Notebook'], ['tablet', 'Tablet'], ['outro', 'Outro']];
 export const ACESSORIOS = ['Carregador', 'Capinha', 'Chip', 'Cartão de memória', 'Caneta'];
@@ -18,17 +18,29 @@ export function ficha(f) {
   if (!f) return [];
   const tipo = TIPOS.find(([k]) => k === f.aparelho)?.[1] || 'Aparelho';
   return [['Aparelho', [tipo, f.marca, f.modelo].filter(Boolean).join(' ')], [rotuloSerie(f), f.serie || 'Não anotado'], ['Acessórios entregues', (f.acessorios || []).join(', ') || 'Nenhum'],
-    ['Estado ao receber', (f.estado || []).join(', ') || 'Sem marcas anotadas'], ['Defeito relatado', f.defeito || 'Não anotado'], ['Senha', f.tem_senha ? 'Guardada no sistema' : 'Não deixou']];
+    ['Estado ao receber', (f.estado || []).join(', ') || 'Sem marcas anotadas'], ['Defeito relatado', f.defeito || 'Não anotado'], ['Senha', f.tem_senha ? 'Guardada no sistema' : f.senha_apagada_em ? `Deixou; apagada ${f.senha_apagada_por === 'cancelamento' ? 'no cancelamento' : 'na entrega'}` : 'Não deixou']];
 }
 
 // WhatsApp: texto pronto, sem digitar
-export function msgPronto(p, c, empresa) {
+// modelo editável em Administração, Mensagens (chave aparelho_pronto). O que está entre chaves é preenchido na hora; chave desconhecida some.
+export const MODELO_PRONTO = 'Olá, {cliente}! Seu {aparelho} está pronto. {conta} {garantia} {pix} Pode retirar aqui na {empresa}. OS {numero}.';
+export const preencher = (m, v) => String(m || '').replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '').replace(/ {2,}/g, ' ').replace(/ +([.,!?])/g, '$1').trim();
+export function msgPronto(p, c, empresa, { modelo, pix } = {}) {
   const tot = Number(p.total) || 0, pago = Number(p.pago) || 0, falta = Math.round((tot - pago) * 100) / 100;
-  const valor = tot <= 0 ? '' : falta <= 0 ? ` Valor: ${brl(tot)}, já está pago.` : pago > 0 ? ` Falta pagar ${brl(falta)}.` : ` Valor: ${brl(tot)}.`;
-  return `Olá, ${nome1(c)}! Seu ${aparelhoDe(p)} está pronto.${valor} Pode retirar aqui na ${empresa}. OS ${p.numero}.`.replace(/ {2,}/g, ' ');
+  const conta = tot <= 0 ? '' : falta <= 0 ? `Valor: ${brl(tot)}, já está pago.` : pago > 0 ? `Falta pagar ${brl(falta)}.` : `Valor: ${brl(tot)}.`;
+  const g = Number(p.garantia_dias) || 0;
+  return preencher((modelo || '').trim() || MODELO_PRONTO, { cliente: nome1(c), aparelho: aparelhoDe(p), conta, valor: tot > 0 ? brl(tot) : '', falta: falta > 0 ? brl(falta) : '', garantia: g ? `Garantia de ${g} dias.` : '',
+    pix: pix && falta > 0 ? `Chave Pix: ${pix}.` : '', empresa, numero: p.numero });
 }
 export function msgOrcamento(p, c, empresa, link) {
   return `Olá, ${nome1(c)}! O orçamento do seu ${aparelhoDe(p)} ficou em ${brl(p.total)}. Aprova? ${link ? `Responda por aqui: ${link}` : 'É só responder esta mensagem.'} OS ${p.numero}, ${empresa}.`;
+}
+// orçamento escrito por inteiro no WhatsApp: o cliente aprova respondendo SIM, sem abrir link (o link vai junto só se a empresa quiser)
+export function msgOrcamentoTexto(p, c, empresa, { itens = [], link = '' } = {}) {
+  const ls = itens.filter((i) => Number(i.qtd) > 0).map((i) => `- ${Number(i.qtd) !== 1 ? `${String(i.qtd).replace('.', ',')} × ` : ''}${i.descricao}: ${brl(Number(i.qtd) * Number(i.preco))}`);
+  return [`Olá, ${nome1(c)}! Segue o orçamento da OS ${p.numero}, ${empresa}.`, `Aparelho: ${aparelhoDe(p)}`, ls.length ? `Serviço:\n${ls.join('\n')}` : '', Number(p.desconto) > 0 ? `Desconto: ${brl(p.desconto)}` : '',
+    `Total: ${brl(p.total)}`, p.prazo ? `Prazo: pronto até ${dataBR(p.prazo)}` : '', p.validade ? `Orçamento vale até ${dataBR(p.validade)}` : '',
+    'Para aprovar, responda SIM aqui mesmo. Se não quiser fazer, responda NÃO.', link ? `Se preferir, veja e aprove pelo link: ${link}` : ''].filter(Boolean).join('\n');
 }
 export function msgRecebido(p, c, empresa) {
   return `Olá, ${nome1(c)}! Recebemos seu ${aparelhoDe(p)} na ${empresa}. OS ${p.numero}${p.prazo ? `, previsão ${dataBR(p.prazo)}` : ''}. Avisamos por aqui quando tiver o orçamento.`;
@@ -46,9 +58,62 @@ export function comprovante({ papel = 'a4', empresa, endereco, telefone, logo, t
     `Retire em até ${RETIRADA} dias depois do aviso de pronto. Traga este comprovante ou um documento com foto.`, 'Faça cópia dos seus arquivos: no conserto, dados podem se perder.'];
   const dia = quando || p.criado || new Date().toISOString(), cab = `${esc(empresa)}`, sub = esc([endereco, telefone].filter(Boolean).join(', '));
   const ass = `<div class="rc-ass"><div class="rc-linha">${assinatura ? `<img src="${esc(assinatura)}" alt="">` : ''}</div><span>${assinou ? esc(assinou) : 'Assinatura do cliente'}</span></div>`;
+  const ck = conferencia(f);
   if (papel === '80') return `<article class="recibo p80 os-rec"><h1>${cab}</h1>${sub ? `<p>${sub}</p>` : ''}<p class="rc-num"><b>OS ${esc(p.numero)}</b> · ${dataBR(dia)} ${horaBR(dia)}</p><p><b>Comprovante de recebimento</b></p>
-    <table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table><ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="rc-termos">${esc(termo)}</p>` : ''}${ass}</article>`;
+    <table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>${ck.length ? `<p><b>Conferência na entrada</b></p><table>${ck.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>` : ''}<ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="rc-termos">${esc(termo)}</p>` : ''}${ass}</article>`;
   return `<article class="folha os os-rec"><header><div>${logo ? `<img class="logo-emp" src="${esc(logo)}" alt="">` : ''}<h1>${cab}</h1><p>${sub}</p></div><p class="num">Comprovante de recebimento<b>OS ${esc(p.numero)}</b></p></header>
     <p>Recebido em ${dataBR(dia)} às ${horaBR(dia)}.</p><dl class="fatos">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-    <h2>Combinados</h2><ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="quebra termo">${esc(termo)}</p>` : ''}${ass}</article>`;
+    ${ck.length ? `<h2>Conferência na entrada</h2><dl class="fatos rc-conf">${ck.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}<h2>Combinados</h2><ol class="rc-termos">${termos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${termo ? `<p class="quebra termo">${esc(termo)}</p>` : ''}${ass}</article>`;
+}
+
+// ---------------------------------------------------------------- parte 2 (22-assistencia2.sql)
+// conferência de entrada: cada item ok, avaria ou não deu para testar (aparelho que não liga não testa câmera)
+export const CHECK = [['tela', 'Tela'], ['traseira', 'Carcaça e traseira'], ['camera', 'Câmera'], ['botoes', 'Botões'], ['som', 'Alto-falante e microfone'], ['conector', 'Conector de carga'],
+  ['biometria', 'Biometria ou Face ID'], ['liga', 'Liga?'], ['molhado', 'Sinal de líquido'], ['riscos', 'Riscos']];
+const ROT = { liga: { ok: 'Liga', avaria: 'Não liga' }, molhado: { ok: 'Seco', avaria: 'Molhado' }, riscos: { ok: 'Sem riscos', avaria: 'Com riscos' } };
+const AVARIA = { tela: 'Tela com avaria', traseira: 'Carcaça ou traseira com avaria', camera: 'Câmera com defeito', botoes: 'Botões com defeito', som: 'Som ou microfone com defeito', conector: 'Conector de carga com defeito', biometria: 'Biometria ou Face ID não funciona', liga: 'Não liga', molhado: 'Molhado', riscos: 'Riscos' };
+export const checkTexto = (k, v) => (v === 'nt' ? 'Não testado' : ROT[k]?.[v] || (v === 'ok' ? 'OK' : v === 'avaria' ? 'Avaria' : ''));
+// as avarias viram o "estado ao receber" (lista curta que já aparece na ficha antiga)
+export const estadoDoCheck = (ck = {}) => CHECK.filter(([k]) => ck[k] === 'avaria').map(([k]) => AVARIA[k]);
+export const conferencia = (f) => CHECK.filter(([k]) => f?.checklist?.[k]).map(([k, n]) => [n.replace('?', ''), checkTexto(k, f.checklist[k])]);
+
+// situação da bancada: a etapa do pedido mais a subsituação da ficha (a que não combina com a etapa é ignorada)
+export const SITUACOES = [{ k: 'recebido', n: 'Recebido', e: 'orcamento' }, { k: 'diagnostico', n: 'Em diagnóstico', e: 'orcamento' }, { k: 'aprovacao', n: 'Aguardando aprovação', e: 'orcamento' },
+  { k: 'peca', n: 'Aguardando peça', e: 'fila' }, { k: 'fila', n: 'Aprovado, na fila', e: 'fila' }, { k: 'reparo', n: 'Em reparo', e: 'fazendo' }, { k: 'teste', n: 'Em teste', e: 'fazendo' },
+  { k: 'pronto', n: 'Pronto', e: 'pronto' }, { k: 'entregue', n: 'Entregue', e: 'concluido' }];
+const SIT = Object.fromEntries(SITUACOES.map((s) => [s.k, s]));
+export function situacaoDe(p, f) {
+  const s = f?.situacao, e = p?.etapa;
+  if (e === 'cancelado') return { k: 'cancelado', n: 'Cancelado', e };
+  if (e === 'concluido') return SIT.entregue; if (e === 'pronto') return SIT.pronto;
+  if (e === 'fazendo') return s === 'teste' ? SIT.teste : SIT.reparo;
+  if (e === 'fila') return s === 'peca' ? SIT.peca : SIT.fila;
+  if (s === 'diagnostico' || s === 'aprovacao') return SIT[s];
+  return Number(p?.total) > 0 ? SIT.aprovacao : SIT.recebido;
+}
+
+// peças
+export const QUALIDADES = [['original', 'Original'], ['oem', 'OEM (mesma fábrica)'], ['paralela', 'Paralela']];
+export const disponivel = (r) => Math.round(((Number(r?.fisico) || 0) - (Number(r?.reservado) || 0)) * 1000) / 1000;
+// garantia: dias que faltam (negativo = venceu há tantos dias)
+export function garantiaResta(p) {
+  if (p?.etapa !== 'concluido' || !p.concluido_em || !Number(p.garantia_dias)) return null;
+  const ate = maisDias(diaDe(p.concluido_em), Number(p.garantia_dias)); return Math.round((new Date(ate + 'T12:00:00') - new Date(hoje() + 'T12:00:00')) / 864e5);
+}
+
+// comprovante de entrega: o que foi feito, quanto, a garantia, quem retirou (com documento) e a assinatura. Sem senha.
+export function comprovanteEntrega({ papel = 'a4', empresa, endereco, telefone, logo, p, c, f, itens = [], ret }) {
+  const dia = ret?.em || p.concluido_em || new Date().toISOString(), g = Number(p.garantia_dias) || 0, ate = g ? dataBR(maisDias(diaDe(dia), g)) : '';
+  const linhas = [['Cliente', c?.nome], ['Aparelho', f ? [TIPOS.find(([k]) => k === f.aparelho)?.[1], f.marca, f.modelo].filter(Boolean).join(' ') : p.objeto], [rotuloSerie(f), f?.serie],
+    ['Total', brl(p.total)], ['Pago', brl(p.pago)], ['Garantia até', ate ? `${ate} (${g} dias)` : 'Sem garantia'],
+    ['Retirado por', ret ? `${ret.nome}${ret.quem === 'outro' ? ' (outra pessoa)' : ''}` : ''], ['Documento', ret?.documento]].filter(([, v]) => v);
+  const its = itens.map((i) => [`${qtdBR(i.qtd)} × ${i.descricao}`, brl(Number(i.qtd) * Number(i.preco))]);
+  const sub = esc([endereco, telefone].filter(Boolean).join(', '));
+  const ass = `<div class="rc-ass"><div class="rc-linha">${ret?.assinatura ? `<img src="${esc(ret.assinatura)}" alt="">` : ''}</div><span>${ret ? esc(ret.nome) : 'Assinatura de quem retirou'}</span></div>`;
+  const termo = `Recebi o aparelho funcionando e conferido. A garantia cobre o serviço feito${g ? ` por ${g} dias` : ''}; não cobre queda, líquido ou aparelho aberto por outra pessoa.`;
+  if (papel === '80') return `<article class="recibo p80 os-rec"><h1>${esc(empresa)}</h1>${sub ? `<p>${sub}</p>` : ''}<p class="rc-num"><b>OS ${esc(p.numero)}</b> · ${dataBR(dia)} ${horaBR(dia)}</p><p><b>Comprovante de entrega</b></p>
+    ${its.length ? `<table>${its.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>` : ''}<table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table><p class="rc-termos">${esc(termo)}</p>${ass}</article>`;
+  return `<article class="folha os os-rec"><header><div>${logo ? `<img class="logo-emp" src="${esc(logo)}" alt="">` : ''}<h1>${esc(empresa)}</h1><p>${sub}</p></div><p class="num">Comprovante de entrega<b>OS ${esc(p.numero)}</b></p></header>
+    <p>Entregue em ${dataBR(dia)} às ${horaBR(dia)}.</p>${its.length ? `<table class="itens"><tbody>${its.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</tbody></table>` : ''}<dl class="fatos">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <p class="rc-termos">${esc(termo)}</p>${ass}</article>`;
 }
