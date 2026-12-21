@@ -379,7 +379,11 @@
       return r.data;
     });
   }
+  // 21/12/2026: o sistema que tem a própria tela de plano, com Pix e cartão dentro do app (window.veltriaPlanoNoApp = '#rota',
+  // hoje só o Jano), recebe os botões e links de assinatura nela, em vez desta janela só com cartão
+  function planoNoApp() { var r = window.veltriaPlanoNoApp; return typeof r === 'string' && /^#[a-z-]+$/.test(r) ? r : ''; }
   function assinatura() {
+    var rota = planoNoApp(); if (rota) { if (location.hash !== rota) location.hash = rota; return; }
     var VS = window.VELTRIA_VERSOES || {}, ver = VS[app] || { mensal: 0, nome: 'sistema' }, pro = ver.mensal + 60, anual = function (m) { return Math.round(m * 12 * 0.8); };
     caixa('<h2>Minha assinatura</h2><p class="vc-mudo">' + esc(ver.nome) + ' · ' + esc(info.empresa) + '</p><p><b>' + esc(prazo()) + '</b></p><ul id="vc-ass"><li>Carregando…</li></ul>' +
       (info.dono ? '<form><p><b>Assinar ou trocar de plano</b></p><div class="vc-planos">' + [['', 'Assinatura mensal', ver.mensal, '/mês'], ['-anual', 'Assinatura anual', anual(ver.mensal), '/ano']].map(function (o, i) { return '<label><input type="radio" name="p" value="' + o[0] + '"' + (i ? '' : ' checked') + '> ' + o[1] + ' · R$ ' + o[2].toLocaleString('pt-BR') + o[3] + '</label>'; }).join('') + '</div>' +
@@ -1011,8 +1015,9 @@
     var acao = a.getAttribute('data-acao');
     var ehAss = a.hasAttribute('data-plano') || a.hasAttribute('data-pagar-ass') || a.getAttribute('href') === '#assinatura' || (acao && ASS.test(acao)) || (acao === 'pagar' && (a.closest('.trava') || location.hash === '#assinatura'));
     if (!ehAss) return;
+    if (planoNoApp() && a.getAttribute('href') === planoNoApp()) return; // o próprio app abre a tela do plano
     e.preventDefault(); e.stopImmediatePropagation(); assinatura();
   }, true);
-  addEventListener('hashchange', function () { if (location.hash === '#assinatura') { history.replaceState(null, '', location.pathname + location.search); assinatura(); } });
+  addEventListener('hashchange', function () { if (location.hash === '#assinatura' && !planoNoApp()) { history.replaceState(null, '', location.pathname + location.search); assinatura(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

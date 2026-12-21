@@ -31,3 +31,19 @@
 .br-ass-conf{border:1px solid var(--ass-perigo,#a3271b);border-radius:calc(var(--ass-raio,14px) - 4px);padding:12px 14px;display:grid;gap:6px;color:var(--_txt)}
 .br-ass-conf p{margin:0}
 @media (max-width:480px){.br-ass{padding:14px}.br-ass-bts .br-ass-bt{flex:1 1 130px}}
+/* 21/12/2026: pagar aqui mesmo (base/pagar.js), cartão, avisos e a faixa de vencimento */
+.br-ass-pagar:empty{display:none}
+.br-ass .brp{--brp-cor:var(--_cor);--brp-cor-txt:var(--ass-cor-txt,#fff);--brp-texto:var(--_txt);--brp-mudo:var(--_mudo);--brp-linha:var(--_linha);--brp-fundo:var(--ass-fundo,#fff)}
+.br-ass-cartao{display:grid;gap:10px;border:1px solid var(--_linha);border-radius:calc(var(--ass-raio,14px) - 4px);padding:12px}
+.br-ass-cartao p{margin:0;line-height:1.45;font-size:.92rem}
+.br-ass-cartao label{display:grid;gap:4px;font-size:.88rem;font-weight:600}
+.br-ass-cartao input[type=email]{min-height:44px;border:1px solid var(--_linha);border-radius:8px;padding:0 10px;font:inherit;background:#fff;color:#1d2230;width:100%}
+.br-ass-cartao .br-ass-check{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.br-ass-cartao .br-ass-check input{margin-top:3px;width:18px;height:18px;flex:none}
+.br-ass-erro{margin:0;color:var(--ass-perigo,#a3271b);font-weight:600;font-size:.9rem}.br-ass-erro:empty{display:none}
+.br-ass-avisar{display:grid;gap:6px;justify-items:start}
+.br-ass-faixa{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 12px 0;padding:10px 12px;border-radius:10px;background:#3b2a12;color:#fff;font-weight:600;font-size:.92rem;line-height:1.35;position:relative;z-index:5}
+.br-ass-faixa.urgente{background:#8f1d12}
+.br-ass-faixa span{flex:1 1 180px;min-width:0}
+.br-ass-faixa-bt{flex:none;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:#fff;color:#1d1208;text-decoration:none;font-weight:700;white-space:nowrap}
+.br-ass-faixa-bt:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}

@@ -191,6 +191,7 @@ function inicial() {
 // precisa para abrir: o horário de atendimento e os serviços do tipo "Atendimento geral", que a pessoa troca em Configurações.
 // Quem já tem dados na conta (a assinante) não passa por aqui: a chave dela tem os dados e eles abrem como sempre.
 const CONTA = !!window.veltriaConta;
+window.veltriaPlanoNoApp = '#assinatura'; // 21/12/2026: no modo conta, a tela Plano (Pix e cartão aqui dentro) no lugar da janela só com cartão do conta-nuvem.js
 function vazio() {
   return { studio: (window.veltriaConta && window.veltriaConta.empresa) || 'Meu espaço', pro: '', ramo: 'atendimento com hora marcada', tipo: 'geral', passo: 15, pix: '', abre: 8, fecha: 20, sinalPct: 30, sinalAcima: 100,
     servicos: MODELOS.geral.servicos.map((x) => ({ ...x })), clientes: [], ags: [], espera: [], pedidos: [], plano: 'basico', ajudantes: [], assinatura: { valor: 49, status: 'ativa', renova: true, proxima: 30, pagos: [] }, conversa: [], comecouVazia: true };
@@ -431,7 +432,7 @@ const T = {
   },
   mais() {
     const fmx = contaMes(mesDe(0));
-    const l = [['fimdomes', 'Fim do mês', fmx.falta ? `${din(fmx.falta)} a receber de quem paga no fim do mês` : 'quem paga no fim do mês: a receber, cobrar e marcar pago'], ['lembretes', 'Lembretes de amanhã', `${doDia(1).filter((a) => a.st === 'marcado').length} para confirmar no WhatsApp`], ['aniversarios', 'Aniversários', niverMes()], ['resumo', 'Resumo', 'do dia, do mês e do ano'], ['ia', 'Assistente', 'pergunte da sua agenda e dos clientes'], ['caixa', 'Caixa', 'quanto entrou e o que as faltas custaram'], ['espera', 'Lista de espera', `${db.espera.length} esperando encaixe`], ['assinatura', 'Minha assinatura', window.BRAssinatura && BRAssinatura.emConta() ? 'plano, situação, renovar e cancelar' : estAss()], ['dono', 'Painel do dono', 'ajudante e o que ela vê'], ['config', 'Configurações', 'perfil, cores, sua marca, guia, horário, serviços, mensagens e assinatura'], ['bv', 'O que mudou no Jano', 'ver de novo a apresentação da atualização']];
+    const l = [['fimdomes', 'Fim do mês', fmx.falta ? `${din(fmx.falta)} a receber de quem paga no fim do mês` : 'quem paga no fim do mês: a receber, cobrar e marcar pago'], ['lembretes', 'Lembretes de amanhã', `${doDia(1).filter((a) => a.st === 'marcado').length} para confirmar no WhatsApp`], ['aniversarios', 'Aniversários', niverMes()], ['resumo', 'Resumo', 'do dia, do mês e do ano'], ['ia', 'Assistente', 'pergunte da sua agenda e dos clientes'], ['caixa', 'Caixa', 'quanto entrou e o que as faltas custaram'], ['espera', 'Lista de espera', `${db.espera.length} esperando encaixe`], ['assinatura', 'Plano e pagamento', window.BRAssinatura && BRAssinatura.emConta() ? 'valor, vencimento, pagar com Pix ou cartão, cancelar' : estAss()], ['dono', 'Painel do dono', 'ajudante e o que ela vê'], ['config', 'Configurações', 'perfil, cores, sua marca, guia, horário, serviços, mensagens e assinatura'], ['bv', 'O que mudou no Jano', 'ver de novo a apresentação da atualização']];
     return `<h1>Mais</h1><div class="lista-mais">${l.map(([k, n, s]) => `<a href="#${k === 'bv' ? 'mais' : k}"${k === 'bv' ? ' data-acao="ver-bv"' : ''}><span><b>${n}</b><small>${t(s)}</small></span><span aria-hidden="true">›</span></a>`).join('')}<a href="#mais" data-acao="menu-comum"><span><b>Planilhas e busca</b><small>importar do Excel, exportar, procurar, imprimir, instalar o app</small></span><span aria-hidden="true">›</span></a></div><p class="creditos"><img src="../../../img/logos/jano/jano-completa-480.webp" alt="Jano" width="92" height="88" loading="lazy">Jano · agenda e atendimento · Blue Rose</p>`;
   },
   ia() {
@@ -442,7 +443,7 @@ const T = {
   },
   assinatura() {
     const a = db.assinatura, demo = !(window.BRAssinatura && BRAssinatura.emConta());
-    return `<a href="#mais">← Mais</a><h1>Minha assinatura</h1><p class="sub">A mesma da sua conta no site. Sem fidelidade. Também fica em Configurações.</p><div id="ass-slot"></div>
+    return `<a href="#mais">← Mais</a><h1>Plano</h1><p class="sub">Valor, vencimento e pagamento. Pague com Pix ou cartão aqui mesmo, sem sair do app. Sem fidelidade.</p><div id="ass-slot"></div>
       ${demo && a.pagos && a.pagos.length ? `<h2>Pagamentos (exemplo)</h2><div class="cartao">${a.pagos.map((d) => `<div class="hora" style="cursor:default"><span class="h">✓</span><span>Mensalidade<small>${data(d).toLocaleDateString('pt-BR')}</small></span><span>${din(a.valor)}</span></div>`).join('')}</div>` : ''}<div style="height:110px" aria-hidden="true"></div>`;
   },
   dono() {
@@ -453,7 +454,7 @@ const T = {
   },
   config() {
     const foto = db.foto ? `<img src="${t(db.foto)}" alt="">` : t(db.pro.split(' ').map((p) => p[0]).slice(0, 2).join(''));
-    const secs = [['cfg-perfil', 'Perfil'], ['cfg-cores', 'Cores'], ['cfg-marca', 'Sua marca'], ['cfg-guia', 'Guia'], ['cfg-negocio', 'Negócio e horário'], ['pagamento', 'Pagamento'], ['cfg-servicos', 'Serviços'], ['cfg-msgs', 'Mensagens'], ['cfg-nota', 'Nota fiscal'], ['cfg-assinatura', 'Minha assinatura']];
+    const secs = [['cfg-perfil', 'Perfil'], ['cfg-cores', 'Cores'], ['cfg-marca', 'Sua marca'], ['cfg-guia', 'Guia'], ['cfg-negocio', 'Negócio e horário'], ['pagamento', 'Pagamento'], ['cfg-servicos', 'Serviços'], ['cfg-msgs', 'Mensagens'], ['cfg-nota', 'Nota fiscal'], ['cfg-assinatura', 'Plano']];
     return `<a href="#mais">← Mais</a><h1>Configurações</h1><p class="sub">Seu perfil, as cores, a sua marca, o guia, o seu negócio e a sua assinatura.</p>
       <nav class="cfg-nav" aria-label="Seções das Configurações">${secs.map(([id, n]) => `<button type="button" data-sec="${id}">${n}</button>`).join('')}</nav>
       <section class="cfg-sec" id="cfg-perfil"><h2>Perfil</h2><div class="cartao cfg-eu"><span class="ini grande" aria-hidden="true">${foto}</span><div><b>${t(db.pro)}</b><small id="cfg-cargo-txt">Dono(a) · ${t(db.studio)}</small></div></div>
@@ -739,7 +740,7 @@ function comoUsar(k) {
 let blocoAss = null;
 function posConfig(tela) {
   const slot = tela.querySelector('#ass-slot');
-  if (slot && window.BRAssinatura) { if (blocoAss) slot.replaceWith(blocoAss); else blocoAss = BRAssinatura.montar(slot, { app: 'agendaessencial', nome: 'Jano', pagina: 'jano.html' }); }
+  if (slot && window.BRAssinatura) { if (blocoAss) slot.replaceWith(blocoAss); else blocoAss = BRAssinatura.montar(slot, { app: 'agendaessencial', nome: 'Jano', pagina: 'jano.html', rotulo: 'Seu plano' }); }
   const em = tela.querySelector('#cfg-email');
   if (em && window.BRAssinatura) BRAssinatura.conta().then((c) => {
     if (c.email) em.value = c.email;
@@ -763,7 +764,7 @@ function mostra() {
   if (r === 'config') NF.monta(tela);
   if (r === 'link') preencheVitrine();
   if (r === 'ia') { const el = $('#ia-boneco'); if (el) import('../base/assistente-ia.js?v=2').then((m) => { const b = m.personagemIA(el, db.conversa.length ? 'parado' : 'ola'); if (!db.conversa.length) b.estado('ola', 2600); else if (/Pensando/.test(db.conversa[db.conversa.length - 1].t)) b.estado('pensando'); else b.estado('explicando', 4000); }).catch(() => el.remove()); }
-  document.title = `${{ dia: 'Dia', resumo: 'Resumo', novo: rasc.remarca ? 'Remarcar' : 'Novo horário', clientes: 'Clientes', fimdomes: 'Fim do mês', link: 'Vitrine', aniversarios: 'Aniversários', lembretes: 'Lembretes', espera: 'Lista de espera', caixa: 'Caixa', mais: 'Mais', ia: 'Assistente', assinatura: 'Minha assinatura', dono: 'Painel do dono', config: 'Configurações' }[r] || 'Dia'} · ${db.studio || 'Agenda'}`;
+  document.title = `${{ dia: 'Dia', resumo: 'Resumo', novo: rasc.remarca ? 'Remarcar' : 'Novo horário', clientes: 'Clientes', fimdomes: 'Fim do mês', link: 'Vitrine', aniversarios: 'Aniversários', lembretes: 'Lembretes', espera: 'Lista de espera', caixa: 'Caixa', mais: 'Mais', ia: 'Assistente', assinatura: 'Plano', dono: 'Painel do dono', config: 'Configurações' }[r] || 'Dia'} · ${db.studio || 'Agenda'}`;
 }
 const ORDEM = { dia: 0, clientes: 1, novo: 2, link: 3, mais: 4 };
 let rotaAntes = location.hash.slice(1) || 'dia';
@@ -1030,6 +1031,8 @@ $('#recomecar').addEventListener('click', () => { localStorage.removeItem(CHAVE)
 if (window !== window.top) document.documentElement.classList.add('no-celular');
 if ('serviceWorker' in navigator && window === window.top) navigator.serviceWorker.register('sw.js').catch(() => {});
 mostra();
+// 21/12/2026: faixa "Seu plano vence em X dias" (3 dias antes, no dia e depois) e, se a pessoa ligou os avisos, a notificação do celular
+if (window.BRAssinatura && BRAssinatura.emConta() && BRAssinatura.aviso) setTimeout(() => BRAssinatura.aviso({ app: 'agendaessencial', nome: 'Jano', depoisDe: document.querySelector('header.topo'), href: '#assinatura', icone: new URL('icone-192.png', location.href).href }), 900);
 setTimeout(novidades, 1500); // depois da nuvem: se a conta recarregar a tela, o aviso ainda aparece
 // conta nova em branco: uma vez, o convite para trazer clientes e agenda (22/11/2026)
 if (CONTA && db.comecouVazia && !db.conviteVisto) setTimeout(() => { if (window === window.top && !db.clientes.length && !db.ags.length && !document.querySelector('.trava, .veu')) convite(); }, 1600);

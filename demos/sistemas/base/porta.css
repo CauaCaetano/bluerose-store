@@ -37,3 +37,8 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 .p-google-nota { margin: .5rem 0 0; font-size: .8rem; line-height: 1.45; opacity: .75; }
 .p-ou { display: flex; align-items: center; gap: .7rem; margin: 1rem 0 .4rem; font-size: .82rem; opacity: .7; }
 .p-ou::before, .p-ou::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+
+/* Pix na própria porta (base/pagar.js, 21/12/2026) */
+.p-pix { display: grid; gap: 6px; }
+.p-pix > small { color: #4d5363; font-size: .84rem; text-align: center; line-height: 1.4; }
+.p-pix .brp { --brp-cor: #1d2230; --brp-texto: #1d2230; --brp-mudo: #4d5363; --brp-fundo: #fff; scroll-margin-top: 12px; }

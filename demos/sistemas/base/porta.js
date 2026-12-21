@@ -2,6 +2,7 @@
 // empresa (nexo_espacos) e os dados da empresa na nuvem (nexo_registros, coleção _estado). Depois de tudo certo,
 // abre a tela do sistema em modo conta (?conta=<id>), onde conta-nuvem.js guarda cada alteração no banco.
 import './mesclar.js?v=1'; // window.veltriaMesclar: junta o que ficou só neste aparelho com a nuvem
+import './pagar.js?v=1'; // window.BRPagar: Pix na própria porta e volta do Mercado Pago (21/12/2026)
 const ID = document.documentElement.dataset.app;
 const V = window.VELTRIA_VERSOES[ID];
 const RAIZ = new URL('../../', location.href).href;
@@ -26,7 +27,10 @@ async function pagamentos(corpo) {
   if (error) { let j = {}; try { j = await error.context.json(); } catch { /* ok */ } const e = new Error(j.erro || error.message); e.dados = j; throw e; }
   return data;
 }
-const valeAssinatura = (a, h) => ['ativa', 'paga'].includes(a.status) || (a.status === 'teste' && a.teste_ate >= h) || (a.status === 'cancelada' && [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop() >= h);
+// 21/12/2026: igual ao servidor (nexo-pagamentos, sincronizarEspacos): 'ativa' com pago_ate vale até 5 dias depois dele.
+// Antes, um Pix vencido ainda com status 'ativa' contava como em dia: a porta não mostrava a tela de pagar e abria a empresa suspensa.
+const mais5 = (d) => new Date(Date.parse(`${String(d).slice(0, 10)}T12:00:00Z`) + 5 * 864e5).toISOString().slice(0, 10);
+const valeAssinatura = (a, h) => a.status === 'paga' || (a.status === 'ativa' && (a.forma !== 'pix' || !a.pago_ate || mais5(a.pago_ate) >= h)) || (a.status === 'teste' && a.teste_ate >= h) || (a.status === 'cancelada' && [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop() >= h);
 const valeEspaco = (e) => e.plano === 'ativo' || (e.plano === 'teste' && e.teste_ate >= hoje());
 
 // ---------------------------------------------------------------- entrar ou criar conta
@@ -81,33 +85,54 @@ function opcoesDePlano(upgrade) {
   const P = V.planos.pro, pro = [['-pro', 'Pro mensal', P.mensal, P.det], ['-pro-anual', 'Pro anual', P.anual, `${P.det}; 12 meses com 20% a menos`]];
   return upgrade ? pro : [['', 'Básico mensal', V.mensal, V.planos.basico], ['-anual', 'Básico anual', V.anual || anual(V.mensal), `${V.planos.basico}; 12 meses com 20% a menos`], ...pro];
 }
+// 21/12/2026: o Pix fica aqui mesmo (base/pagar.js): QR Code e copia e cola na porta, conferido a cada 5 s; quando entra,
+// a porta recarrega e abre o sistema sozinha. Antes, com o acesso vencido, só havia o cartão (a cliente que paga por Pix ficava presa).
 function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
   return new Promise(() => {
     const opcoes = opcoesDePlano(upgrade), marcado = V.padrao ? opcoes.findIndex(([s]) => s === V.padrao) : upgrade || !PEDIU_PRO ? 0 : opcoes.findIndex(([s]) => s === '-pro');
-    // sistemas sem teste grátis (V.semTeste, ex.: Peplo): paga na hora no cartão aqui ou no Pix pela página do sistema
+    // sistemas sem teste grátis (V.semTeste, ex.: Peplo): paga na hora, no Pix ou no cartão
     if (V.semTeste) semTeste = true;
+    const pagando = venceu || semTeste || upgrade; // sem o botão do teste: o Pix vira o botão principal
     const f = tela(`<h1>${upgrade ? `Mude para o ${esc(V.nome)} Pro` : venceu ? 'O acesso venceu' : `Comece a usar o ${esc(V.nome)}`}</h1>
-      <p class="p-sub">${upgrade ? `Tudo o que você já tem, mais ${esc(V.planos.pro.det.replace(/^tudo do Básico \+ /, ''))}. A assinatura do Básico é encerrada quando o Pro começar, sem cobrança em dobro. Prefere Pix? <a href="${RAIZ}${V.pagina}#precos">Pague com Pix pela página do ${esc(V.nome)}</a>.` : venceu ? 'Seus dados estão guardados. Assine para voltar a usar de onde parou.' : V.semTeste ? `Assine e o ${esc(V.nome)} fica liberado assim que o pagamento for aprovado. Sem fidelidade: cancele quando quiser em Minha conta. Prefere Pix? <a href="${RAIZ}${V.pagina}#precos">Pague com Pix pela página do ${esc(V.nome)}</a>.` : 'Teste 7 dias grátis com os dados da sua empresa. Cadastre o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura mensal começa no 8º dia. Cancele quando quiser em Minha conta.'}</p>
+      <p class="p-sub">${upgrade ? `Tudo o que você já tem, mais ${esc(V.planos.pro.det.replace(/^tudo do Básico \+ /, ''))}. A assinatura do Básico é encerrada quando o Pro começar, sem cobrança em dobro.` : venceu ? 'Seus dados estão guardados. Pague por Pix ou cartão e volte de onde parou, aqui mesmo.' : V.semTeste ? `Pague por Pix ou cartão e o ${esc(V.nome)} fica liberado assim que o pagamento for aprovado. Sem fidelidade: cancele quando quiser.` : 'Teste 7 dias grátis com os dados da sua empresa. Cadastre o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura mensal começa no 8º dia. Cancele quando quiser em Minha conta.'}</p>
       ${motivo ? `<p class="p-aviso">${esc(motivo)}</p>` : ''}
-      ${venceu || semTeste || upgrade ? '' : `<button class="p-bt" data-teste>Começar os 7 dias grátis</button><p class="p-ou">o teste é no plano mensal escolhido · ou assine agora</p>`}
+      ${pagando ? '' : `<button class="p-bt" data-teste>Começar os 7 dias grátis</button><p class="p-ou">o teste é no plano mensal escolhido · ou assine agora</p>`}
       <form novalidate><fieldset class="p-planos"><legend>Plano</legend>${opcoes.map(([suf, nome, valor, det], i) => `<label><input type="radio" name="plano" value="${suf}" ${i === Math.max(0, marcado) ? 'checked' : ''}><span><b>${nome}</b><em>${reais(valor)}${suf.includes('anual') ? '/ano' : '/mês'}</em><small>${det}</small></span></label>`).join('')}</fieldset>
-      <label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="${esc(email)}" required><small>A assinatura fica nessa conta do Mercado Pago, no cartão. Sem fidelidade: cancele quando quiser em Minha conta.</small></label>
-      <label class="p-aceite"><input type="checkbox" name="ok" required><span>Tenho 18 anos ou mais e aceito os <a href="${RAIZ}termos.html" target="_blank" rel="noopener">Termos de Serviço</a> e a cobrança automática do plano escolhido${venceu || semTeste || upgrade ? '' : ' (no teste grátis, só a partir do 8º dia, se eu não cancelar)'}.</span></label>
-      <p class="p-erro" role="alert"></p><button class="p-bt ${venceu || semTeste || upgrade ? '' : 'p-bt-2'}">Assinar no Mercado Pago</button></form>
+      <div class="p-pix"><button type="button" class="p-bt ${pagando ? '' : 'p-bt-2'}" data-pix>Pagar com Pix</button><small>Libera na hora, sem sair daqui. Sem cobrança automática: no fim do período você paga um novo Pix.</small><div data-pix-area></div></div>
+      <p class="p-ou">ou no cartão, com renovação automática</p>
+      <label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="${esc(email)}" required><small>A assinatura fica nessa conta do Mercado Pago, no cartão. Sem fidelidade: cancele quando quiser.</small></label>
+      <label class="p-aceite"><input type="checkbox" name="ok" required><span>Tenho 18 anos ou mais e aceito os <a href="${RAIZ}termos.html" target="_blank" rel="noopener">Termos de Serviço</a> e a cobrança automática do plano escolhido${pagando ? '' : ' (no teste grátis, só a partir do 8º dia, se eu não cancelar)'}.</span></label>
+      <p class="p-erro" role="alert"></p><button class="p-bt p-bt-2">Pagar com cartão</button></form>
       <p class="p-links">${upgrade ? `<a href="${RAIZ}demos/sistemas/${V.pasta}/${V.entrada}?conta=${V.id}">Voltar ao app</a><span>·</span>` : ''}<a href="${RAIZ}demos/sistemas/${V.pasta}/">Ver a demonstração</a><span>·</span><a href="${RAIZ}conta.html">Minha conta</a><span>·</span><a href="#" data-sair>Sair</a></p>`);
     f.querySelector('[data-sair]').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
-    const form = f.querySelector('form'), erro = f.querySelector('.p-erro');
+    const form = f.querySelector('form'), erro = f.querySelector('.p-erro'), volta = location.origin + location.pathname;
+    // Pix: o mesmo plano marcado acima; trocar o plano com o QR Code aberto fecha o QR Code (o valor mudou)
+    let pixAtual = null;
+    const bp = f.querySelector('[data-pix]'), areaPix = f.querySelector('[data-pix-area]');
+    const fechaPix = () => { if (pixAtual) { pixAtual.parar(); pixAtual = null; areaPix.innerHTML = ''; bp.disabled = false; } };
+    form.querySelectorAll('input[name=plano]').forEach((r) => r.addEventListener('change', fechaPix));
+    bp.addEventListener('click', () => {
+      if (!window.BRPagar) { erro.textContent = 'Não deu para abrir o Pix agora. Atualize a página.'; return; }
+      fechaPix(); bp.disabled = true; erro.textContent = '';
+      pixAtual = window.BRPagar.pix(areaPix, {
+        chamar: pagamentos, produto: `a-sis-${V.id}${form.plano.value}`,
+        aoPagar: () => { bp.textContent = `Abrindo o ${V.nome}…`; setTimeout(() => location.reload(), 1500); }
+      });
+      areaPix.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => { bp.disabled = false; }, 4000); // pode pedir de novo; o servidor devolve o mesmo QR Code enquanto ele vale
+    });
+    const cartao = (op) => (window.BRPagar ? window.BRPagar.cartao({ chamar: pagamentos, volta, ...op }) : pagamentos({ acao: 'iniciar', produto: op.produto, teste: op.teste, email_mp: op.emailMp }).then((j) => { location.href = j.link; }));
     f.querySelector('[data-teste]')?.addEventListener('click', async (e) => {
       if (!form.reportValidity()) return;   // o teste também pede o e-mail do Mercado Pago e o aceite; é sempre no plano mensal (o anual escolhido vira o mensal do mesmo plano)
       const bt = e.currentTarget; bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
-      try { const j = await pagamentos({ acao: 'iniciar', produto: `a-sis-${V.id}${form.plano.value.replace(/-anual$/, '')}`, teste: true, email_mp: form.mp.value.trim() }); location.href = j.link; }
+      try { await cartao({ produto: `a-sis-${V.id}${form.plano.value.replace(/-anual$/, '')}`, teste: true, emailMp: form.mp.value.trim() }); }
       catch (x) { bt.disabled = false; bt.textContent = 'Começar os 7 dias grátis'; if (x.dados?.sem_teste) { bt.remove(); f.querySelector('.p-ou')?.remove(); erro.textContent = `${x.message} Escolha um plano abaixo.`; } else erro.textContent = x.message; }
     });
     form.onsubmit = async (e) => {
       e.preventDefault(); if (!form.reportValidity()) return;
-      const bt = form.querySelector('button'); bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
-      try { const j = await pagamentos({ acao: 'iniciar', produto: `a-sis-${V.id}${form.plano.value}`, email_mp: form.mp.value.trim() }); location.href = j.link; }
-      catch (x) { bt.disabled = false; bt.textContent = 'Assinar no Mercado Pago'; erro.textContent = x.message; }
+      const bt = form.querySelector('button.p-bt-2:not([data-pix])'); bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
+      try { await cartao({ produto: `a-sis-${V.id}${form.plano.value}`, emailMp: form.mp.value.trim() }); }
+      catch (x) { bt.disabled = false; bt.textContent = 'Pagar com cartão'; erro.textContent = x.message; }
     };
   });
 }

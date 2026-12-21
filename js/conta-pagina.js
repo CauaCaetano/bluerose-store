@@ -5,6 +5,15 @@
   var esc = C.esc, reais = C.reais, resumo = document.getElementById('conta-resumo');
   function appUrl(app) { return app === 'anshur' ? 'anshur/' : app === 'auditor-margem' ? 'auditor-margem/' : app === 'piso-pro' ? 'piso-frete-antt/pro/' : app === 'radar-rj' ? 'radar-recuperacao-judicial/painel.html' : 'app/' + esc(app) + '/'; } // o Anshur fica em /anshur/, os outros em app/<sistema>/
   var params = new URLSearchParams(location.search), volta = params.get('volta');
+  // endereço do app guardado por base/pagar.js antes de abrir o Mercado Pago: só a porta de um sistema deste site, por 6 horas
+  function voltaDoApp(id) {
+    try {
+      var x = JSON.parse(localStorage.getItem('br-volta-pagamento') || 'null');
+      if (!x || x.id !== id || Date.now() - Number(x.t || 0) > 6 * 3600e3) return null;
+      var u = new URL(x.url, location.href);
+      return u.origin === location.origin && /^\/app\/[a-z0-9-]+\/?$/.test(u.pathname) ? u.origin + u.pathname : null;
+    } catch (e) { return null; }
+  }
   if (volta && !/^[A-Za-z0-9_-]{1,64}$/.test(volta)) volta = null; /* id de assinatura: só caracteres seguros (UUID ou número) */
   var NOMES = { teste: 'Teste grátis', assinatura: 'Assinatura', compra: 'Compra' };
   var APPS = ['crm', 'agenda', 'financeiro', 'gestao', 'juridico', 'clinica', 'academia', 'restaurante', 'imobiliaria', 'oficina', 'farmacia', 'obras', 'cerimonial', 'pragas', 'ofixl'];
@@ -188,7 +197,17 @@
       var todas = j.assinaturas || [], l = visiveis(todas), v = !doCache && volta && todas.filter(function (x) { return x.id === volta; })[0], aviso = '';
       TOKENS = j.tokens || {}; tokenMostrado = {};
       if (v) {
-        aviso = v.status === 'teste' ? '<div class="conta-aviso ok">Cartão cadastrado. O seu teste grátis está valendo até ' + data(v.teste_ate) + '. <a href="' + appUrl(v.app) + '">Abrir o sistema agora →</a></div>'
+        // 21/12/2026: veio do cartão aberto dentro do app (base/pagar.js guardou a volta): mostra o caminho de volta e,
+        // com o pagamento aprovado, devolve a pessoa ao app sozinha (no app instalado, o Mercado Pago volta para cá)
+        var doApp = voltaDoApp(v.id), ok = ['teste', 'ativa', 'paga'].indexOf(v.status) >= 0;
+        if (doApp) {
+          try { localStorage.removeItem('br-volta-pagamento'); } catch (e) { /* segue */ }
+          if (ok) setTimeout(function () { location.replace(doApp); }, 1800);
+        }
+        aviso = doApp ? (ok ? '<div class="conta-aviso ok">Pagamento confirmado. Obrigado! Voltando para o app… <a href="' + esc(doApp) + '">Voltar agora →</a></div>'
+          : v.status === 'recusada' ? '<div class="conta-aviso er">' + esc(v.motivo || 'O pagamento não foi aprovado.') + ' <a href="' + esc(doApp) + '">Voltar para o app</a></div>'
+          : '<div class="conta-aviso">Ainda não recebemos a confirmação do Mercado Pago. Ela chega em alguns minutos. <a href="' + esc(doApp) + '">Voltar para o app</a></div>') : '';
+        if (!aviso) aviso = v.status === 'teste' ? '<div class="conta-aviso ok">Cartão cadastrado. O seu teste grátis está valendo até ' + data(v.teste_ate) + '. <a href="' + appUrl(v.app) + '">Abrir o sistema agora →</a></div>'
           : v.status === 'ativa' || v.status === 'paga' ? '<div class="conta-aviso ok">Pagamento confirmado. Obrigado!' + (v.app ? ' <a href="' + appUrl(v.app) + '">Abrir o sistema →</a>' : '') + '</div>'
           : v.status === 'recusada' ? '<div class="conta-aviso er">' + esc(v.motivo || 'Não foi possível liberar o teste.') + '</div>'
           : '<div class="conta-aviso">Ainda não recebemos a confirmação do Mercado Pago. Se você terminou o pagamento, ela chega em alguns minutos: atualize esta página.</div>';
