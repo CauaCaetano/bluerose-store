@@ -2,7 +2,8 @@
  * Blue Rose · bloco "Plano" / "Minha assinatura" dentro das Configurações de cada sistema (Jano, Arca, Peplo, Annona, Atria, Popina).
  * Bloco compartilhado: só a assinatura. O resto das Configurações é de cada sistema, com o visual dele.
  *
- *   BRAssinatura.montar(elemento, { app: 'peplo', nome: 'Peplo', mensal: 59, anual: 566, pagina: 'peplo.html', titulo: 'h2', rotulo: 'Seu plano' })
+ *   BRAssinatura.montar(elemento, { app: 'peplo', nome: 'Peplo', mensal: 59, anual: 566, pagina: 'peplo.html', titulo: 'h2', rotulo: 'Seu plano', push: false })
+ *     push: true inscreve o aparelho no Web Push (aviso com o app fechado). Só ligue em sistema cujo sw.js trata 'push' (hoje: Jano).
  *   BRAssinatura.aviso({ app, depoisDe: elemento, href: '#assinatura', icone, nome })   faixa "Seu plano vence em X dias" (+ notificação)
  *
  * - Demonstração (sem ?conta): plano de exemplo; Pix, cartão e Cancelar só simulam ("Na demonstração nada é cobrado").
@@ -37,7 +38,7 @@
   var pagarP = null;
   function comPagar() {
     if (window.BRPagar) return Promise.resolve(window.BRPagar);
-    if (!pagarP) pagarP = new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = BASE + 'pagar.js?v=1'; s.onload = function () { ok(window.BRPagar); }; s.onerror = function () { pagarP = null; falha(new Error('Não deu para abrir o pagamento agora. Confira a internet e tente de novo.')); }; document.head.appendChild(s); });
+    if (!pagarP) pagarP = new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = BASE + 'pagar.js?v=2'; s.onload = function () { ok(window.BRPagar); }; s.onerror = function () { pagarP = null; falha(new Error('Não deu para abrir o pagamento agora. Confira a internet e tente de novo.')); }; document.head.appendChild(s); });
     return pagarP;
   }
   // uma pergunta ao servidor por abertura do app, dividida entre o bloco "Plano" e a faixa de vencimento
@@ -98,12 +99,28 @@
   }
 
   // "Avisar quando o plano vencer": a permissão só é pedida neste botão, nunca sozinha ao abrir
-  function textoAvisar() {
+  function textoAvisar(o) {
     var P = window.BRPagar, st = P ? P.avisos.estado() : (('Notification' in window) ? Notification.permission : 'sem');
+    var fechado = !!(o && o.push && P && P.avisos.podePush && P.avisos.podePush());
+    var quando = fechado ? 'mesmo com o app fechado' : 'quando você abrir o app';
     if (st === 'sem') return '';
-    if (st === 'granted') return '<p class="br-ass-mudo"><b>Avisos ligados neste aparelho.</b> Quando você abrir o app perto do vencimento (3 dias antes, no dia e depois), o celular mostra um aviso.</p>';
+    if (st === 'granted') return '<p class="br-ass-mudo"><b>Avisos ligados neste aparelho.</b> Perto do vencimento (3 dias antes, no dia e depois), o celular mostra um aviso, ' + quando + '.</p>';
     if (st === 'denied') return '<p class="br-ass-mudo">Os avisos deste app estão bloqueados no aparelho. Para ligar, abra as configurações do navegador ou do celular, procure Notificações e libere este site.</p>';
-    return '<button type="button" class="br-ass-bt" data-br-ass="avisar">Avisar quando o plano vencer</button><p class="br-ass-mudo">O celular avisa 3 dias antes, no dia e depois do vencimento, quando você abrir o app.</p>';
+    return '<button type="button" class="br-ass-bt" data-br-ass="avisar">Avisar quando o plano vencer</button><p class="br-ass-mudo">O celular avisa 3 dias antes, no dia e depois do vencimento, ' + quando + '.</p>';
+  }
+
+  // Web Push (21/12/2026): com a permissão dada, inscreve este aparelho no servidor (nexo_push_inscrever) para o aviso
+  // chegar com o app fechado (edge function nexo-push-aviso, todo dia às 9h). Só no modo conta e só nos sistemas com
+  // montar({ push: true }) (o Jano, que trata o push no sw.js). A chave abaixo é a PÚBLICA (a privada fica no servidor).
+  var PUSH_CHAVE = 'BNt5U-JxyNGPf-jnqTEMxmprdJaewGCHF6Q7doM8BTd7tF6jA-6zER_htGRQr7Qv3zbnRfEZnEeuxhFsbOF00KA';
+  var pushFeito = {};
+  function inscreverPush(o, P) {
+    if (!o || !o.push || !emConta() || !window.veltriaCliente || pushFeito[o.app] || !P || !P.avisos.inscrever) return Promise.resolve(false);
+    pushFeito[o.app] = true;
+    return P.avisos.inscrever(PUSH_CHAVE, function (s) {
+      return window.veltriaCliente().then(function (sb) { return sb.rpc('nexo_push_inscrever', { p_app: o.app, p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth }); })
+        .then(function (r) { if (r && r.error) throw r.error; });
+    }).then(function (ok) { if (!ok) pushFeito[o.app] = false; return ok; });
   }
 
   // ------------------------------------------------------------ demonstração
@@ -166,7 +183,10 @@
         return;
       }
       pintaDono();
-      comPagar().then(function () { var a = el.querySelector('[data-br-ass-avisar]'); if (a) a.innerHTML = textoAvisar(); }).catch(function () {});
+      comPagar().then(function (P) {
+        var a = el.querySelector('[data-br-ass-avisar]'); if (a) a.innerHTML = textoAvisar(o);
+        if (P.avisos.estado() === 'granted') inscreverPush(o, P); // quem já tinha ligado os avisos: inscreve (ou renova) o aparelho sem perguntar de novo
+      }).catch(function () {});
     });
     function pintaDono(extra) {
       if (pixAberto) { pixAberto.parar(); pixAberto = null; }
@@ -194,7 +214,7 @@
         nota: (pix ? 'No Pix não há cobrança automática: pague um novo Pix até o vencimento. Prefere não se preocupar? Assine no cartão e a renovação é automática.' : cartaoAtivo && !gratis && !brinde ? 'No cartão a assinatura renova sozinha. Se preferir, pague por Pix: quando o Pix entra, a cobrança no cartão é encerrada.' : 'Pague por Pix ou cartão aqui mesmo, sem sair do app.') + (a.motivo ? '<br>' + esc(a.motivo) : ''),
         pagar: { pode: !brinde && !gratis, cartao: cartaoAtivo ? 'Trocar o cartão' : 'Pagar com cartão' },
         cancelar: { pode: podeCancelar, porque: brinde ? 'Este plano é brinde de outra assinatura: não tem cobrança e acaba junto com ela.' : a.status === 'cancelada' ? 'Esta assinatura já está cancelada.' : '' },
-        avisar: window.BRPagar || ('Notification' in window) ? textoAvisar() : ''
+        avisar: window.BRPagar || ('Notification' in window) ? textoAvisar(o) : ''
       });
       if (extra) msg(el, extra[0], extra[1]);
     }
@@ -244,7 +264,8 @@
       b.disabled = true;
       comPagar().then(function (P) {
         return P.avisos.pedir().then(function (r) {
-          var a = el.querySelector('[data-br-ass-avisar]'); if (a) a.innerHTML = textoAvisar();
+          var a = el.querySelector('[data-br-ass-avisar]'); if (a) a.innerHTML = textoAvisar(o);
+          if (r === 'granted') inscreverPush(o, P);
           if (r === 'granted') P.avisos.mostrar('Avisos do plano ligados', 'Vamos avisar aqui quando o plano do ' + o.nome + ' estiver perto de vencer.', { tag: 'br-plano-' + o.app, icone: (faixaOp[o.app] || {}).icone });
         });
       }).catch(function () { b.disabled = false; });

@@ -13,6 +13,7 @@
  *   BRPagar.vencimento(assinatura) → { fim, dias } quando a renovação depende da pessoa (Pix ou cancelada); senão null
  *   BRPagar.textoVence(dias, fim) → "Seu plano vence em 3 dias" etc.
  *   BRPagar.avisos: { pode(), estado(), pedir(), mostrar(titulo, corpo, { tag, url, icone }) }  (Notification API)
+ *     + podePush(), inscrever(chaveVapidPublica, salvar)  (Web Push: o aviso chega com o app fechado; só o Jano por enquanto)
  * Nada aqui guarda dado de pagamento: só o id da assinatura e o endereço de volta, no próprio aparelho.
  */
 (function () {
@@ -157,6 +158,29 @@
       return reg.then(function (r) {
         if (r && r.showNotification) return r.showNotification(titulo, opc).then(function () { return true; });
         var n = new Notification(titulo, opc); n.onclick = function () { try { window.focus(); } catch (e) { /* segue */ } n.close(); }; return true;
+      }).catch(function () { return false; });
+    },
+    // Web Push (21/12/2026): inscreve este aparelho para o aviso chegar com o app fechado (servidor: nexo-push-aviso).
+    // chave: chave pública VAPID (base64url). salvar({ endpoint, p256dh, auth }) grava no banco e devolve Promise.
+    // Só depois da permissão dada; nunca pede permissão sozinho. Devolve Promise<boolean>.
+    podePush: function () { return avisos.pode() && 'serviceWorker' in navigator && 'PushManager' in window; },
+    inscrever: function (chave, salvar) {
+      if (!avisos.podePush() || avisos.estado() !== 'granted' || !chave || typeof salvar !== 'function') return Promise.resolve(false);
+      var bytes = function (b64) { var s = String(b64).replace(/-/g, '+').replace(/_/g, '/'); s += '===='.slice(s.length % 4 || 4); var r = atob(s), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; };
+      var igual = function (a, b) { if (!a || !b) return false; a = new Uint8Array(a); if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+      var k = bytes(chave), sw = navigator.serviceWorker;
+      var reg = Promise.race([sw.ready, new Promise(function (ok) { setTimeout(ok, 6000); }).then(function () { return sw.getRegistration(); })]);
+      return reg.then(function (r) {
+        if (!r || !r.pushManager) return null;
+        return r.pushManager.getSubscription().then(function (s) {
+          if (s && igual(s.options && s.options.applicationServerKey, k)) return s;
+          return (s ? s.unsubscribe().catch(function () {}) : Promise.resolve()).then(function () { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); });
+        });
+      }).then(function (s) {
+        if (!s) return false;
+        var j = s.toJSON(), ks = j.keys || {};
+        if (!j.endpoint || !ks.p256dh || !ks.auth) return false;
+        return Promise.resolve(salvar({ endpoint: j.endpoint, p256dh: ks.p256dh, auth: ks.auth })).then(function () { return true; });
       }).catch(function () { return false; });
     }
   };

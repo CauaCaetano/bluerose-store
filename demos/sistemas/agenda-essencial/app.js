@@ -740,7 +740,7 @@ function comoUsar(k) {
 let blocoAss = null;
 function posConfig(tela) {
   const slot = tela.querySelector('#ass-slot');
-  if (slot && window.BRAssinatura) { if (blocoAss) slot.replaceWith(blocoAss); else blocoAss = BRAssinatura.montar(slot, { app: 'agendaessencial', nome: 'Jano', pagina: 'jano.html', rotulo: 'Seu plano' }); }
+  if (slot && window.BRAssinatura) { if (blocoAss) slot.replaceWith(blocoAss); else blocoAss = BRAssinatura.montar(slot, { app: 'agendaessencial', nome: 'Jano', pagina: 'jano.html', rotulo: 'Seu plano', push: true }); }
   const em = tela.querySelector('#cfg-email');
   if (em && window.BRAssinatura) BRAssinatura.conta().then((c) => {
     if (c.email) em.value = c.email;
@@ -1033,6 +1033,8 @@ if ('serviceWorker' in navigator && window === window.top) navigator.serviceWork
 mostra();
 // 21/12/2026: faixa "Seu plano vence em X dias" (3 dias antes, no dia e depois) e, se a pessoa ligou os avisos, a notificação do celular
 if (window.BRAssinatura && BRAssinatura.emConta() && BRAssinatura.aviso) setTimeout(() => BRAssinatura.aviso({ app: 'agendaessencial', nome: 'Jano', depoisDe: document.querySelector('header.topo'), href: '#assinatura', icone: new URL('icone-192.png', location.href).href }), 900);
+// 21/12/2026: tocou no aviso do plano (Web Push) com o app fechado: o sw.js abriu a porta e deixou a marca; aqui vai para o Plano
+if (window.BRAssinatura && BRAssinatura.emConta() && window === window.top && 'caches' in window) caches.open('jano-abrir-plano').then((c) => c.match('marca').then((r) => (r ? r.text() : '')).then((t) => { c.delete('marca'); if (t && Date.now() - Number(t) < 10 * 60e3) location.hash = '#assinatura'; })).catch(() => {});
 setTimeout(novidades, 1500); // depois da nuvem: se a conta recarregar a tela, o aviso ainda aparece
 // conta nova em branco: uma vez, o convite para trazer clientes e agenda (22/11/2026)
 if (CONTA && db.comecouVazia && !db.conviteVisto) setTimeout(() => { if (window === window.top && !db.clientes.length && !db.ags.length && !document.querySelector('.trava, .veu')) convite(); }, 1600);
