@@ -1,6 +1,7 @@
 // Anshar · refrigeração: regras sem tela (nome do aparelho, rotinas do PMOC, o que vence primeiro e a folha do plano para imprimir).
 // Arquivo sem DOM, para ler e testar fácil. Tudo o que vem do banco passa por esc().
 import { esc, dataBR, maisDias, diaDe, plural, horaBR } from './util.js';
+import { rtRel } from './refrigeracao6-regras.js'; // parte 6: responsável técnico no relatório do cliente
 
 // ---------------------------------------------------------------- cadastro rápido do aparelho: tudo em botões
 export const TIPOS = ['Split hi-wall', 'Cassete', 'Piso-teto', 'Duto', 'Janela', 'Multi-split', 'VRF', 'Câmara fria', 'Geladeira ou freezer'];
@@ -241,7 +242,7 @@ export function relatorioHTML(o, { gerado } = {}) {
   const e = o.empresa || {}, c = o.cliente || {}, k = o.contrato || {}, l = o.local, n = contasRel(o), fotos = o.fotos || [], num = (v) => v.numero ?? '';
   const visita = (id) => n.visitas.find((v) => v.id === id);
   return `<article class="pmoc-folha rf-rel">
-  <header class="pm-topo"><div>${e.logo ? `<img class="logo-emp" src="${esc(e.logo)}" alt="">` : ''}<h1>${esc(e.nome || '')}</h1><p>${esc([e.documento, e.endereco, e.telefone].filter(Boolean).join(', '))}</p></div><p class="num">Relatório<b>Contrato ${esc(k.numero ?? '')}</b><small>${dataBR(o.de)} a ${dataBR(o.ate)}</small></p></header>
+  <header class="pm-topo"><div>${e.logo ? `<img class="logo-emp" src="${esc(e.logo)}" alt="">` : ''}<h1>${esc(e.nome || '')}</h1><p>${esc([e.documento, e.endereco, e.telefone].filter(Boolean).join(', '))}</p>${o.rt?.nome ? `<p>Responsável técnico: ${esc(o.rt.nome)}${o.rt.registro ? `, ${esc(o.rt.registro)}` : ''}</p>` : ''}</div><p class="num">Relatório<b>Contrato ${esc(k.numero ?? '')}</b><small>${dataBR(o.de)} a ${dataBR(o.ate)}</small></p></header>
   <h2 class="pm-tit">Relatório de manutenção do período</h2>
   <p class="pm-lei">${esc(c.nome || '')}${l?.nome ? `, ${esc(l.nome)}` : ''}${(l?.endereco || c.endereco) ? `. ${esc(l?.endereco || c.endereco)}` : ''}. ${esc(k.titulo || '')}, visita ${esc(CADA[k.cada_meses] || '')}.</p>
   <section class="rf-rel-n"><div><b>${n.feitas} de ${n.previstas}</b><span>visitas feitas de ${plural(n.previstas, 'prevista', 'previstas')}</span></div><div><b class="${n.nao ? 'pm-venc' : ''}">${n.nao}</b><span>${n.nao === 1 ? 'visita não concluída' : 'visitas não concluídas'}</span></div><div><b>${n.ok} de ${n.dev}</b><span>rotinas feitas${n.na ? `; ${n.na} não se aplicam` : ''}</span></div><div><b>${(o.aparelhos || []).length}</b><span>${(o.aparelhos || []).length === 1 ? 'aparelho no contrato' : 'aparelhos no contrato'}</span></div></section>
@@ -249,6 +250,7 @@ export function relatorioHTML(o, { gerado } = {}) {
   <section><h3>Rotinas por aparelho</h3>${n.porAp.length ? `<table class="pm-tab"><thead><tr><th>Aparelho</th><th>Visitas</th><th>Feitas</th><th>Não se aplica</th><th>Pendentes</th></tr></thead><tbody>${n.porAp.map((z) => `<tr><td>${esc(z.aparelho.nome)}</td><td>${z.visitas}</td><td>${z.feito} de ${z.devidas}</td><td>${z.na}${z.naMotivos.length ? `<small class="pm-na">${z.naMotivos.slice(0, 6).map((x) => `${dataBR(x.data)}, ${esc(x.t)}: ${esc(x.motivo || 'sem motivo anotado')}`).join('<br>')}</small>` : ''}</td><td class="${z.pend ? 'pm-venc' : ''}">${z.pend}${z.pendentes.length ? `<small class="pm-na">${z.pendentes.slice(0, 6).map((x) => `${dataBR(x.data)}, ${esc(x.t)}`).join('<br>')}</small>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma visita concluída neste período.</p>'}</section>
   ${(o.trocas || []).filter((t) => t.data >= o.de && t.data <= o.ate).length ? trocasHTML(o.trocas.filter((t) => t.data >= o.de && t.data <= o.ate)) : ''}
   ${assinaturasHTML(o.assinaturas || [])}
+  ${rtRel(o.rt)}
   ${fotos.length ? `<section><h3>Fotos${Number(o.fotos_total) > fotos.length ? ` <small>(${fotos.length} de ${o.fotos_total})</small>` : ''}</h3><div class="rf-rel-fotos">${fotos.map((f) => { const v = visita(f.pedido); return `<figure><img src="${esc(f.foto)}" alt="${esc(f.legenda || 'Foto da visita')}"><figcaption>${esc(f.legenda || 'Foto')}${v ? `, visita de ${dataBR(v.data)}` : ''}</figcaption></figure>`; }).join('')}</div></section>` : ''}
   <p class="pm-pe">Relatório gerado em ${dataBR(gerado || o.hoje)} pelo sistema, com o que os técnicos registraram em cada visita. ${esc(e.nome || '')}${e.telefone ? `, ${esc(e.telefone)}` : ''}.</p>
 </article>`;

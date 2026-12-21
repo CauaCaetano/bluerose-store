@@ -15,6 +15,7 @@ import { compras, fornecedoresT } from './t-compras.js';
 import ajuda from './t-ajuda.js';
 import { avisos } from './avisos.js';
 import { ligarPerfil, lerPerfil, visivel, talvezQuestionario } from './perfil.js';
+import * as nG6 from './geral6.js'; // geral 6 (35-geral6.sql): cobrança dos contratos, estoque por local, resultado, funil
 import * as nAssist from './assistencia.js'; // assistência técnica: receber aparelho (20-assistencia.sql)
 import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js'; import * as nBoleto from './novo-boleto.js'; import * as nGrade from './novo-grade.js'; import * as nDedet from './novo-dedetizacao.js'; import * as nImportar from './novo-importar.js';
 import * as nRefri from './refrigeracao.js'; import { comCampo, carregarCampo, abrirGuardado, faixaCampo, ligarCampo } from './campo.js'; // refrigeração (PMOC, aparelho em 1 toque) e técnico sem sinal
@@ -38,7 +39,7 @@ const MENU = {
 const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
   admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades'], ['ajustes?aba=mensagens', 'Mensagens e cobrança']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
 // funções novas de cada área: telas e itens de menu vêm dos arquivos novo-*.js
-for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin], ['estoque', nGrade], ['servicos', nDedet], ['admin', nImportar], ['servicos', nRefri]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
+for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin], ['estoque', nGrade], ['servicos', nDedet], ['admin', nImportar], ['servicos', nRefri], ['servicos', nG6], ['vendas', nG6.vendas], ['estoque', nG6.estoque], ['financeiro', nG6.financeiro]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
 Object.assign(R, nAssist.rotas); MENU.servicos.splice(1, 0, ...nAssist.menu); MENU.admin.splice(2, 0, ['ajustes?aba=sistema', 'Montar o sistema', 'repete']); ligarPerfil(MENU, R); // questionário da primeira entrada (perfil.js)
 const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new Set([...l.map((x) => (Array.isArray(x) ? x[0] : x).split('?')[0]), ...(PARTES[k] || []).flat().map((x) => x[0].split('?')[0]), 'ajuda', ...(k === 'estoque' || k === 'admin' ? [] : ['pedido', 'cliente'])])]));
 for (const k of ['vendas', 'servicos', 'financeiro']) DENTRO[k].add('importar'); // atalho em Clientes: quem cadastra cliente importa sem ir para a Administração
@@ -126,7 +127,10 @@ function faixa() {
 export async function feito(msg, ...tabelas) { if (tabelas.length) await carregar(...tabelas); desenhar(true); sino(); if (msg) toast(msg); }
 // filtro digitado: só redesenha quando a pessoa para de digitar, e o cursor fica onde estava
 export const filtrando = devagar(() => { const a = document.activeElement, sel = a?.id && a.closest('#tela') ? [a.id, a.selectionStart] : null; desenhar(true); if (sel) { const n = document.getElementById(sel[0]); n?.focus(); try { n?.setSelectionRange(sel[1], sel[1]); } catch { /* campo sem cursor */ } } });
-function sino() { const b = $('[data-sino] b'); if (!b) return; const n = avisos().filter((x) => x.novo).length; b.textContent = n > 9 ? '9+' : n; b.hidden = !n; }
+// cliente respondeu o orçamento pelo link enquanto o sistema estava aberto: além do sino, um aviso na hora (assistência parte 6)
+let respVistas = null;
+function sino() { const b = $('[data-sino] b'); if (!b) return; const l = avisos(), n = l.filter((x) => x.novo).length; b.textContent = n > 9 ? '9+' : n; b.hidden = !n;
+  const r = l.filter((x) => /^(aceito|recusado)/.test(x.k)); if (respVistas) r.filter((x) => !respVistas.has(x.k)).forEach((x) => toast(`${x.t}. ${x.d}`, x.urge ? 'erro' : undefined)); respVistas = new Set([...(respVistas || []), ...r.map((x) => x.k)]); }
 export const ir = (h) => { if (location.hash === h) desenhar(); else location.hash = h; };
 
 // campo com busca: a tela diz o que achar (buscas) e o que fazer (escolhe)

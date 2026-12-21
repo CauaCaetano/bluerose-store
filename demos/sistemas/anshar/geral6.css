@@ -1,0 +1,50 @@
+/* Anshar · geral, parte 6: cobrança dos contratos, estoque por local, Meu carro, Resultado dos serviços, funil e bloco no pedido. Carregado por js/geral6.js. */
+.g6-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.g6-nums li { min-width: 0; padding: 12px 14px; border: 1px solid var(--linha); background: #fff; }
+.g6-nums b { display: block; font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; } .g6-nums b small { font-size: .85rem; font-weight: 600; color: var(--cinza); }
+.g6-nums span { display: block; color: var(--cinza); font-size: .9rem; }
+.g6-nums li > small { display: block; margin-top: 6px; color: var(--cinza); font-size: .8rem; line-height: 1.35; }
+.g6-nums li.tarde b { color: var(--vermelho, #b3261e); }
+.g6-duas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.g6-duas > aside { display: grid; gap: 12px; min-width: 0; }
+.g6-duas > section, .g6-duas > div { min-width: 0; }
+.g6-funil + .g6-duas, .g6-duas:has(> section + section) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.g6-per { flex-wrap: wrap; align-items: end; gap: 8px 10px; }
+.g6-per label { display: grid; gap: 2px; font-size: .875rem; }
+.g6-carros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.g6-carros .etq { display: inline-flex; align-items: center; gap: 6px; }
+.g6-loc td.d, .g6-loc th.d { white-space: nowrap; }
+.g6-carro { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--linha); background: #fff; }
+.g6-carro li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--linha-2); }
+.g6-carro li:last-child { border-bottom: 0; }
+.g6-funil dl { display: grid; gap: 8px; margin: 0; }
+.g6-funil dl > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; }
+.g6-funil dt { font-weight: 600; } .g6-funil dd { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.g6-barra { display: inline-block; height: 14px; min-width: 4px; max-width: 60%; background: var(--marinho, #1d3557); }
+.g6-apr { background: var(--verde, #2e7d32); } .g6-perd { background: var(--vermelho, #b3261e); } .g6-abe { background: #9aa5b8; }
+.g6-lista li { gap: 10px; }
+.g6-bloco p { margin: 4px 0; } .g6-bloco .dica { margin-top: 6px; }
+.g6-perdeu summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.g6-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.g6-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g6-form input { width: 100%; }
+.g6-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.g6-linhas { display: grid; gap: 8px; margin: 10px 0; }
+.g6-linha { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; }
+.g6-linha select, .g6-linha input { width: 100%; min-width: 0; }
+.g6-conta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; max-height: 50vh; overflow: auto; margin: 10px 0; }
+.g6-conta label { display: grid; gap: 2px; } .g6-conta small { color: var(--cinza); } .g6-conta input { width: 100%; }
+.nota-pref { margin-top: 10px; font-size: .9rem; }
+.g6-res th, .g6-res td, .g6-duas .tab th, .g6-duas .tab td { padding-inline: 8px; } .g6-res th, .g6-duas .tab th { white-space: normal; }
+@media (max-width: 1340px) { .g6-duas { grid-template-columns: minmax(0, 1fr); } .g6-duas > aside { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; } }
+@media (max-width: 900px) {
+  .g6-duas, .g6-funil + .g6-duas, .g6-duas:has(> section + section) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .g6-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g6-nums b { font-size: 1.1rem; }
+  .g6-funil dl > div { grid-template-columns: 1fr; gap: 2px; }
+  .g6-form, .g6-conta { grid-template-columns: minmax(0, 1fr); }
+  .g6-linha { grid-template-columns: minmax(0, 1fr) 90px; }
+  .g6-lista li { flex-wrap: wrap; }
+}

@@ -120,3 +120,19 @@
 .rc-fotos-c img { width: 96px; height: 96px; object-fit: cover; border: 1px solid #999; }
 .rc-radio .caixinha input { width: 22px; height: 22px; flex: none; margin-top: 2px; } .rc-radio .caixinha span { flex: 1; text-align: left; }
 :is(.t-os-producao, .t-os-paradas, .t-os-rma, .t-os-aparelho, .t-bancada, .t-os-pecas) table.tab.cartao td[data-l]::before { content: attr(data-l) ": "; color: var(--cinza); font-size: .875rem; }
+/* assistência parte 6 (37-assistencia6.sql): usados, pré-orçamento, retrabalho, etiqueta e termos */
+:is(.t-os-usados, .t-os-preorc, .t-os-qualidade) table.tab.cartao td[data-l]::before { content: attr(data-l) ": "; color: var(--cinza); font-size: .875rem; }
+.a6-os .pilha { margin-top: 8px; } .a6-os .curta li.quebra { flex-wrap: wrap; } .a6-os .curta li span { color: var(--cinza); font-size: .875rem; }
+.a6-dev { margin-top: 10px; } .a6-dev summary { cursor: pointer; color: var(--azul, #1d4ed8); font-size: .9375rem; }
+.a6-conf, .a6-doc { margin: 10px 0; } .a6-doc { display: grid; gap: 8px; } .a6-termo { font-size: .8125rem; margin: 10px 0 6px; }
+.a6-causas { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; } .a6-causas div { border: 1px solid var(--linha, #d8dde6); border-radius: 8px; padding: 8px 12px; min-width: 120px; }
+.a6-causas b { display: block; font-size: 1.375rem; } .a6-causas span { font-size: .8125rem; color: var(--cinza); }
+.po-foto { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; float: left; margin-right: 8px; }
+.rc-sinal .dica { align-self: end; margin: 0 0 10px; }
+.por-item { display: grid; gap: 8px; border: 1px solid #d8dde6; border-radius: 8px; padding: 10px 12px; } .por-item label { display: flex; gap: 8px; align-items: center; } .por-item b { margin-left: auto; }
+.por-item input { width: 22px; height: 22px; flex: none; } .por-item small { color: #555; }
+/* etiqueta adesiva 50 x 30 mm */
+.etiqueta-50 { width: 50mm; height: 30mm; box-sizing: border-box; padding: 2mm 3mm; display: flex; flex-direction: column; justify-content: center; gap: .5mm; font: 9pt/1.15 Arial, sans-serif; color: #000; overflow: hidden; }
+.etiqueta-50 b { font-size: 15pt; letter-spacing: .02em; } .etiqueta-50 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .etiqueta-50 small { font-size: 8pt; }
+.termo-us .termo-fotos { display: flex; gap: 12px; margin: 12px 0; } .termo-us figure { margin: 0; text-align: center; font-size: .75rem; } .termo-us .termo-fotos img { width: 220px; height: 150px; object-fit: cover; border: 1px solid #999; }
+.termo-us .termo-ass img { width: 260px; border-bottom: 1px solid #000; } .termo-ab .assina-l { margin-top: 48px; text-align: center; }

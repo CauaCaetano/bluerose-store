@@ -27,6 +27,21 @@ const mesesEntre = (a, b) => { const d = Math.round((new Date(String(b).slice(0,
 export const textoRetorno = ({ cliente, empresa, pragas, data, ultima }) => { const m = ultima && data ? mesesEntre(ultima, data) : 0; return `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. ${ultima ? `A última aplicação${pragas ? ` (${pragas.toLowerCase()})` : ''} foi em ${dataBR(ultima)}${m ? `, e o retorno de ${m} ${m === 1 ? 'mês' : 'meses'} mantém a proteção em dia` : ''}. ` : ''}O retorno está marcado para ${dataBR(data)}. Qual dia e horário ficam bons para você?`; };
 export const textoCertificado = ({ cliente, empresa, link }) => `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. Segue o certificado da aplicação, com a garantia e os produtos usados: ${link}`;
 
+// parte 6 (38-dedetizacao6.sql): reentrada em horas, infestação encontrada, recomendações e FISPQ/bula congeladas na emissão
+export const GRAUS = { baixo: 'Baixo', medio: 'Médio', alto: 'Alto' };
+const horasTxt = (h) => { const n = Number(h); if (n >= 24 && n % 24 === 0) return `${n / 24} ${n === 24 ? 'dia' : 'dias'} (${n} horas)`; const t = n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }); return `${t} ${n === 1 ? 'hora' : 'horas'}`; };
+// distância em linha reta entre dois pontos [lat, lng], em km
+export function distanciaKm(a, b) { const r = (x) => (x * Math.PI) / 180, dl = r(b[0] - a[0]), dg = r(b[1] - a[1]), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dg / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); }
+// rota pelo vizinho mais próximo, a partir da empresa. Sem a empresa marcada: null. Quem não tem coordenada vai para o fim, na ordem de antes
+export function pertoPrimeiro(base, lista, onde) {
+  if (!Array.isArray(base) || base.length !== 2) return null;
+  const com = lista.filter((x) => Array.isArray(onde(x))), sem = lista.filter((x) => !Array.isArray(onde(x))), ordem = []; let at = base;
+  while (com.length) { let k = 0; com.forEach((x, i) => { if (distanciaKm(at, onde(x)) < distanciaKm(at, onde(com[k]))) k = i; }); const [x] = com.splice(k, 1); ordem.push(x); at = onde(x); }
+  return { ordem: [...ordem, ...sem], sem };
+}
+// o lote válido no dia, com saldo, que vence primeiro (sem validade fica por último)
+export const loteQueVencePrimeiro = (lotes, dia) => (lotes || []).filter((l) => l.ativo && (!l.validade || l.validade >= dia) && (l.saldo == null || Number(l.saldo) > 0)).sort((a, b) => (a.validade || '9999') < (b.validade || '9999') ? -1 : (a.validade || '9999') > (b.validade || '9999') ? 1 : 0)[0] || null;
+
 const num = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
 const linha = (dt, dd) => (dd ? `<div><dt>${dt}</dt><dd>${dd}</dd></div>` : '');
 const hora = (t) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
@@ -48,6 +63,7 @@ export function certificadoHTML(o, { link } = {}) {
   const subst = o.situacao === 'substituido', gp = Array.isArray(o.garantias) ? o.garantias : [];
   // fotos: só imagem embutida (data:image) ou https; até 4
   const x5 = o.extra && typeof o.extra === 'object' ? o.extra : {}, as5 = x5.assinatura && imgOk(x5.assinatura.img) ? x5.assinatura : null, pend = Array.isArray(x5.pendentes) ? x5.pendentes : [];
+  const x6 = o.extra6 && typeof o.extra6 === 'object' ? o.extra6 : {}, rh = Number(x6.reentrada_horas), docs6 = Array.isArray(x6.docs) ? x6.docs : [], enc6 = Array.isArray(x6.encontradas) ? x6.encontradas : [];
   const fotos = (Array.isArray(o.fotos) ? o.fotos : []).filter((x) => /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(String(x?.foto || ''))).slice(0, 4), rt = o.rt_conferiu && typeof o.rt_conferiu === 'object' ? o.rt_conferiu : null;
   return `<article class="cert${subst ? ' cert-subst' : ''}" data-sem-termos>
   ${subst ? `<p class="cert-faixa" role="alert"><b>Substituído.</b> Este certificado foi substituído por uma correção em ${dataBR(o.substituido_em)}${o.vigente ? `: vale a versão ${Number(o.vigente.versao)}, código ${esc(o.vigente.codigo)}` : ''}. Confira a versão válida pelo QR.</p>` : ''}
@@ -59,11 +75,15 @@ export function certificadoHTML(o, { link } = {}) {
   <dl class="cert-dados">${linha('Cliente', esc(o.cliente || ''))}${linha('CPF ou CNPJ', esc(o.cliente_doc || ''))}${linha('Endereço do serviço', esc([o.local, o.endereco].filter(Boolean).join(', ')))}${linha('Tipo do local', esc(o.local_tipo || ''))}${linha('Área tratada', o.area ? `${num(o.area)} m²` : '')}${linha('Serviço', esc(o.titulo || ''))}${linha('Aplicador', esc(o.aplicador || ''))}${linha('Método', esc(o.metodo || ''))}${linha('Início e fim', horario ? `${dataBR(o.feito_em)}, ${horario}` : '')}</dl>
   ${am.length ? `<h2>Ambientes tratados</h2><table class="cert-prod cert-amb"><thead><tr><th>Ambiente</th><th>Método</th></tr></thead><tbody>${am.map((x) => `<tr><td data-r="Ambiente">${esc(x.nome)}</td><td data-r="Método">${esc(x.metodo || o.metodo || '')}</td></tr>`).join('')}</tbody></table>` : ''}
   ${pend.length ? `<p class="cert-parcial"><b>Aplicação parcial.</b> Este certificado cobre só os ambientes acima. Ficaram para outra visita: ${esc(pend.map((x) => x.nome).join(', '))}${x5.resto ? ` (volta marcada para ${dataBR(x5.resto)})` : ''}. Eles entram no certificado da volta.</p>` : ''}${x5.resto_de ? `<p class="cert-parcial">Continuação da aplicação nº ${esc(x5.resto_de)}: ambientes que ficaram da primeira visita.</p>` : ''}
+  ${x6.reentrada_horas != null && rh >= 0 ? `<p class="cert-reentra" role="note"><b>Reentrada:</b> Não entre nas áreas tratadas por <b>${horasTxt(rh)}</b>${o.feito_em || o.fim ? `, contadas do fim da aplicação${o.fim ? ` (${hora(o.fim)})` : ''}` : ''}. Crianças, gestantes e animais esperam o mesmo tempo.</p>` : ''}
   <h2>Pragas-alvo</h2><p class="cert-pragas">${pg.length ? pg.map((x) => `<span>${esc(x)}</span>`).join('') : 'Não informado'}</p>
+  ${enc6.length || x6.grau ? `<h2>Infestação encontrada</h2><dl class="cert-dados">${linha('Pragas encontradas no local', esc(enc6.join(', ')))}${linha('Grau de infestação', esc(GRAUS[x6.grau] || ''))}</dl>` : ''}
   <h2>Produtos aplicados</h2>
   ${pr.length ? `<table class="cert-prod"><thead><tr><th>Nome comercial e fabricante</th><th>Princípio ativo</th><th>Grupo químico</th><th>Registro MS/ANVISA</th><th>Lote</th><th>Validade</th><th>Diluição</th><th>Quantidade</th></tr></thead><tbody>${pr.map((x) => `<tr><td data-r="Produto">${esc(x.nome)}${x.fabricante ? `<small>${esc(x.fabricante)}</small>` : ''}</td><td data-r="Princípio ativo">${esc([x.ativo, x.concentracao].filter(Boolean).join(' '))}</td><td data-r="Grupo químico">${esc(x.grupo || '')}</td><td data-r="Registro">${esc(x.registro || '')}</td><td data-r="Lote">${esc(x.lote || '')}</td><td data-r="Validade">${x.validade ? dataBR(x.validade) : ''}</td><td data-r="Diluição">${esc(x.diluicao || '')}</td><td data-r="Quantidade">${esc(x.qtd || '')}</td></tr>`).join('')}</tbody></table>` : '<p>Nenhum produto informado.</p>'}
+  ${docs6.length ? `<p class="cert-docs"><b>Ficha de segurança (FISPQ) e bula dos produtos:</b> ${docs6.map((d) => `<a href="#" data-doc="${esc(d.id)}">${esc(d.nome || `${d.tipo === 'fispq' ? 'FISPQ' : 'Bula'} ${d.produto || ''}`)}</a>`).join(' · ')}</p>` : ''}
   <section class="cert-seg"><h2>Segurança depois da aplicação</h2>
     <dl class="cert-dados">${linha('Reentrada (carência)', esc(o.reentrada || '') || 'Conforme orientação do aplicador')}${linha('Cuidados', esc(o.cuidados || ''))}</dl>
+    ${x6.recomendacoes ? `<p class="cert-recom"><b>Recomendações depois do serviço:</b> ${esc(x6.recomendacoes)}</p>` : ''}
     ${antidotos.length ? `<p><b>Grupo químico e antídoto:</b> ${antidotos.map((x) => `${esc(x.nome)}${x.grupo ? ` (${esc(x.grupo)})` : ''}${x.antidoto ? `: ${esc(x.antidoto)}` : ''}`).join('; ')}.</p>` : ''}
     <p class="cert-aviso">Mantenha crianças e animais longe das áreas tratadas pelo tempo de reentrada. Em caso de intoxicação, ligue para o Disque-Intoxicação da Anvisa: <b>0800 722 6001</b>${o.ceatox ? `, ou para o CEATOX da região: <b>${esc(o.ceatox)}</b>` : ''}. Emergência: SAMU 192. Leve este certificado ao atendimento.</p></section>
   <section class="cert-garantia"><h2>Garantia</h2><p><b>Garantia de ${gar} dias</b>${gar ? `, válida até <b>${dataBR(o.garantia_ate)}</b>` : ''}. ${gar ? 'Se as pragas-alvo voltarem dentro desse prazo, fale com a empresa: a reaplicação é feita sem custo.' : ''}</p>

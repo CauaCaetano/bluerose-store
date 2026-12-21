@@ -1,0 +1,65 @@
+/* Anshar · refrigeração parte 6: garantias, ficha e etiqueta do aparelho, peças trocadas, PMOC do mês, lembretes, ferramentas */
+.rf6-rets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rf6-ret { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--linha); border-left: 4px solid var(--linha); background: #fff; min-width: 0; overflow-wrap: anywhere; }
+.rf6-ret.rf6-aberto { border-left-color: #b26a00; }
+.rf6-ret-t { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.rf6-mot { margin: 0; font-weight: 600; }
+.rf6-ret small { color: var(--cinza); font-size: .8125rem; }
+.rf6-ret-b { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 4px; font-size: .875rem; }
+.rf6-causa small { display: block; }
+.rf6-sem { color: #a61b1b; font-weight: 600; }
+.dois-p { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.rf6-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rf6-barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--linha-2); }
+.rf6-barras li:first-child { border-top: 0; }
+.rf6-barras small { grid-column: 1 / -1; color: var(--cinza); font-size: .8125rem; }
+.rf6-os .pilha a.bt, .rf6-gar .pilha .bt { text-align: left; }
+.rf6-esp { margin: 0 0 8px; padding-left: 18px; font-size: .875rem; }
+
+/* ficha do aparelho */
+.rf6-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.rf6-ficha > section { min-width: 0; overflow-wrap: anywhere; }
+.rf6-larga { grid-column: 1 / -1; }
+.rf6-foto { display: block; width: 100%; max-height: 320px; object-fit: contain; background: #f3f3ef; border: 1px solid var(--linha); margin-bottom: 6px; }
+.rf6-ficha .fatos { margin: 0 0 10px; }
+.rf6-pecas li span small { display: block; color: var(--cinza); }
+.rf6-sub { margin: 12px 0 6px; font-size: .9375rem; }
+.rf6-pecas-h { margin: 0; padding-left: 18px; font-size: .875rem; }
+
+/* etiqueta para colar no aparelho (na tela e impressa) */
+.rf6-etq { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; max-width: 340px; padding: 8px; border: 1.5px solid #111; border-radius: 4px; background: #fff; color: #111; }
+.rf6-etq-qr svg { display: block; width: 112px; height: 112px; }
+.rf6-etq-t { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: .8125rem; line-height: 1.25; }
+.rf6-etq-t b { font-size: .875rem; }
+.rf6-etq-cod { font: 700 1.25rem/1.1 ui-monospace, Consolas, monospace; letter-spacing: .06em; }
+.rf6-etq-tela { margin-bottom: 8px; }
+.rf6-folha-etq { display: flex; flex-wrap: wrap; gap: 6mm; }
+#impresso .rf6-etq { width: 80mm; max-width: none; break-inside: avoid; }
+
+/* ler a etiqueta */
+.rf6-ler { display: grid; gap: 14px; max-width: 560px; }
+.rf6-cam { display: grid; gap: 8px; }
+.rf6-cam video { width: 100%; max-height: 60vh; background: #000; object-fit: cover; }
+.rf6-cod .linha-f input { flex: 1 1 auto; min-width: 0; font: 600 1.125rem ui-monospace, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+
+/* lembretes */
+.rf6-lbs li span { overflow-wrap: anywhere; }
+.rf6-resp { font-weight: 600; }
+.rf6-r-quer { color: #1d6b35; } .rf6-r-nao_quer { color: #a61b1b; } .rf6-r-nao_agora { color: #8a5300; } .rf6-r-sem { color: var(--cinza); font-weight: 400; }
+.rf6-hoje { color: #8a5300; font-weight: 600; }
+
+/* ferramentas */
+.rf6-fes .rf6-fe { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; justify-content: space-between; }
+.rf6-fe > div:first-child { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.rf6-fe small { color: var(--cinza); font-size: .8125rem; }
+.rf6-com { font-size: .875rem; font-weight: 600; color: #1d6b35; }
+.rf6-com.rf6-fora-emp { color: #8a5300; }
+.rf6-fe.rf6-fora { opacity: .65; }
+.rf6-fe.rf6-minha { background: #f4f7fd; }
+.rf6-fe-b { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.rf6-fes + .vazio, .bloco-p .troca + .curta { margin-top: 10px; }
+@media (max-width: 600px) {
+  .rf6-etq { grid-template-columns: 92px minmax(0, 1fr); } .rf6-etq-qr svg { width: 92px; height: 92px; }
+  .rf6-ficha { grid-template-columns: minmax(0, 1fr); }
+  .bloco-p .troca { display: flex; flex-wrap: wrap; } .bloco-p .troca button { flex: 1 1 auto; }
+}

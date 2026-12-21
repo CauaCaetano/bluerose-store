@@ -76,7 +76,9 @@ export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao'
 export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao', 'dedet-rota': 'dedetizacao', 'dedet-produtos': 'dedetizacao', pmoc: 'refrigeracao' };
 Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-producao': 'assistencia' }); // assistência parte 2 (22-assistencia2.sql)
 Object.assign(DO_RAMO, { 'os-aparelho': 'assistencia', 'os-paradas': 'assistencia', 'os-rma': 'assistencia' }); // assistência parte 5 (33-assistencia5.sql)
+Object.assign(DO_RAMO, { 'os-usados': 'assistencia', 'os-preorc': 'assistencia', 'os-qualidade': 'assistencia' }); // assistência parte 6 (37-assistencia6.sql)
 Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
+Object.assign(DO_RAMO, { 'dedet-envios': 'dedetizacao', 'dedet-reclamacoes': 'dedetizacao', 'dedet-equipe': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-envios', 'dedet-reclamacoes', 'dedet-equipe'); // dedetização parte 6 (38-dedetizacao6.sql)
 export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];
@@ -187,7 +189,7 @@ export const passosDe = (ramo) => PASSOS[{ refrigeracao: 'refrigeracao', assiste
 // ---------------------------------------------------------------- campos extras do aparelho / equipamento do cliente
 // [chave, rótulo, tipo ('texto' | 'data' | lista de opções)]
 export const EXTRAS = {
-  refrigeracao: [['etiqueta', 'Identificação ou etiqueta', 'texto'], ['modelo', 'Modelo do aparelho', 'texto'], ['btu', 'Capacidade (BTU)', ['', '7.500', '9.000', '12.000', '18.000', '22.000', '24.000', '30.000', '36.000', '48.000', '60.000']], ['tipo', 'Tipo', ['', 'Split hi-wall', 'Piso-teto', 'Cassete', 'Janela', 'Multi-split', 'VRF', 'Câmara fria', 'Geladeira ou freezer']], ['gas', 'Gás', ['', 'R-410A', 'R-32', 'R-22', 'R-134a', 'R-404A']], ['local', 'Onde está instalado', 'texto'], ['higienizado', 'Última higienização', 'data']],
+  refrigeracao: [['etiqueta', 'Identificação ou etiqueta', 'texto'], ['modelo', 'Modelo do aparelho', 'texto'], ['btu', 'Capacidade (BTU)', ['', '7.500', '9.000', '12.000', '18.000', '22.000', '24.000', '30.000', '36.000', '48.000', '60.000']], ['tipo', 'Tipo', ['', 'Split hi-wall', 'Piso-teto', 'Cassete', 'Janela', 'Multi-split', 'VRF', 'Câmara fria', 'Geladeira ou freezer']], ['gas', 'Gás', ['', 'R-410A', 'R-32', 'R-22', 'R-134a', 'R-404A']], ['tensao', 'Tensão', ['', '127 V', '220 V', '380 V (trifásico)']], ['local', 'Onde está instalado', 'texto'], ['higienizado', 'Última higienização', 'data']],
   assistencia: [['defeito', 'Defeito que o cliente relatou', 'texto'], ['acessorios', 'Acessórios entregues', 'texto'], ['estado', 'Estado ao receber', 'texto']],
   dedetizacao: [['tipo_local', 'Tipo do local', ['', 'Casa', 'Apartamento', 'Restaurante', 'Padaria ou lanchonete', 'Mercado', 'Empresa ou escritório', 'Condomínio', 'Escola', 'Clínica ou hospital', 'Indústria ou galpão']], ['area', 'Área (m²)', 'texto'], ['pragas', 'Pragas-alvo', 'texto']],
   solar: [['potencia', 'Potência (kWp)', 'texto'], ['placas', 'Quantidade de placas', 'texto'], ['inversor', 'Inversor', 'texto']],

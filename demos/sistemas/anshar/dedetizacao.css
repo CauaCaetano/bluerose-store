@@ -184,3 +184,34 @@
 .cert-assina:has(.cert-cli) { grid-template-columns: repeat(3, 1fr); gap: 24px; }
 @media (max-width: 600px) { .cert-assina:has(.cert-cli) { grid-template-columns: 1fr; } }
 @media print { .cert-assina:has(.cert-cli) { grid-template-columns: repeat(3, 1fr); } }
+
+/* parte 6 (dedetizacao6.js): reentrada em horas, grau, FISPQ, EPI, croqui, reclamações, rota */
+.cert-reentra { margin: 10px 0; padding: 10px 12px; border: 2px solid #b3261e; border-radius: 4px; background: #fdecea; color: #7a1712; font-size: 1.0625rem; text-align: center; }
+.cert-docs { margin: 6px 0 0; } .cert-docs a { margin-right: 12px; color: #1f4e8c; }
+.cert-recom { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid #1f4e8c; }
+.d6-achados .d6-grau { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; } .d6-grau > span { font-weight: 600; width: 100%; }
+.d6-r { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--linha); border-radius: var(--r); background: var(--branco); cursor: pointer; }
+.d6-r:has(input:checked) { border-color: var(--azul); background: var(--azul-c); font-weight: 600; }
+.d6-fefo { margin: 6px 0 0; padding: 8px 10px; background: var(--amb-c); border-radius: var(--r); grid-column: 1 / -1; }
+.d6-docs { display: grid; gap: 2px; margin-top: 4px; } .d6-docs small { color: var(--cinza); }
+.d6-arq { display: grid; gap: 6px; } .d6-arq p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; } .d6-arq p span { display: grid; } .d6-arq small { color: var(--cinza); }
+.d6-arq .bt input, .d6-pfoto .bt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.d6-epi h2 { margin-top: 0; } .d6-epil { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.d6-epil .dd-tg { display: grid; } .d6-epil .dd-tg small { font-weight: 400; font-size: .75rem; }
+.d6-epi.ok p { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--verde); } .d6-epi.ok span { display: grid; color: var(--tinta); } .d6-epi.ok b { color: var(--verde); }
+.d6-alerta { margin: 10px 0; padding: 10px 12px; border-left: 4px solid var(--verm); background: var(--verm-c); border-radius: var(--r); } .d6-alerta p { margin: 0; } .d6-alerta ul { margin: 6px 0 0; padding-left: 18px; }
+.d6-croqui .pilha { margin: 6px 0; } .d6-fotos .link { margin-right: 8px; } .d6-img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.d6-pfoto { align-items: end; margin-top: 8px; }
+.d6-oc ul { margin-bottom: 6px; } .d6-env { margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; } .d6-env.ok { color: var(--verde); } .d6-env span { color: var(--tinta); }
+.d6-nova { margin: 10px 0; padding: 10px 12px; border-left: 4px solid var(--amb); background: var(--amb-c); border-radius: var(--r); } .d6-nova p { margin: 0 0 8px; }
+.d6-parado { margin: 4px 0; font-weight: 600; color: var(--verm); }
+.d6-mandar li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 10px; background: var(--amb-c); border-radius: var(--r); }
+.d6-mandar li div { display: grid; min-width: 0; } .d6-mandar li span { font-size: .875rem; }
+.d6-rota { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 8px; }
+.d6-chip { display: inline-block; padding: 2px 8px; border-radius: 2px; font-size: .8125rem; font-weight: 600; background: var(--verde-c); color: var(--verde); } .d6-chip.tarde { background: var(--verm-c); color: var(--verm); }
+.d6-aqui { display: block; margin-top: 4px; } .d6-base { margin: 0 0 8px; } .d6-dia { margin-bottom: 10px; }
+.d6-vence { color: var(--amb); font-weight: 600; } .d6-pend h3 { margin-top: 12px; } .d6-cont { margin-top: 12px; }
+.d6-set ul.curta li { flex-wrap: wrap; }
+@media print { .cert-reentra { background: #fff; } }
+.d6-carro { display: block; font-weight: 400; font-size: .75rem; } .dd-tg[aria-pressed=true] .d6-carro { color: #fff; } .d6-carro:empty { display: none; }
+.d6-epil .dd-tg[aria-pressed=true] small { color: #fff; }

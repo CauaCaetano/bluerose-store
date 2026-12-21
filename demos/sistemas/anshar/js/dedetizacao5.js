@@ -354,6 +354,8 @@ const enderecosT = {
   },
 };
 
+// para a parte 6 (dedetizacao6.js) acrescentar nestas telas sem ler o banco de novo
+export const recebidosLidos = () => RC.dados; export const lerRecebidos = () => lerReceb(); export const enderecosLidos = () => EN; export const pontosCliente = () => PC.cliente;
 export const rotas5 = { 'dedet-pontos': ['Pontos de isca', 'local', pontosT], 'dedet-recebidos': ['Recebido na porta', 'caixa', recebT], 'dedet-enderecos': ['Por endereço', 'clientes', enderecosT] };
 export const menu5 = [['dedet-pontos', 'Pontos de isca', 'local'], ['dedet-recebidos', 'Recebido na porta', 'caixa'], ['dedet-enderecos', 'Por endereço', 'clientes']];
 
