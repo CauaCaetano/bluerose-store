@@ -14,7 +14,8 @@ import entrada from './t-entrada.js';
 import { compras, fornecedoresT } from './t-compras.js';
 import ajuda from './t-ajuda.js';
 import { avisos } from './avisos.js';
-import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js'; import * as nBoleto from './novo-boleto.js';
+import { ligarPerfil, lerPerfil, visivel, talvezQuestionario } from './perfil.js';
+import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js'; import * as nBoleto from './novo-boleto.js'; import * as nGrade from './novo-grade.js';
 
 // rota: [nome, ícone, tela, recurso do plano]
 const R = {
@@ -35,7 +36,8 @@ const MENU = {
 const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
   admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades'], ['ajustes?aba=mensagens', 'Mensagens e cobrança']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
 // funções novas de cada área: telas e itens de menu vêm dos arquivos novo-*.js
-for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
+for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin], ['estoque', nGrade]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
+MENU.admin.splice(2, 0, ['ajustes?aba=sistema', 'Montar o sistema', 'repete']); ligarPerfil(MENU, R); // questionário da primeira entrada (perfil.js)
 const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new Set([...l.map((x) => (Array.isArray(x) ? x[0] : x).split('?')[0]), ...(PARTES[k] || []).flat().map((x) => x[0].split('?')[0]), 'ajuda', ...(k === 'estoque' || k === 'admin' ? [] : ['pedido', 'cliente'])])]));
 const FEZ = { compras: 'Faça o pedido de compra pelo que está acabando, mande ao fornecedor e, quando chegar, dê entrada sem digitar de novo.', fornecedores: 'Contato, prazo e o histórico de compras de cada fornecedor.', entrada: 'Dê entrada em vários produtos de uma vez e já lance a conta do fornecedor, parcelada se precisar.', movimentos: 'Tudo o que entrou, saiu ou foi contado, com a data e quem mexeu.', agenda: 'Veja a semana de cada pessoa e marque serviço sem bater horário.', contas: 'Contas a pagar, a receber, mensalidades e contas fixas que entram sozinhas todo mês.', resultado: 'Quanto vendeu, quanto custou e o que sobrou no mês, por produto e por pessoa.' };
 let atual = null, arg = null;
@@ -53,7 +55,7 @@ async function entrar() {
     const { abrirDemo, ESPACO } = await import('./demo.js'); const pl = PLANOS[q.get('plano')] ? q.get('plano') : 'equipe';
     S.demo = true; S.espaco = ESPACO; S.api = comEspera(await abrirDemo(pl, Number(q.get('pessoa')) || 0));
   }
-  await abrirEmpresa();
+  await abrirEmpresa(); await lerPerfil();
 }
 
 const rotulo = (x) => (Array.isArray(x) ? { h: x[0], nome: x[1], ic: x[2], rec: x[3] } : { h: x, nome: R[x][0], ic: R[x][1], rec: R[x][3] });
@@ -81,7 +83,7 @@ function montar() {
 }
 // troca o menu para o da área em que a pessoa entrou
 function menu() {
-  const l = MENU[S.area], troca = !soUma(); document.body.dataset.area = S.area;
+  const l = MENU[S.area].filter(visivel), troca = !soUma(); document.body.dataset.area = S.area;
   $('.lado .area').innerHTML = `${ico(AREAS[S.area][1])}<b>${AREAS[S.area][0]}</b>${troca ? '<a href="#/portal">Trocar de área</a>' : ''}`; $('.lado nav').innerHTML = l.map(link).join('');
   $('.baixo').innerHTML = l.slice(0, 3).map(link).join('').replace('Venda rápida', 'Vender').replace('Produtos e serviços', 'Produtos').replace('Contas e permissões', 'Contas').replace('Entradas e saídas', 'Histórico') + (troca ? `<a href="#/portal">${ico('portal')}<span>Áreas</span></a>` : '') + `<button data-menu>${ico('menu')}<span>Menu</span></button>`;
 }
@@ -92,7 +94,7 @@ const conta = (n) => (n ? `<b class="n">${n}<span class="so-leitor"> para fazer<
 // no computador só a parte da direita rola; no celular rola a página
 const rolagem = () => { const m = $('.meio'); return m && getComputedStyle(m).overflowY === 'auto' ? m : document.scrollingElement; };
 export function desenhar(fica = false) {
-  let { id, a, q: qs } = ler(); const minhas = minhasAreas(), vai = (k) => { S.area = k; menu(); const pede = qs.get('ir'), h = pede && DENTRO[k].has(pede.split(/[/?]/)[0]) ? pede : rotulo(MENU[k][0]).h; history.replaceState(null, '', '#/' + h); ({ id, a, q: qs } = ler()); };
+  let { id, a, q: qs } = ler(); const minhas = minhasAreas(), vai = (k) => { S.area = k; menu(); const pede = qs.get('ir'), h = pede && DENTRO[k].has(pede.split(/[/?]/)[0]) ? pede : rotulo(MENU[k].find(visivel) || MENU[k][0]).h; history.replaceState(null, '', '#/' + h); ({ id, a, q: qs } = ler()); };
   if (id === 'entrar') { if (minhas.includes(a)) vai(a); else { id = 'portal'; history.replaceState(null, '', '#/portal'); } } else if (id === 'portal' && soUma()) vai(minhas[0]);
   // cada tela mora numa área: fica na atual se ela tiver a tela, senão vai para a primeira liberada que tenha
   const livre = id === 'portal' || id === 'nada' || (id === 'ajuda' && !S.area), nova = livre || (S.area && DENTRO[S.area].has(id)) ? S.area : minhas.find((k) => DENTRO[k].has(id)), semCargo = !livre && !nova; if (nova && nova !== S.area) { S.area = nova; menu(); } else if (!S.area && semCargo && minhas[0]) { S.area = minhas[0]; menu(); }
@@ -174,7 +176,7 @@ async function trocaDemo(t) {
 const ocupado = () => !!$('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!atual?.editando;
 
 (async () => {
-  try { await entrar(); montar(); ligar(); desenhar(); if (fila().length) subirFila().then(async (n) => { if (n) { await novidades(); desenhar(true); } }); lerRecados().then(() => { sino(); if (document.body.classList.contains('portal') && !ocupado()) desenhar(true); }).catch(() => {}); if (!S.demo && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
+  try { await entrar(); montar(); ligar(); desenhar(); talvezQuestionario();if (fila().length) subirFila().then(async (n) => { if (n) { await novidades(); desenhar(true); } }); lerRecados().then(() => { sino(); if (document.body.classList.contains('portal') && !ocupado()) desenhar(true); }).catch(() => {}); if (!S.demo && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
   catch (e) { console.error(e); document.body.innerHTML = `<main class="solta">${falhou('Erro', 'Não deu para abrir a empresa', esc(amigavel(e)), '<a class="bt bt-pri" href="">Tentar de novo</a>')}</main>`; }
 })();
 

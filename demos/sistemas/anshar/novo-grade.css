@@ -1,0 +1,47 @@
+/* Anshar · grade (tamanho × cor) e unidades de compra e venda. Mesmas cores e classes do resto; aqui só o que é desta função. */
+.gr-un { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; max-width: 100%; }
+.gr-un select { max-width: 100%; min-width: 4.5em; padding: 4px 8px; font-size: .875rem; }
+.gr-un-t { overflow-wrap: anywhere; }
+.gr-un-t, .gr-info { display: block; color: var(--cinza); font-size: .8125rem; }
+.gr-info a { font-weight: 600; }
+
+/* escolher na grade: uma linha por tamanho, as cores quebram de linha sozinhas (nada corta no celular) */
+.gr-pega { display: grid; gap: 10px; }
+.gr-linha { margin: 0; padding: 8px 10px 10px; border: 1px solid var(--linha); border-radius: 8px; min-width: 0; }
+.gr-linha legend { padding: 0 6px; font-weight: 700; }
+.gr-cels { display: flex; flex-wrap: wrap; gap: 8px; }
+.gr-cel { display: flex; flex-direction: column; gap: 2px; width: 118px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--linha-2); border-radius: 6px; background: #fff; }
+.gr-cel b { font-size: .875rem; overflow-wrap: anywhere; }
+.gr-cel small { color: var(--cinza); font-size: .75rem; cursor: pointer; }
+.gr-cel input { width: 100%; min-width: 0; }
+.gr-cel.gr-zero small { color: var(--vermelho, #b42318); }
+.gr-cel.gr-nao { opacity: .55; justify-content: center; }
+.gr-soma { margin: 10px 0 0; font-weight: 600; }
+
+/* a grade na tela: tamanho nas linhas, cor nas colunas */
+.gr-mat-w { max-width: 100%; }
+.gr-mat { width: auto; min-width: 320px; }
+.gr-mat th[scope=row] { text-align: left; background: var(--cab); white-space: nowrap; }
+.gr-mat td.d { min-width: 64px; }
+.gr-mat .gr-t, .gr-mat .gr-tl td, .gr-mat .gr-tl th { background: var(--linha-2); }
+.gr-proprio { font-weight: 700; text-decoration: underline dotted; }
+
+/* editor */
+.gr-eixo { margin: 10px 0 0; padding: 8px 12px 10px; border: 1px solid var(--linha); border-radius: 8px; min-width: 0; }
+.gr-eixo legend { padding: 0 6px; font-weight: 600; }
+.gr-pre { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.gr-u { margin: 0 0 10px; padding: 8px 12px 10px; border: 1px solid var(--linha); border-radius: 8px; min-width: 0; }
+.gr-u legend { padding: 0 6px; font-weight: 600; }
+.gr-u-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
+.gr-u-c input { width: 100%; min-width: 0; }
+.gr-soma-p { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 0 0 10px; }
+.gr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gr-chips li { padding: 2px 8px; border-radius: 12px; background: var(--linha-2); font-size: .8125rem; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .gr-u-c { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gr-cel { width: calc(50% - 4px); }
+  /* a grade da tela: no celular cada tamanho vira um cartão com as cores (o .tab do app já faz isso) */
+  main .gr-mat { min-width: 0; width: 100%; }
+  main .gr-mat th[scope=row] { flex-basis: 100%; display: block; padding: 0; background: none; }
+}

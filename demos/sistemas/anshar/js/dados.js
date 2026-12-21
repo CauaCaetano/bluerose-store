@@ -61,7 +61,11 @@ const filtros = () => { const d = maisDias(hoje(), -35), t = maisDias(hoje(), -6
 let abertas = 0, ouvinte = () => {};
 export const aoEsperar = (f) => { ouvinte = f; };
 export async function espera(p) { ouvinte(++abertas); try { return await p; } finally { ouvinte(--abertas); } }
-export const comEspera = (api) => ({ ...Object.fromEntries(Object.entries(api).map(([k, f]) => [k, (...a) => espera(f(...a))])), quieto: api });
+// quem quiser ver tudo o que chega do banco (perfil.js: os textos do cliente não trocam de palavra)
+let chegou = null;
+export const aoReceber = (f) => { chegou = f; };
+const passa = (f) => async (...a) => { const r = await f(...a); try { chegou?.(r); } catch { /* quem ouve não derruba a leitura */ } return r; };
+export const comEspera = (api0) => { const api = Object.fromEntries(Object.entries(api0).map(([k, f]) => [k, typeof f === 'function' ? passa(f) : f])); return { ...Object.fromEntries(Object.entries(api).map(([k, f]) => [k, (...a) => espera(f(...a))])), quieto: api }; };
 
 const SINC = ['clientes', 'itens', 'saldos', 'pedidos', 'lancamentos', 'tarefas', 'caixas'];
 const chaveDe = { saldos: (x) => x.item_id + x.unidade_id }, idDe = (t) => chaveDe[t] || ((x) => x.id);

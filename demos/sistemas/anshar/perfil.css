@@ -1,0 +1,49 @@
+/* Anshar · questionário da primeira entrada, início do ramo e "Montar o sistema". Mesmas cores do anshar.css. */
+dialog.qz { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fundo); color: var(--tinta); display: flex; flex-direction: column; overflow: hidden; }
+dialog.qz::backdrop { background: var(--marinho); }
+.qz-topo { background: var(--marinho); color: #fff; padding: 14px clamp(16px, 4vw, 40px) 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; }
+.qz-marca b { display: block; font-size: 1.05rem; } .qz-marca span { font-size: .85rem; color: #c9d3ea; }
+.qz-topo .link { background: none; border: 0; color: #fff; text-decoration: underline; padding: 8px 0; font-size: .9rem; text-align: right; }
+.qz-barra { grid-column: 1 / -1; height: 6px; background: #2a3b63; margin: 6px calc(-1 * clamp(16px, 4vw, 40px)) 0; } .qz-barra i { display: block; height: 100%; background: #fff; transition: width .2s; }
+.qz-corpo { flex: 1; overflow-y: auto; padding: clamp(20px, 4vw, 40px); width: 100%; max-width: 1040px; margin: 0 auto; }
+.qz-corpo h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); color: var(--marinho); margin-bottom: 6px; } .qz-dica { color: var(--cinza); margin-bottom: 4px; }
+.qz-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 20px; } .qz-cartoes.muitos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.qz-cartao { position: relative; text-align: left; background: #fff; border: 2px solid var(--linha); border-radius: var(--r); padding: 16px 44px 16px 16px; min-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.qz-cartao b { font-size: 1.02rem; line-height: 1.25; } .qz-cartao:hover { border-color: var(--azul); }
+.qz-cartao[aria-pressed=true] { border-color: var(--azul); background: var(--azul-c); } .qz-cartao .ico { position: absolute; right: 14px; top: 14px; color: var(--azul); stroke-width: 2.6; }
+.qz-pe { display: flex; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 40px); background: #fff; border-top: 1px solid var(--linha); }
+.qz-pe .bt { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; }
+.qz-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 18px; align-items: start; }
+.qz-area { background: #fff; border: 1px solid var(--linha); border-radius: var(--r); padding: 14px; } .qz-area h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; } .qz-area h2 small { margin-left: auto; }
+.qz-area li + li { border-top: 1px solid var(--linha-2); }
+.qz-tela { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 9px 2px; text-align: left; }
+.qz-tela span { min-width: 0; overflow-wrap: anywhere; } .qz-tela small { color: var(--verde); } .qz-tela.off span { color: var(--cinza); } .qz-tela.off small { color: var(--cinza); }
+.qz-tela i { font-style: normal; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--azul); color: var(--azul); white-space: nowrap; }
+.qz-tela:not(.off) i { background: var(--azul); color: #fff; } .qz-tela:disabled { cursor: default; } .qz-tela:disabled i { display: none; }
+.qz-palavras { margin-top: 18px; background: #fff; border: 1px solid var(--linha); border-radius: var(--r); padding: 14px; } .qz-palavras p { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; }
+@media (max-width: 600px) { .qz-cartoes, .qz-cartoes.muitos, .qz-areas { grid-template-columns: 1fr; } .qz-cartao { min-height: 60px; padding: 12px 40px 12px 14px; } .qz-topo { grid-template-columns: 1fr; } .qz-topo .link { text-align: left; padding: 0 0 4px; } }
+
+/* início do portal montado pelo ramo */
+.pf-inicio h2 { margin-bottom: 10px; } .pf-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pf-nums a { display: block; height: 100%; padding: 10px 12px; border: 1px solid var(--linha); border-radius: var(--r); text-decoration: none; color: var(--tinta); background: #fff; }
+.pf-nums b { display: block; font-size: 1.35rem; color: var(--marinho); } .pf-nums span { font-size: .85rem; color: var(--cinza); } .pf-nums .urge a { border-color: var(--verm); } .pf-nums .urge b { color: var(--verm); }
+.pf-cria { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .pf-cria .bt { display: inline-flex; align-items: center; gap: 6px; }
+.pf-passos progress { width: 100%; height: 8px; margin: 6px 0 10px; } .pf-passos h2 span { color: var(--cinza); font-weight: 400; }
+.pf-passos li { display: flex; align-items: center; gap: 8px; padding: 6px 0; } .pf-passos li.feito { color: var(--cinza); text-decoration: line-through; } .pf-passos li.feito .ico { color: var(--verde); }
+.pf-passos .link { margin-top: 6px; background: none; border: 0; padding: 4px 0; color: var(--azul); text-decoration: underline; }
+
+/* Administração: montar o sistema */
+.pf-sis { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; } .pf-sis > div { flex: 1 1 320px; } .pf-sis p { color: var(--cinza); margin-top: 4px; }
+.pf-tit { margin: 22px 0 4px; } .pf-telas { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; align-items: start; }
+.pf-telas section { background: #fff; border: 1px solid var(--linha); border-radius: var(--r); padding: 12px 14px; } .pf-telas h3 { font-size: 1rem; margin: 0 0 6px; }
+.pf-telas li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; } .pf-telas li + li { border-top: 1px solid var(--linha-2); } .pf-telas li span { min-width: 0; overflow-wrap: anywhere; }
+.pf-telas .pf-on { background: var(--azul); color: #fff; border-color: var(--azul); } .pf-telas .bt { white-space: nowrap; }
+
+/* campos extras do aparelho */
+.pf-extra { border: 1px solid var(--linha); border-radius: var(--r); padding: 10px 12px; margin: 0; } .pf-extra legend { font-weight: 700; padding: 0 4px; }
+.pf-extra-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
+
+/* campos que não fazem sentido para a empresa somem (o perfil põe a classe no body) */
+body.pf-sem-estoque dialog label:has(> [name=minimo]), body.pf-sem-estoque dialog label:has(> [name=controla]), body.pf-sem-estoque dialog label:has(> [name=local]), body.pf-sem-estoque dialog label:has(> [name=fornecedor]), body.pf-sem-estoque dialog label:has(> [name=custo]) { display: none; }
+body.pf-sem-nota label:has(> [name=ncm]), body.pf-sem-nota label:has(> [name=cfop]), body.pf-sem-nota label:has(> [name=cest]), body.pf-sem-nota label:has(> [name=origem_fiscal]), body.pf-sem-nota [data-fiscal] { display: none; }
+body.pf-uma-unidade label:has(> [name=unidade_id]), body.pf-uma-unidade label:has(> [data-unidade]), body.pf-uma-unidade label:has(> select[name=u]) { display: none; }
