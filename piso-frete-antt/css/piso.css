@@ -106,3 +106,15 @@
 .pf-ult p { margin: 4px 0 8px; line-height: 1.5; }
 .pf-cta { margin: 18px 0 0; padding: 14px 18px; border: 2px solid var(--pf-tinta); border-radius: 12px; background: var(--pf-fundo); color: var(--pf-tinta); max-width: 76ch; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
 .pf-cta p { margin: 0; line-height: 1.5; flex: 1 1 280px; }
+
+/* 21/12/2026: mesmo padrão da home. Coluna centralizada e alinhada com o topo, fonte dos títulos carregada, menu legível no marinho. */
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../fonts/cormorant-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('../../fonts/cormorant-600-normal.woff2') format('woff2'); }
+.pf main .wrap { width: min(100% - 40px, var(--wrap, 1200px)); max-width: none; margin-inline: auto; box-sizing: border-box; }
+.pf h1, .pf h2, .pf h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; }
+.pf .pf-links a { color: #e9e2d4; }
+.pf .pf-links a:hover { color: #fff; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
+.pf header.nav { height: auto; min-height: 68px; }
+.pf header.nav .pf-topo { height: auto; min-height: 68px; }
+@media (max-width: 600px) { .pf .pf-links { gap: 6px 16px; font-size: 14px; } .pf .pf-topo { padding-block: 10px 12px; } }

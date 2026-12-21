@@ -481,3 +481,17 @@
 .hv-nota b { color: var(--q-marinho, #101b36); }
 .hv-nota a { color: var(--q-marinho, #101b36); font-weight: 600; text-underline-offset: 4px; }
 .hv-nota + .hs-pe { margin-top: 32px; }
+
+/* 21/12/2026: topo novo (sob medida em primeiro) */
+.hn-topo .hn-vagas { margin: 18px 0 0; max-width: 60ch; padding-left: 14px; border-left: 2px solid #8fa6d8; font-size: 15.5px; line-height: 1.55; color: #dfe5f0; }
+.hn-topo .hn-vagas b { color: #f4ebdd; font-weight: 600; }
+.hq-servicos.hq-3 article { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) minmax(0, 3fr); }
+.hq-planos { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 15px; color: var(--q-texto); }
+.hq-planos b { color: var(--q-marinho); font-weight: 600; }
+.hq-agenda { margin: 32px 0 0; max-width: 72ch; padding: 18px 20px; border: 1px solid rgba(16, 27, 54, .22); border-radius: 8px; background: #fffaf0; color: var(--q-marinho); font-size: 16px; line-height: 1.55; }
+.hq-agenda b { font-weight: 600; }
+.hq-agenda-acoes { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 24px; }
+@media (max-width: 760px) { .hq-servicos.hq-3 article { grid-template-columns: minmax(0, 1fr); } }
+.hn-topo .hn-preco-topo { flex-direction: column; align-items: flex-start; gap: 2px; } .hn-topo .hn-preco-sep { display: none; }
+@media (max-width: 760px) { .hn-topo .hn-preco-topo { align-items: center; } }
+@media (max-width: 760px) { .hn-topo .hn-vagas { margin-inline: auto; padding: 12px 0 0; border-left: 0; border-top: 1px solid rgba(143, 166, 216, .5); } }
