@@ -12,7 +12,7 @@ export const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.get
 export const hoje = () => iso(new Date());
 export const maisDias = (s, n) => { const d = new Date((s.length > 10 ? s.slice(0, 10) : s) + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
 export const diaDe = (s) => (!s ? '' : String(s).length <= 10 ? s : iso(new Date(s)));
-export const dataBR = (s) => { const d = diaDe(s); return d ? d.split('-').reverse().join('/') : ''; };
+export const dataBR = (s) => { const d = diaDe(s); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : ''; };
 export const dataCurta = (s) => dataBR(s).slice(0, 5);
 export const horaBR = (s) => { if (!s) return ''; const d = new Date(s); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 export const paraCampo = (s) => (s ? `${diaDe(s)}T${horaBR(s)}` : '');

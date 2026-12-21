@@ -6,7 +6,7 @@
 export const PERGUNTAS = [
   { id: 'ramo', titulo: 'Qual é o ramo da sua empresa?', dica: 'O sistema passa a usar as palavras do seu dia a dia.', opcoes: [
     ['refrigeracao', 'Ar-condicionado e refrigeração', 'Instalação, higienização, PMOC'], ['assistencia', 'Assistência técnica ou oficina', 'Conserto de equipamento, carro, celular'],
-    ['solar', 'Energia solar', 'Projeto, instalação e manutenção'], ['campo', 'Dedetização, limpeza ou jardinagem', 'Serviço feito no local do cliente'],
+    ['solar', 'Energia solar', 'Projeto, instalação e manutenção'], ['dedetizacao', 'Dedetização e controle de pragas', 'Aplicação, certificado e retorno'], ['campo', 'Limpeza, jardinagem e serviço no local', 'Serviço feito no local do cliente'],
     ['predial', 'Manutenção predial, portões, serralheria', 'Obras pequenas e consertos'], ['loja', 'Loja ou varejo de balcão', 'Vende no balcão para quem entra'],
     ['atacado', 'Atacado ou distribuidora', 'Vende para outras empresas, com entrega'], ['roupas', 'Roupas e calçados', 'Tamanho, cor, troca'],
     ['construcao', 'Material de construção', 'Balcão, entrega e orçamento de obra'], ['alimentacao', 'Alimentação ou restaurante', 'Comanda, balcão e entrega'],
@@ -16,8 +16,8 @@ export const PERGUNTAS = [
     ['campo', 'Presta serviço no cliente', 'A equipe vai até a casa ou empresa'], ['oficina', 'Faz serviço na oficina', 'O cliente traz e busca depois'],
     ['contrato', 'Tem contrato de manutenção mensal', 'Visita de tempos em tempos, cobrança todo mês'] ] },
   { id: 'estoque', titulo: 'A empresa tem estoque?', opcoes: [['sim', 'Sim, controlo o estoque', 'Quero saber o que tem e o que comprar'], ['pouco', 'Só algumas peças', 'Peças que uso nos serviços'], ['nao', 'Não tenho estoque', 'Só presto serviço']] },
-  { id: 'nota', varias: true, titulo: 'A empresa emite nota fiscal?', dica: 'Marque o que emite hoje ou vai emitir.', opcoes: [['produto', 'Nota de produto', 'NFC-e no balcão ou NF-e'], ['servico', 'Nota de serviço', 'NFS-e da prefeitura'], ['nao', 'Não emito nota', 'Ou o contador emite fora']] },
-  { id: 'cobra', varias: true, titulo: 'Como o cliente paga?', dica: 'Marque todas as formas.', opcoes: [['na_hora', 'Pix, cartão ou dinheiro na hora'], ['prazo', 'Fiado ou a prazo', 'Anota e cobra depois'], ['boleto', 'Boleto'], ['mensal', 'Mensalidade', 'Valor fixo todo mês']] },
+  { id: 'nota', varias: true, titulo: 'A empresa emite nota fiscal?', dica: 'Marque o que emite hoje. Nota não é obrigatória para começar: dá para ligar depois, em Administração.', opcoes: [['produto', 'Nota de produto', 'NFC-e no balcão ou NF-e'], ['servico', 'Nota de serviço', 'NFS-e da prefeitura'], ['nao', 'Não emito nota', 'Ou o contador emite fora']] },
+  { id: 'cobra', varias: true, titulo: 'Como o cliente paga?', dica: 'Marque todas as formas. Boleto é opcional e pode ser ligado depois.', opcoes: [['na_hora', 'Pix, cartão ou dinheiro na hora'], ['prazo', 'Fiado ou a prazo', 'Anota e cobra depois'], ['boleto', 'Boleto'], ['mensal', 'Mensalidade', 'Valor fixo todo mês']] },
   { id: 'unidades', titulo: 'Quantas lojas ou unidades a empresa tem?', opcoes: [['uma', 'Uma só'], ['varias', 'Duas ou mais', 'Cada uma com caixa e estoque']] },
   { id: 'campo', titulo: 'Tem técnicos ou vendedores na rua?', opcoes: [['sim', 'Sim, tem gente em campo', 'Precisam ver a agenda e o endereço no celular'], ['nao', 'Não, todo mundo fica na empresa']] },
   { id: 'pessoas', titulo: 'Quantas pessoas vão usar o sistema?', opcoes: [['so_eu', 'Só eu'], ['ate5', 'De 2 a 5'], ['ate20', 'De 6 a 20'], ['mais20', 'Mais de 20']] },
@@ -30,6 +30,7 @@ export const PRESETS = {
   assistencia: { faz: ['oficina', 'balcao'], estoque: 'pouco', nota: ['servico'], cobra: ['na_hora'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   solar: { faz: ['campo', 'contrato'], estoque: 'pouco', nota: ['produto', 'servico'], cobra: ['na_hora', 'boleto'], unidades: 'uma', campo: 'sim', pessoas: 'ate5' },
   campo: { faz: ['campo', 'contrato'], estoque: 'pouco', nota: ['servico'], cobra: ['na_hora', 'mensal'], unidades: 'uma', campo: 'sim', pessoas: 'ate5' },
+  dedetizacao: { faz: ['campo', 'contrato'], estoque: 'pouco', nota: ['servico'], cobra: ['na_hora', 'boleto', 'mensal'], unidades: 'uma', campo: 'sim', pessoas: 'ate5' },
   predial: { faz: ['campo', 'contrato'], estoque: 'pouco', nota: ['servico'], cobra: ['na_hora', 'boleto'], unidades: 'uma', campo: 'sim', pessoas: 'ate5' },
   loja: { faz: ['balcao'], estoque: 'sim', nota: ['produto'], cobra: ['na_hora', 'prazo'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   atacado: { faz: ['entrega'], estoque: 'sim', nota: ['produto'], cobra: ['boleto', 'prazo'], unidades: 'uma', campo: 'sim', pessoas: 'ate20' },
@@ -57,6 +58,7 @@ export const REGRAS = [
   [(r) => !algum(r, 'faz=balcao', 'faz=entrega'), ['trocas', 'precos', 'vendaitens'], 'não vende produto'],
   [(r) => !servico(r), ['agenda', 'pedidos?tipo=atrasado', 'pedidos?tipo=solto', 'contratos', 'retornos', 'prazos', 'locais', 'clientes?f=revisao', ...FISCAL_SERVICO], 'não presta serviço'],
   [(r) => !tem(r, 'faz=contrato'), ['contratos'], 'sem contrato de manutenção'],
+  [(r) => !tem(r, 'faz=oficina'), ['receber'], 'não recebe aparelho na oficina'],
   [(r) => !tem(r, 'faz=campo'), ['locais'], 'não vai até o cliente'],
   [(r) => tem(r, 'nota=nao') && !algum(r, 'nota=produto', 'nota=servico'), [...FISCAL_PRODUTO, ...FISCAL_SERVICO, 'fiscal-config'], 'não emite nota'],
   [(r) => !tem(r, 'nota=produto'), FISCAL_PRODUTO, 'não emite nota de produto'],
@@ -69,7 +71,10 @@ export const REGRAS = [
   [(r) => tem(r, 'pessoas=ate5'), ['permissoes'], 'equipe pequena'],
 ];
 // telas que o ramo sempre quer, mesmo que outra resposta esconda
-export const MANTER = { refrigeracao: ['contratos', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], construcao: ['venda', 'entrada'] };
+export const MANTER = { refrigeracao: ['contratos', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], construcao: ['venda', 'entrada'] };
+// telas de um ramo só: fora dele não aparecem no menu nem no portal (continuam abrindo pelo endereço)
+export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao' };
+export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];
 export const fixa = (h) => FIXAS.includes(h);
@@ -100,6 +105,13 @@ export const TERMOS = {
     ['Contratos de manutenção', 'Contratos de manutenção e PMOC'], ['Contratos', 'Contratos e PMOC'], ['Agenda', 'Visitas da semana'], ['Produtos e serviços', 'Peças e serviços'], ['Sem responsável', 'Sem técnico'], ['Serviços entregues', 'Serviços feitos'], ['Atrasados', 'Visitas atrasadas'], ['Locais dos clientes', 'Endereços e aparelhos']],
   assistencia: [...ATENDE, ['Produtos e serviços', 'Peças e serviços'], ['Revisões chegando', 'Garantias e revisões'], ['Retornos em garantia', 'Voltou na garantia'], ['Sem responsável', 'Sem técnico'], ['Serviços entregues', 'Equipamentos entregues'], ['Atrasados', 'Consertos atrasados'], ['Prazos e acompanhamento', 'Prazos na bancada']],
   solar: [...ATENDE, ['Equipamentos', 'Sistemas instalados'], ['Equipamento', 'Sistema'], ['equipamento', 'sistema'], ['Contratos', 'Contratos de manutenção'], ['Produtos e serviços', 'Kits, peças e serviços']],
+  dedetizacao: [['Novo pedido', 'Nova aplicação'], ['novo pedido', 'nova aplicação'], ['Pedidos', 'Aplicações'], ['pedidos', 'aplicações'], ['Pedido', 'Aplicação'], ['pedido', 'aplicação'],
+    ['O pedido', 'A aplicação'], ['o pedido', 'a aplicação'], ['Os pedidos', 'As aplicações'], ['os pedidos', 'as aplicações'], ['do pedido', 'da aplicação'], ['dos pedidos', 'das aplicações'], ['no pedido', 'na aplicação'], ['nos pedidos', 'nas aplicações'],
+    ['Este pedido', 'Esta aplicação'], ['este pedido', 'esta aplicação'], ['deste pedido', 'desta aplicação'], ['um pedido', 'uma aplicação'], ['Um pedido', 'Uma aplicação'], ['pedido entregue', 'aplicação concluída'], ['no pedido aprovado', 'na aplicação aprovada'], ['pedido aprovado', 'aplicação aprovada'], ['Pedido entregue', 'Aplicação concluída'], ['pedidos abertos', 'aplicações abertas'],
+    ['Equipamentos dos clientes', 'Locais tratados dos clientes'], ['Equipamentos', 'Locais tratados'], ['equipamentos', 'locais tratados'], ['Equipamento', 'Local tratado'], ['equipamento', 'local tratado'],
+    ['Responsável técnico', 'Responsável técnico'], ['responsável técnico', 'responsável técnico'], ['Técnicos', 'Aplicadores'], ['técnicos', 'aplicadores'], ['Técnico', 'Aplicador'], ['técnico', 'aplicador'], ['Sem responsável', 'Sem aplicador'],
+    ['Revisões chegando', 'Locais para revisar'], ['Retornos em garantia', 'Reaplicação na garantia'], ['Voltou em garantia', 'Praga voltou na garantia'], ['Produtos e serviços', 'Produtos aplicados e serviços'],
+    ['Agenda', 'Aplicações da semana'], ['Serviços entregues', 'Aplicações concluídas'], ['Atrasados', 'Aplicações atrasadas']],
   campo: [...ATENDE, ['Equipamentos', 'Locais atendidos'], ['Revisões chegando', 'Retornos chegando'], ['Contratos', 'Contratos mensais'], ['Agenda', 'Visitas da semana']],
   predial: [...ATENDE, ['Equipamentos', 'Portões e equipamentos'], ['Contratos', 'Contratos de manutenção'], ['Agenda', 'Visitas da semana']],
   loja: [['Pedidos', 'Vendas e encomendas'], ['Novo pedido', 'Nova venda']],
@@ -149,28 +161,32 @@ export function guardaDados(d) {
 // números: chave da conta feita em perfil.js; atalhos: [texto, endereço, área preferida]
 export const INICIO = {
   refrigeracao: { titulo: 'Hoje nos atendimentos', numeros: ['visitasHoje', 'pmocVencendo', 'higienizar', 'emGarantia', 'abertos'], atalhos: [['Nova visita', 'pedido/novo?titulo=Visita técnica&dia={hoje}', 'servicos'], ['Nova higienização', 'pedido/novo?titulo=Higienização de split', 'servicos'], ['Novo orçamento', 'pedido/novo?titulo=Orçamento de instalação', 'servicos'], ['Contratos e PMOC', 'contratos', 'servicos']] },
-  assistencia: { titulo: 'Hoje na bancada', numeros: ['naBancada', 'esperandoResposta', 'prontos', 'emGarantia', 'atrasados'], atalhos: [['Receber equipamento', 'pedido/novo?titulo=Conserto', 'servicos'], ['Novo orçamento', 'pedido/novo', 'servicos'], ['Prontos para retirar', 'pedidos', 'servicos'], ['Voltou na garantia', 'retornos', 'servicos']] },
+  assistencia: { titulo: 'Hoje na bancada', numeros: ['naBancada', 'esperandoResposta', 'prontos', 'emGarantia', 'atrasados'], atalhos: [['Receber aparelho', 'receber', 'servicos'], ['Vender acessório', 'venda', 'vendas'], ['Prontos para retirar', 'pedidos', 'servicos'], ['Voltou na garantia', 'retornos', 'servicos']],
+    aviso: 'Nota fiscal e boleto são opcionais. Comece recebendo os aparelhos; quando quiser, ligue a nota e o boleto em Administração.' },
   varejo: { titulo: 'Hoje na loja', numeros: ['vendasHoje', 'estoqueBaixo', 'fiado', 'orcamentos'], atalhos: [['Vender', 'venda', 'vendas'], ['Chegou mercadoria', 'entrada', 'estoque'], ['Novo orçamento', 'pedido/novo', 'vendas'], ['Quem está devendo', 'clientes?f=devendo', 'vendas']] },
   servico: { titulo: 'Hoje nos serviços', numeros: ['visitasHoje', 'abertos', 'orcamentos', 'atrasados'], atalhos: [['Nova visita', 'pedido/novo?dia={hoje}', 'servicos'], ['Novo orçamento', 'pedido/novo', 'servicos'], ['Agenda', 'agenda', 'servicos']] },
+  dedetizacao: { titulo: 'Hoje nas aplicações', numeros: ['aplicacoesHoje', 'retornosVencendo', 'certificadosVencendo', 'garantiasAbertas'], atalhos: [['Nova aplicação', 'aplicacoes?nova=1', 'servicos'], ['Retornos vencendo', 'dedet-retornos', 'servicos'], ['Emitir certificado', 'aplicacoes?f=certificado', 'servicos']] },
   escritorio: { titulo: 'Hoje no escritório', numeros: ['abertos', 'orcamentos', 'atrasados'], atalhos: [['Novo trabalho', 'pedido/novo', 'servicos'], ['Novo orçamento', 'pedido/novo', 'vendas'], ['A receber', 'contas?aba=receber', 'financeiro']] },
 };
-export const inicioDe = (ramo) => INICIO[{ refrigeracao: 'refrigeracao', assistencia: 'assistencia', loja: 'varejo', roupas: 'varejo', construcao: 'varejo', atacado: 'varejo', alimentacao: 'varejo', escritorio: 'escritorio' }[ramo] || 'servico'];
+export const inicioDe = (ramo) => INICIO[{ refrigeracao: 'refrigeracao', assistencia: 'assistencia', dedetizacao: 'dedetizacao', loja: 'varejo', roupas: 'varejo', construcao: 'varejo', atacado: 'varejo', alimentacao: 'varejo', escritorio: 'escritorio' }[ramo] || 'servico'];
 
 // ---------------------------------------------------------------- primeiros passos depois do questionário
 // [chave da conferência em perfil.js, texto, endereço]
 export const PASSOS = {
   refrigeracao: [['empresa', 'Pôr telefone e Pix da empresa', 'ajustes?aba=empresa'], ['cliente', 'Cadastrar o primeiro cliente', 'clientes'], ['aparelho', 'Cadastrar o primeiro aparelho do cliente', 'clientes'], ['contrato', 'Criar o primeiro contrato ou PMOC', 'contratos'], ['visita', 'Marcar a primeira visita', 'agenda'], ['equipe', 'Convidar um técnico', 'ajustes?aba=equipe']],
-  assistencia: [['empresa', 'Pôr telefone e Pix da empresa', 'ajustes?aba=empresa'], ['cliente', 'Cadastrar o primeiro cliente', 'clientes'], ['recebido', 'Receber o primeiro equipamento', 'pedido/novo?titulo=Conserto'], ['servicoCad', 'Cadastrar os consertos que você faz', 'itens'], ['equipe', 'Convidar um técnico', 'ajustes?aba=equipe']],
+  assistencia: [['empresa', 'Pôr telefone e Pix da empresa', 'ajustes?aba=empresa'], ['cliente', 'Cadastrar o primeiro cliente', 'clientes'], ['recebido', 'Receber o primeiro aparelho', 'receber'], ['servicoCad', 'Cadastrar os consertos que você faz', 'itens'], ['equipe', 'Convidar um técnico', 'ajustes?aba=equipe']],
   varejo: [['empresa', 'Pôr telefone e Pix da empresa', 'ajustes?aba=empresa'], ['produto', 'Cadastrar os produtos', 'itens'], ['entrada', 'Dar entrada no estoque', 'entrada'], ['venda', 'Fazer a primeira venda', 'venda'], ['equipe', 'Convidar quem atende', 'ajustes?aba=equipe']],
+  dedetizacao: [['licenca', 'Pôr a licença sanitária e o responsável técnico', 'ajustes?aba=empresa'], ['cliente', 'Cadastrar o primeiro cliente', 'clientes'], ['servicoCad', 'Cadastrar os serviços e preços (dedetização, desratização...)', 'itens'], ['aplicacao', 'Marcar a primeira aplicação', 'aplicacoes?nova=1'], ['certificado', 'Emitir o primeiro certificado', 'aplicacoes?f=certificado'], ['equipe', 'Convidar um aplicador', 'ajustes?aba=equipe']],
   servico: [['empresa', 'Pôr telefone e Pix da empresa', 'ajustes?aba=empresa'], ['cliente', 'Cadastrar o primeiro cliente', 'clientes'], ['servicoCad', 'Cadastrar os serviços e preços', 'itens'], ['visita', 'Marcar o primeiro serviço', 'pedido/novo'], ['equipe', 'Convidar a equipe', 'ajustes?aba=equipe']],
 };
-export const passosDe = (ramo) => PASSOS[{ refrigeracao: 'refrigeracao', assistencia: 'assistencia', loja: 'varejo', roupas: 'varejo', construcao: 'varejo', atacado: 'varejo', alimentacao: 'varejo' }[ramo] || 'servico'];
+export const passosDe = (ramo) => PASSOS[{ refrigeracao: 'refrigeracao', assistencia: 'assistencia', dedetizacao: 'dedetizacao', loja: 'varejo', roupas: 'varejo', construcao: 'varejo', atacado: 'varejo', alimentacao: 'varejo' }[ramo] || 'servico'];
 
 // ---------------------------------------------------------------- campos extras do aparelho / equipamento do cliente
 // [chave, rótulo, tipo ('texto' | 'data' | lista de opções)]
 export const EXTRAS = {
   refrigeracao: [['btu', 'Capacidade (BTU)', ['', '7.500', '9.000', '12.000', '18.000', '22.000', '24.000', '30.000', '36.000', '48.000', '60.000']], ['tipo', 'Tipo', ['', 'Split hi-wall', 'Piso-teto', 'Cassete', 'Janela', 'Multi-split', 'VRF', 'Câmara fria', 'Geladeira ou freezer']], ['gas', 'Gás', ['', 'R-410A', 'R-32', 'R-22', 'R-134a', 'R-404A']], ['local', 'Onde está instalado', 'texto'], ['higienizado', 'Última higienização', 'data']],
   assistencia: [['defeito', 'Defeito que o cliente relatou', 'texto'], ['acessorios', 'Acessórios entregues', 'texto'], ['estado', 'Estado ao receber', 'texto']],
+  dedetizacao: [['tipo_local', 'Tipo do local', ['', 'Casa', 'Apartamento', 'Restaurante', 'Padaria ou lanchonete', 'Mercado', 'Empresa ou escritório', 'Condomínio', 'Escola', 'Clínica ou hospital', 'Indústria ou galpão']], ['area', 'Área (m²)', 'texto'], ['pragas', 'Pragas-alvo', 'texto']],
   solar: [['potencia', 'Potência (kWp)', 'texto'], ['placas', 'Quantidade de placas', 'texto'], ['inversor', 'Inversor', 'texto']],
 };
 export const extrasDe = (ramo) => EXTRAS[ramo] || [];

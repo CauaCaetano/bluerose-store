@@ -1,0 +1,18 @@
+/* Anshar · tela Importar planilha (js/novo-importar.js) */
+.t-importar .imp-bloco { max-width: 980px; margin-top: 16px; display: grid; gap: 12px; min-width: 0; }
+.t-importar .imp-bloco > h2 { flex-wrap: wrap; }
+.t-importar .imp-bloco > p { max-width: 76ch; }
+.t-importar .imp-bts { display: flex; flex-wrap: wrap; gap: 10px; }
+.t-importar .imp-cols select { min-width: 200px; max-width: 100%; margin: 0; }
+.t-importar .imp-ex { color: var(--cinza); overflow-wrap: anywhere; max-width: 320px; }
+.t-importar .imp-fone { white-space: nowrap; }
+.t-importar td small { display: block; color: var(--cinza); }
+.t-importar .imp-conta { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 0; margin: 0; list-style: none; font-size: .9375rem; }
+.t-importar .imp-conta.grande { font-size: 1.0625rem; }
+.t-importar h3 { font-size: 1rem; margin: 4px 0 0; }
+@media (max-width: 700px) {
+  .t-importar .imp-cols select { min-width: 0; width: 100%; }
+  .t-importar .imp-cols td[data-l="Vai para"] { flex-basis: 100%; }
+  .t-importar .imp-ex { max-width: none; }
+  .t-importar .imp-bts .bt { flex: 1 1 auto; justify-content: center; }
+}

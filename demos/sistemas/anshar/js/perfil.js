@@ -5,7 +5,7 @@ import { esc, ico, toast, hoje, maisDias, diaDe, brl, plural } from './util.js';
 import { S, AREAS, pode, minhasAreas, aoReceber } from './dados.js';
 import { moldura, desenhar } from './app.js';
 import { acabando } from './avisos.js';
-import { PERGUNTAS, RAMOS, PRESETS, comPreset, montar, escondida, areasFora, campos, motivo, dicionario, trocar, guardaDados, inicioDe, passosDe, extrasDe, fixa, TERMOS } from './perfil-regras.js';
+import { PERGUNTAS, RAMOS, PRESETS, comPreset, montar, escondida, areasFora, campos, motivo, dicionario, trocar, guardaDados, inicioDe, passosDe, extrasDe, fixa, TERMOS, doRamo } from './perfil-regras.js';
 
 const q = new URLSearchParams(location.search);
 let MENU = {}, R = {}, dic = null, obs = null, guarda = null;
@@ -16,7 +16,7 @@ const P = () => S.perfil || null, R0 = () => (P() && !P().respostas?.pulou ? P()
 export const ramo = () => R0()?.ramo || null;
 const href = (x) => (Array.isArray(x) ? x[0] : x);
 // usado pelo menu (app.js) e pelo portal (t-portal.js)
-export const visivel = (x) => !P() || !escondida(href(x), P().escondidas || []);
+export const visivel = (x) => doRamo(href(x), ramo()) && (!P() || !escondida(href(x), P().escondidas || []));
 export const areaVisivel = (k) => k === 'admin' || !P() || (!areasFora(R0()).includes(k) && (MENU[k] || []).some(visivel));
 
 // ---------------------------------------------------------------- ler e aplicar
@@ -26,9 +26,12 @@ export async function lerPerfil() {
   // demonstração: ?ramo=refrigeracao abre já montado para o ramo; ?primeira=1 abre como se nunca tivesse respondido
   if (S.demo && q.get('primeira')) S.perfil = null;
   else if (S.demo && RAMOS[q.get('ramo')] && P()?.ramo !== q.get('ramo')) { const r = comPreset(q.get('ramo')); S.perfil = { ramo: r.ramo, respostas: r, escondidas: montar(r) }; try { S.perfil = await gravarNoBanco(S.perfil); } catch { /* quem entrou não é administrador: vale só nesta tela */ } }
+  await lerDedet();
   if (ramo() && inicioDe(ramo()).numeros.includes('pmocVencendo')) try { S.perfilD.contratos = await S.api.listar('contratos', { eq: { situacao: 'ativo' }, cols: 'id,proxima,fim,titulo', limite: 1000 }); } catch { /* sem plano de contratos */ }
   aplicar();
 }
+// dedetização: aplicações e retornos do início (novo-dedetizacao.js lê de novo depois de cada mudança)
+export async function lerDedet() { if (ramo() !== 'dedetizacao') return; try { S.perfilD.dedet = await S.api.rpc('dedet_painel', { p_espaco: S.espaco }); } catch { S.perfilD.dedet = { aplicacoes: [], retornos: [] }; } }
 const gravarNoBanco = (p) => S.api.rpc('perfil_gravar', { p_espaco: S.espaco, p_ramo: p.ramo || null, p_respostas: p.respostas, p_escondidas: p.escondidas });
 
 // palavras do ramo só no texto da interface: títulos, menu, botões, colunas, rótulos, placeholders, abas e avisos.
@@ -79,9 +82,9 @@ function pinta() {
   if (dic) trocaEm(d); d.querySelector('.qz-corpo')?.scrollTo?.(0, 0); (d.querySelector('[aria-pressed=true]') || d.querySelector('.qz-cartao, [data-qz=usa]'))?.focus();
 }
 // a tela final: o que ficou ligado e o que ficou escondido, com botão em cada tela
-function telas() { const vistos = new Set(), out = []; for (const k of Object.keys(AREAS)) for (const x of MENU[k] || []) { const h = href(x); if (vistos.has(h)) continue; vistos.add(h); out.push({ k, h, nome: Array.isArray(x) ? x[1] : R[h]?.[0] || h }); } return out; }
+function telas(rm = ramo()) { const vistos = new Set(), out = []; for (const k of Object.keys(AREAS)) for (const x of MENU[k] || []) { const h = href(x); if (vistos.has(h) || !doRamo(h, rm)) continue; vistos.add(h); out.push({ k, h, nome: Array.isArray(x) ? x[1] : R[h]?.[0] || h }); } return out; }
 function resumo() {
-  const r = st.r, esc0 = (st.esc ??= montar(r)), fora = new Set(esc0), d = dicionario(r.ramo), l = telas(), af = areasFora(r);
+  const r = st.r, esc0 = (st.esc ??= montar(r)), fora = new Set(esc0), d = dicionario(r.ramo), l = telas(r.ramo), af = areasFora(r);
   const nome = (t) => esc(trocar(t, d));
   return `<h1 id="qz-t">Seu Anshar ficou assim</h1><p class="qz-dica">Para ${esc(RAMOS[r.ramo] || 'a sua empresa').toLowerCase()}. Toque numa tela para ligar ou esconder. Nada se perde: escondida, ela só sai do menu, e dá para mudar depois em Administração, Montar o sistema.</p>
     <div class="qz-areas">${Object.keys(AREAS).map((k) => { const ls = l.filter((t) => t.k === k); if (!ls.length) return ''; const n = ls.filter((t) => !fora.has(t.h)).length;
@@ -100,7 +103,7 @@ async function clique(e) {
   const a = b.dataset.qz; if (a === 'volta') { st.passo = Math.max(0, st.passo - 1); return pinta(); } if (a === 'segue') { st.passo++; return pinta(); }
   if (a === 'pular' || a === 'usa') { b.disabled = true; const p = a === 'pular' ? { ramo: null, respostas: { pulou: true }, escondidas: [] } : { ramo: st.r.ramo, respostas: { ...PRESETS[st.r.ramo], ...st.r }, escondidas: st.esc ?? montar(st.r) };
     try { S.perfil = await gravarNoBanco(p); } catch (x) { b.disabled = false; return toast(x.message, 'erro'); }
-    fecharQ(); aplicar(); await lerContratos(); if (S.area) moldura(); if (location.hash === '#/portal') desenhar(); else location.hash = '#/portal';
+    fecharQ(); aplicar(); await lerContratos(); await lerDedet(); if (S.area) moldura(); if (location.hash === '#/portal') desenhar(); else location.hash = '#/portal';
     toast(a === 'pular' ? 'Pronto: o sistema está completo. Para montar depois, vá em Administração, Montar o sistema.' : 'Pronto: o Anshar foi montado para a sua empresa.'); }
 }
 const lerContratos = async () => { if (ramo() && inicioDe(ramo()).numeros.includes('pmocVencendo')) try { S.perfilD.contratos = await S.api.listar('contratos', { eq: { situacao: 'ativo' }, cols: 'id,proxima,fim,titulo', limite: 1000 }); } catch { S.perfilD.contratos = []; } };
@@ -121,19 +124,23 @@ const NUM = {
   vendasHoje: () => [brl(S.D.pedidos.filter((p) => p.etapa === 'concluido' && diaDe(p.concluido_em) === hoje()).reduce((a, p) => a + Number(p.total), 0)), 'vendido hoje', 0, 'pedidos?ver=fim', 'vendas'],
   estoqueBaixo: () => { const n = acabando().length; return [n, 'produtos acabando', n > 0, 'itens?f=acabando', 'estoque']; },
   fiado: () => [brl(S.D.pedidos.filter((p) => p.etapa === 'concluido' && Number(p.total) > Number(p.pago)).reduce((a, p) => a + Number(p.total) - Number(p.pago), 0)), 'fiado para receber', 0, 'clientes?f=devendo', 'vendas'],
+  aplicacoesHoje: () => { const n = S.D.pedidos.filter((p) => vivo(p) && diaDe(p.agendado) === hoje()).length; return [n, n === 1 ? 'aplicação hoje' : 'aplicações hoje', 0, 'aplicacoes?f=hoje', 'servicos']; },
+  retornosVencendo: () => { const n = (S.perfilD?.dedet?.retornos || []).filter((r) => ['aberto', 'avisado'].includes(r.situacao) && r.data <= maisDias(hoje(), 15)).length; return [n, n === 1 ? 'retorno vencendo em 15 dias' : 'retornos vencendo em 15 dias', n > 0, 'dedet-retornos', 'servicos']; },
+  certificadosVencendo: () => { const h = hoje(), n = (S.perfilD?.dedet?.aplicacoes || []).filter((a) => a.garantia_ate && a.garantia_ate >= h && a.garantia_ate <= maisDias(h, 30)).length; return [n, n === 1 ? 'certificado vencendo em 30 dias' : 'certificados vencendo em 30 dias', 0, 'aplicacoes?f=vencendo', 'servicos']; },
+  garantiasAbertas: () => { const n = (S.perfilD?.dedet?.aplicacoes || []).filter((a) => a.garantia_ate && a.garantia_ate >= hoje()).length; return [n, n === 1 ? 'garantia aberta' : 'garantias abertas', 0, 'aplicacoes?f=garantia', 'servicos']; },
   orcamentos: () => { const n = S.D.pedidos.filter((p) => p.etapa === 'orcamento').length; return [n, n === 1 ? 'orçamento aberto' : 'orçamentos abertos', 0, 'pedidos?tipo=orcamento', 'vendas'] },
 };
 const leva = (h, area) => { const m = minhasAreas(), a = m.includes(area) ? area : m.find((k) => k !== 'admin'); return a ? `#/entrar/${a}?ir=${encodeURIComponent(h)}` : '#/' + h; };
 const CONF = {
   empresa: () => !!S.cfg.telefone, cliente: () => S.D.clientes.length > 0, aparelho: () => (S.D.equipamentos || []).length > 0, contrato: () => (S.perfilD?.contratos || []).length > 0,
   visita: () => S.D.pedidos.some((p) => p.agendado), equipe: () => (S.ctx.equipe || []).length > 1, recebido: () => S.D.pedidos.some((p) => p.objeto || p.tipo === 'servico'),
-  servicoCad: () => S.D.itens.some((i) => i.tipo === 'servico'), produto: () => S.D.itens.some((i) => i.tipo === 'produto'), entrada: () => (S.D.saldos || []).some((x) => Number(x.qtd) > 0), venda: () => S.D.pedidos.some((p) => p.etapa === 'concluido'),
+  servicoCad: () => S.D.itens.some((i) => i.tipo === 'servico'), licenca: () => !!S.cfg.licenca_sanitaria && !!S.cfg.resp_tecnico, aplicacao: () => (S.perfilD?.dedet?.aplicacoes || []).length > 0, certificado: () => (S.perfilD?.dedet?.aplicacoes || []).some((a) => a.etapa === 'concluido'), produto: () => S.D.itens.some((i) => i.tipo === 'produto'), entrada: () => (S.D.saldos || []).some((x) => Number(x.qtd) > 0), venda: () => S.D.pedidos.some((p) => p.etapa === 'concluido'),
 };
 const fechouPassos = () => { try { return localStorage.getItem('anshar-passos:' + S.espaco) === '1'; } catch { return false; } };
 export function inicioHTML() {
   const r = R0(); if (!r?.ramo) return ''; const ini = inicioDe(r.ramo), oks = ini.numeros.map((k) => NUM[k]()).filter(([, , , h]) => visivel(h)), at = ini.atalhos.filter(([, h]) => visivel(h.split('?')[0]) && (pode('vender') || !h.startsWith('pedido')));
   const ps = pode('admin') && !fechouPassos() ? passosDe(r.ramo).filter(([, , h]) => visivel(h.split('?')[0])) : [], feitos = ps.filter(([k]) => CONF[k]?.()).length;
-  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2><ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
+  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2>${ini.aviso ? `<p class="pf-aviso">${esc(ini.aviso)}</p>` : ''}<ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
     ${at.length ? `<nav class="pf-cria" aria-label="Criar">${at.map(([t, h, a]) => `<a class="bt ${t.startsWith('Nov') || t === 'Vender' || t.startsWith('Receber') ? 'bt-pri' : ''}" href="${leva(h.replace('{hoje}', hoje()), a)}">${ico(t.startsWith('Nov') || t.startsWith('Receber') ? 'mais' : 'seta')}${esc(t)}</a>`).join('')}</nav>` : ''}</section>
     ${ps.length ? `<section class="bloco-p pf-passos"><h2>Primeiros passos <span>${feitos} de ${ps.length}</span></h2><progress max="${ps.length}" value="${feitos}" aria-label="Primeiros passos feitos"></progress><ol>${ps.map(([k, t, h]) => { const ok = CONF[k]?.(); return `<li class="${ok ? 'feito' : ''}">${ico(ok ? 'ok' : 'mais')}${ok ? `<span>${esc(t)}</span>` : `<a href="${leva(h, h.startsWith('ajustes') ? 'admin' : h.startsWith('item') || h === 'entrada' ? 'estoque' : h === 'venda' ? 'vendas' : 'servicos')}">${esc(t)}</a>`}</li>`; }).join('')}</ol><button type="button" class="link" data-a="pfPassos">${feitos === ps.length ? 'Tudo feito, tirar daqui' : 'Já sei usar, tirar daqui'}</button></section>` : ''}`;
 }
@@ -165,11 +172,11 @@ export const acoesSistema = {
 // ---------------------------------------------------------------- campos extras do aparelho ou equipamento (t-cadastros.js)
 export function extrasHTML(x) {
   const l = extrasDe(ramo()); if (!l.length) return ''; const v = x?.extra || {};
-  return `<fieldset class="pf-extra"><legend>${ramo() === 'refrigeracao' ? 'Dados do aparelho' : ramo() === 'assistencia' ? 'Recebimento' : 'Dados técnicos'}</legend><div class="pf-extra-g">${l.map(([k, n, t]) => `<label>${esc(n)}${Array.isArray(t) ? `<select name="x_${k}">${(v[k] && !t.includes(v[k]) ? [...t, v[k]] : t).map((o) => `<option value="${esc(o)}" ${o === (v[k] || '') ? 'selected' : ''}>${o ? esc(o) : 'Não sei'}</option>`).join('')}</select>` : t === 'data' ? `<input type="date" name="x_${k}" value="${esc(v[k] || '')}">` : `<input name="x_${k}" maxlength="160" value="${esc(v[k] || '')}">`}</label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="pf-extra"><legend>${ramo() === 'refrigeracao' ? 'Dados do aparelho' : ramo() === 'assistencia' ? 'Recebimento' : ramo() === 'dedetizacao' ? 'Dados do local tratado' : 'Dados técnicos'}</legend><div class="pf-extra-g">${l.map(([k, n, t]) => `<label>${esc(n)}${Array.isArray(t) ? `<select name="x_${k}">${(v[k] && !t.includes(v[k]) ? [...t, v[k]] : t).map((o) => `<option value="${esc(o)}" ${o === (v[k] || '') ? 'selected' : ''}>${o ? esc(o) : 'Não sei'}</option>`).join('')}</select>` : t === 'data' ? `<input type="date" name="x_${k}" value="${esc(v[k] || '')}">` : `<input name="x_${k}" maxlength="160" value="${esc(v[k] || '')}">`}</label>`).join('')}</div></fieldset>`;
 }
 // devolve { extra } para gravar, ou nada se o ramo não tem campos extras
 export function extrasDados(d, x) { const l = extrasDe(ramo()); if (!l.length) return {}; const o = { ...(x?.extra || {}) }; for (const [k] of l) { const v = String(d['x_' + k] ?? '').trim(); if (v) o[k] = v.slice(0, 160); else delete o[k]; } return { extra: o }; }
-export function extrasTexto(x) { const v = x?.extra || {}; return extrasDe(ramo()).filter(([k]) => v[k]).map(([k, n, t]) => (k === 'btu' ? `${v[k]} BTU` : t === 'data' ? `${n.toLowerCase()} ${v[k].split('-').reverse().join('/')}` : k === 'gas' ? `gás ${v[k]}` : `${n.toLowerCase()}: ${v[k]}`)); }
+export function extrasTexto(x) { const v = x?.extra || {}; return extrasDe(ramo()).filter(([k]) => v[k]).map(([k, n, t]) => (k === 'btu' ? `${v[k]} BTU` : k === 'area' ? `${v[k]} m²` : k === 'tipo_local' ? v[k] : t === 'data' ? `${n.toLowerCase()} ${v[k].split('-').reverse().join('/')}` : k === 'gas' ? `gás ${v[k]}` : `${n.toLowerCase()}: ${v[k]}`)); }
 
 // ---------------------------------------------------------------- demonstração: ?ramo=refrigeracao com exemplos do ramo
 export async function demoRamo(api, { ESPACO, id, qtos }) {

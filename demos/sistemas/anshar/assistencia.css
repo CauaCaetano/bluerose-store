@@ -1,0 +1,46 @@
+/* Anshar · assistência técnica: tela "Receber aparelho", ficha na OS, senha e comprovante. Carregado por js/assistencia.js. */
+.rc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.rc-bloco { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.rc-bloco h2 { font-size: .95rem; margin: 0; } .rc-bloco h2 small { font-weight: 400; color: var(--cinza); font-size: .8rem; margin-left: 6px; }
+.rc-bloco h2 + .rc-chips + h2 { margin-top: 6px; } .rc-bloco > input { width: 100%; }
+.rc > .rc-bloco:first-child, .rc > .rc-bloco:nth-child(2), .rc > .rc-cheio { grid-column: 1 / -1; }
+.rc-cheio .rc-tres { grid-template-columns: repeat(3, minmax(0, 220px)); }
+.rc-dois { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.rc-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.rc-tres input, .rc-dois input { width: 100%; }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-chips button { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 999px; background: #fff; color: var(--tinta); font: inherit; font-size: .9rem; cursor: pointer; }
+.rc-chips button[aria-pressed=true] { background: var(--marinho); border-color: var(--marinho); color: #fff; }
+.rc-chips button .ico { width: 16px; height: 16px; fill: currentColor; }
+.rc-chips.rc-mini button { min-height: 32px; padding: 3px 10px; font-size: .8rem; color: var(--azul); }
+.rc-chips.rc-mini button[aria-pressed=true] { color: #fff; }
+.rc-senha { display: grid; gap: 8px; } .rc-olho { display: flex; gap: 6px; align-items: center; } .rc-olho input { flex: 1; min-width: 0; }
+.rc-pad summary { cursor: pointer; color: var(--azul); font-weight: 600; font-size: .875rem; padding: 4px 0; }
+.rc-padrao { display: grid; grid-template-columns: repeat(3, 56px); gap: 14px; padding: 12px; width: max-content; background: var(--fundo); border-radius: var(--r); touch-action: none; user-select: none; }
+.rc-padrao button, .rc-padrao span { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--linha); background: #fff; display: grid; place-items: center; font-weight: 700; color: #fff; padding: 0; cursor: pointer; }
+.rc-padrao [aria-pressed=true], .rc-padrao .on { background: var(--marinho); border-color: var(--marinho); }
+.rc-padrao.so-ver span { cursor: default; }
+.rc-fotos button { width: 84px; height: 84px; } .rc-fotos .poe-foto { min-height: 84px; }
+.rc-assina { aspect-ratio: 900 / 260; touch-action: none; max-width: 640px; }
+.rc-aprov { padding-bottom: 6px; }
+.rc-pe { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding-top: 6px; border-top: 1px solid var(--linha); }
+.rc-pe .bt-pri { min-width: 220px; min-height: 50px; font-size: 1.05rem; }
+.rc-cli-ok { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .rc-cli-ok small { display: block; color: var(--cinza); }
+.rc-feito .maior { font-size: 1.1rem; } .rc-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rc-ficha dl { display: grid; gap: 4px; margin: 0 0 10px; } .rc-ficha dl div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 8px; font-size: .875rem; }
+.rc-ficha dt { color: var(--cinza); } .rc-ficha dd { margin: 0; overflow-wrap: anywhere; }
+.rc-senha-v { font: 700 1.6rem/1.2 ui-monospace, monospace; letter-spacing: .08em; overflow-wrap: anywhere; margin: 4px 0 12px; }
+.rc-msg { padding: 12px 14px; border-radius: var(--r); background: var(--verde-c); white-space: pre-wrap; }
+.pf-aviso { margin: -2px 0 12px; padding: 10px 12px; border-left: 4px solid var(--azul); background: var(--azul-c); border-radius: 2px; font-size: .9rem; }
+.t-pedidos .cab-dir > a.bt { white-space: nowrap; }
+@media (max-width: 900px) {
+  .rc { grid-template-columns: minmax(0, 1fr); } .rc-dois { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .rc-tres, .rc-cheio .rc-tres { grid-template-columns: minmax(0, 1fr); } .rc-pe .bt-pri { width: 100%; min-width: 0; } .rc-padrao { grid-template-columns: repeat(3, 52px); } .rc-padrao button, .rc-padrao span { width: 52px; height: 52px; }
+  .rc-ficha dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } .rc-acoes .bt { width: 100%; }
+}
+/* comprovante */
+.os-rec .rc-termos { margin: 6px 0 0; padding-left: 18px; font-size: .8125rem; } .os-rec .rc-termos li { margin-bottom: 3px; }
+.os-rec .rc-ass { margin-top: 24px; text-align: center; } .os-rec .rc-linha { height: 64px; margin: 0 10%; border-bottom: 1px solid #000; display: flex; align-items: flex-end; justify-content: center; } .os-rec .rc-linha img { max-height: 62px; max-width: 100%; display: block; } .os-rec .rc-ass span { display: block; padding-top: 3px; font-size: .8rem; }
+.recibo.os-rec td { font-size: 11px; } .recibo.os-rec td.d { text-align: right; overflow-wrap: anywhere; } .recibo.os-rec .rc-num { margin: 4px 0; } .recibo.os-rec .rc-termos { font-size: 10px; padding-left: 14px; }

@@ -1,0 +1,51 @@
+/* Anshar · ramo dedetização: telas Aplicações e Retornos, bloco do pedido e o certificado (tela, link do cliente e impressão A4). */
+.dd-abas a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; color: var(--cinza); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.dd-abas a[aria-current=page] { color: var(--tinta); border-color: var(--azul); }
+.dd-tab td small { display: block; color: var(--cinza); }
+.dd-ac { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.dd-s-aberto { background: var(--amb-c); color: var(--amb); } .dd-s-avisado { background: var(--azul-c); color: var(--azul); } .dd-s-agendado, .dd-s-feito { background: var(--verde-c); color: var(--verde); }
+.dd-chips { display: flex; flex-wrap: wrap; gap: 6px; } .dd-chips span, .cert-pragas span { display: inline-block; padding: 2px 10px; border: 1px solid var(--linha); border-radius: 2px; background: var(--fundo); font-weight: 600; font-size: .875rem; }
+.dd-bloco .pilha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* janela dos dados da aplicação */
+.dd-pragas { border: 0; padding: 0; margin: 0; } .dd-pragas legend { font-weight: 700; margin-bottom: 4px; }
+.dd-pragas > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; } .dd-pragas .caixinha { padding: 6px 0; border-top: 0; }
+.dd-sub { margin: 10px 0 4px; font-size: 1rem; }
+.dd-prod { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin: 0 0 8px; padding: 10px; border: 1px solid var(--linha); border-radius: var(--r); }
+.dd-prod label { min-width: 0; } .dd-prod input { width: 100%; } .dd-prod .link { min-height: 42px; }
+.dd-lic { border: 1px solid var(--linha); border-radius: var(--r); padding: 12px; margin: 4px 0 12px; display: grid; gap: 10px; } .dd-lic legend { font-weight: 700; padding: 0 6px; }
+.dd-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.dd-previa { max-height: 60vh; overflow: auto; border: 1px solid var(--linha); background: var(--fundo); padding: 12px; }
+@media (max-width: 1100px) { .dd-prod { grid-template-columns: 1fr 1fr 1fr; } }
+@media (max-width: 560px) { .dd-prod { grid-template-columns: 1fr 1fr; } .dd-prod label:first-of-type { grid-column: 1 / -1; } .dd-pragas > div { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 440px) { .dd-prod { grid-template-columns: 1fr; } }
+
+/* certificado: igual na tela, no link do cliente e no papel */
+.cert { display: grid; gap: 12px; max-width: 800px; margin: 0 auto; padding: 28px 32px; background: #fff; color: #10182b; border: 1px solid var(--linha, #ccd3e0); border-top: 8px solid #17603c; font-size: .9375rem; line-height: 1.45; }
+.cert h1 { margin: 4px 0 0; font-size: 1.375rem; line-height: 1.2; color: #0c1a38; } .cert h2 { margin: 6px 0 0; font-size: 1rem; text-transform: none; color: #0c1a38; } .cert p { margin: 0; }
+.cert-topo { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid #ccd3e0; }
+.cert-topo > div { display: grid; gap: 2px; min-width: 0; } .cert-topo span { font-size: .8125rem; color: #4b5670; overflow-wrap: anywhere; }
+.cert-emp { font-size: 1.25rem; } .cert-logo { max-height: 60px; max-width: 200px; object-fit: contain; margin-bottom: 6px; }
+.cert-num { text-align: right; font-size: .8125rem; color: #4b5670; flex: none; } .cert-num b { display: block; font-size: 1.5rem; color: #10182b; line-height: 1.1; } .cert-num span { display: block; }
+.cert-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 0; }
+.cert-dados div { display: grid; gap: 1px; padding: 4px 0; border-bottom: 1px solid #e3e7ef; min-width: 0; } .cert-dados dt { font-size: .75rem; color: #4b5670; text-transform: uppercase; letter-spacing: .02em; } .cert-dados dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cert-pragas { display: flex; flex-wrap: wrap; gap: 6px; }
+.cert-prod { width: 100%; border-collapse: collapse; font-size: .875rem; } .cert-prod th { text-align: left; padding: 6px 8px; background: #e3e8f1; font-size: .75rem; } .cert-prod td { padding: 6px 8px; border-bottom: 1px solid #e3e7ef; vertical-align: top; overflow-wrap: anywhere; }
+.cert-garantia { display: grid; gap: 6px; padding: 12px 14px; background: #e2f1e8; border-left: 4px solid #17603c; }
+.cert-obs { padding: 8px 0; } .cert-aviso { font-size: .8125rem; color: #4b5670; }
+.cert-lic { padding-top: 4px; }
+.cert-assina { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; } .cert-assina div { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid #10182b; text-align: center; } .cert-assina small { color: #4b5670; }
+@media (max-width: 640px) {
+  .cert { padding: 18px 14px; } .cert-topo { flex-direction: column; } .cert-num { text-align: left; } .cert-dados { grid-template-columns: 1fr; }
+  .cert-prod thead { display: none; } .cert-prod tr { display: grid; padding: 6px 0; border-bottom: 1px solid #ccd3e0; } .cert-prod td { border: 0; padding: 2px 0; } .cert-prod td::before { content: attr(data-r) ': '; color: #4b5670; font-size: .8125rem; }
+  .cert-assina { grid-template-columns: 1fr; gap: 28px; }
+}
+/* página do link do cliente */
+.cert-barra { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; max-width: 800px; margin: 0 auto 14px; }
+@page cert { size: A4; margin: 12mm; }
+@media print {
+  body.cert-pagina > #cert-main { display: block !important; padding: 0; } .cert-barra { display: none !important; }
+  .cert { page: cert; max-width: none; border: 0; border-top: 8px solid #17603c; padding: 0 0 0; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cert-dados { grid-template-columns: 1fr 1fr; } .cert-topo { flex-direction: row; } .cert-num { text-align: right; }
+  .cert-prod thead { display: table-header-group; } .cert-prod tr { display: table-row; } .cert-prod td { display: table-cell; border-bottom: 1px solid #e3e7ef; padding: 4px 6px; } .cert-prod td::before { content: none; }
+  .cert-assina { grid-template-columns: 1fr 1fr; break-inside: avoid; } .cert-garantia, .cert-prod tr { break-inside: avoid; }
+}
