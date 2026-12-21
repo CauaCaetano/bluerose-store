@@ -17,6 +17,7 @@ import { avisos } from './avisos.js';
 import { ligarPerfil, lerPerfil, visivel, talvezQuestionario } from './perfil.js';
 import * as nAssist from './assistencia.js'; // assistência técnica: receber aparelho (20-assistencia.sql)
 import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js'; import * as nBoleto from './novo-boleto.js'; import * as nGrade from './novo-grade.js'; import * as nDedet from './novo-dedetizacao.js'; import * as nImportar from './novo-importar.js';
+import * as nRefri from './refrigeracao.js'; import { comCampo, carregarCampo, abrirGuardado, faixaCampo, ligarCampo } from './campo.js'; // refrigeração (PMOC, aparelho em 1 toque) e técnico sem sinal
 
 // rota: [nome, ícone, tela, recurso do plano]
 const R = {
@@ -37,7 +38,7 @@ const MENU = {
 const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
   admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades'], ['ajustes?aba=mensagens', 'Mensagens e cobrança']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
 // funções novas de cada área: telas e itens de menu vêm dos arquivos novo-*.js
-for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin], ['estoque', nGrade], ['servicos', nDedet], ['admin', nImportar]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
+for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin], ['servicos', nFiscal.servicos], ['financeiro', nFiscal.financeiro], ['financeiro', nBoleto], ['admin', nBoleto.admin], ['estoque', nGrade], ['servicos', nDedet], ['admin', nImportar], ['servicos', nRefri]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
 Object.assign(R, nAssist.rotas); MENU.servicos.splice(1, 0, ...nAssist.menu); MENU.admin.splice(2, 0, ['ajustes?aba=sistema', 'Montar o sistema', 'repete']); ligarPerfil(MENU, R); // questionário da primeira entrada (perfil.js)
 const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new Set([...l.map((x) => (Array.isArray(x) ? x[0] : x).split('?')[0]), ...(PARTES[k] || []).flat().map((x) => x[0].split('?')[0]), 'ajuda', ...(k === 'estoque' || k === 'admin' ? [] : ['pedido', 'cliente'])])]));
 for (const k of ['vendas', 'servicos', 'financeiro']) DENTRO[k].add('importar'); // atalho em Clientes: quem cadastra cliente importa sem ir para a Administração
@@ -51,13 +52,15 @@ async function entrar() {
     const volta = () => { location.replace('../../../app/anshar/'); return new Promise(() => {}); };
     if (!i || i.app !== 'anshar' || !window.supabase || !window.NEXO_NUVEM) return volta();
     const c = window.NEXO_NUVEM, sb = window.supabase.createClient(c.url, c.chave, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nexo-sessao' } });
-    if (!(await sb.auth.getSession()).data?.session) return volta();
+    if (!(await sb.auth.getSession()).data?.session && !(navigator.onLine === false && localStorage.getItem('anshar-campo:' + i.espaco))) return volta(); // sem internet, com a cópia do dia: abre mesmo assim
     S.sb = sb; S.info = i; S.espaco = i.espaco; try { localStorage.setItem('anshar-conta', JSON.stringify(i)); } catch { /* ok */ } S.api = comEspera(apiConta(sb, i.espaco));
   } else {
     const { abrirDemo, ESPACO } = await import('./demo.js'); const pl = PLANOS[q.get('plano')] ? q.get('plano') : 'equipe';
     S.demo = true; S.espaco = ESPACO; S.api = comEspera(await abrirDemo(pl, Number(q.get('pessoa')) || 0));
   }
-  await abrirEmpresa(); await lerPerfil();
+  S.api = comCampo(S.api); await carregarCampo();
+  try { await abrirEmpresa(); } catch (e) { if (!e.rede || !abrirGuardado()) throw e; } // sem internet: abre a agenda e as OS guardadas neste aparelho
+  await lerPerfil();
 }
 
 const rotulo = (x) => (Array.isArray(x) ? { h: x[0], nome: x[1], ic: x[2], rec: x[3] } : { h: x, nome: R[x][0], ic: R[x][1], rec: R[x][3] });
@@ -116,7 +119,7 @@ export function desenhar(fica = false) {
 }
 function faixa() {
   const f = fila(), ruins = f.filter((x) => x.motivo), el = $('#faixa'); if (!el) return;
-  el.innerHTML = [!S.ctx.grava && `<p class="faixa">Gravação parada: a mensalidade venceu ou a equipe passou do limite do plano. Ver e exportar continuam liberados.${pode('dono') ? ' <a href="#/ajustes?aba=plano">Resolver</a>' : ''}</p>`,
+  el.innerHTML = faixaCampo() + [!S.ctx.grava && `<p class="faixa">Gravação parada: a mensalidade venceu ou a equipe passou do limite do plano. Ver e exportar continuam liberados.${pode('dono') ? ' <a href="#/ajustes?aba=plano">Resolver</a>' : ''}</p>`,
     f.length && `<p class="faixa">${navigator.onLine ? '' : 'Sem internet. '}${plural(f.length, 'venda guardada', 'vendas guardadas')} neste aparelho${ruins.length ? `; ${plural(ruins.length, 'foi recusada', 'foram recusadas')}: ${esc(ruins[0].motivo)}` : ', sobe sozinha quando a internet voltar.'} <button class="link" data-fila>${ruins.length ? 'Tentar de novo' : 'Enviar agora'}</button>${ruins.length ? ' <button class="link" data-fila-tira>Descartar a recusada</button>' : ''}</p>`].filter(Boolean).join('');
 }
 // depois de gravar: recarrega o que mudou e redesenha sem sair do lugar
@@ -162,7 +165,8 @@ function ligar() {
     if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(); if (k === '/') { e.preventDefault(); $('#bg')?.focus(); } else if (k === 'n' && pode('vender')) ir('#/pedido/novo'); else if (k === 'v' && pode('vender')) ir('#/venda');
   });
-  window.addEventListener('offline', () => { faixa(); toast('Sem internet. A venda rápida continua: ela fica guardada aqui e sobe depois.', 'erro'); });
+  window.addEventListener('offline', () => { faixa(); toast('Sem internet. A agenda, as OS do dia e a venda rápida continuam: o que você fizer fica guardado aqui e sobe depois.', 'erro'); });
+  ligarCampo(); document.addEventListener('anshar-campo', (e) => { faixa(); if (e.detail?.mudou && !ocupado()) desenhar(!location.hash.startsWith('#/pedido/')); });
   window.addEventListener('online', async () => { const n = await subirFila(); await novidades().catch(() => {}); if (!ocupado()) desenhar(true); if (n) toast(plural(n, 'venda enviada', 'vendas enviadas')); });
   // o que os colegas fizeram aparece sozinho, sem atrapalhar quem está digitando
   // cada tela pergunta só o que mudou; com a aba escondida, não pergunta nada. O sorteio evita todo mundo perguntar no mesmo segundo.

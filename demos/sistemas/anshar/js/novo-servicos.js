@@ -6,6 +6,7 @@ import { S, por, pode, tem, carregar, nomePessoa, ETAPAS, falta, salvarConfig } 
 import { mais, folhaP, tabelaP, linkMapa } from './extra.js';
 import { feito, desenhar, ir } from './app.js';
 import { acompanha } from './folha.js';
+import { abrirPmoc, botaoPmoc } from './refrigeracao.js'; // refrigeração: plano PMOC do contrato
 
 // ---------------------------------------------------------------- ajudas que a folha do pedido, o Hoje e a Agenda usam
 const VIVAS = ['orcamento', 'fila', 'fazendo', 'pronto'];
@@ -127,9 +128,9 @@ function editarContrato(k = {}) {
 async function verContrato(k) {
   const vs = await S.api.listar('pedidos', { eq: { contrato_id: k.id }, ordem: [['contrato_data', 'desc']], limite: 60 });
   const j = janela({ titulo: `Contrato ${k.numero}: ${k.titulo}`, largo: true, botao: '', corpo: `<dl class="fatos serv-fatos">${[['Cliente', `<a href="#/cliente/${k.cliente_id}">${esc(k.cliente)}</a>`], ['Local', esc(k.local_nome || 'Endereço principal')], ['Visitas', CADA[k.cada_meses]], ['Quem faz', esc(nome1(k.responsavel))], ['Vigência', `${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'sem fim'}`], ['Mensalidade', k.valor > 0 ? `${brl(k.valor)} todo dia ${k.dia_cobranca}` : 'sem mensalidade'], ['Próxima visita', prox(k) || '—'], ['Feitas em 12 meses', `${k.feitas} de ${k.por_ano}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <h3>Visitas</h3><div class="rola"><table class="tab"><thead><tr><th>Data</th><th>Pedido</th><th>Quem fez</th><th>Situação</th></tr></thead><tbody>${vs.map((p) => `<tr><td>${dataBR(p.contrato_data)}</td><td><a href="#/pedido/${p.id}">Pedido ${p.numero}</a></td><td>${esc(nome1(p.responsavel))}</td><td><span class="etq e-${p.etapa}">${ETAPAS[p.etapa]}</span>${['fila', 'fazendo'].includes(p.etapa) && diaDe(p.agendado) < hoje() ? ' <span class="tarde">atrasada</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="nada">Nenhuma visita criada ainda.</td></tr>'}</tbody></table></div>
+    <h3>Visitas</h3><div class="rola"><table class="tab"><thead><tr><th>Data</th><th>Pedido</th><th>Quem fez</th><th>Situação</th></tr></thead><tbody>${vs.map((p) => `<tr><td>${dataBR(p.contrato_data)}</td><td><a href="#/pedido/${p.id}">Pedido ${p.numero}</a></td><td>${esc(nome1(p.responsavel))}</td><td><span class="etq e-${p.etapa}">${ETAPAS[p.etapa]}</span>${['fila', 'fazendo'].includes(p.etapa) && diaDe(p.agendado) < hoje() ? ' <span class="tarde">atrasada</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="nada">Nenhuma visita criada ainda.</td></tr>'}</tbody></table></div>${botaoPmoc(k) ? `<div class="pilha serv-acoes">${botaoPmoc(k)}</div>` : ''}
     ${k.situacao === 'ativo' && grava() && pode('vender') ? `<div class="pilha serv-acoes"><button type="button" class="bt" data-k="edita">Mudar o contrato</button><button type="button" class="bt" data-k="renova">Renovar</button><button type="button" class="link perigo" data-k="encerra">Encerrar contrato</button></div>` : ''}` });
-  j.d.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { j.fecha(); ({ edita: () => editarContrato(k), renova: () => renovar(k), encerra: () => encerrar(k) })[b.dataset.k](); }; });
+  j.d.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { j.fecha(); ({ edita: () => editarContrato(k), renova: () => renovar(k), encerra: () => encerrar(k), pmoc: () => abrirPmoc(k.id).catch((e) => toast(e.message, 'erro')) })[b.dataset.k](); }; });
   j.d.querySelectorAll('a[href^="#/"]').forEach((a) => a.addEventListener('click', () => j.fecha()));
 }
 function renovar(k) {

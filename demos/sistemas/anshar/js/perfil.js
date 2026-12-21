@@ -113,7 +113,7 @@ function fecharQ() { const d = document.getElementById('questionario'); if (d) {
 const vivo = (p) => ['fila', 'fazendo', 'pronto'].includes(p.etapa), dia = (p) => diaDe(p.agendado) || p.prazo;
 const NUM = {
   visitasHoje: () => { const n = S.D.pedidos.filter((p) => vivo(p) && diaDe(p.agendado) === hoje()).length; return [n, n === 1 ? 'visita hoje' : 'visitas hoje', 0, 'hoje', 'servicos']; },
-  pmocVencendo: () => { const h = hoje(), n = (S.perfilD?.contratos || []).filter((c) => c.proxima <= maisDias(h, 30) || (c.fim && c.fim <= maisDias(h, 45))).length; return [n, n === 1 ? 'contrato ou PMOC com visita ou fim no mês' : 'contratos e PMOC com visita ou fim no mês', n > 0, 'contratos', 'servicos']; },
+  pmocVencendo: () => { const h = hoje(), n = (S.perfilD?.contratos || []).filter((c) => c.proxima <= maisDias(h, 30) || (c.fim && c.fim <= maisDias(h, 45))).length; return [n, n === 1 ? 'contrato ou PMOC com visita ou fim no mês' : 'contratos e PMOC com visita ou fim no mês', n > 0, 'pmoc', 'servicos']; },
   higienizar: () => { const n = (S.D.equipamentos || []).filter((x) => x.proxima && x.proxima <= maisDias(hoje(), 15)).length; return [n, n === 1 ? 'aparelho para higienizar' : 'aparelhos para higienizar', 0, 'clientes?f=revisao', 'servicos']; },
   emGarantia: () => { const h = hoje(), n = S.D.pedidos.filter((p) => p.etapa === 'concluido' && Number(p.garantia_dias) > 0 && maisDias(diaDe(p.concluido_em), Number(p.garantia_dias)) >= h).length; return [n, 'em garantia', 0, 'retornos', 'servicos']; },
   abertos: () => [S.D.pedidos.filter(vivo).length, 'atendimentos abertos', 0, 'pedidos', 'servicos'],
