@@ -59,14 +59,14 @@ create function ans_privado.extrato_dia0(d date) returns timestamptz language sq
 -- quem pode conferir: Financeiro, no plano Equipe ou Operação, gravando
 create function ans_privado.extrato_exige(e uuid) returns void language plpgsql stable security definer set search_path = '' as $$
 begin perform ans_privado.exige(e, 'financeiro'); perform ans_privado.exige_plano(e, 'financeiro'); end $$;
--- candidatos a par de uma linha: mesmo sentido, mesmo valor, ainda sem linha. Já pago: até 5 dias de distância. Em aberto: vencimento de 45 dias antes a 15 depois.
+-- candidatos a par de uma linha: só das unidades que a pessoa vê; mesmo sentido, mesmo valor, ainda sem linha. Já pago: até 5 dias de distância. Em aberto: vencimento de 45 dias antes a 15 depois.
 create function ans_privado.extrato_candidatos(e uuid, p_data date, p_valor numeric, p_desc text, p_tolera boolean default false)
 returns table (id uuid, pago boolean, dias int, parecido numeric, nota numeric) language sql stable security definer set search_path = '' as $$
   select l.id, l.pago_em is not null, abs(coalesce((l.pago_em at time zone 'America/Sao_Paulo')::date, l.vencimento) - p_data),
     ans_privado.extrato_parecido(p_desc, concat_ws('|', l.favorecido, c.nome, l.descricao)) pa,
     abs(coalesce((l.pago_em at time zone 'America/Sao_Paulo')::date, l.vencimento) - p_data) - 8 * ans_privado.extrato_parecido(p_desc, concat_ws('|', l.favorecido, c.nome, l.descricao)) + case when l.pago_em is null then 1 else 0 end
   from public.ans_lancamentos l left join public.ans_clientes c on c.id = l.cliente_id
-  where l.espaco = e and l.tipo = case when p_valor > 0 then 'entrada' else 'saida' end and l.estorno_de is null
+  where l.espaco = e and l.tipo = case when p_valor > 0 then 'entrada' else 'saida' end and l.estorno_de is null and ans_privado.na_unidade(e, l.unidade_id)
     and (l.valor = abs(p_valor) or (p_tolera and l.pago_em is null and l.valor > abs(p_valor)))
     and not exists (select 1 from public.ans_extrato_linhas x where x.lancamento_id = l.id)
     and not exists (select 1 from public.ans_lancamentos d where d.estorno_de = l.id)
@@ -173,7 +173,7 @@ begin
         case when l.situacao = 'conferida' then 'bateu' when l.situacao = 'ignorada' then 'ignorada' when l.sugestao is not null then 'sugestao' else 'sem_par' end estado,
         (select jsonb_build_object('id', x.id, 'descricao', x.descricao, 'favorecido', x.favorecido, 'cliente', c.nome, 'categoria', x.categoria, 'valor', x.valor, 'vencimento', x.vencimento, 'pago_em', x.pago_em, 'pedido_id', x.pedido_id,
            'parecido', ans_privado.extrato_parecido(l.descricao, concat_ws('|', x.favorecido, c.nome, x.descricao)))
-          from public.ans_lancamentos x left join public.ans_clientes c on c.id = x.cliente_id where x.id = coalesce(l.lancamento_id, l.sugestao)) par
+          from public.ans_lancamentos x left join public.ans_clientes c on c.id = x.cliente_id where x.id = coalesce(l.lancamento_id, l.sugestao) and ans_privado.na_unidade(p_espaco, x.unidade_id)) par
       from public.ans_extrato_linhas l where l.conta_id = ct.id
         and (p_estado is null or p_estado = 'todas' or (p_estado = 'conferir' and l.situacao = 'pendente') or (p_estado = 'bateu' and l.situacao = 'conferida') or (p_estado = 'ignorada' and l.situacao = 'ignorada')
           or (p_estado = 'sugestao' and l.situacao = 'pendente' and l.sugestao is not null) or (p_estado = 'sem_par' and l.situacao = 'pendente' and l.sugestao is null))
@@ -194,7 +194,7 @@ declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha); l pub
 begin
   if x.situacao <> 'pendente' then raise exception 'Esta linha já foi conferida.'; end if;
   select * into l from public.ans_lancamentos where id = coalesce(p_lanc, x.sugestao) for update;
-  if not found or l.espaco <> x.espaco then raise exception 'Escolha a conta que corresponde a esta linha.'; end if;
+  if not found or l.espaco <> x.espaco or not ans_privado.na_unidade(x.espaco, l.unidade_id) then raise exception 'Escolha a conta que corresponde a esta linha.'; end if;
   if l.tipo <> (case when x.valor > 0 then 'entrada' else 'saida' end) then raise exception 'Esta linha é dinheiro que %. Escolha uma conta a %.', case when x.valor > 0 then 'entrou' else 'saiu' end, case when x.valor > 0 then 'receber' else 'pagar' end; end if;
   if exists (select 1 from public.ans_extrato_linhas where lancamento_id = l.id) then raise exception 'Esta conta já está ligada a outra linha do extrato.'; end if;
   if l.estorno_de is not null or exists (select 1 from public.ans_lancamentos where estorno_de = l.id) then raise exception 'Pagamento devolvido não entra na conferência.'; end if;
@@ -217,7 +217,8 @@ declare i uuid; n int := 0;
 begin
   perform ans_privado.extrato_exige(p_espaco);
   if not exists (select 1 from public.ans_extrato_contas where id = p_conta and espaco = p_espaco) then raise exception 'Conta do banco não encontrada.'; end if;
-  for i in select id from public.ans_extrato_linhas where conta_id = p_conta and situacao = 'pendente' and sugestao is not null order by data limit 300 loop
+  -- só as sugestões de contas das unidades que a pessoa vê
+  for i in select x.id from public.ans_extrato_linhas x join public.ans_lancamentos l on l.id = x.sugestao where x.conta_id = p_conta and x.situacao = 'pendente' and ans_privado.na_unidade(p_espaco, l.unidade_id) order by x.data limit 300 loop
     if (select sugestao from public.ans_extrato_linhas where id = i) is not null then perform public.ans_extrato_confirmar(i); n := n + 1; end if;
   end loop;
   return n;
@@ -243,11 +244,18 @@ begin
   if s is not null then perform ans_privado.extrato_sugerir(x.conta_id); end if;
 end $$;
 -- desfazer: volta a linha para "conferir". Baixa feita aqui volta a ficar em aberto; lançamento criado aqui é apagado.
+-- Só quem vê a unidade do lançamento; nunca depois do caixa ou do fechamento do dia daquele lançamento.
 create function public.ans_extrato_desfazer(p_linha uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare x public.ans_extrato_linhas := ans_privado.extrato_linha(p_linha); l public.ans_lancamentos;
 begin
   if x.situacao = 'pendente' then raise exception 'Esta linha ainda não foi conferida.'; end if;
   if x.lancamento_id is not null then select * into l from public.ans_lancamentos where id = x.lancamento_id for update; end if;
+  if l.id is not null then perform ans_privado.exige_unidade(l.espaco, l.unidade_id); end if;
+  if l.id is not null and x.acao in ('baixou','criou') then
+    if l.caixa_id is not null and exists (select 1 from public.ans_caixas where id = l.caixa_id and fechado_em is not null) then raise exception 'O caixa deste lançamento já foi fechado. Não dá para desfazer.'; end if;
+    if l.pago_em is not null and (l.tipo = 'entrada' or l.forma = 'dinheiro') and exists (select 1 from public.ans_fechamentos f where f.unidade_id = l.unidade_id and f.dia = (l.pago_em at time zone 'America/Sao_Paulo')::date
+        and f.usuario = coalesce(l.recebido_por, l.criado_por)) then raise exception 'O fechamento do dia deste lançamento já foi assinado. Reabra o fechamento antes de desfazer.'; end if;
+  end if;
   update public.ans_extrato_linhas set situacao = 'pendente', lancamento_id = null, acao = null, automatica = false, motivo = null, conferido_por = null, conferido_em = null where id = x.id;
   if l.id is not null and x.acao = 'baixou' then
     if exists (select 1 from public.ans_lancamentos where estorno_de = l.id) then raise exception 'Este pagamento já foi devolvido no sistema.'; end if;

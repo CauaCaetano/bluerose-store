@@ -342,7 +342,7 @@ begin
   if not nexo_privado.sou_membro(p_espaco) or not (ans_privado.pode(p_espaco, 'financeiro') or ans_privado.pode(p_espaco, 'admin')) then raise exception 'O arquivo do mês é para o financeiro e a administração.'; end if;
   if p_mes is null or p_mes !~ '^[0-9]{4}-[0-9]{2}$' then raise exception 'Escolha o mês.'; end if;
   ini := (p_mes || '-01')::timestamp at time zone 'America/Sao_Paulo'; fim := ((p_mes || '-01')::date + interval '1 month')::timestamp at time zone 'America/Sao_Paulo';
-  with base as (select n.*, p.numero pnum, c.nome cnome from public.ans_fiscal_notas n join public.ans_pedidos p on p.id = n.pedido_id left join public.ans_clientes c on c.id = p.cliente_id where n.espaco = p_espaco and n.criado >= ini and n.criado < fim)
+  with base as (select n.*, p.numero pnum, c.nome cnome from public.ans_fiscal_notas n join public.ans_pedidos p on p.id = n.pedido_id left join public.ans_clientes c on c.id = p.cliente_id where n.espaco = p_espaco and n.criado >= ini and n.criado < fim and ans_privado.vejo_pedido(n.pedido_id))
   select jsonb_build_object('mes', p_mes, 'cnpj', (select cnpj from public.ans_fiscal where espaco = p_espaco), 'fechado', fim <= now(),
     'resumo', coalesce((select jsonb_agg(jsonb_build_object('tipo', tipo, 'ambiente', ambiente, 'situacao', situacao, 'qtd', k, 'valor', v) order by tipo, ambiente, situacao) from (select tipo, ambiente, situacao, count(*)::int k, sum(valor) v from base group by tipo, ambiente, situacao) z), '[]'),
     'linhas', coalesce((select jsonb_agg(jsonb_build_object('tipo', tipo, 'ambiente', ambiente, 'situacao', situacao, 'numero', numero, 'serie', serie, 'chave', chave, 'valor', valor, 'criado', criado, 'autorizada_em', autorizada_em, 'cancelada_em', cancelada_em,
