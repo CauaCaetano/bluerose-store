@@ -447,7 +447,7 @@ async function lerXml(arq) {
       ${s.avisos.map((a) => `<small class="tarde">${esc(a)}</small>`).join('')}</div>
       ${ok ? `<div class="nf-xml-c"><label><input type="checkbox" name="u${k}" checked> Usar</label>${dif ? `<label>Unidades de venda em 1 ${esc(i.unidade)}<input name="f${k}" inputmode="numeric" value="1" class="curto"></label>` : ''}</div>` : ''}</li>`; };
   janela({ titulo: `Nota de compra ${nf.numero || ''}`.trim(), botao: usaveis.length ? 'Pôr o ST nos produtos marcados' : '', largo: true,
-    corpo: `<p>${esc(nf.fornecedor || 'Fornecedor')}${nf.data ? `, ${dataBR(nf.data)}` : ''} · ${plural(nf.itens.length, 'item', 'itens')}, ${plural(usaveis.length, 'com ST para usar', 'com ST para usar')}.</p>
+    corpo: `<p>${esc(nf.fornecedor || 'Fornecedor')}${nf.data ? `, ${esc(dataBR(nf.data))}` : ''} · ${plural(nf.itens.length, 'item', 'itens')}, ${plural(usaveis.length, 'com ST para usar', 'com ST para usar')}.</p>
       <p class="dica">Os valores são da nota, divididos pela quantidade comprada. Se a unidade da compra for diferente da de venda (caixa × unidade), diga quantas unidades vêm em cada uma. O CSOSN não muda: quem decide é o contador.</p>
       <ul class="nf-xml">${L.map((l, k) => linha(l, k)).join('')}</ul>`,
     async envia(d) {

@@ -111,7 +111,7 @@ export function lerNotaCompra(xml) {
     return o;
   });
   if (!dets.length) throw new Error('Não achei produtos neste XML.');
-  return { chave: id ? id[1] : null, numero: tag(ide, 'nNF'), fornecedor: tag(emit, 'xNome'), cnpj: so(tag(emit, 'CNPJ')) || null, data: (tag(ide, 'dhEmi') || '').slice(0, 10) || null, itens: dets };
+  return { chave: id ? id[1] : null, numero: tag(ide, 'nNF'), fornecedor: tag(emit, 'xNome'), cnpj: so(tag(emit, 'CNPJ')) || null, data: (/^\d{4}-\d{2}-\d{2}$/.test((tag(ide, 'dhEmi') || '').slice(0, 10)) ? (tag(ide, 'dhEmi') || '').slice(0, 10) : null), itens: dets };
 }
 
 // item da nota de compra -> ST retido POR UNIDADE (da unidade de compra). Dois casos:
