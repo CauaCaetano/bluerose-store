@@ -85,3 +85,22 @@
 .pm-atraso ul { list-style: disc; padding-left: 18px; } .pm-atraso li { color: #a61b1b; }
 @media (max-width: 700px) { .rf-previa .pm-grade { font-size: .6875rem; } .rf-ag .bt-mini { flex: 1 1 100%; } }
 .pm-grade td small { display: block; font-size: .6875rem; font-weight: 400; }
+/* parte 3 (25-refrigeracao3.sql): porquê do "não se aplica", volta e fotos do "não concluí", emissão bloqueada, aviso de mudança no escritório */
+.rf-ap-n { display: grid; gap: 1px; min-width: 0; } .rf-ap-n small { font-weight: 400; color: var(--cinza); font-size: .8125rem; overflow-wrap: anywhere; }
+.rf-na { display: grid; gap: 8px; padding: 10px; border: 1px solid #4a5568; border-radius: var(--r, 4px); background: #f4f5f7; }
+.rf-na label { display: grid; gap: 4px; } .rf-na input { width: 100%; min-width: 0; } .rf-na .rf-chip { min-height: 40px; flex-direction: row; align-items: center; font-size: .875rem; }
+.rf-na-bts { display: flex; flex-wrap: wrap; gap: 8px; } .rf-na-bts .bt { flex: 1 1 120px; min-height: 44px; }
+.rf-na-m { color: #2d3748; font-size: .8125rem; overflow-wrap: anywhere; }
+.rf-volta .dois { margin-top: 8px; } .rf-volta input { min-width: 0; width: 100%; }
+.rf-fotos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 10px; } .rf-fotos .poe-foto { min-height: 44px; }
+.rf-bloq { margin-bottom: 12px; overflow-wrap: anywhere; background: var(--verm-c, #fbe9e7); border-color: #a61b1b; color: #6b1010; } .rf-bloq .bt-mini { margin-left: 4px; }
+.rf-acoes .bt:disabled { opacity: .55; cursor: not-allowed; }
+.pm-na { display: block; color: #444; font-size: .6875rem; white-space: normal; }
+.campo-mudou { border-left: 4px solid #a61b1b; background: var(--verm-c, #fbe9e7); padding: 10px 12px; margin: 0 0 12px; }
+.campo-mudou h2 { font-size: 1rem; margin: 0 0 6px; color: #8a1616; } .campo-mudou ul { list-style: disc; padding-left: 20px; margin: 0 0 6px; overflow-wrap: anywhere; } .campo-mudou p { margin: 4px 0; }
+.campo-mudou .bt { min-height: 44px; margin-top: 4px; } .campo-selo.mudou { background: var(--verm-c, #fbe9e7); color: #8a1616; }
+/* o novo-admin.css também usa .pm-tab (com nowrap): na folha do PMOC o texto quebra; só a grade de meses fica numa linha */
+.pmoc-folha .pm-tab th:not(:first-child), .pmoc-folha .pm-tab td:not(:first-child) { width: auto; white-space: normal; }
+.pmoc-folha .pm-grade th:not(:first-child), .pmoc-folha .pm-grade td:not(:first-child) { white-space: nowrap; }
+.rf-rots li { grid-template-columns: minmax(0, 1fr); } .rf-na, .rf-na .rf-chips { min-width: 0; } .rf-na .rf-chip { white-space: normal; text-align: left; }
+.rf-ap > summary .rf-ap-n { white-space: normal; font-weight: 400; } [data-rf-rot] { min-width: 0; }

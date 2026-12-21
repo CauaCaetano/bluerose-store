@@ -10,6 +10,16 @@ export const METODOS = ['Pulverização', 'Gel inseticida', 'Iscas e porta-iscas
 export const AMBIENTES = ['Cozinha', 'Estoque', 'Salão', 'Banheiros', 'Área externa', 'Depósito', 'Vestiário', 'Escritório', 'Quartos', 'Sala', 'Garagem', 'Jardim', 'Lixeira', 'Caixa de gordura', 'Forro e telhado', 'Rede de esgoto'];
 export const RETORNOS = [[90, 'A cada 3 meses (90 dias)'], [180, 'A cada 6 meses (180 dias)'], [30, 'Todo mês (30 dias)'], [60, 'Em 60 dias'], [120, 'Em 120 dias'], [365, 'Uma vez por ano'], [0, 'Sem retorno']];
 export const GARANTIA_PADRAO = 'A garantia não cobre: infestação vinda de imóvel vizinho, reforma ou obra, mudança de móveis, entrada de mercadoria infestada, falta de limpeza ou de vedação apontada pelo aplicador, e lavagem das áreas tratadas antes do tempo indicado.';
+// agendar aplicação num dia em que a licença sanitária ou o documento do RT já estará vencido: o que avisar (vazio = tudo certo)
+export function vencidosNoDia(cfg = {}, dia) {
+  if (!dia) return []; const d = String(dia).slice(0, 10), l = [];
+  if (cfg.licenca_validade && cfg.licenca_validade < d) l.push(`A licença sanitária vence em ${dataBR(cfg.licenca_validade)}, antes deste dia.`);
+  if (cfg.rt_validade && cfg.rt_validade < d) l.push(`O documento do responsável técnico vence em ${dataBR(cfg.rt_validade)}, antes deste dia.`);
+  return l;
+}
+// o produto sugerido pelo modelo (princípio ativo, sem marca) bate com algum produto do catálogo da empresa?
+const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const casaSugerido = (sug, prod) => { const a = sem(prod?.principio).split(/[^a-z-]+/).filter((w) => w.length > 3); return a.length > 0 && a.some((w) => sem(sug).includes(w)); };
 export const linkCertificado = (token, base) => new URL(`certificado.html?c=${token}`, base).href;
 // texto do WhatsApp do lembrete de retorno
 export const textoRetorno = ({ cliente, empresa, pragas, data, ultima }) => `Olá${cliente ? `, ${String(cliente).split(' ')[0]}` : ''}! Aqui é da ${empresa}. ${ultima ? `A última aplicação${pragas ? ` (${pragas.toLowerCase()})` : ''} foi em ${dataBR(ultima)}. ` : ''}O retorno está marcado para ${dataBR(data)}. Qual dia e horário ficam bons para você?`;
@@ -24,9 +34,9 @@ export function certificadoHTML(o, { link } = {}) {
   const contato = [o.endereco_empresa, o.telefone, o.site].filter(Boolean).map(esc).join(' · ');
   const horario = o.inicio || o.fim ? `${o.inicio ? `das ${hora(o.inicio)}` : ''}${o.fim ? ` às ${hora(o.fim)}` : ''}` : '';
   const antidotos = pr.filter((x) => x.antidoto || x.grupo), gar = Number(o.garantia_dias) || 0;
-  const subst = o.situacao === 'substituido';
+  const subst = o.situacao === 'substituido', gp = Array.isArray(o.garantias) ? o.garantias : [];
   return `<article class="cert${subst ? ' cert-subst' : ''}" data-sem-termos>
-  ${subst ? `<p class="cert-faixa" role="alert"><b>Versão substituída.</b> Este certificado foi substituído por uma correção em ${dataBR(o.substituido_em)}${o.vigente ? `: vale a versão ${Number(o.vigente.versao)}, código ${esc(o.vigente.codigo)}` : ''}.</p>` : ''}
+  ${subst ? `<p class="cert-faixa" role="alert"><b>Substituído.</b> Este certificado foi substituído por uma correção em ${dataBR(o.substituido_em)}${o.vigente ? `: vale a versão ${Number(o.vigente.versao)}, código ${esc(o.vigente.codigo)}` : ''}. Confira a versão válida pelo QR.</p>` : ''}
   <div class="cert-topo"><div>${o.logo ? `<img class="cert-logo" src="${esc(o.logo)}" alt="">` : ''}<b class="cert-emp">${esc(o.empresa)}</b>${o.documento ? `<span>CNPJ ${esc(o.documento)}</span>` : ''}${contato ? `<span>${contato}</span>` : ''}</div>
     <p class="cert-num">Certificado nº<b>${esc(o.numero)}</b><span>${dataBR(o.feito_em)}</span>${o.codigo ? `<span class="cert-cod">Código ${esc(o.codigo)} · Versão ${Number(o.versao) || 1}</span>` : ''}</p></div>
   <h1>Certificado de execução de serviço e garantia</h1>
@@ -41,11 +51,12 @@ export function certificadoHTML(o, { link } = {}) {
     ${antidotos.length ? `<p><b>Grupo químico e antídoto:</b> ${antidotos.map((x) => `${esc(x.nome)}${x.grupo ? ` (${esc(x.grupo)})` : ''}${x.antidoto ? `: ${esc(x.antidoto)}` : ''}`).join('; ')}.</p>` : ''}
     <p class="cert-aviso">Mantenha crianças e animais longe das áreas tratadas pelo tempo de reentrada. Em caso de intoxicação, ligue para o Disque-Intoxicação da Anvisa: <b>0800 722 6001</b>${o.ceatox ? `, ou para o CEATOX da região: <b>${esc(o.ceatox)}</b>` : ''}. Emergência: SAMU 192. Leve este certificado ao atendimento.</p></section>
   <section class="cert-garantia"><h2>Garantia</h2><p><b>Garantia de ${gar} dias</b>${gar ? `, válida até <b>${dataBR(o.garantia_ate)}</b>` : ''}. ${gar ? 'Se as pragas-alvo voltarem dentro desse prazo, fale com a empresa: a reaplicação é feita sem custo.' : ''}</p>
-    <p class="cert-cond"><b>Condições e exclusões:</b> ${esc(o.garantia_texto || GARANTIA_PADRAO)}</p>
+    ${gp.length ? `<table class="cert-prod cert-gar"><thead><tr><th>Praga</th><th>Garantia</th><th>Válida até</th><th>Não cobre</th></tr></thead><tbody>${gp.map((x) => `<tr><td data-r="Praga">${esc(x.praga)}</td><td data-r="Garantia">${Number(x.dias) ? `${Number(x.dias)} dias` : 'sem garantia'}</td><td data-r="Válida até">${Number(x.dias) && x.ate ? dataBR(x.ate) : ''}</td><td data-r="Não cobre">${esc(x.exclusoes || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+    <p class="cert-cond"><b>Condições e exclusões${gp.length ? ' gerais' : ''}:</b> ${esc(o.garantia_texto || GARANTIA_PADRAO)}</p>
     <p class="cert-ret"><b>Retorno preventivo:</b> ${o.retorno ? `marcado para ${dataBR(o.retorno)}` : Number(o.retorno_dias) ? `a cada ${Number(o.retorno_dias)} dias` : 'não combinado'}. É a próxima visita do plano de controle, feita mesmo sem praga aparecendo. Não é a garantia.</p></section>
   ${o.obs ? `<p class="cert-obs"><b>Observações:</b> ${esc(o.obs)}</p>` : ''}
   <dl class="cert-dados cert-lic">${linha('Licença sanitária', esc([o.licenca, o.licenca_validade ? `válida até ${dataBR(o.licenca_validade)}` : ''].filter(Boolean).join(', ')) || 'não informada')}${linha('Responsável técnico', esc([o.resp_tecnico, o.resp_registro].filter(Boolean).join(', ')) || 'não informado')}${linha('Documento do RT', esc([o.rt_documento, o.rt_validade ? `válido até ${dataBR(o.rt_validade)}` : ''].filter(Boolean).join(', ')))}</dl>
   <div class="cert-assina"><div><span>${esc(o.resp_tecnico || 'Responsável técnico')}</span><small>Responsável técnico${o.resp_registro ? `, ${esc(o.resp_registro)}` : ''}</small></div><div><span>${esc(o.aplicador || 'Aplicador')}</span><small>Aplicador</small></div></div>
-  ${link ? `<div class="cert-confere"><div class="cert-qr">${qrSVG(link, 'QR Code para conferir este certificado')}</div><p><b>Confira este certificado</b>Aponte a câmera do celular para o QR Code ou abra:<span class="cert-link">${esc(link)}</span>${o.codigo ? `Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}${o.emitido ? `, emitido em ${dataBR(o.emitido)}` : ''}. Se houver correção, o link avisa e mostra a versão que vale.` : ''}</p></div>` : ''}
+  ${link ? `<div class="cert-confere"><div class="cert-qr">${qrSVG(link, 'QR Code para conferir este certificado')}</div><p><b>Confira a versão válida pelo QR</b>Aponte a câmera do celular para o QR Code ou abra:<span class="cert-link">${esc(link)}</span>${o.codigo ? `Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}${o.emitido ? `, emitido em ${dataBR(o.emitido)}` : ''}. Se houver correção, o link mostra “Substituído” e leva à versão que vale.` : ''}</p></div>` : ''}
 </article>`;
 }

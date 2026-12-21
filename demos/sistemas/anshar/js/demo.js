@@ -1,6 +1,6 @@
 // Anshar · demonstração: roda o MESMO banco (mesmas regras e funções) dentro do navegador. Nada sai do aparelho; recarregar volta ao começo.
 import { PGlite } from '../vendor/pglite/index.js';
-import { amigavel, COLS, TABELA, PLANOS } from './dados.js';
+import { amigavel, COLS, TABELA, PLANOS, vista } from './dados.js';
 import { hoje, maisDias } from './util.js';
 
 const id = (p, n) => `${p}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -12,7 +12,7 @@ let aberta = null; // trocar de pessoa mantém a mesma empresa; trocar de plano 
 export async function abrirDemo(plano, pessoa = 0) {
   if (aberta?.plano === plano) { aberta.vira(pessoa); return aberta.api; }
   const t = async (f) => { const r = await fetch(new URL('../banco/' + f, import.meta.url)); if (!r.ok) throw new Error('Não deu para abrir a demonstração. Recarregue a página.'); return r.text(); };
-  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2'].map((n) => t(n + '.sql'))]);
+  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2', '25-refrigeracao3', '26-assistencia3', '27-dedetizacao3'].map((n) => t(n + '.sql'))]);
   await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5); await db.exec(s6); for (const s of sNovos) await db.exec(s);
   const qtos = plano === 'essencial' ? 3 : G.length; let uid = id(9, 0);
   const como = (sql, args = [], anon = false) => db.transaction(async (x) => { await x.query("select set_config('app.uid', $1, true)", [anon ? '' : uid]); await x.exec(`set local role ${anon ? 'anon' : 'authenticated'}`); return (await x.query(sql, args)).rows; })
@@ -21,7 +21,7 @@ export async function abrirDemo(plano, pessoa = 0) {
   const val = (v) => (v && typeof v === 'object' ? JSON.stringify(v) : v);
   const api = {
     listar(t2, f = {}) { const w = ['espaco = $1'], a = [ESPACO]; for (const [k, v] of Object.entries(f.eq || {})) { a.push(v); w.push(`${k} = $${a.length}`); } if (f.vivo) w.push(f.vivo.sql); if (f.entre) { a.push(f.entre[1], f.entre[2]); w.push(`${f.entre[0]} >= $${a.length - 1} and ${f.entre[0]} < $${a.length}`); } const o = (f.ordem || []).map(([c, d]) => `${c} ${d === 'desc' ? 'desc' : 'asc'}`).join(',');
-      return json(`select ${f.cols || COLS[t2] || '*'} from ans_${t2} where ${w.join(' and ')}${o ? ' order by ' + o : ''}${f.limite ? ' limit ' + f.limite : ''}`, a); },
+      return json(`select ${f.cols || COLS[t2] || '*'} from ans_${vista(t2)} where ${w.join(' and ')}${o ? ' order by ' + o : ''}${f.limite ? ' limit ' + f.limite : ''}`, a); },
     async inserir(t2, l) { const out = []; for (const x of Array.isArray(l) ? l : [l]) { const y = { ...x, espaco: ESPACO }, k = Object.keys(y); out.push(...(await como(`insert into ans_${t2} (${k}) values (${k.map((_, i) => '$' + (i + 1))}) returning id`, k.map((c) => val(y[c]))))); } const ids = out.map((x) => x.id); return (await api.listar(t2)).filter((x) => ids.includes(x.id)); },
     async alterar(t2, i, p) { const k = Object.keys(p), c = t2 === 'config' ? 'espaco' : 'id'; const r = await como(`update ans_${t2} set ${k.map((x, n) => `${x} = $${n + 2}`)} where ${c} = $1 returning ${c}`, [i, ...k.map((x) => val(p[x]))]); if (!r.length) throw new Error('Não deu para gravar. O seu cargo não permite.'); return (await api.listar(t2, { eq: { [c]: i } }))[0]; },
     async apagar(t2, i) { await como(`delete from ans_${t2} where id = $1`, [i]); },

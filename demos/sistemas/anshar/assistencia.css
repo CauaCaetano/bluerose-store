@@ -82,3 +82,22 @@
   .rc-check, .rc-conf, .mb { grid-template-columns: minmax(0, 1fr); }
   .rc-ck { flex-wrap: wrap; } .rc-ck-b { width: 100%; justify-content: stretch; } .rc-ck-b button { flex: 1; }
 }
+
+/* parte 3 (26-assistencia3.sql): "Tudo OK, exceto…", notebook, fim sem conserto, trava de aprovação, aviso confirmado */
+.rc-check > .rc-tudo { grid-column: 1 / -1; justify-self: start; min-height: 44px; }
+.rc-rap { grid-template-columns: minmax(0, 1fr); } .rc-rap > .dica { margin: 0; }
+.rc-rap-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rc-rap-g button { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 8px 12px; border: 2px solid var(--verde); border-radius: 10px; background: var(--verde-c); color: var(--tinta); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; overflow-wrap: anywhere; }
+.rc-rap-g button small { font-weight: 400; font-size: .8rem; color: var(--verde); }
+.rc-rap-g button.ck-avaria { border-color: var(--verm); background: var(--verm-c); } .rc-rap-g button.ck-avaria small { color: var(--verm); font-weight: 700; }
+.rc-rap-g button.ck-nt { border-color: var(--cinza); background: var(--fundo); } .rc-rap-g button.ck-nt small { color: var(--cinza); }
+.rc-fim { margin-top: 10px; } .rc-fim summary { cursor: pointer; color: var(--azul); font-weight: 600; font-size: .9rem; padding: 6px 0; min-height: 32px; }
+.rc-fim .pilha { margin-top: 6px; }
+.rc-trava { margin: 0 0 10px; padding: 8px 10px; background: var(--amb-c); border-radius: var(--r); color: #5c3800; }
+.rc-sem { margin-top: 4px; }
+.rc-enviou { margin-top: 8px; } .rc-enviou .bt { min-height: 48px; }
+.etq.sit-sem_conserto, .etq.sit-recusado, .etq.sit-devolvido { background: var(--verm-c); color: var(--verm); }
+@media (max-width: 560px) {
+  .rc-rap-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rc-check > .rc-tudo { width: 100%; justify-content: center; }
+  .rc-enviou .bt, .rc-fim .bt { width: 100%; }
+}

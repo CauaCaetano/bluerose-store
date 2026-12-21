@@ -1,10 +1,10 @@
 // Anshar · assistência técnica, telas da parte 2 (22-assistencia2.sql): bancada por situação, peças com reserva e produção por técnico no mês.
 // Textos e contas sem tela: assistencia-regras.js. A folha da OS continua em assistencia.js.
-import { esc, ico, brl, qtdBR, hoje, dataBR, dataCurta, janela, toast, acha, plural, baixarCSV } from './util.js';
+import { esc, ico, brl, num, qtdBR, hoje, dataBR, dataCurta, janela, toast, acha, plural, baixarCSV } from './util.js';
 import { S, por, pode, tem, nomePessoa, avatar } from './ponte.js';
 import { desenhar } from './app.js';
 import { visivel } from './perfil.js';
-import { SITUACOES, situacaoDe, QUALIDADES, disponivel } from './assistencia-regras.js';
+import { SITUACOES, situacaoDe, QUALIDADES, disponivel, FINS } from './assistencia-regras.js';
 
 const VIVAS = ['orcamento', 'fila', 'fazendo', 'pronto'];
 const erro = (e) => toast(e.message, 'erro');
@@ -12,27 +12,33 @@ const opPessoas = (sel) => `<option value="">Todos os técnicos</option>${(S.ctx
 
 // ---------------------------------------------------------------- bancada: OS abertas por situação
 const B = { d: null, sit: '', quem: '', texto: '' };
+const ORDEM = [...SITUACOES, ...FINS].map((s) => s.k);
 const lerB = () => S.api.rpc('os_bancada', { p_espaco: S.espaco }).then((d) => { B.d = d || []; if (location.hash.startsWith('#/bancada')) desenhar(true); });
 const linhasB = () => { const fm = new Map((B.d || []).map((x) => [x.pedido_id, x]));
   return S.D.pedidos.filter((p) => fm.has(p.id) && VIVAS.includes(p.etapa) && (!S.unidade || p.unidade_id === S.unidade)).map((p) => ({ p, f: fm.get(p.id), s: situacaoDe(p, fm.get(p.id)), c: por('clientes', p.cliente_id) })); };
 export const bancada = {
   entra({ q }) { B.sit = q?.get('sit') || B.sit; B.d = null; lerB().catch(erro); },
   render() {
-    const cab = `<header class="cab"><div><h1>Bancada</h1><p class="dica">Cada aparelho na situação em que está. Toque numa situação para filtrar.</p></div><div class="cab-dir">${pode('vender') && visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}<button class="bt" data-a="bcCsv">${ico('baixar')}Baixar planilha</button></div></header>`;
+    const cab = `<header class="cab"><div><h1>Bancada</h1><p class="dica">Cada aparelho na situação em que está. Toque numa situação para filtrar.</p></div><div class="cab-dir">${pode('vender') && visivel('receber') ? `<a class="bt bt-pri" href="#/receber">${ico('mais')}Receber aparelho</a>` : ''}${pode('gestao') && S.ctx.grava ? `<button class="bt" data-a="bcTaxa">Taxa de diagnóstico: ${Number(S.cfg.os_taxa_diagnostico) > 0 ? brl(S.cfg.os_taxa_diagnostico) : 'não cobra'}</button>` : ''}<button class="bt" data-a="bcCsv">${ico('baixar')}Baixar planilha</button></div></header>`;
     if (!B.d) return `${cab}<p class="nada">Buscando os aparelhos…</p>`;
     const todas = linhasB(), conta = (k) => todas.filter((x) => x.s.k === k).length;
     const L = todas.filter((x) => (!B.sit || x.s.k === B.sit) && (!B.quem || x.p.responsavel === B.quem) && (!B.texto || acha(B.texto, x.p.numero, x.p.objeto, x.c?.nome, x.c?.telefone, x.f.serie)))
-      .sort((a, b) => SITUACOES.findIndex((s) => s.k === a.s.k) - SITUACOES.findIndex((s) => s.k === b.s.k) || (a.p.prazo || '9').localeCompare(b.p.prazo || '9'));
-    return `${cab}<div class="rc-sits" role="group" aria-label="Filtrar por situação"><button data-a="bcSit" data-v="" aria-pressed="${!B.sit}">Todas <b>${todas.length}</b></button>${SITUACOES.filter((s) => s.k !== 'entregue').map((s) => `<button data-a="bcSit" data-v="${s.k}" aria-pressed="${B.sit === s.k}" class="sit-${s.k}">${esc(s.n)} <b>${conta(s.k)}</b></button>`).join('')}</div>
+      .sort((a, b) => ORDEM.indexOf(a.s.k) - ORDEM.indexOf(b.s.k) || (a.p.prazo || '9').localeCompare(b.p.prazo || '9'));
+    return `${cab}<div class="rc-sits" role="group" aria-label="Filtrar por situação"><button data-a="bcSit" data-v="" aria-pressed="${!B.sit}">Todas <b>${todas.length}</b></button>${[...SITUACOES.filter((s) => s.k !== 'entregue'), ...FINS.filter((s) => conta(s.k) || B.sit === s.k)].map((s) => `<button data-a="bcSit" data-v="${s.k}" aria-pressed="${B.sit === s.k}" class="sit-${s.k}">${esc(s.n)} <b>${conta(s.k)}</b></button>`).join('')}</div>
     <div class="filtros"><label class="so-leitor" for="bct">Buscar</label><input id="bct" data-bc="texto" type="search" placeholder="Nº, cliente, telefone, aparelho ou IMEI" value="${esc(B.texto)}">${S.ctx.cargo === 'tecnico' ? '' : `<label class="so-leitor" for="bcq">Técnico</label><select id="bcq" data-bc="quem">${opPessoas(B.quem)}</select>`}</div>
     <div class="rola"><table class="tab rc-bancada"><thead><tr><th>Nº</th><th>Aparelho e cliente</th><th>Situação</th><th>Técnico</th><th>Entregar até</th><th class="d">Total</th></tr></thead><tbody>${L.map(({ p, f, s, c }) => `<tr>
       <td>${p.numero}</td><td><a href="#/pedido/${p.id}">${esc(p.objeto || p.titulo)}</a>${p.prioridade ? ' <span class="urgente">Urgente</span>' : ''}<small>${esc(c?.nome || 'Sem cliente')}${f.serie ? ` · ${esc(f.serie)}` : ''}</small></td>
-      <td data-l="Situação"><span class="etq sit-${s.k}">${esc(s.n)}</span>${s.k === 'pronto' ? `<small>${f.avisado_em ? `avisado ${dataCurta(f.avisado_em)}` : 'cliente ainda não avisado'}</small>` : ''}</td>
+      <td data-l="Situação"><span class="etq sit-${s.k}">${esc(s.n)}</span>${s.k === 'pronto' || f.fim ? `<small>${f.avisado_em ? `avisado ${dataCurta(f.avisado_em)}` : 'cliente ainda não avisado'}</small>` : ''}</td>
       <td data-l="Técnico">${p.responsavel ? `<span class="com-av">${avatar(p.responsavel, 'mini')}${esc(nomePessoa(p.responsavel).split(' ')[0])}</span>` : '<span class="dica">Ninguém</span>'}</td>
       <td data-l="Entregar até" class="${p.prazo && p.prazo < hoje() ? 'deve' : ''}">${p.prazo ? dataBR(p.prazo) : ''}</td><td class="d" data-l="Total">${brl(p.total)}</td></tr>`).join('') || `<tr><td colspan="6" class="nada">${todas.length ? 'Nenhum aparelho com esse filtro.' : 'Nenhum aparelho na bancada agora.'}</td></tr>`}</tbody></table></div>`;
   },
   acoes: {
     bcSit(b) { B.sit = b.dataset.v; desenhar(true); },
+    // taxa cobrada quando o aparelho volta sem conserto (só se o atendente marcar na hora)
+    bcTaxa() { janela({ titulo: 'Taxa de diagnóstico', botao: 'Salvar', corpo: `<p>Quando o aparelho volta sem conserto (sem conserto, orçamento recusado ou devolvido), o atendente pode cobrar esta taxa. Deixe 0 para não cobrar.</p>
+      <label>Valor da taxa (R$)<input name="v" inputmode="decimal" value="${esc(String(Number(S.cfg.os_taxa_diagnostico) || 0).replace('.', ','))}"></label>`,
+    async envia(d) { const v = String(d.v || '').trim() ? num(d.v) : 0; if (!Number.isFinite(v) || v < 0) throw new Error('Confira o valor da taxa.');
+      await S.api.rpc('os_taxa', { p_espaco: S.espaco, p_valor: v }); S.cfg = { ...S.cfg, os_taxa_diagnostico: v }; desenhar(true); toast(v > 0 ? `Taxa de diagnóstico: ${brl(v)}` : 'Sem taxa de diagnóstico'); } }); },
     bcCsv() { if (!baixarCSV('bancada.csv', linhasB().map(({ p, f, s, c }) => ({ os: p.numero, aparelho: p.objeto, serie: f.serie, cliente: c?.nome, telefone: c?.telefone, situacao: s.n, tecnico: p.responsavel ? nomePessoa(p.responsavel) : '', entregar_ate: dataBR(p.prazo), total: Number(p.total) })))) toast('Nenhum aparelho na bancada.', 'erro'); },
   },
   digita(t) { if (t.dataset.bc === 'texto') { B.texto = t.value; const pos = t.selectionStart; desenhar(true); const n = document.getElementById('bct'); n?.focus(); try { n?.setSelectionRange(pos, pos); } catch { /* sem cursor */ } } },

@@ -4,7 +4,8 @@
 // duas vezes, entra uma só. Quem decide é o banco (ans_campo_enviar chama as mesmas funções de sempre); o que ele recusar aparece na faixa.
 // Refrigeração (24-refrigeracao2.sql): marcar rotina do PMOC e "não consegui concluir" vão pela mesma fila, por ans_campo_rf.
 // Cada OS e cada item mostram se já foi enviado ou se espera a internet; fechar o app com coisa esperando pede confirmação.
-import { esc, plural, horaBR, novoId, janela, hoje, maisDias, diaDe } from './util.js';
+// Refrigeração parte 3: se o escritório mudou a OS enquanto o técnico estava sem internet, a OS mostra o que mudou (o que ele fez fica valendo).
+import { esc, plural, horaBR, novoId, janela, hoje, maisDias, diaDe, dataBR } from './util.js';
 import { S, por, novidades, abrirEmpresa, EXTRAS, ETAPAS } from './dados.js';
 
 // ---------------------------------------------------------------- guardado no aparelho (IndexedDB; sem ele, só na memória)
@@ -13,14 +14,14 @@ const abre = () => (banco ||= new Promise((ok) => { try { if (typeof indexedDB =
 export async function ler(k) { const d = await abre(); if (!d) return structuredClone(MEM.get(k)); return new Promise((ok) => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); } catch { ok(undefined); } }); }
 export async function gravar(k, v) { const d = await abre(); if (!d) { MEM.set(k, structuredClone(v)); return; } await new Promise((ok) => { try { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; } catch { ok(); } }); }
 
-const C = { fila: [], conf: [], dia: null, enviando: false, guardando: false };
-const kF = () => 'fila:' + S.espaco, kC = () => 'conf:' + S.espaco, kD = () => 'dia:' + S.espaco;
+const C = { fila: [], conf: [], dia: null, enviando: false, guardando: false, mud: [], aconf: [] };
+const kF = () => 'fila:' + S.espaco, kC = () => 'conf:' + S.espaco, kD = () => 'dia:' + S.espaco, kM = () => 'mud:' + S.espaco;
 export const fora = () => (typeof navigator !== 'undefined' && navigator.onLine === false);
 export const pendentes = () => C.fila.filter((x) => x.eu === S.ctx?.eu);
 export const recusadas = () => C.conf.filter((x) => x.eu === S.ctx?.eu);
 export const guardado = () => C.dia;
 const avisa = (mudou = false) => { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('anshar-campo', { detail: { mudou } })); };
-export async function carregarCampo() { const [f, c, d] = await Promise.all([ler(kF()), ler(kC()), ler(kD())]); C.fila = f || []; C.conf = c || []; C.dia = d || null; }
+export async function carregarCampo() { const [f, c, d, m] = await Promise.all([ler(kF()), ler(kC()), ler(kD()), ler(kM())]); C.fila = f || []; C.conf = c || []; C.dia = d || null; C.mud = m?.mud || []; C.aconf = m?.aconf || []; }
 
 // ---------------------------------------------------------------- o que o técnico fez, aplicado na hora na cópia em memória
 const COLS_PI = 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco,un,fator,qtd_un,preco_un'; // igual ao novo-grade.js
@@ -35,11 +36,12 @@ export function aplica(op) {
   const p = por('pedidos', op.p.pedido); if (!p) return;
   if (op.tipo === 'marcar') { const l = structuredClone(p.lista || []); let n = op.p.t ? l.findIndex((x) => x.t === op.p.t) : -1; if (n < 0) n = op.p.n; if (l[n]) { l[n].ok = !!op.p.ok; p.lista = l; } }
   else if (op.tipo === 'mover') { p.etapa = op.p.para; p.etapa_desde = op.quando; if (op.p.para === 'concluido') p.concluido_em = op.quando; }
+  else if (op.tipo === 'falhou' && op.p.nova_data) p.agendado = op.p.nova_data; // "não consegui concluir" com a volta marcada
 }
 // as rotinas da visita como o técnico deixou, com o que ainda espera a internet
 export function comPendentes(v) {
   if (!v?.pedido) return v; const r = structuredClone(v); r.marcas ||= [];
-  for (const op of pendentes().filter((x) => x.tipo === 'rotina' && x.p.pedido === v.pedido)) { r.marcas = r.marcas.filter((m) => !((m.aparelho || null) === (op.p.aparelho || null) && m.rotina === op.p.rotina)); r.marcas.push({ aparelho: op.p.aparelho || null, rotina: op.p.rotina, situacao: op.p.situacao, por: 'você', em: op.quando, espera: true }); }
+  for (const op of pendentes().filter((x) => x.tipo === 'rotina' && x.p.pedido === v.pedido)) { r.marcas = r.marcas.filter((m) => !((m.aparelho || null) === (op.p.aparelho || null) && m.rotina === op.p.rotina)); r.marcas.push({ aparelho: op.p.aparelho || null, rotina: op.p.rotina, situacao: op.p.situacao, motivo: op.p.motivo || null, por: 'você', em: op.quando, espera: true }); }
   return r;
 }
 const visitaLocal = (id) => { const v = C.dia?.os?.[id]?.visita || VIS.get(id); if (!v) throw semRede(); return comPendentes(v); };
@@ -61,6 +63,7 @@ async function mandar(a, tipo, p) {
     try { await a.rpc(fn(tipo), { p_espaco: S.espaco, p_ref: op.ref, p_tipo: tipo, p }); enviados.add(p.pedido); ultimoEnvio = new Date().toISOString(); return null; } catch (e) { if (!e.rede) throw e; }
   }
   if (tipo === 'nota') op.p = { ...p, texto: `${String(p.texto).slice(0, 1950)} (anotado sem internet às ${horaBR(op.quando)})` };
+  if (!C.fila.some((x) => x.p.pedido === p.pedido && x.antes)) op.antes = retrato(por('pedidos', p.pedido)); // a OS como estava antes da 1ª alteração sem internet
   op.rotulo = rotulo(op); C.fila.push(op); aplica(op); await gravar(kF(), C.fila); avisa();
   if (!fora()) setTimeout(() => enviarCampo().catch(() => {}), 1500);
   return null;
@@ -120,19 +123,62 @@ export function comCampo(api) {
 
 // ---------------------------------------------------------------- subir a fila
 export async function enviarCampo() {
-  if (C.enviando || fora() || !cru || !pendentes().length) return 0; C.enviando = true; let n = 0, r = 0;
+  if (C.enviando || fora() || !cru || !pendentes().length) return 0; C.enviando = true; let n = 0, r = 0; const grupos = new Map();
   try {
     for (const op of pendentes()) {
       try { await cru.rpc(fn(op.tipo), { p_espaco: S.espaco, p_ref: op.ref, p_tipo: op.tipo, p: op.p }); n++; enviados.add(op.p.pedido); ultimoEnvio = new Date().toISOString(); }
       catch (e) { if (e.rede) break; const { foto, ...p } = op.p; C.conf.push({ ...op, p, motivo: e.message, em: new Date().toISOString() }); r++; }
+      const g = grupos.get(op.p.pedido) || { pedido: op.p.pedido, eu: op.eu, antes: null, ops: [] }; g.antes ||= op.antes || null; g.ops.push({ tipo: op.tipo, p: { para: op.p.para, nova_data: op.p.nova_data } }); grupos.set(op.p.pedido, g);
       C.fila = C.fila.filter((x) => x.ref !== op.ref); await gravar(kF(), C.fila);
     }
   } finally { C.enviando = false; if (r) { C.conf = C.conf.slice(-30); await gravar(kC(), C.conf); } }
-  if (n || r) { try { if (S.semSinal) { await abrirEmpresa(); S.semSinal = false; } else await novidades(true); } catch { /* a próxima volta acerta */ } avisa(true); guardarDia().catch(() => {}); }
+  // o que mudou no escritório só dá para saber depois de ler o pedido de novo; se ainda sobrou coisa dele na fila, o retrato passa adiante
+  for (const g of grupos.values()) { if (!g.antes) continue; const resto = C.fila.find((x) => x.p.pedido === g.pedido); if (resto) { resto.antes ||= g.antes; await gravar(kF(), C.fila); } else C.aconf.push(g); }
+  if (grupos.size) await gravar(kM(), { mud: C.mud, aconf: C.aconf });
+  if (n || r) { try { if (S.semSinal) { await abrirEmpresa(); S.semSinal = false; } else await novidades(true); await conferirMudancas(); } catch { /* a próxima volta acerta */ } avisa(true); guardarDia().catch(() => {}); }
   else avisa();
   return n;
 }
 export async function esquecerRecusadas() { C.conf = C.conf.filter((x) => x.eu !== S.ctx.eu); await gravar(kC(), C.conf); avisa(); }
+
+// ---------------------------------------------------------------- o escritório mudou a OS enquanto o técnico estava sem internet
+const CAMPOS_OS = ['titulo', 'agendado', 'endereco', 'descricao', 'objeto', 'responsavel', 'etapa', 'prazo', 'prioridade'];
+const vz = (v) => (v === '' || v === undefined ? null : v);
+export const retrato = (p) => (p ? { numero: p.numero ?? null, ...Object.fromEntries(CAMPOS_OS.map((k) => [k, vz(p[k])])), lista: (p.lista || []).map((x) => x.t) } : null);
+const mesmaHora = (a, b) => (a && b ? new Date(a).getTime() === new Date(b).getTime() : !a && !b);
+// antes: retrato da OS antes da 1ª alteração sem internet; agora: a OS lida do banco; ops: o que o técnico mandou (para não avisar do que foi ele)
+export function diferencas(antes, agora, ops = []) {
+  if (!antes) return [];
+  if (!agora) return ['a OS saiu da sua lista: passou para outra pessoa ou foi apagada'];
+  const b = retrato(agora), l = [], mov = ops.filter((o) => o.tipo === 'mover').at(-1), volta = ops.filter((o) => o.tipo === 'falhou' && o.p?.nova_data).at(-1);
+  if (b.etapa !== antes.etapa && !(mov && b.etapa === mov.p.para)) l.push(`agora está em “${ETAPAS[b.etapa] || b.etapa}”`);
+  if (b.responsavel !== antes.responsavel) l.push(b.responsavel === S.ctx?.eu ? 'a OS passou para você' : 'a OS passou para outra pessoa');
+  if (!mesmaHora(b.agendado, antes.agendado) && !(volta && mesmaHora(b.agendado, volta.p.nova_data))) l.push(b.agendado ? `horário mudou para ${dataBR(b.agendado)} às ${horaBR(b.agendado)}` : 'a OS ficou sem horário marcado');
+  if (b.endereco !== antes.endereco) l.push(b.endereco ? `endereço mudou para ${b.endereco}` : 'o endereço foi apagado');
+  if (b.titulo !== antes.titulo) l.push(`o serviço agora é “${b.titulo || ''}”`);
+  if (b.objeto !== antes.objeto) l.push(b.objeto ? `aparelho mudou para ${b.objeto}` : 'o aparelho foi tirado da OS');
+  if (b.descricao !== antes.descricao) l.push('a descrição do serviço mudou');
+  if (b.prazo !== antes.prazo) l.push(b.prazo ? `prazo mudou para ${dataBR(b.prazo)}` : 'o prazo foi tirado');
+  if (!!b.prioridade !== !!antes.prioridade) l.push(b.prioridade ? 'virou prioridade' : 'deixou de ser prioridade');
+  const ent = b.lista.filter((t) => !antes.lista.includes(t)), sai = antes.lista.filter((t) => !b.lista.includes(t)), um = (x) => x.slice(0, 3).map((t) => `“${t}”`).join(', ') + (x.length > 3 ? ' e mais' : '');
+  if (ent.length) l.push(`entrou na lista de conferência: ${um(ent)}`); if (sai.length) l.push(`saiu da lista de conferência: ${um(sai)}`);
+  return l;
+}
+// depois de ler os pedidos de novo: compara e guarda o aviso de cada OS que mudou
+export async function conferirMudancas() {
+  if (!C.aconf.length) return 0; let n = 0; const agora = new Date().toISOString();
+  for (const g of C.aconf) { const l = diferencas(g.antes, por('pedidos', g.pedido), g.ops); if (!l.length) continue; n++; C.mud = C.mud.filter((x) => !(x.pedido === g.pedido && x.eu === g.eu)); C.mud.push({ pedido: g.pedido, numero: g.antes.numero, eu: g.eu, textos: l, em: agora }); }
+  C.aconf = []; C.mud = C.mud.slice(-30); await gravar(kM(), { mud: C.mud, aconf: C.aconf }); if (n) avisa(); return n;
+}
+export const mudancas = (id) => C.mud.filter((x) => x.eu === S.ctx?.eu && (!id || x.pedido === id));
+export async function esquecerMudanca(id) { C.mud = C.mud.filter((x) => !(x.pedido === id && x.eu === S.ctx?.eu)); C.conf = C.conf.filter((x) => !(x.p?.pedido === id && x.eu === S.ctx?.eu)); await Promise.all([gravar(kM(), { mud: C.mud, aconf: C.aconf }), gravar(kC(), C.conf)]); avisa(true); }
+// na OS: o que mudou no escritório e o que não entrou (o resto do que o técnico fez já está no sistema)
+export function avisoMudou(P) {
+  if (!P?.id) return ''; const m = mudancas(P.id).at(-1), rc = recusadas().filter((x) => x.p?.pedido === P.id); if (!m && !rc.length) return '';
+  return `<section class="bloco campo-mudou" role="alert"><h2>Mudou no escritório enquanto você estava sem internet${m ? ':' : ''}</h2>${m ? `<ul>${m.textos.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    <p>${rc.length ? `O que você fez sem internet foi guardado, menos ${rc.length === 1 ? 'isto, que o sistema não aceitou' : 'estas, que o sistema não aceitou'}:` : 'O que você fez sem internet foi guardado e já está no sistema.'}</p>${rc.length ? `<ul>${rc.map((x) => `<li>${esc(ROT[x.tipo] ? ROT[x.tipo](x.p) : x.rotulo)}${x.tipo === 'nota' && x.p.texto ? `: ${esc(x.p.texto)}` : ''} <small>(${esc(x.motivo)})</small></li>`).join('')}</ul>` : ''}
+    <button type="button" class="bt" data-campo-mudou="${esc(P.id)}">Entendi</button></section>`;
+}
 
 // ---------------------------------------------------------------- a cópia do dia do técnico
 export const meusDoDia = (l, eu, h = hoje()) => { const de = maisDias(h, -1), ate = maisDias(h, 2); return l.filter((p) => p.responsavel === eu && ['fila', 'fazendo', 'pronto'].includes(p.etapa) && (p.agendado ? diaDe(p.agendado) >= de && diaDe(p.agendado) <= ate : p.etapa === 'fazendo')).sort((a, b) => String(a.agendado).localeCompare(String(b.agendado))).slice(0, 25); };
@@ -192,21 +238,21 @@ export function seloItem(P, x) {
 export const seloMarca = (m) => (!m ? '' : m.espera ? '<small class="campo-selo espera">esperando internet</small>' : '<small class="campo-selo ok">enviado</small>');
 // o quadro da OS
 export function seloOS(P) {
-  if (!P?.id || !verSelo()) return '';
+  const mu = avisoMudou(P); if (!P?.id || !verSelo()) return mu;
   const l = daqui(P.id);
-  if (l.length) return `<section class="bloco campo-os espera" role="status"><h2>Esperando internet <span>${l.length}</span></h2><p>${plural(l.length, 'alteração desta OS ainda não foi enviada', 'alterações desta OS ainda não foram enviadas')}. Sobem sozinhas quando a internet voltar. Não apague o app nem limpe os dados do navegador.</p><ul class="curta">${l.slice(0, 6).map((o) => `<li><span>${esc(ROT[o.tipo](o.p))}<small>feito às ${horaBR(o.quando)}</small></span></li>`).join('')}</ul></section>`;
-  return `<p class="campo-os ok" role="status">Tudo desta OS foi enviado${enviados.has(P.id) && ultimoEnvio ? ` (último envio às ${horaBR(ultimoEnvio)})` : ''}.</p>`;
+  if (l.length) return mu + `<section class="bloco campo-os espera" role="status"><h2>Esperando internet <span>${l.length}</span></h2><p>${plural(l.length, 'alteração desta OS ainda não foi enviada', 'alterações desta OS ainda não foram enviadas')}. Sobem sozinhas quando a internet voltar. Não apague o app nem limpe os dados do navegador.</p><ul class="curta">${l.slice(0, 6).map((o) => `<li><span>${esc(ROT[o.tipo](o.p))}<small>feito às ${horaBR(o.quando)}</small></span></li>`).join('')}</ul></section>`;
+  return mu + `<p class="campo-os ok" role="status">Tudo desta OS foi enviado${enviados.has(P.id) && ultimoEnvio ? ` (último envio às ${horaBR(ultimoEnvio)})` : ''}.</p>`;
 }
 // na agenda: quantas coisas da OS esperam
-export function seloAgenda(id) { const n = daqui(id).length; return n ? `<small class="campo-selo espera">${plural(n, 'alteração esperando internet', 'alterações esperando internet')}</small>` : enviados.has(id) ? '<small class="campo-selo ok">enviado</small>' : ''; }
+export function seloAgenda(id) { const n = daqui(id).length; if (mudancas(id).length) return '<small class="campo-selo mudou">mudou no escritório</small>'; return n ? `<small class="campo-selo espera">${plural(n, 'alteração esperando internet', 'alterações esperando internet')}</small>` : enviados.has(id) ? '<small class="campo-selo ok">enviado</small>' : ''; }
 // fechar ou recarregar com coisa esperando: o navegador pergunta antes
 export function avisoSaida(e) { if (!pendentes().length) return undefined; e.preventDefault(); e.returnValue = 'Tem alteração esperando a internet. Se apagar os dados do navegador, ela se perde.'; return e.returnValue; }
 
 let ligado = false;
 export function ligarCampo() {
   if (ligado) return; ligado = true;
-  document.addEventListener('click', (e) => { const s = (q) => e.target.closest?.(q); if (s('[data-campo-envia]')) enviarCampo().catch(() => {}); else if (s('[data-campo-ver]')) verRecusadas(); else if (s('[data-campo-ok]')) esquecerRecusadas(); });
-  window.addEventListener('online', () => { enviarCampo().then(() => (S.semSinal ? abrirEmpresa().then(() => { S.semSinal = false; avisa(true); }) : null)).catch(() => {}).finally(() => guardarDia().catch(() => {})); });
+  document.addEventListener('click', (e) => { const s = (q) => e.target.closest?.(q); if (s('[data-campo-envia]')) enviarCampo().catch(() => {}); else if (s('[data-campo-ver]')) verRecusadas(); else if (s('[data-campo-ok]')) esquecerRecusadas(); else if (s('[data-campo-mudou]')) esquecerMudanca(s('[data-campo-mudou]').dataset.campoMudou); });
+  window.addEventListener('online', () => { enviarCampo().then(() => (S.semSinal ? abrirEmpresa().then(() => { S.semSinal = false; avisa(true); }) : C.aconf.length ? novidades(true) : null)).then(() => conferirMudancas()).catch(() => {}).finally(() => guardarDia().catch(() => {})); });
   window.addEventListener('offline', () => avisa());
   window.addEventListener('beforeunload', avisoSaida);
   setInterval(() => { if (pendentes().length) enviarCampo().catch(() => {}); }, 30000);

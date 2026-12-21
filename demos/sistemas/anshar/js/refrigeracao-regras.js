@@ -12,8 +12,13 @@ export const escolha = (marcado, livre) => (marcado === OUTRO ? String(livre || 
 export const MARCAS = ['Midea', 'LG', 'Samsung', 'Gree', 'Elgin', 'Daikin', 'Fujitsu', 'Consul', 'Springer', 'Philco'];
 export const LOCAIS = ['Sala', 'Quarto', 'Escritório', 'Recepção', 'Cozinha', 'Loja', 'Consultório', 'Sala de reunião'];
 const curto = (t) => (t === 'Split hi-wall' ? 'Split' : t === 'Geladeira ou freezer' ? 'Geladeira' : t || 'Aparelho');
-// "Split 12.000 BTU (Sala)"
-export const nomeAparelho = ({ tipo, btu, local } = {}) => `${curto(tipo)}${btu ? ` ${btu} BTU` : ''}${local ? ` (${String(local).trim()})` : ''}`.slice(0, 160);
+// "Split 12.000 BTU (Sala)"; com identificação, ela vai no lugar do local: "Split 12.000 BTU (Sala 2 - evaporadora 3)"
+export const nomeAparelho = ({ tipo, btu, local, etiqueta } = {}) => { const o = String(etiqueta || '').trim() || String(local || '').trim(); return `${curto(tipo)}${btu ? ` ${btu} BTU` : ''}${o ? ` (${o})` : ''}`.slice(0, 160); };
+// identificação, marca e modelo, série: o que diferencia um aparelho de outro igual ("Sala 2 - evaporadora 3, Midea Xtreme 12, série SN123")
+export function identAparelho(a = {}, comEtiqueta = true) {
+  const z = a.extra || {}, et = String(z.etiqueta || '').trim(), mm = [a.marca, z.modelo].map((x) => String(x || '').trim()).filter(Boolean);
+  return [comEtiqueta && et && !String(a.nome || '').includes(et) && et, mm.length && mm.join(' '), a.serie && `série ${a.serie}`].filter(Boolean).join(', ');
+}
 // "12.000 BTU, R-410A, Sala" (o que aparece embaixo do nome)
 export const fichaAparelho = (x = {}) => [x.btu && `${x.btu} BTU`, x.tipo && x.tipo !== 'Split hi-wall' && x.tipo, x.gas, x.local].filter(Boolean).join(', ');
 
@@ -81,7 +86,7 @@ export function pmocHTML(o0, { emitido } = {}) {
   <section class="pm-duas"><div><h3>Estabelecimento</h3><dl>${linha('Nome', esc(c.nome))}${linha('CPF ou CNPJ', esc(c.documento))}${linha('Endereço', esc(l?.endereco || c.endereco))}${l ? linha('Local', esc(l.nome)) : ''}${linha('Contato', esc([l?.contato, l?.telefone || c.telefone].filter(Boolean).join(', ')))}${linha('Área climatizada', esc(x.area))}${linha('Ocupantes', x.ocupantes != null ? esc(x.ocupantes) : '')}</dl></div>
   <div><h3>Responsável técnico</h3><dl>${linha('Nome', esc(r.nome))}${linha('Registro (CREA ou CFT)', esc(r.registro))}${linha(x.art_tipo ? `Nº da ${esc(x.art_tipo)}` : 'ART ou TRT', esc(x.art))}${x.art_validade ? linha('Validade', `${dataBR(x.art_validade)}${art ? ` <b class="pm-venc">(${esc(art)})</b>` : ''}`) : ''}${linha('Empresa', esc(e.nome))}</dl>
   <h3>Contrato</h3><dl>${linha('O que cobre', esc(k.titulo))}${linha('Vigência', `${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'sem data para acabar'}`)}${linha('Visitas', esc(CADA[k.cada_meses] || ''))}${linha('Próxima visita', k.proxima ? dataBR(k.proxima) : k.situacao === 'ativo' ? 'sem visita marcada' : 'contrato encerrado')}${k.responsavel ? linha('Técnico do contrato', esc(k.responsavel)) : ''}</dl></div></section>
-  <section><h3>Aparelhos (${aps.length})</h3>${aps.length ? `<table class="pm-tab"><thead><tr><th>Nº</th><th>Aparelho</th><th>Tipo</th><th>BTU</th><th>Gás</th><th>Onde está</th><th>Marca e série</th><th>Última</th><th>Próxima</th></tr></thead><tbody>${aps.map((a, i) => { const z = a.extra || {}; return `<tr><td>${i + 1}</td><td>${esc(a.nome)}</td><td>${esc(z.tipo || '')}</td><td>${esc(z.btu || '')}</td><td>${esc(z.gas || '')}</td><td>${esc(z.local || a.local_nome || '')}</td><td>${esc([a.marca, a.serie].filter(Boolean).join(' · '))}</td><td>${dataBR(a.ultima) || '—'}</td><td class="${a.vencida ? 'pm-venc' : ''}">${dataBR(a.proxima) || '—'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhum aparelho ligado a este contrato. Cadastre os aparelhos na ficha do cliente.</p>'}</section>
+  <section><h3>Aparelhos (${aps.length})</h3>${aps.length ? `<table class="pm-tab pm-aps"><thead><tr><th>Nº</th><th>Identificação</th><th>Aparelho</th><th>Tipo</th><th>BTU</th><th>Gás</th><th>Marca e modelo</th><th>Nº de série</th><th>Última</th><th>Próxima</th></tr></thead><tbody>${aps.map((a, i) => { const z = a.extra || {}; return `<tr><td>${i + 1}</td><td>${esc(z.etiqueta || z.local || a.local_nome || '') || '—'}</td><td>${esc(a.nome)}</td><td>${esc(z.tipo || '')}</td><td>${esc(z.btu || '')}</td><td>${esc(z.gas || '')}</td><td>${esc([a.marca, z.modelo].filter(Boolean).join(' ')) || '—'}</td><td>${esc(a.serie || '') || '—'}</td><td>${dataBR(a.ultima) || '—'}</td><td class="${a.vencida ? 'pm-venc' : ''}">${dataBR(a.proxima) || '—'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhum aparelho ligado a este contrato. Cadastre os aparelhos na ficha do cliente.</p>'}</section>
   <section><h3>Rotinas e periodicidade</h3><table class="pm-tab pm-rot"><thead><tr><th>Periodicidade</th><th>O que é feito em cada aparelho</th></tr></thead><tbody>${porPeriodo.map(([p, l2]) => `<tr><td><b>${PERIODOS[p][0]}</b></td><td><ul>${l2.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table>${x.obs ? `<p class="pm-obs">${esc(x.obs)}</p>` : ''}</section>
   ${ex ? execucaoHTML(ex) : ''}
   <section><h3>Histórico das manutenções</h3>${hist.length ? `<table class="pm-tab"><thead><tr><th>Data</th><th>OS</th><th>Técnico</th><th>Serviço</th><th>Itens conferidos</th></tr></thead><tbody>${hist.map((y) => `<tr><td>${dataBR(y.data)}</td><td>${esc(y.numero)}</td><td>${esc(y.tecnico || '')}</td><td>${esc(y.titulo)}${y.objeto ? `<br><small>${esc(y.objeto)}</small>` : ''}</td><td>${Number(y.itens) ? `${esc(y.feitos)} de ${esc(y.itens)}` : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma manutenção registrada nos últimos 24 meses.</p>'}</section>
@@ -99,6 +104,15 @@ export function artAlerta(validade, hoje, dias = 30) {
   if (!validade || !hoje) return '';
   const d = Math.round((new Date(diaDe(validade) + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 864e5);
   return d < 0 ? `vencida desde ${dataBR(validade)}` : d === 0 ? 'vence hoje' : d <= dias ? `vence em ${plural(d, 'dia', 'dias')}` : '';
+}
+// o que impede emitir o plano (o banco confere igual: ans_privado.rf_art_bloqueio). '' = pode emitir
+export function bloqueioPmoc(o = {}) {
+  if (typeof o.bloqueio === 'string') return o.bloqueio;
+  const x = o.pmoc || {}, r = respDoPmoc(o), t = x.art_tipo || 'ART ou TRT', l = [], vazio = (v) => !String(v ?? '').trim();
+  if (vazio(r.nome)) l.push('falta o nome do responsável técnico'); if (vazio(r.registro)) l.push('falta o registro do responsável técnico (CREA ou CFT)');
+  if (vazio(x.art)) l.push(`falta o número da ${t}`);
+  if (!x.art_validade) l.push(`falta a validade da ${t}`); else if (o.hoje && diaDe(x.art_validade) < o.hoje) l.push(`a ${t} venceu em ${dataBR(x.art_validade)}`);
+  return l.length ? `O plano não pode ser emitido: ${l.join('; ')}.` : '';
 }
 // o que ainda falta para o plano sair completo (aparece na tela, não no papel)
 export function faltaNoPmoc(o) {
@@ -134,23 +148,24 @@ export function execucaoPmoc(o) {
     const devidas = rotinasDoMes(k, v.data, rot), aberta = ABERTA.includes(v.etapa), quando = diaDe(v.agendado) || v.data;
     const ap = alvo.map((a) => { const m = marcasDe(ex, v.id, a.id), sit = (t) => m[t]?.situacao; const mm = Object.values(m);
       return { aparelho: a, devidas: devidas.length, feito: devidas.filter((r) => sit(r.t) === 'feito').length, na: devidas.filter((r) => sit(r.t) === 'nao_aplica').length,
-        pend: devidas.filter((r) => !['feito', 'nao_aplica'].includes(sit(r.t))).map((r) => r.t), quem: [...new Set(mm.map((x) => x.por).filter(Boolean))].join(', '), em: mm.map((x) => x.em).sort().at(-1) || '' }; });
-    return { ...v, devidas, ap, aberta, atrasada: aberta && !!h && quando < h };
+        pend: devidas.filter((r) => !['feito', 'nao_aplica'].includes(sit(r.t))).map((r) => r.t), naMotivos: devidas.filter((r) => sit(r.t) === 'nao_aplica').map((r) => ({ t: r.t, motivo: m[r.t].motivo || '' })), quem: [...new Set(mm.map((x) => x.por).filter(Boolean))].join(', '), em: mm.map((x) => x.em).sort().at(-1) || '' }; });
+    return { ...v, devidas, ap, aberta, frustrada: !!v.frustrada, atrasada: aberta && !!h && quando < h && !v.frustrada };
   });
   const fim = h ? h.slice(0, 7) : (vs.at(-1)?.data || '').slice(0, 7), ms = [];
   if (fim) { const d = new Date(fim + '-15T12:00:00'); for (let i = 11; i >= 0; i--) { const x = new Date(d); x.setMonth(d.getMonth() - i); ms.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); } }
   const grade = alvo.map((a) => ({ aparelho: a, meses: ms.map((mm) => { const l = visitas.filter((v) => v.data.slice(0, 7) === mm); if (!l.length) return null; const xs = l.map((v) => v.ap.find((y) => y.aparelho.id === a.id));
-    return { dev: xs.reduce((s, y) => s + y.devidas, 0), ok: xs.reduce((s, y) => s + y.feito + y.na, 0), aberta: l.some((v) => v.aberta), atrasada: l.some((v) => v.atrasada) }; }) }));
+    return { dev: xs.reduce((s, y) => s + y.devidas, 0), ok: xs.reduce((s, y) => s + y.feito + y.na, 0), aberta: l.some((v) => v.aberta), atrasada: l.some((v) => v.atrasada), ...(l.every((v) => v.frustrada) ? { frustrada: true } : {}) }; }) }));
   const atrasos = visitas.filter((v) => v.atrasada).map((v) => `Visita de ${dataBR(v.data)}${v.numero ? ` (OS ${v.numero})` : ''} ainda não foi feita`);
-  const ult = visitas.filter((v) => v.etapa === 'concluido').at(-1);
+  visitas.filter((v) => v.frustrada).forEach((v) => atrasos.push(`Visita de ${dataBR(v.data)}${v.numero ? ` (OS ${v.numero})` : ''} não foi concluída${v.falha ? `: ${motivoFalha(v.falha.motivo).toLowerCase()}${v.falha.texto ? ` (${v.falha.texto})` : ''}` : ''}${v.falha?.nova_data && v.aberta ? `. Volta marcada para ${dataBR(v.falha.nova_data)} às ${horaBR(v.falha.nova_data)}` : ''}`));
+  const ult = visitas.filter((v) => v.etapa === 'concluido' && !v.frustrada).at(-1);
   if (ult) ult.ap.filter((y) => y.pend.length).forEach((y) => atrasos.push(`${y.aparelho.nome}, visita de ${dataBR(ult.data)}: ${plural(y.pend.length, 'rotina pendente', 'rotinas pendentes')} (${y.pend.slice(0, 3).join('; ')}${y.pend.length > 3 ? '; …' : ''})`));
   alvo.filter((a) => a.vencida).forEach((a) => atrasos.push(`${a.nome}: manutenção vencida desde ${dataBR(a.proxima)}`));
   return { meses: ms, grade, visitas, atrasos };
 }
 const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function execucaoHTML(ex) {
-  const cel = (c) => (!c ? '<td class="pm-sem">—</td>' : c.aberta ? `<td class="${c.atrasada ? 'pm-venc' : ''}">${c.ok ? `${c.ok}/${c.dev}<small>em andamento</small>` : c.atrasada ? 'atrasada' : 'agendada'}</td>` : `<td class="${c.ok < c.dev ? 'pm-venc' : 'pm-ok'}">${c.ok}/${c.dev}</td>`);
-  const det = ex.visitas.filter((v) => !v.aberta).slice(-12).flatMap((v) => v.ap.map((y) => `<tr><td>${dataBR(v.data)}</td><td>${esc(v.numero ?? '')}</td><td>${esc(y.aparelho.nome)}</td><td>${y.feito}</td><td>${y.na}</td><td class="${y.pend.length ? 'pm-venc' : ''}">${y.pend.length ? `${y.pend.length}: ${esc(y.pend.join('; '))}` : '0'}</td><td>${esc(y.quem || v.tecnico || '')}</td><td>${y.em ? dataBR(y.em) : '—'}</td></tr>`));
+  const cel = (c) => (!c ? '<td class="pm-sem">—</td>' : c.frustrada ? `<td class="pm-venc">${c.ok ? `${c.ok}/${c.dev}` : ''}<small>não concluída</small></td>` : c.aberta ? `<td class="${c.atrasada ? 'pm-venc' : ''}">${c.ok ? `${c.ok}/${c.dev}<small>em andamento</small>` : c.atrasada ? 'atrasada' : 'agendada'}</td>` : `<td class="${c.ok < c.dev ? 'pm-venc' : 'pm-ok'}">${c.ok}/${c.dev}</td>`);
+  const det = ex.visitas.filter((v) => !v.aberta && !v.frustrada).slice(-12).flatMap((v) => v.ap.map((y) => `<tr><td>${dataBR(v.data)}</td><td>${esc(v.numero ?? '')}</td><td>${esc(y.aparelho.nome)}</td><td>${y.feito}</td><td>${y.na}${y.naMotivos.length ? `<small class="pm-na">${y.naMotivos.map((n) => `${esc(n.t)}: ${esc(n.motivo || 'sem motivo anotado')}`).join('<br>')}</small>` : ''}</td><td class="${y.pend.length ? 'pm-venc' : ''}">${y.pend.length ? `${y.pend.length}: ${esc(y.pend.join('; '))}` : '0'}</td><td>${esc(y.quem || v.tecnico || '')}</td><td>${y.em ? dataBR(y.em) : '—'}</td></tr>`));
   return `<section><h3>Registro de execução por aparelho e mês</h3><p class="pm-leg">Rotinas feitas ou que não se aplicam / rotinas que venciam na visita do mês.</p><table class="pm-tab pm-grade"><thead><tr><th>Aparelho</th>${ex.meses.map((m) => `<th>${MES3[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody>${ex.grade.map((g) => `<tr><td>${esc(g.aparelho.nome)}</td>${g.meses.map(cel).join('')}</tr>`).join('')}</tbody></table></section>
   <section><h3>Execução das visitas</h3>${det.length ? `<table class="pm-tab"><thead><tr><th>Visita</th><th>OS</th><th>Aparelho</th><th>Feitas</th><th>Não se aplica</th><th>Pendentes</th><th>Técnico</th><th>Registrado em</th></tr></thead><tbody>${det.join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma visita feita nos últimos 12 meses.</p>'}</section>
   <section class="pm-atraso"><h3>Pendências e atrasos</h3>${ex.atrasos.length ? `<ul>${ex.atrasos.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Nada atrasado.</p>'}</section>`;
@@ -174,3 +189,7 @@ export const tipoDaLista = (lista = [], salvas = {}) => (lista.length ? SERVICOS
 // ---------------------------------------------------------------- técnico: "não consegui concluir"
 export const MOTIVOS_FALHA = [['cliente_ausente', 'Cliente não estava'], ['sem_acesso', 'Sem acesso ao local ou ao aparelho'], ['falta_peca', 'Faltou peça ou material'], ['precisa_gas', 'Precisa de gás ou de outra visita'], ['sem_tempo', 'Não deu tempo'], ['sem_seguranca', 'Sem segurança (chuva, altura, elétrica)'], ['outro', 'Outro motivo']];
 export const motivoFalha = (k) => MOTIVOS_FALHA.find((x) => x[0] === k)?.[1] || 'Outro motivo';
+
+// "não se aplica": o porquê, com sugestões em botões (o banco pede de 3 a 200 letras)
+export const SUGESTOES_NA = ['O aparelho não tem essa peça', 'Sem acesso à condensadora', 'Feito na visita anterior', 'O cliente não autorizou'];
+export const motivoNaOk = (t) => String(t || '').trim().length >= 3;

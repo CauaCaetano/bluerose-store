@@ -118,3 +118,16 @@
 @media (max-width: 640px) { .cert-seg .cert-dados { grid-template-columns: 1fr; } .cert-confere { flex-direction: column; align-items: flex-start; } }
 @media print { .cert-prod { font-size: 8pt; } .cert-faixa { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .cert-seg, .cert-confere { break-inside: avoid; } }
 .dd-q input { margin: 0; } .dd-q i { align-self: center; }
+/* parte 3: lote escolhido em botões, certificado bloqueado com a lista, produtos sugeridos, lotes no catálogo, garantia por praga */
+.dd-lotes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.dd-lt-t { flex-basis: 100%; font-weight: 600; }
+.dd-lotes .dd-tg { display: grid; gap: 2px; flex: 1 1 150px; max-width: 100%; } .dd-lotes .dd-tg small { font-weight: 400; overflow-wrap: anywhere; }
+.dd-lotes .dd-tg[aria-pressed=true] small { color: #fff; }
+.dd-lt-venc:not([aria-pressed=true]) { border-color: var(--verm); } .dd-lt-venc small { color: var(--verm); }
+.dd-pend { margin: 8px 0; padding: 10px 12px; background: var(--verm-c); border-left: 4px solid var(--verm); border-radius: var(--r); color: var(--tinta); }
+.dd-pend p { margin: 0 0 4px; } .dd-pend b { color: var(--verm); } .dd-pend ul { margin: 0; padding-left: 20px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.dd-cert button[disabled] { opacity: .5; cursor: not-allowed; }
+.dd-sug { margin: 6px 0 8px; padding: 10px; background: var(--amb-c); border-radius: var(--r); } .dd-sug p { margin: 0 0 6px; overflow-wrap: anywhere; } .dd-sug .dd-cat { margin: 0 0 6px; }
+.dd-ltl { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 4px; } .dd-ltl small { display: block; }
+.dd-modelos h3 .etq { margin-left: 6px; font-size: .75rem; vertical-align: middle; }
+.cert-gar td[data-r="Não cobre"] { font-size: .75rem; }

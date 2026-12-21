@@ -19,6 +19,8 @@ export const unidades = () => S.D.unidades.filter((u) => u.ativa);
 export const ETAPAS = { orcamento: 'Orçamento', fila: 'Na fila', fazendo: 'Fazendo', pronto: 'Pronto', concluido: 'Entregue', cancelado: 'Cancelado' };
 export const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', boleto: 'Boleto', transferencia: 'Transferência', outro: 'Outro' };
 export const COLS = { itens: 'id,espaco,tipo,nome,codigo,unidade,categoria,fornecedor,local,preco,minimo,controla,ativo,criado', pedido_itens: 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco', caixas: 'id,espaco,unidade_id,aberto_em,aberto_por,fundo,fechado_em,fechado_por,obs', perfis: 'espaco,usuario,foto,funcao,telefone', fotos: 'id,espaco,pedido_id,mini,legenda,criado_por,criado', lotes: 'id,espaco,item_id,unidade_id,lote,validade,entrou,saldo,fornecedor,origem,criado_por,criado' };
+// aplicador da dedetização (27-dedetizacao3.sql): o banco esconde dele a tabela de pedidos; ele lê as vistas iguais, sem valores
+export const vista = (t) => (S.semValor && { pedidos: 'pedidos_campo', pedido_itens: 'pedido_itens_campo' }[t]) || t;
 export const TABELA = ['custos', 'caixas_gestao', 'contas_pedido', 'comissoes', 'encerrados', 'resumo_clientes', 'giro']; // funções que devolvem linhas
 
 export function amigavel(e) {
@@ -39,7 +41,7 @@ export function apiConta(sb, espaco) {
   const ok = (r) => { if (r.error) { const e = new Error(amigavel(r.error)); e.rede = ehRede(r.error); throw e; } return r.data; };
   return {
     async listar(t, f = {}) {
-      const monta = () => { let q = sb.from('ans_' + t).select(f.cols || COLS[t] || '*').eq('espaco', espaco); for (const [k, v] of Object.entries(f.eq || {})) q = q.eq(k, v); if (f.vivo) q = q.or(f.vivo.supa); if (f.entre) q = q.gte(f.entre[0], f.entre[1]).lt(f.entre[0], f.entre[2]); for (const [c, d] of f.ordem || []) q = q.order(c, { ascending: d !== 'desc' });
+      const monta = () => { let q = sb.from('ans_' + vista(t)).select(f.cols || COLS[t] || '*').eq('espaco', espaco); for (const [k, v] of Object.entries(f.eq || {})) q = q.eq(k, v); if (f.vivo) q = q.or(f.vivo.supa); if (f.entre) q = q.gte(f.entre[0], f.entre[1]).lt(f.entre[0], f.entre[2]); for (const [c, d] of f.ordem || []) q = q.order(c, { ascending: d !== 'desc' });
         return ['saldos', 'config', 'perfis'].includes(t) ? q : q.order('id'); };
       if (f.limite) return ok(await monta().limit(f.limite)); const out = ok(await monta().range(0, 999)); if (out.length < 1000) return out;
       for (let a = 1000; ; a += 4000) { const ps = (await Promise.all([0, 1, 2, 3].map((i) => monta().range(a + i * 1000, a + i * 1000 + 999)))).map(ok); ps.forEach((x) => out.push(...x)); if (ps[3].length < 1000) return out; } }, // lista grande: quatro páginas por vez
@@ -93,7 +95,7 @@ export async function carregar(...ts) {
   if (!S.unidade || !S.D.unidades.some((u) => u.id === S.unidade && u.ativa)) { let g = null; try { g = localStorage.getItem('anshar-unidade:' + S.espaco); } catch { /* sem armazenamento */ } S.unidade = (S.D.unidades.find((u) => u.id === g && u.ativa) || S.D.unidades.find((u) => u.ativa) || {}).id; }
 }
 export async function abrirEmpresa() {
-  const a = await S.api.rpc('abrir', { p_espaco: S.espaco }); S.ctx = a.ctx; S.cfg = a.cfg || {}; S.visto = a.agora; S.desde = new Date(new Date(a.agora) - 10000).toISOString(); S.plano = null; S.recados = []; await Promise.all([carregar(), carregar('perfis'), lerExtras()]);
+  const a = await S.api.rpc('abrir', { p_espaco: S.espaco }); S.ctx = a.ctx; S.cfg = a.cfg || {}; S.semValor = S.ctx.cargo === 'tecnico' && (await S.api.rpc('dd_sem_valor', { p_espaco: S.espaco }).catch(() => false)) === true; S.visto = a.agora; S.desde = new Date(new Date(a.agora) - 10000).toISOString(); S.plano = null; S.recados = []; await Promise.all([carregar(), carregar('perfis'), lerExtras()]);
 }
 // pedido antigo, que não está na memória: busca e guarda
 export async function acharPedido(id) { if (!por('pedidos', id) && /^[0-9a-f-]{36}$/.test(id)) junta('pedidos', await S.api.listar('pedidos', { eq: { id } })); return por('pedidos', id); }
