@@ -380,7 +380,7 @@ begin
       'produtos', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('nome', y ->> 'nome', 'qtd', y ->> 'qtd', 'lote', y ->> 'lote'))), '[]') from jsonb_array_elements(a.produtos) y),
       'aplicador', (select coalesce(nullif(m.permissoes ->> 'ans_nome', ''), 'Equipe') from public.nexo_membros m where m.espaco = p.espaco and m.usuario = p.responsavel)) x
     from public.ans_pedidos p join public.ans_aplicacoes a on a.pedido_id = p.id
-    where p.espaco = v.espaco and p.cliente_id = v.cliente_id and p.id <> v.id and p.etapa = 'concluido' order by p.concluido_em desc limit 8) s), '[]');
+    where p.espaco = v.espaco and p.cliente_id = v.cliente_id and p.id <> v.id and p.etapa = 'concluido' and ans_privado.na_unidade(p.espaco, p.unidade_id) order by p.concluido_em desc limit 8) s), '[]');
 end $$;
 
 -- ------------------------------------------------------------ retornos: situação (troca a do 19, com as novas) e tentativas de contato
