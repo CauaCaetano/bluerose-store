@@ -27,15 +27,16 @@ let F5 = null, ligada = false;
 const fila5 = async () => (F5 ??= (await lerLocal(K5())) || []);
 export const pendentes5 = (id) => (F5 || []).filter((x) => x.pedido === id && x.eu === S.ctx?.eu);
 async function manda(fn, args, pedido) {
-  const q = await fila5();
+  const q = (await fila5()).filter((x) => x.eu === S.ctx.eu);
   if (!fora() && !q.length) { try { const r = await S.api.rpc(fn, args); return { ok: true, r }; } catch (e) { if (!ehRede(e)) throw e; } }
-  F5 = q.concat({ ref: novoId(), fn, args, pedido, quando: new Date().toISOString(), eu: S.ctx.eu }); await gravarLocal(K5(), F5); liga();
+  F5 = F5.concat({ ref: novoId(), fn, args, pedido, quando: new Date().toISOString(), eu: S.ctx.eu }); await gravarLocal(K5(), F5); liga();
   if (!fora()) enviarFila5().catch(() => {});
   return { ok: false };
 }
 export async function enviarFila5() {
   const q = await fila5(); if (!q.length || fora()) return 0; let n = 0; const mexidos = new Set();
   for (const x of [...q]) {
+    if (x.eu !== S.ctx?.eu) continue; // de outra pessoa neste aparelho: espera ela entrar de novo
     try { await S.api.rpc(x.fn, x.args); n++; mexidos.add(x.pedido); } catch (e) { if (ehRede(e)) break; toast(`Uma anotação da aplicação não foi aceita: ${e.message}`, 'erro'); }
     F5 = F5.filter((y) => y.ref !== x.ref); await gravarLocal(K5(), F5);
   }
