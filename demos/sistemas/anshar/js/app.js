@@ -14,7 +14,7 @@ import entrada from './t-entrada.js';
 import { compras, fornecedoresT } from './t-compras.js';
 import ajuda from './t-ajuda.js';
 import { avisos } from './avisos.js';
-import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js';
+import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js';
 
 // rota: [nome, ícone, tela, recurso do plano]
 const R = {
@@ -35,7 +35,7 @@ const MENU = {
 const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
   admin: [[['ajustes?aba=empresa', 'Dados da empresa'], ['ajustes?aba=unidades', 'Unidades'], ['ajustes?aba=mensagens', 'Mensagens e cobrança']], [['ajustes?aba=historico', 'Histórico'], ['ajustes?aba=exportar', 'Importar e exportar']]] };
 // funções novas de cada área: telas e itens de menu vêm dos arquivos novo-*.js
-for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
+for (const [k, m] of [['vendas', nVendas], ['servicos', nServicos], ['estoque', nEstoque], ['financeiro', nFinanceiro], ['admin', nAdmin], ['financeiro', nExtrato], ['vendas', nFiscal], ['estoque', nFiscal.estoque], ['admin', nFiscal.admin]]) { Object.assign(R, m.rotas); MENU[k].push(...m.menu); }
 const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new Set([...l.map((x) => (Array.isArray(x) ? x[0] : x).split('?')[0]), ...(PARTES[k] || []).flat().map((x) => x[0].split('?')[0]), 'ajuda', ...(k === 'estoque' || k === 'admin' ? [] : ['pedido', 'cliente'])])]));
 const FEZ = { compras: 'Faça o pedido de compra pelo que está acabando, mande ao fornecedor e, quando chegar, dê entrada sem digitar de novo.', fornecedores: 'Contato, prazo e o histórico de compras de cada fornecedor.', entrada: 'Dê entrada em vários produtos de uma vez e já lance a conta do fornecedor, parcelada se precisar.', movimentos: 'Tudo o que entrou, saiu ou foi contado, com a data e quem mexeu.', agenda: 'Veja a semana de cada pessoa e marque serviço sem bater horário.', contas: 'Contas a pagar, a receber, mensalidades e contas fixas que entram sozinhas todo mês.', resultado: 'Quanto vendeu, quanto custou e o que sobrou no mês, por produto e por pessoa.' };
 let atual = null, arg = null;

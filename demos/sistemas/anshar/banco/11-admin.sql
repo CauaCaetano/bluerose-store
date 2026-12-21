@@ -295,6 +295,8 @@ alter policy le on public.ans_perdas using ((espaco in (select ans_privado.meus(
 alter policy le on public.ans_pedido_custos using (espaco in (select ans_privado.meus('financeiro')) and ans_privado.vejo_pedido(pedido_id) and ans_privado.acao(espaco, 'custo'));
 revoke select on public.ans_lotes from authenticated;
 grant select (id, espaco, item_id, unidade_id, lote, validade, entrou, saldo, fornecedor, origem, criado_por, criado) on public.ans_lotes to authenticated;
+revoke select on public.ans_transferencias from authenticated;
+grant select (id, espaco, numero, origem, destino, etapa, recebidos, obs, obs_chegada, enviado_por, enviado_em, recebido_por, recebido_em) on public.ans_transferencias to authenticated;
 
 -- ============================================================ 1. equipe grande
 -- pessoa e convite na mesma lista. Busca, filtro e página saem do banco: com mil pessoas, o aparelho recebe só 50

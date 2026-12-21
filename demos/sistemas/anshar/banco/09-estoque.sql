@@ -379,7 +379,7 @@ begin
   return jsonb_build_object(
     'unidades', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'nome', u.nome) order by u.criado) from public.ans_unidades u where u.espaco = p_espaco and u.ativa), '[]'),
     'lista', coalesce((select jsonb_agg(to_jsonb(x) order by x.etapa <> 'caminho', x.enviado_em desc) from (
-      select t.id, t.numero, t.origem, t.destino, t.etapa, t.itens, t.recebidos, t.obs, t.obs_chegada, t.enviado_por, t.enviado_em, t.recebido_por, t.recebido_em, t.falta_valor
+      select t.id, t.numero, t.origem, t.destino, t.etapa, case when ans_privado.acao(p_espaco, 'custo') then t.itens else (select coalesce(jsonb_agg((i - 'custo') || case when jsonb_typeof(i -> 'lotes') = 'array' then jsonb_build_object('lotes', (select coalesce(jsonb_agg(l - 'custo'), '[]') from jsonb_array_elements(i -> 'lotes') l)) else '{}' end), '[]') from jsonb_array_elements(t.itens) i) end as itens, t.recebidos, t.obs, t.obs_chegada, t.enviado_por, t.enviado_em, t.recebido_por, t.recebido_em, case when ans_privado.acao(p_espaco, 'custo') then t.falta_valor end as falta_valor
       from public.ans_transferencias t where t.espaco = p_espaco and (t.origem = p_unidade or t.destino = p_unidade) and (t.etapa = 'caminho' or t.enviado_em > now() - interval '120 days') order by t.enviado_em desc limit 300) x), '[]'));
 end $$;
 

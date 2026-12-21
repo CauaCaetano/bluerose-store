@@ -1,0 +1,51 @@
+/* Anshar · nota fiscal pelo emissor da empresa (notas, emissor, dados fiscais dos produtos, arquivo do mês) */
+.nf-amb { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--amb); background: var(--amb-c); color: #5c3b00; font-size: .9375rem; }
+.nf-teste { background: var(--amb-c); color: #7a4b00; }
+.nf-liga { margin-bottom: 16px; } .nf-liga .bt { margin-top: 10px; }
+.nf-passos { margin: 0 0 8px; padding-left: 22px; } .nf-passos li { margin: 4px 0; }
+.nf-falta { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; } .nf-falta .ico { color: var(--amb); flex: none; }
+.nf-tab small, .nf-ptab small { display: block; color: var(--cinza); font-size: .8125rem; }
+.nf-mot { max-width: 260px; white-space: normal; }
+.nf-motivo { padding: 10px 12px; background: var(--fundo, #f4f6fa); border-radius: var(--r); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nf-ok { display: flex; align-items: center; gap: 8px; color: var(--verde); font-weight: 600; } .nf-ok .ico { flex: none; }
+.nf-chave { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; overflow-wrap: anywhere; }
+.nf-bts { margin-top: 12px; }
+.nf-sim { display: inline-flex; align-items: center; gap: 4px; color: var(--verde); } .nf-sim .ico { width: 16px; height: 16px; }
+/* janela de emitir */
+.nf-tipo { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0; padding: 0; border: 0; } .nf-tipo legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.nf-tipo label { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; font-weight: 400; } .nf-tipo input { width: auto; margin: 0; min-height: 0; } .nf-tipo small { color: var(--cinza); }
+/* emissor */
+.nf-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.nf-grade .pilha { margin-top: 12px; }
+.nf-form { margin-bottom: 14px; } .nf-form .bt-pri { margin-top: 8px; }
+.nf-mais { margin: 6px 0 4px; } .nf-mais summary { cursor: pointer; color: var(--azul); margin-bottom: 8px; }
+/* dados fiscais dos produtos */
+.nf-cont { color: var(--cinza); font-size: .9375rem; }
+.nf-contador { margin: 0 0 12px; }
+.nf-lote { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; padding: 10px 12px; background: var(--azul-c); border-radius: var(--r); }
+.nf-lote label { margin: 0; font-size: .8125rem; } .nf-lote input { width: 110px; margin: 2px 0 0; } .nf-lote select { width: 170px; margin: 2px 0 0; }
+.nf-ptab td { vertical-align: middle; } .nf-ptab .nf-chk { width: 36px; } .nf-ptab .nf-chk input { width: 18px; height: 18px; margin: 0; min-height: 0; }
+.nf-ptab .nf-in { width: 100px; margin: 0; } .nf-ptab .nf-in4 { width: 66px; } .nf-ptab select { width: 128px; margin: 0; } .nf-ptab td:first-child + td { min-width: 150px; }
+.nf-mudou { background: #fffbe8; }
+.nf-pag { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; color: var(--cinza); font-size: .875rem; } .nf-pag span:last-child { display: flex; gap: 8px; }
+.nf-salva { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; margin-top: 12px; padding: 10px 12px; background: #fff; border-top: 2px solid var(--marinho); }
+.nf-salva span { margin-right: auto; font-weight: 600; }
+/* arquivo do mês */
+.nf-mes { display: flex; flex-direction: column; margin: 0; font-size: .875rem; } .nf-mes input { margin: 2px 0 0; }
+.nf-mes-bts { margin: 12px 0; } .nf-zip { margin: 12px 0; } .nf-aviso { margin: 12px 0; }
+/* vendas de hoje: situação da nota no botão */
+.nf-tem { color: var(--verde); border-color: var(--verde); } .nf-rej { color: var(--verm); border-color: var(--verm); }
+/* cupom simulado (só demonstração) */
+.nf-cupom { max-width: 80mm; margin: 0 auto; font: 12px/1.35 ui-monospace, Consolas, monospace; color: #000; }
+.nf-cupom p { margin: 4px 0; text-align: center; } .nf-c-a { font-weight: 700; border: 1px solid #000; padding: 4px; }
+.nf-cupom table { width: 100%; border-collapse: collapse; margin: 6px 0; } .nf-cupom td { padding: 2px 0; border-bottom: 1px dashed #999; vertical-align: top; } .nf-cupom td small { display: block; } .nf-cupom .d { text-align: right; white-space: nowrap; }
+.nf-c-tot { font-size: 14px; } .nf-c-ch { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .nf-ptab .nf-in, .nf-ptab .nf-in4, .nf-ptab select { width: 100%; }
+  .nf-lote input, .nf-lote select { width: 100%; } .nf-lote label { flex: 1 1 140px; }
+  .nf-mot { max-width: none; }
+}
+/* filtros de situação: quebram linha no celular em vez de esconder botão */
+.nf-sit { display: flex; flex-wrap: wrap; max-width: 100%; } .nf-sit button { flex: 1 1 auto; }
+/* vendas de hoje (venda rápida): com o botão da nota, a linha quebra no celular */
+.curta li:has([data-nf-v]) { flex-wrap: wrap; } .curta li:has([data-nf-v]) > span:first-child { flex: 1 1 180px; min-width: 0; }

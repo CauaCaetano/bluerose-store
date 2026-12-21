@@ -1,0 +1,29 @@
+/* Anshar · extrato do banco com conferência (novo-extrato.js) */
+.nx-estados { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; margin-bottom: 12px; background: var(--linha); border: 1px solid var(--linha); }
+.nx-estados button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 64px; padding: 8px 12px; border: 0; border-top: 4px solid transparent; background: #fff; color: var(--tinta); text-align: left; }
+.nx-estados button span { font-size: .875rem; font-weight: 600; } .nx-estados button b { font-size: 1.2rem; }
+.nx-estados button[aria-pressed="true"] { background: #f0f4fc; box-shadow: inset 0 0 0 2px var(--azul); } .nx-estados button:hover { background: #f6f8fc; }
+.nx-estados .nx-e-conferir { border-top-color: var(--azul); } .nx-estados .nx-e-sugestao { border-top-color: var(--amb); } .nx-estados .nx-e-sem_par { border-top-color: var(--verm); } .nx-estados .nx-e-bateu { border-top-color: var(--verde); } .nx-estados .nx-e-ignorada { border-top-color: var(--campo); }
+.etq.nx-bateu { background: var(--verde-c); color: var(--verde); } .etq.nx-sug { background: var(--amb-c); color: var(--amb); } .etq.nx-sem { background: var(--verm-c); color: var(--verm); } .etq.nx-ign { background: #e4e8f0; color: var(--cinza); }
+.etq.nx-nome { background: var(--azul-c); color: var(--azul); font-weight: 600; }
+.nx-tab { width: 100%; table-layout: fixed; }
+.nx-tab th:nth-child(1) { width: 62px; } .nx-tab th:nth-child(3) { width: 116px; } .nx-tab th:nth-child(5) { width: 170px; }
+@media (min-width: 701px) { .nx-tab td.ac { min-width: 0; line-height: 1.4; } .nx-tab td.ac > * { display: block; margin: 0 0 6px auto; } .nx-tab td.ac > .link { display: inline-block; margin: 0 0 0 10px; } .nx-tab td.ac > .bt { width: 100%; justify-content: center; } .nx-tab th, .nx-tab td { padding-inline: 8px; } }
+.nx-tab td { overflow-wrap: anywhere; } .nx-desc small { color: var(--cinza); font-size: .8125rem; } .nx-desc .etq { margin-right: 4px; }
+.nx-par { font-size: .9375rem; }
+.nx-l.nx-sugestao { box-shadow: inset 4px 0 var(--amb); } .nx-l.nx-sem_par { box-shadow: inset 4px 0 var(--verm); } .nx-l.nx-ignorada td { color: var(--cinza); }
+.nx-tab .ac .bt .ico { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+.nx-furo { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: -6px 0 14px; } .nx-furo .ico { width: 18px; height: 18px; }
+.nx-pag { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.nx-fora { margin-top: 18px; } .nx-fora ul, .nx-arqs ul, .nx-cands { margin: 8px 0 0; padding: 0; list-style: none; }
+.nx-fora li, .nx-arqs li { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--linha-2); }
+.nx-fora li span, .nx-arqs li span { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; } .nx-fora small, .nx-arqs small { color: var(--cinza); font-size: .8125rem; }
+.nx-arqs, .nx-ajuda { margin-top: 16px; } .nx-arqs summary, .nx-ajuda summary { cursor: pointer; font-weight: 600; padding: 6px 0; } .nx-ajuda ul { padding-left: 20px; } .nx-ajuda li { margin: 6px 0; max-width: 80ch; } .nx-arqs > .bt { margin-top: 10px; }
+.nx-cands li { padding: 6px 0; border-top: 1px solid var(--linha-2); } .nx-cands small { display: block; color: var(--cinza); }
+.nx-previa { width: 100%; table-layout: fixed; margin-top: 6px; } .nx-previa td { overflow-wrap: anywhere; } .nx-previa th:first-child { width: 100px; } .nx-previa th:last-child { width: 120px; }
+@media (max-width: 900px) { .nx-estados { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .nx-tab { table-layout: auto; } .nx-tab td.nx-data { order: 0; font-weight: 600; flex-basis: auto !important; } .nx-tab td.nx-desc { order: 1; flex-basis: 100%; } .nx-tab td.d { order: 0; } .nx-tab td.nx-sis { order: 2; flex-basis: 100%; } .nx-tab td.ac { order: 3; }
+  .nx-estados button { min-height: 56px; padding: 6px 10px; }
+  .nx-previa { table-layout: auto; }
+}
