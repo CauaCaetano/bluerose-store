@@ -2,6 +2,8 @@
 // A empresa cria a conta dela no emissor (Focus NFe nesta etapa), sobe o certificado lá e cola o token aqui. O token fica só no servidor.
 // Telas: Notas fiscais (lista), Nota fiscal: emissor (Administração), Dados fiscais dos produtos (edição em massa), Arquivo do mês para o contador.
 // E fora delas: "Emitir nota" na venda rápida e no pedido. Na demonstração a emissão é simulada (sem rede), sempre em homologação.
+// NFS-e (nota de serviço, 12b): só a NFS-e Nacional. "Emitir nota de serviço" no pedido pronto/entregue e na mensalidade do contrato (Contas a receber),
+// tela Dados fiscais dos serviços, tela Notas de serviço do mês (lote das mensalidades dos contratos) e a parte de serviço na tela do emissor.
 import { esc, $$, ico, brl, dataBR, horaBR, hoje, plural, janela, confirma, toast, baixarCSV } from './util.js';
 import { S, por, pode } from './dados.js';
 import { desenhar } from './app.js';
@@ -9,6 +11,9 @@ import { executar, PROVEDORES } from './fiscal-nucleo.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo-fiscal.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'novo-fiscal.css'; document.head.append(l); }
 
+const CONTADOR_S = 'O código do serviço (tributação nacional, da lista da LC 116), a alíquota do ISS e se o cliente empresa retém o ISS vêm do seu contador. O Anshar não calcula imposto: manda ao emissor o que está aqui.';
+const MUNICIPAL = 'A sua cidade ainda não está no padrão nacional da NFS-e. Nesta etapa o Anshar emite só pelo padrão nacional: emita a nota de serviço no portal da prefeitura ou no painel do emissor.';
+const LISTA_GOV = 'https://www.gov.br/nfse/pt-br/municipios/monitoramento-adesoes';
 const CONTADOR = 'A regra fiscal de cada produto (NCM, CFOP, CSOSN) vem do seu contador. O Anshar não calcula imposto: manda ao emissor o que está aqui, e o emissor confere com a SEFAZ.';
 const TIPO = { nfce: 'NFC-e', nfe: 'NF-e', nfse: 'NFS-e' };
 const SIT = { pendente: 'Esperando a SEFAZ', autorizada: 'Autorizada', rejeitada: 'Rejeitada', cancelada: 'Cancelada' };
@@ -23,6 +28,9 @@ const mesAgora = () => hoje().slice(0, 7);
 const semCargo = (t) => `<header class="cab"><h1>${t}</h1></header><p class="vazio">A sua conta não abre esta tela. Quem libera é o administrador.</p>`;
 const veNota = () => pode('vender') || pode('receber') || pode('financeiro') || pode('admin');
 export const podeEmitir = () => S.ctx.grava && (pode('vender') || pode('receber') || pode('admin'));
+const podeServ = () => pode('admin') || pode('financeiro') || pode('estoque');
+const podeMensal = () => pode('financeiro') || pode('admin');
+const origem = (n) => (n.pedido_id ? `<a href="#/pedido/${n.pedido_id}">${n.pedido_numero}</a>` : n.contrato_numero ? `Contrato ${n.contrato_numero}` : 'Mensalidade');
 const etq = (s) => `<span class="etq ${SITC[s] || ''}">${SIT[s] || esc(s)}</span>`;
 
 // ============================================================ falar com o emissor: na conta real, pela função anshar-fiscal; na demonstração, aqui mesmo e sem rede
@@ -50,32 +58,40 @@ function cupomDemo(n) {
   <table><tbody>${it.map((x) => `<tr><td>${esc(x.descricao)}<small>${x.quantidade_comercial} ${esc(x.unidade_comercial)} × ${brl(x.valor_unitario_comercial)}</small></td><td class="d">${brl(x.valor_bruto - (x.valor_desconto || 0))}</td></tr>`).join('')}</tbody></table>
   <p class="nf-c-tot">Total <b>${brl(n.valor)}</b></p><p class="nf-c-ch">Chave de acesso<br>${fmtChave(n.chave)}</p><p class="nf-c-p">Protocolo ${esc(n.protocolo || '')} · ${dataBR(n.autorizada_em)} ${horaBR(n.autorizada_em)}</p></div>`;
 }
+function danfseDemo(n) {
+  const e = n.enviado || {};
+  return `<div class="nf-cupom"><p class="nf-c-t">${esc(S.cfg.nome || '')}<br>CNPJ ${fmtDoc(e.cnpj_prestador)}</p><p class="nf-c-h">NFS-e nº ${n.numero || '—'} · competência ${dataBR(n.competencia)}</p><p class="nf-c-a">SIMULAÇÃO DA DEMONSTRAÇÃO · SEM VALOR FISCAL</p>
+  <p>Tomador: ${esc(n.destinatario?.nome || 'não identificado')}${n.destinatario?.documento ? ` · ${fmtDoc(n.destinatario.documento)}` : ''}</p><p>Serviço ${esc(e.codigo_tributacao_nacional_iss || '')}: ${esc(e.descricao_servico || '')}</p>
+  <p class="nf-c-tot">Valor do serviço <b>${brl(n.valor)}</b>${e.tipo_retencao_iss === '2' ? '<br>ISS retido pelo tomador' : ''}</p><p class="nf-c-ch">Chave de acesso<br>${fmtChave(n.chave)}</p><p class="nf-c-p">Código de verificação ${esc(n.codigo_verificacao || '')}</p></div>`;
+}
 export async function verNota(id, aoMudar) {
   const st = await estado().catch(() => null), n = (await S.api.rpc('fiscal_notas_lista', { p_espaco: S.espaco, f: { id } })).linhas[0]; if (!n) throw new Error('Nota não encontrada.');
-  const pc = st?.pode?.cancelar && S.ctx.grava && n.situacao === 'autorizada', d = n.destinatario || {};
+  const pc = st?.pode?.cancelar && S.ctx.grava && n.situacao === 'autorizada', d = n.destinatario || {}, sv = n.tipo === 'nfse';
   const j = janela({ titulo: `${TIPO[n.tipo]}${n.numero ? ` nº ${n.numero}` : ''}`, largo: true, botao: '', corpo: `<p>${etq(n.situacao)} ${n.ambiente === 'homologacao' ? '<span class="etq nf-teste">Teste (homologação)</span>' : ''}</p>
     ${n.motivo && n.situacao !== 'autorizada' ? `<p class="nf-motivo ${n.situacao === 'rejeitada' ? 'tarde' : ''}">${esc(n.motivo)}</p>` : ''}
-    <dl class="fatos">${[['Venda', `<a href="#/pedido/${n.pedido_id}">${n.pedido_numero}</a>`], ['Valor', brl(n.valor)], ['Cliente', esc(d.nome || n.cliente || 'Consumidor')], d.documento && ['CPF/CNPJ', fmtDoc(d.documento)],
+    <dl class="fatos">${[[sv ? (n.pedido_id ? 'Pedido' : 'Mensalidade do') : 'Venda', origem(n)], ['Valor', brl(n.valor)], ['Cliente', esc(d.nome || n.cliente || 'Consumidor')], d.documento && ['CPF/CNPJ', fmtDoc(d.documento)],
+      sv && d.iss_retido && ['ISS', 'Retido pelo cliente'], sv && n.competencia && ['Competência', dataBR(n.competencia)], sv && n.codigo_verificacao && ['Código de verificação', esc(n.codigo_verificacao)],
       n.serie && ['Série', n.serie], n.chave && ['Chave', `<span class="nf-chave">${fmtChave(n.chave)}</span>`], ['Pedida em', `${dataBR(n.criado)} ${horaBR(n.criado)}`], n.autorizada_em && ['Autorizada em', `${dataBR(n.autorizada_em)} ${horaBR(n.autorizada_em)}`],
       n.cancelada_em && ['Cancelada em', `${dataBR(n.cancelada_em)}: ${esc(n.cancel_motivo || '')}`]].filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <div class="pilha nf-bts">${n.situacao === 'autorizada' ? `<button type="button" class="bt" data-nf="imp">${ico('imprimir')}${n.tipo === 'nfce' ? 'Imprimir cupom' : 'Abrir DANFE'}</button>` : ''}${n.xml_url ? '<button type="button" class="bt" data-nf="xml">Baixar XML</button>' : ''}${n.xml_cancelamento_url ? '<button type="button" class="bt" data-nf="xmlc">XML do cancelamento</button>' : ''}
+    <div class="pilha nf-bts">${n.situacao === 'autorizada' ? `<button type="button" class="bt" data-nf="imp">${ico('imprimir')}${n.tipo === 'nfce' ? 'Imprimir cupom' : sv ? 'Abrir DANFSE' : 'Abrir DANFE'}</button>` : ''}${sv && n.url && !S.demo ? '<button type="button" class="bt" data-nf="pub">Consulta pública</button>' : ''}${n.xml_url ? '<button type="button" class="bt" data-nf="xml">Baixar XML</button>' : ''}${n.xml_cancelamento_url ? '<button type="button" class="bt" data-nf="xmlc">XML do cancelamento</button>' : ''}
       ${n.situacao === 'pendente' || n.situacao === 'autorizada' ? `<button type="button" class="bt" data-nf="atu">${ico('repete')}Atualizar situação</button>` : ''}${n.situacao === 'rejeitada' && podeEmitir() ? `<button type="button" class="bt bt-pri" data-nf="de-novo">Emitir de novo</button>` : ''}
       ${pc ? '<button type="button" class="bt bt-perigo" data-nf="canc">Cancelar a nota</button>' : ''}</div>
-    ${n.situacao === 'rejeitada' ? `<p class="dica">${/NCM|CFOP|CSOSN|CEST|fiscal/i.test(n.motivo || '') ? 'Corrija o produto em <a href="#/fiscal-produtos?f=todos">Dados fiscais dos produtos</a> (pergunte ao contador) e emita de novo. ' : ''}A venda continua igual; só a nota não saiu.</p>` : ''}` });
+    ${n.situacao === 'rejeitada' ? `<p class="dica">${sv ? (/tributa|c[oó]digo|al[ií]quota|ISS/i.test(n.motivo || '') ? 'Corrija o serviço em <a href="#/fiscal-servicos">Dados fiscais dos serviços</a> (pergunte ao contador) e emita de novo. ' : '') : /NCM|CFOP|CSOSN|CEST|fiscal/i.test(n.motivo || '') ? 'Corrija o produto em <a href="#/fiscal-produtos?f=todos">Dados fiscais dos produtos</a> (pergunte ao contador) e emita de novo. ' : ''}${sv ? 'O pedido ou a mensalidade continua igual' : 'A venda continua igual'}; só a nota não saiu.</p>` : ''}` });
   const vai = (k, f) => { const b = j.d.querySelector(`[data-nf="${k}"]`); if (b) b.onclick = async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'erro'); } finally { b.disabled = false; } }; };
   j.d.querySelectorAll('a').forEach((a) => { a.onclick = () => j.fecha(); });
   vai('imp', async () => {
     if (n.danfe_url) return abrir(n.danfe_url); if (!S.demo) throw new Error('O emissor ainda não mandou o cupom desta nota. Toque em "Atualizar situação".');
-    const env = (await DB.query('select enviado from ans_fiscal_notas where id = $1', [n.id])).rows[0]?.enviado, imp = document.getElementById('impresso'); if (!imp) return; imp.innerHTML = cupomDemo({ ...n, enviado: env }); window.print(); // só a simulação da demonstração
+    const env = (await DB.query('select enviado from ans_fiscal_notas where id = $1', [n.id])).rows[0]?.enviado, imp = document.getElementById('impresso'); if (!imp) return; imp.innerHTML = (sv ? danfseDemo : cupomDemo)({ ...n, enviado: env }); window.print(); // só a simulação da demonstração
   });
-  vai('xml', () => abrir(n.xml_url)); vai('xmlc', () => abrir(n.xml_cancelamento_url));
+  vai('xml', () => abrir(n.xml_url)); vai('xmlc', () => abrir(n.xml_cancelamento_url)); vai('pub', () => abrir(n.url));
   vai('atu', async () => { const r = await fiscal({ acao: 'consultar', nota_id: n.id }); toast(`Situação: ${SIT[r.situacao]}`); j.fecha(); aoMudar?.(); });
-  vai('de-novo', async () => { j.fecha(); await emitirNota(n.pedido_id, aoMudar); });
+  vai('de-novo', async () => { j.fecha(); await (sv ? emitirNfse({ pedidoId: n.pedido_id, lancamentoId: n.lancamento_id }, aoMudar) : emitirNota(n.pedido_id, aoMudar)); });
   vai('canc', async () => { j.fecha(); cancelarNota(n, aoMudar); });
 }
 function cancelarNota(n, aoMudar) {
-  janela({ titulo: `Cancelar a ${TIPO[n.tipo]} nº ${n.numero}`, botao: 'Cancelar a nota', perigo: true, corpo: `<p>O cancelamento vai para a SEFAZ e não tem volta. A venda continua no Anshar; se o cliente devolveu, registre a troca ou cancele a venda também.</p>
-    <label>Motivo (a SEFAZ exige de 15 a 255 letras)<textarea name="m" rows="3" minlength="15" maxlength="255" required placeholder="Ex.: Cliente desistiu da compra no balcão"></textarea></label><p class="dica">${n.tipo === 'nfce' ? 'NFC-e só cancela até 30 minutos depois de autorizada (alguns estados dão mais).' : 'NF-e cancela até 24 horas depois de autorizada.'} Depois do prazo, fale com o contador.</p>`,
+  const sv = n.tipo === 'nfse';
+  janela({ titulo: `Cancelar a ${TIPO[n.tipo]} nº ${n.numero}`, botao: 'Cancelar a nota', perigo: true, corpo: `<p>${sv ? 'O cancelamento vai para o sistema nacional da NFS-e e não tem volta. O pedido ou a mensalidade continua no Anshar.' : 'O cancelamento vai para a SEFAZ e não tem volta. A venda continua no Anshar; se o cliente devolveu, registre a troca ou cancele a venda também.'}</p>
+    <label>Motivo (a SEFAZ exige de 15 a 255 letras)<textarea name="m" rows="3" minlength="15" maxlength="255" required placeholder="Ex.: Cliente desistiu da compra no balcão"></textarea></label><p class="dica">${n.tipo === 'nfce' ? 'NFC-e só cancela até 30 minutos depois de autorizada (alguns estados dão mais).' : sv ? 'O prazo para cancelar a NFS-e depende da prefeitura.' : 'NF-e cancela até 24 horas depois de autorizada.'} Depois do prazo, fale com o contador.</p>`,
   async envia(d) { if (d.m.trim().length < 15) throw new Error('Escreva o motivo com pelo menos 15 letras.'); await fiscal({ acao: 'cancelar', nota_id: n.id, motivo: d.m.trim() }); toast('Nota cancelada'); aoMudar?.(); } });
 }
 
@@ -110,19 +126,54 @@ export async function emitirNota(pedidoId, aoFim) {
 function resultado(n, aoFim) {
   const ok = n.situacao === 'autorizada';
   const j = janela({ titulo: ok ? `${TIPO[n.tipo]} nº ${n.numero} autorizada` : n.situacao === 'pendente' ? 'Nota esperando a SEFAZ' : 'A nota não saiu', botao: '', corpo: `${ok ? `<p class="nf-ok">${ico('ok')}Nota autorizada${n.ambiente === 'homologacao' ? ' no ambiente de teste (sem valor fiscal)' : ''}.</p>` : `<p class="nf-motivo ${n.situacao === 'rejeitada' ? 'tarde' : ''}">${esc(n.motivo || '')}</p>`}
-    ${(n.avisos || []).map((a) => `<p class="dica">${esc(a)}</p>`).join('')}${n.situacao === 'rejeitada' ? '<p class="dica">A venda continua igual. Corrija o que a SEFAZ apontou (o contador ajuda com a regra fiscal) e emita de novo.</p>' : ''}
+    ${(n.avisos || []).map((a) => `<p class="dica">${esc(a)}</p>`).join('')}${n.situacao === 'rejeitada' ? `<p class="dica">${n.tipo === 'nfse' ? 'O pedido ou a mensalidade continua igual. Corrija o que o sistema nacional da NFS-e apontou' : 'A venda continua igual. Corrija o que a SEFAZ apontou'} (o contador ajuda com a regra fiscal) e emita de novo.</p>` : ''}
     <div class="pilha"><button type="button" class="bt bt-pri" data-v="ver">Ver a nota</button><button type="button" class="bt" data-fecha>Fechar</button></div>` });
   j.d.querySelector('[data-v=ver]').onclick = () => { j.fecha(); verNota(n.id, aoFim).catch((e) => toast(e.message, 'erro')); };
 }
+// ============================================================ emitir a NFS-e (pedido de serviço pronto/entregue ou mensalidade de contrato)
+const naoLigada = (e) => (e.nfse_padrao === 'municipal' ? `<p class="nf-motivo tarde">${MUNICIPAL}</p><p class="dica"><a href="${LISTA_GOV}" target="_blank" rel="noopener">Lista das cidades no padrão nacional (gov.br)</a></p>`
+  : `<p>A nota de serviço (NFS-e) ainda não foi ligada nesta empresa.</p><p class="dica">O administrador liga em Administração, Nota fiscal: emissor, com o código da cidade e o código do serviço que o contador passar.</p>`) + (e.pode?.config ? '<a class="bt bt-pri" href="#/fiscal-config">Ligar a nota de serviço</a>' : '');
+export async function emitirNfse(alvo, aoFim) {
+  const e = await estado(true);
+  if (!e.ligado) return janela({ titulo: 'Emitir nota de serviço', botao: '', corpo: desligado(e) });
+  if (!e.nfse_ligada) { const j = janela({ titulo: 'Nota de serviço (NFS-e)', botao: '', corpo: naoLigada(e) }); j.d.querySelectorAll('a[href^="#/"]').forEach((a) => { a.onclick = () => j.fecha(); }); return j; }
+  if (alvo.pedidoId ? !podeEmitir() : !(S.ctx.grava && e.pode?.mensal)) throw new Error('O seu cargo não permite emitir nota de serviço.');
+  let cli, titulo, resumo;
+  if (alvo.pedidoId) { const p = por('pedidos', alvo.pedidoId) || (await S.api.listar('pedidos', { eq: { id: alvo.pedidoId } }))[0]; if (!p) throw new Error('Pedido não encontrado.'); cli = p.cliente_id; titulo = `Nota de serviço do pedido ${p.numero}`; resumo = `${esc(p.titulo)} · total do pedido ${brl(p.total)}. Só os serviços entram nesta nota; produto sai na NFC-e ou NF-e.`; }
+  else { const l = (S.D?.lancamentos || []).find((x) => x.id === alvo.lancamentoId) || (await S.api.listar('lancamentos', { eq: { id: alvo.lancamentoId } }))[0]; if (!l) throw new Error('Mensalidade não encontrada.'); cli = l.cliente_id; titulo = 'Nota de serviço da mensalidade'; resumo = `${esc(l.descricao)} · <b>${brl(l.valor)}</b>`; }
+  const c = cli ? por('clientes', cli) || (await S.api.listar('clientes', { eq: { id: cli } }).catch(() => []))[0] : null, cf = c ? (await S.api.listar('clientes_fiscal', { eq: { cliente_id: c.id } }).catch(() => []))[0] || {} : {};
+  const ufOp = (v) => UFS.map((u) => `<option ${u === (v || e.uf) ? 'selected' : ''}>${u}</option>`).join('');
+  janela({ titulo, botao: 'Emitir nota de serviço', largo: true, corpo: `${faixaAmb(e)}<p>${resumo}${c ? ` · ${esc(c.nome)}` : ''}</p>
+    <div class="dois">${campo('doc', 'CPF ou CNPJ do cliente (tomador)', fmtDoc(c?.documento), 'inputmode="numeric" maxlength="18" autocomplete="off"')}${campo('nome', 'Nome ou razão social', c?.nome, 'maxlength="150"')}</div>
+    <div class="dois">${campo('cep', 'CEP', cf.cep, 'inputmode="numeric" maxlength="9"')}${campo('logradouro', 'Rua', cf.logradouro, 'maxlength="60"')}</div>
+    <div class="dois">${campo('numero', 'Número', cf.numero, 'maxlength="10"')}${campo('complemento', 'Complemento', cf.complemento, 'maxlength="60"')}</div>
+    <div class="dois">${campo('bairro', 'Bairro', cf.bairro, 'maxlength="60"')}${campo('municipio', 'Cidade', cf.municipio, 'maxlength="60"')}</div>
+    <div class="dois">${campo('municipio_ibge', 'Código da cidade no IBGE (7 números)', cf.municipio_ibge, 'inputmode="numeric" maxlength="7"')}<label>Estado<select name="uf">${ufOp(cf.uf)}</select></label></div>
+    <label>Retenção do ISS<select name="ret"><option value="">Seguir o cadastro do serviço</option><option value="sim">O cliente retém o ISS</option><option value="nao">O cliente não retém</option></select></label>
+    <p class="dica">Cliente empresa (CNPJ): preencha o endereço completo e o código da cidade no IBGE. Pessoa física pode ficar só com o CPF, ou sem nada. O endereço fica guardado no cliente para a próxima nota.</p>
+    <p class="dica">${CONTADOR_S}</p>`,
+  async envia(x) {
+    const dest = { documento: so(x.doc) || null, nome: x.nome, cep: so(x.cep), logradouro: x.logradouro, numero: x.numero, complemento: x.complemento, bairro: x.bairro, municipio: x.municipio, municipio_ibge: so(x.municipio_ibge), uf: x.uf };
+    if (x.ret) dest.iss_retido = x.ret === 'sim';
+    let n = await fiscal({ acao: 'emitir', tipo: 'nfse', pedido_id: alvo.pedidoId || null, lancamento_id: alvo.lancamentoId || null, destinatario: dest });
+    for (let i = 0; n.situacao === 'pendente' && i < 3 && !S.demo; i++) { await new Promise((r) => setTimeout(r, 4000)); n = await fiscal({ acao: 'consultar', nota_id: n.id }).catch(() => n); } // a NFS-e Nacional responde depois
+    if (alvo.pedidoId) mudou(alvo.pedidoId); aoFim?.(); setTimeout(() => resultado(n, aoFim), 0);
+  } });
+}
+// mensalidade do contrato (Contas a receber): se já tem nota de serviço valendo, mostra; se não, emite
+export async function notaDaMensalidade(lancId, aoFim) {
+  const l = (await S.api.rpc('fiscal_notas_lista', { p_espaco: S.espaco, f: { lancamento: lancId, limite: 10 } })).linhas, viva = l.find((x) => x.situacao === 'autorizada' || x.situacao === 'pendente');
+  return viva ? verNota(viva.id, aoFim) : emitirNfse({ lancamentoId: lancId }, aoFim);
+}
 // da venda: se já tem nota valendo, mostra; se não, emite
 export async function notaDaVenda(pedidoId, aoFim) {
-  const l = await S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: [pedidoId] }), viva = l.find((x) => x.situacao === 'autorizada' || x.situacao === 'pendente');
+  const l = (await S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: [pedidoId] })).filter((x) => x.tipo !== 'nfse'), viva = l.find((x) => x.situacao === 'autorizada' || x.situacao === 'pendente');
   return viva ? verNota(viva.id, aoFim) : emitirNota(pedidoId, aoFim);
 }
 // vendas de hoje (venda rápida): troca o texto dos botões [data-nf-v] pela situação da nota
 export async function marcaNotas(raiz, ids) {
   if (!ids.length || !veNota()) return; const l = await S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: ids }).catch(() => []), m = {};
-  l.forEach((x) => { if (!m[x.pedido_id] || x.situacao === 'autorizada') m[x.pedido_id] = x; });
+  l.filter((x) => x.tipo !== 'nfse').forEach((x) => { if (!m[x.pedido_id] || x.situacao === 'autorizada') m[x.pedido_id] = x; });
   $$('[data-nf-v]', raiz).forEach((b) => { const x = m[b.dataset.nfV]; if (x && x.situacao !== 'cancelada') { b.textContent = x.situacao === 'autorizada' ? `${TIPO[x.tipo]} ${x.numero}` : SIT[x.situacao]; b.classList.add(x.situacao === 'rejeitada' ? 'nf-rej' : 'nf-tem'); } });
 }
 
@@ -133,6 +184,17 @@ export function blocoNota(P) {
   if (!P?.id || P.etapa === 'orcamento' || !veNota()) return '';
   if (!NP[P.id]) { NP[P.id] = { l: null }; S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: [P.id] }).then((l) => { NP[P.id] = { l }; if (location.hash.includes(P.id)) desenhar(true); }).catch(() => { NP[P.id] = { l: [] }; }); }
   const l = NP[P.id].l; if (!l) return '<section class="bloco nf-bloco"><h2>Nota fiscal</h2><p class="nada">Buscando…</p></section>';
+  const lp = l.filter((x) => x.tipo !== 'nfse'), ls = l.filter((x) => x.tipo === 'nfse'), its = P.itens || [], tipoDe = (t) => its.some((i) => por('itens', i.item_id)?.tipo === t);
+  return `${tipoDe('produto') || lp.length || !its.length ? blocoProduto(P, lp) : ''}${tipoDe('servico') || ls.length ? blocoServico(P, ls) : ''}`;
+}
+function blocoServico(P, l) {
+  const viva = l.find((x) => x.situacao === 'autorizada') || l.find((x) => x.situacao === 'pendente'), ult = viva || l[0], pronto = ['pronto', 'concluido'].includes(P.etapa);
+  return `<section class="bloco nf-bloco ${P.etapa === 'cancelado' && viva?.situacao === 'autorizada' ? 'urge' : ''}"><h2>Nota de serviço (NFS-e)</h2>
+    ${ult ? `<p>NFS-e${ult.numero ? ` nº ${ult.numero}` : ''} ${etq(ult.situacao)}${ult.ambiente === 'homologacao' ? ' <span class="etq nf-teste">Teste</span>' : ''}</p>${ult.situacao === 'rejeitada' && ult.motivo ? `<p class="dica tarde">${esc(ult.motivo)}</p>` : ''}` : `<p class="nada">${pronto || P.etapa === 'cancelado' ? 'Este pedido ainda não tem nota de serviço.' : 'A nota de serviço sai quando o serviço estiver pronto ou entregue.'}</p>`}
+    ${P.etapa === 'cancelado' && viva?.situacao === 'autorizada' ? '<p class="tarde">O pedido foi cancelado, mas a nota de serviço continua autorizada. Cancele a nota também.</p>' : ''}
+    <div class="pilha">${ult ? `<button class="bt" data-a="nfVer" data-id="${ult.id}">Ver a nota</button>` : ''}${!viva && pronto && podeEmitir() ? `<button class="bt ${ult ? '' : 'bt-pri'}" data-a="nfsEmitir">${ico('pedidos')}${ult ? 'Emitir de novo' : 'Emitir nota de serviço'}</button>` : ''}</div></section>`;
+}
+function blocoProduto(P, l) {
   const viva = l.find((x) => x.situacao === 'autorizada') || l.find((x) => x.situacao === 'pendente'), ult = viva || l[0];
   return `<section class="bloco nf-bloco ${P.etapa === 'cancelado' && viva?.situacao === 'autorizada' ? 'urge' : ''}"><h2>Nota fiscal</h2>
     ${ult ? `<p>${TIPO[ult.tipo]}${ult.numero ? ` nº ${ult.numero}` : ''} ${etq(ult.situacao)}${ult.ambiente === 'homologacao' ? ' <span class="etq nf-teste">Teste</span>' : ''}</p>${ult.situacao === 'rejeitada' && ult.motivo ? `<p class="dica tarde">${esc(ult.motivo)}</p>` : ''}` : '<p class="nada">Esta venda ainda não tem nota.</p>'}
@@ -141,6 +203,7 @@ export function blocoNota(P) {
 }
 export const acoesNota = (P) => ({
   nfEmitir: () => emitirNota(P().id, () => { mudou(P().id); desenhar(true); }),
+  nfsEmitir: () => emitirNfse({ pedidoId: P().id }, () => { mudou(P().id); desenhar(true); }),
   nfVer: (b) => verNota(b.dataset.id, () => { mudou(P().id); desenhar(true); }),
 });
 
@@ -151,13 +214,13 @@ const notas = {
   entra({ q } = {}) { if (q?.get('situacao')) L.f.situacao = q.get('situacao'); L.r = null; if (veNota()) { estado(true).then(() => desenhar(true)).catch(() => {}); lerLista(); } },
   render() {
     if (!veNota()) return semCargo('Notas fiscais'); const e = FS.est, r = L.r, s = r?.soma;
-    return `<header class="cab"><h1>Notas fiscais</h1><div class="cab-dir">${e?.pode?.arquivo ? `<a class="bt" href="#/fiscal-mes">${ico('baixar')}Arquivo do mês</a>` : ''}${e?.pode?.config ? `<a class="bt" href="#/fiscal-config">${ico('ajustes')}Emissor</a>` : ''}</div></header>
+    return `<header class="cab"><h1>Notas fiscais</h1><div class="cab-dir">${e?.pode?.mensal && e.nfse ? `<a class="bt" href="#/fiscal-servicos-mes">${ico('repete')}Notas de serviço do mês</a>` : ''}${e?.pode?.arquivo ? `<a class="bt" href="#/fiscal-mes">${ico('baixar')}Arquivo do mês</a>` : ''}${e?.pode?.config ? `<a class="bt" href="#/fiscal-config">${ico('ajustes')}Emissor</a>` : ''}</div></header>
     ${faixaAmb(e)}${e && !e.ligado ? desligado(e) : ''}${e?.sem_fiscal && e.pode.produtos ? `<p class="dica nf-falta">${ico('urgente')}<a href="#/fiscal-produtos">${plural(e.sem_fiscal, 'produto está', 'produtos estão')} sem dados fiscais</a>: venda com eles não sai com nota.</p>` : ''}
     ${s ? `<div class="tres-n"><div><b>${brl(s.autorizada)}</b><span>em notas autorizadas</span></div><div><b>${s.qtd.autorizada || 0}</b><span>autorizadas</span></div><div><b class="${s.qtd.rejeitada ? 'deve' : ''}">${s.qtd.rejeitada || 0}</b><span>rejeitadas</span></div><div><b>${s.qtd.pendente || 0}</b><span>esperando a SEFAZ</span></div></div>` : ''}
-    <div class="filtros"><label class="so-leitor" for="nf-mes">Mês</label><input id="nf-mes" type="month" data-nf-f="mes" value="${L.f.mes}" max="${mesAgora()}"><label class="so-leitor" for="nf-tp">Tipo</label><select id="nf-tp" data-nf-f="tipo"><option value="">NFC-e e NF-e</option><option value="nfce" ${L.f.tipo === 'nfce' ? 'selected' : ''}>Só NFC-e</option><option value="nfe" ${L.f.tipo === 'nfe' ? 'selected' : ''}>Só NF-e</option></select>
-      <label class="so-leitor" for="nf-q">Buscar</label><input id="nf-q" type="search" data-nf-f="texto" placeholder="Número, venda, cliente ou chave" value="${esc(L.f.texto)}"></div>
+    <div class="filtros"><label class="so-leitor" for="nf-mes">Mês</label><input id="nf-mes" type="month" data-nf-f="mes" value="${L.f.mes}" max="${mesAgora()}"><label class="so-leitor" for="nf-tp">Tipo</label><select id="nf-tp" data-nf-f="tipo"><option value="">Todas as notas</option><option value="nfce" ${L.f.tipo === 'nfce' ? 'selected' : ''}>Só NFC-e</option><option value="nfe" ${L.f.tipo === 'nfe' ? 'selected' : ''}>Só NF-e</option><option value="nfse" ${L.f.tipo === 'nfse' ? 'selected' : ''}>Só NFS-e (serviço)</option></select>
+      <label class="so-leitor" for="nf-q">Buscar</label><input id="nf-q" type="search" data-nf-f="texto" placeholder="Número, venda, contrato, cliente ou chave" value="${esc(L.f.texto)}"></div>
     <div class="filtros"><div class="troca nf-sit" role="group" aria-label="Situação">${[['', 'Todas'], ['autorizada', 'Autorizadas'], ['pendente', 'Esperando'], ['rejeitada', 'Rejeitadas'], ['cancelada', 'Canceladas']].map(([k, n]) => `<button data-a="sit" data-v="${k}" aria-pressed="${L.f.situacao === k}">${n}</button>`).join('')}</div></div>
-    ${L.erro ? `<p class="vazio tarde">${esc(L.erro)}</p>` : !r ? '<p class="nada">Buscando…</p>' : `<div class="rola"><table class="tab nf-tab"><thead><tr><th>Nota</th><th>Venda</th><th>Cliente</th><th class="d">Valor</th><th>Situação</th><th></th></tr></thead><tbody>${r.linhas.map((x) => `<tr><td data-l="Nota">${TIPO[x.tipo]} ${x.numero || '—'}<small>${dataBR(x.criado)} ${horaBR(x.criado)}${x.ambiente === 'homologacao' ? ' · teste' : ''}</small></td><td data-l="Venda"><a href="#/pedido/${x.pedido_id}">${x.pedido_numero}</a></td><td data-l="Cliente">${esc(x.destinatario?.nome || x.cliente || 'Consumidor')}</td><td class="d" data-l="Valor">${brl(x.valor)}</td><td data-l="Situação">${etq(x.situacao)}${x.situacao === 'rejeitada' && x.motivo ? `<small class="nf-mot">${esc(x.motivo.slice(0, 90))}</small>` : ''}</td><td class="ac"><button class="link" data-a="ver" data-id="${x.id}">Ver</button></td></tr>`).join('') || `<tr><td colspan="6" class="nada">${L.f.situacao || L.f.tipo || L.f.texto ? 'Nenhuma nota com esse filtro.' : 'Nenhuma nota neste mês. A nota sai pelo botão "Emitir nota" da venda rápida ou do pedido.'}</td></tr>`}</tbody></table></div>${r.total > r.linhas.length ? `<button class="bt" data-a="mais">Mostrar mais (${r.total - r.linhas.length})</button>` : ''}`}`;
+    ${L.erro ? `<p class="vazio tarde">${esc(L.erro)}</p>` : !r ? '<p class="nada">Buscando…</p>' : `<div class="rola"><table class="tab nf-tab"><thead><tr><th>Nota</th><th>Origem</th><th>Cliente</th><th class="d">Valor</th><th>Situação</th><th></th></tr></thead><tbody>${r.linhas.map((x) => `<tr><td data-l="Nota">${TIPO[x.tipo]} ${x.numero || '—'}<small>${dataBR(x.criado)} ${horaBR(x.criado)}${x.ambiente === 'homologacao' ? ' · teste' : ''}</small></td><td data-l="Origem">${origem(x)}</td><td data-l="Cliente">${esc(x.destinatario?.nome || x.cliente || 'Consumidor')}</td><td class="d" data-l="Valor">${brl(x.valor)}</td><td data-l="Situação">${etq(x.situacao)}${x.situacao === 'rejeitada' && x.motivo ? `<small class="nf-mot">${esc(x.motivo.slice(0, 90))}</small>` : ''}</td><td class="ac"><button class="link" data-a="ver" data-id="${x.id}">Ver</button></td></tr>`).join('') || `<tr><td colspan="6" class="nada">${L.f.situacao || L.f.tipo || L.f.texto ? 'Nenhuma nota com esse filtro.' : 'Nenhuma nota neste mês. A nota sai pelo botão "Emitir nota" da venda rápida ou do pedido, e a de serviço por "Emitir nota de serviço".'}</td></tr>`}</tbody></table></div>${r.total > r.linhas.length ? `<button class="bt" data-a="mais">Mostrar mais (${r.total - r.linhas.length})</button>` : ''}`}`;
   },
   muda(t) { if (t.dataset.nfF && t.dataset.nfF !== 'texto') { L.f[t.dataset.nfF] = t.value; lerLista(); } },
   digita(t) { if (t.dataset.nfF === 'texto') { L.f.texto = t.value; clearTimeout(L.tm); L.tm = setTimeout(() => lerLista(), 350); } },
@@ -172,15 +235,25 @@ const config = {
     if (!pode('admin')) return semCargo('Nota fiscal: emissor'); const e = FS.est; if (C.erro) return `<header class="cab"><h1>Nota fiscal: emissor</h1></header><p class="vazio tarde">${esc(C.erro)}</p>`; if (!e) return '<header class="cab"><h1>Nota fiscal: emissor</h1></header><p class="nada">Buscando…</p>';
     const g = S.ctx.grava, dis = g ? '' : 'disabled', cn = e.cnpj || (so(S.cfg.documento).length === 14 ? so(S.cfg.documento) : ''), tk = (a) => (e['token_' + a] ? `<b class="nf-sim">${ico('ok')}Colado${e.ambiente === a && e.token_fim ? `, termina em ${esc(e.token_fim)}` : ''}</b>` : '<span class="tarde">Não colado</span>');
     return `<header class="cab"><h1>Nota fiscal: emissor</h1><div class="cab-dir"><a class="bt" href="#/fiscal">Notas fiscais</a></div></header>${faixaAmb(e)}
-    <div class="nf-grade"><section class="bloco-p"><h2>Situação <span>${e.ligado ? 'ligado' : 'ainda não ligado'}</span></h2><dl class="fatos">${[['Emissor', 'Focus NFe'], ['Ambiente', e.ambiente === 'producao' ? '<b>Produção (vale de verdade)</b>' : 'Homologação (teste)'], ['Regime', 'Simples Nacional'], ['Token de homologação', tk('homologacao')], ['Token de produção', tk('producao')], ['CSC da NFC-e', e.csc ? `<b class="nf-sim">${ico('ok')}Guardado</b>` : 'Não guardado'], ['Nota de teste autorizada', e.testou ? `<b class="nf-sim">${ico('ok')}Sim</b>` : 'Ainda não'], ['Produtos sem dados fiscais', e.sem_fiscal ? `<a href="#/fiscal-produtos">${e.sem_fiscal}</a>` : 'Nenhum']].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <div class="nf-grade"><section class="bloco-p"><h2>Situação <span>${e.ligado ? 'ligado' : 'ainda não ligado'}</span></h2><dl class="fatos">${[['Emissor', 'Focus NFe'], ['Ambiente', e.ambiente === 'producao' ? '<b>Produção (vale de verdade)</b>' : 'Homologação (teste)'], ['Regime', 'Simples Nacional'], ['Token de homologação', tk('homologacao')], ['Token de produção', tk('producao')], ['CSC da NFC-e', e.csc ? `<b class="nf-sim">${ico('ok')}Guardado</b>` : 'Não guardado'], ['Nota de serviço (NFS-e)', e.nfse_ligada ? `<b class="nf-sim">${ico('ok')}Ligada (padrão nacional)</b>` : e.nfse && e.nfse_padrao === 'municipal' ? '<span class="tarde">Cidade fora do padrão nacional</span>' : e.nfse ? '<span class="tarde">Falta o código da cidade</span>' : 'Desligada'], ['Nota de teste autorizada', e.testou ? `<b class="nf-sim">${ico('ok')}Sim</b>` : 'Ainda não'], ['Produtos sem dados fiscais', e.sem_fiscal ? `<a href="#/fiscal-produtos">${e.sem_fiscal}</a>` : 'Nenhum']].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${g ? `<div class="pilha">${e.ambiente === 'producao' ? '<button class="bt" data-a="amb" data-v="homologacao">Voltar para teste (homologação)</button>' : `<button class="bt ${e.testou && e.token_producao ? 'bt-pri' : ''}" data-a="amb" data-v="producao">Passar para produção</button>`}</div>` : ''}</section>
       <section class="bloco-p"><h2>Como ligar</h2><ol class="nf-passos"><li>Crie a conta da empresa no <b>Focus NFe</b> (focusnfe.com.br). O plano é pago pela empresa, direto a eles; para NFC-e começa por volta de R$ 63 por mês.</li><li>No painel do Focus, cadastre a empresa, suba o certificado digital A1 e, para NFC-e, o CSC que a SEFAZ do seu estado dá.</li><li>Copie os tokens (teste e produção) e cole aqui embaixo.</li><li>Emita uma nota de teste numa venda, mostre ao contador e só então passe para produção.</li></ol><p class="dica">O certificado fica no emissor, não no Anshar. O token fica guardado só no servidor: depois de colado, ninguém vê de novo, nem o administrador.</p></section></div>
     <form class="bloco-p nf-form" data-f="cfg"><h2>Dados fiscais da empresa</h2><div class="dois"><label>CNPJ<input name="cnpj" value="${esc(fmtDoc(cn))}" inputmode="numeric" maxlength="18" required ${dis}></label><label>Razão social<input name="razao" value="${esc(e.razao || S.cfg.nome || '')}" maxlength="120" ${dis}></label></div>
       <div class="dois"><label>Inscrição estadual<input name="ie" value="${esc(e.ie || '')}" maxlength="20" placeholder="Só números, ou ISENTO" ${dis}></label><label>Estado<select name="uf" required ${dis}><option value="">Escolha</option>${UFS.map((u) => `<option ${u === e.uf ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
       <div class="dois"><label>Inscrição municipal (opcional)<input name="im" value="${esc(e.im || '')}" maxlength="20" ${dis}></label><label>Regime<select name="regime" disabled><option>Simples Nacional</option></select></label></div>
       <fieldset class="nf-tipo"><legend>Notas que a empresa emite</legend><label><input type="checkbox" name="nfce" ${e.nfce ? 'checked' : ''} ${dis}> NFC-e (cupom do consumidor)</label><label><input type="checkbox" name="nfe" ${e.nfe ? 'checked' : ''} ${dis}> NF-e (nota de venda com destinatário)</label></fieldset>
-      <details class="nf-mais"><summary>Mais opções (o contador confirma)</summary><div class="dois"><label>Natureza da operação<input name="natureza" value="${esc(e.natureza)}" maxlength="60" ${dis}></label><label>CST do PIS e da COFINS na NF-e<input name="pis_cofins" value="${esc(e.pis_cofins)}" inputmode="numeric" maxlength="2" ${dis}></label></div><label>Identificador do CSC (NFC-e)<input name="csc_id" value="${esc(e.csc_id || '')}" inputmode="numeric" maxlength="6" ${dis}></label><p class="dica">No Simples Nacional o CST de PIS e COFINS costuma ser 49. A NFS-e (nota de serviço) ainda não sai pelo Anshar.</p></details>
+      <details class="nf-mais"><summary>Mais opções (o contador confirma)</summary><div class="dois"><label>Natureza da operação<input name="natureza" value="${esc(e.natureza)}" maxlength="60" ${dis}></label><label>CST do PIS e da COFINS na NF-e<input name="pis_cofins" value="${esc(e.pis_cofins)}" inputmode="numeric" maxlength="2" ${dis}></label></div><label>Identificador do CSC (NFC-e)<input name="csc_id" value="${esc(e.csc_id || '')}" inputmode="numeric" maxlength="6" ${dis}></label><p class="dica">No Simples Nacional o CST de PIS e COFINS costuma ser 49. A nota de serviço (NFS-e) se liga no quadro abaixo.</p></details>
       ${g ? '<button class="bt bt-pri">Salvar dados fiscais</button>' : ''}</form>
+    <form class="bloco-p nf-form" data-f="nfse"><h2>Nota de serviço (NFS-e)</h2><p>Para empresa que presta serviço: a nota sai do pedido pronto ou entregue e da mensalidade do contrato de manutenção, pelo mesmo emissor (no Focus NFe, ligue a "NFS-e Nacional" no painel da empresa).</p>
+      ${e.nfse && e.nfse_padrao === 'municipal' ? `<p class="nf-motivo tarde">${MUNICIPAL}</p>` : ''}
+      <fieldset class="nf-tipo"><legend>Ligar</legend><label><input type="checkbox" name="nfse" ${e.nfse ? 'checked' : ''} ${dis}> Emitir nota de serviço (NFS-e Nacional)</label></fieldset>
+      <div class="dois"><label>Código da cidade da empresa no IBGE<input name="municipio_ibge" value="${esc(e.municipio_ibge || '')}" inputmode="numeric" maxlength="7" placeholder="Ex.: 3550308 (São Paulo)" ${dis}></label><label>NFS-e da sua cidade<select name="nfse_padrao" ${dis}><option value="nacional" ${e.nfse_padrao !== 'municipal' ? 'selected' : ''}>Padrão nacional</option><option value="municipal" ${e.nfse_padrao === 'municipal' ? 'selected' : ''}>Sistema da prefeitura</option></select></label></div>
+      <p class="dica">Não sabe? Confira a sua cidade na <a href="${LISTA_GOV}" target="_blank" rel="noopener">lista do padrão nacional (gov.br)</a> ou pergunte ao contador. Nesta etapa o Anshar emite só pelo padrão nacional.</p>
+      <div class="dois"><label>Enquadramento no Simples<select name="nfse_simples" ${dis}><option value="3" ${e.nfse_simples !== '2' ? 'selected' : ''}>ME ou EPP</option><option value="2" ${e.nfse_simples === '2' ? 'selected' : ''}>MEI</option></select></label><label>Código do serviço padrão (tributação nacional)<input name="nfse_codigo" value="${esc(e.nfse_codigo || '')}" inputmode="numeric" maxlength="8" placeholder="6 números, ex.: 140101" ${dis}></label></div>
+      <div class="dois"><label>Alíquota do ISS (%)<input name="nfse_aliquota" value="${e.nfse_aliquota != null ? esc(String(e.nfse_aliquota).replace('.', ',')) : ''}" inputmode="decimal" maxlength="5" placeholder="Ex.: 2" ${dis}></label><label>Código municipal do serviço (se a prefeitura pedir)<input name="nfse_codigo_municipal" value="${esc(e.nfse_codigo_municipal || '')}" maxlength="3" ${dis}></label></div>
+      <fieldset class="nf-tipo"><legend>Retenção do ISS</legend><label><input type="checkbox" name="nfse_retem_pj" ${e.nfse_retem_pj ? 'checked' : ''} ${dis}> Cliente empresa (CNPJ) retém o ISS</label></fieldset>
+      <p class="dica">${CONTADOR_S} Cada serviço pode ter código e alíquota próprios em <a href="#/fiscal-servicos">Dados fiscais dos serviços</a>; em branco, vale o padrão daqui.</p>
+      ${g ? '<button class="bt bt-pri">Salvar nota de serviço</button>' : ''}</form>
     <form class="bloco-p nf-form" data-f="tk"><h2>Token do emissor</h2><p>Cole o token da conta da empresa no Focus NFe. Ele é guardado só no servidor e nunca volta para esta tela.</p>
       <div class="dois"><label>Ambiente<select name="amb" ${dis}><option value="homologacao">Homologação (teste)</option><option value="producao">Produção</option></select></label><label>Token<input name="token" type="password" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Cole aqui" ${dis}></label></div>
       <label>CSC da NFC-e (opcional; o emissor também pode guardar)<input name="csc" type="password" autocomplete="off" spellcheck="false" maxlength="60" ${dis}></label>
@@ -188,7 +261,9 @@ const config = {
   },
   envia: {
     async cfg(d) { const p = { cnpj: so(d.cnpj), razao: d.razao, ie: d.ie, uf: d.uf, im: d.im, nfce: !!d.nfce, nfe: !!d.nfe, natureza: d.natureza, pis_cofins: d.pis_cofins, csc_id: d.csc_id, ambiente: FS.est.ambiente };
-      if (!p.nfce && !p.nfe) throw new Error('Marque pelo menos um tipo de nota.'); FS.est = await S.api.rpc('fiscal_salvar', { p_espaco: S.espaco, p }); desenhar(true); toast('Dados fiscais salvos'); },
+      if (!p.nfce && !p.nfe && !FS.est.nfse) throw new Error('Marque pelo menos um tipo de nota.'); FS.est = await S.api.rpc('fiscal_salvar', { p_espaco: S.espaco, p }); desenhar(true); toast('Dados fiscais salvos'); },
+    async nfse(d) { const p = { ...FS.est, nfse: !!d.nfse, municipio_ibge: so(d.municipio_ibge), nfse_padrao: d.nfse_padrao, nfse_simples: d.nfse_simples, nfse_codigo: so(d.nfse_codigo), nfse_codigo_municipal: d.nfse_codigo_municipal.trim(), nfse_aliquota: d.nfse_aliquota.trim(), nfse_retem_pj: !!d.nfse_retem_pj };
+      FS.est = await S.api.rpc('fiscal_salvar', { p_espaco: S.espaco, p }); desenhar(true); toast(FS.est.nfse_ligada ? 'Nota de serviço ligada' : 'Nota de serviço salva'); },
     async tk(d, f) { if (!d.token.trim() && !d.csc.trim()) throw new Error('Cole o token ou o CSC.'); FS.est = await S.api.rpc('fiscal_token', { p_espaco: S.espaco, p_ambiente: d.amb, p_token: d.token.trim() || null, p_csc: d.csc.trim() || null }); f.reset(); desenhar(true); toast('Guardado no servidor'); },
   },
   acoes: {
@@ -199,6 +274,7 @@ const config = {
 };
 
 // ============================================================ tela: Dados fiscais dos produtos (edição em massa)
+const abas = (k) => (podeServ() ? `<nav class="troca" aria-label="Dados fiscais"><a href="#/fiscal-produtos" ${k === 'p' ? 'aria-current="page"' : ''}>Produtos</a><a href="#/fiscal-servicos" ${k === 's' ? 'aria-current="page"' : ''}>Serviços</a></nav>` : '');
 const PR = { qual: 'faltando', texto: '', r: null, pular: 0, marc: new Set(), ed: new Map(), erro: '' };
 const POR_PAG = 100;
 const lerProd = async () => { try { PR.r = await S.api.rpc('fiscal_produtos', { p_espaco: S.espaco, f: { qual: PR.qual, texto: PR.texto, pular: PR.pular, limite: POR_PAG } }); PR.erro = ''; } catch (e) { PR.erro = e.message; } desenhar(true); };
@@ -211,7 +287,7 @@ const produtos = {
     if (!podeProd()) return semCargo('Dados fiscais dos produtos'); const r = PR.r, g = S.ctx.grava, todos = r?.linhas.length && r.linhas.every((x) => PR.marc.has(x.id));
     const sel = (n, op, v, id, rot) => `<label class="so-leitor" for="${n}-${id}">${rot}</label><select id="${n}-${id}" data-pf="${n}" data-id="${id}" ${g ? '' : 'disabled'}>${op.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const opCs = [['', 'Escolha'], ...Object.entries(CSOSN)], opOr = ORIGEM.map((t, i) => [i, t]);
-    return `<header class="cab"><h1>Dados fiscais dos produtos</h1>${r ? `<div class="cab-dir"><span class="nf-cont">${r.faltando ? plural(r.faltando, 'produto sem dados fiscais', 'produtos sem dados fiscais') : 'Todos os produtos têm dados fiscais'}</span></div>` : ''}</header>
+    return `<header class="cab"><h1>Dados fiscais dos produtos</h1>${r ? `<div class="cab-dir">${abas('p')}<span class="nf-cont">${r.faltando ? plural(r.faltando, 'produto sem dados fiscais', 'produtos sem dados fiscais') : 'Todos os produtos têm dados fiscais'}</span></div>` : ''}</header>
     <p class="dica nf-contador">${CONTADOR} Mande esta lista ao contador e preencha com o que ele passar.</p>
     <div class="filtros"><div class="troca" role="group" aria-label="Mostrar"><button data-a="qual" data-v="faltando" aria-pressed="${PR.qual === 'faltando'}">Sem dados fiscais${r ? ` (${r.faltando})` : ''}</button><button data-a="qual" data-v="todos" aria-pressed="${PR.qual === 'todos'}">Todos os produtos</button></div><label class="so-leitor" for="pf-q">Buscar</label><input id="pf-q" type="search" data-pq placeholder="Nome, código, categoria ou NCM" value="${esc(PR.texto)}"></div>
     ${g && PR.marc.size ? `<div class="lote nf-lote" role="region" aria-label="Preencher os marcados"><b>${plural(PR.marc.size, 'marcado', 'marcados')}</b><label>NCM<input id="lt-ncm" inputmode="numeric" maxlength="10" placeholder="8 números"></label><label>CFOP<input id="lt-cfop" inputmode="numeric" maxlength="4" placeholder="5102"></label><label>CSOSN<select id="lt-csosn">${opCs.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>Origem<select id="lt-origem"><option value="">Não mudar</option>${opOr.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>Unidade<input id="lt-un" maxlength="6" placeholder="UN"></label><button class="bt bt-mini" data-a="lote">Pôr nos marcados</button><button class="link" data-a="desmarca">Desmarcar</button></div>` : ''}
@@ -266,18 +342,96 @@ const mes = {
   },
 };
 
+// ============================================================ tela: Dados fiscais dos serviços (código, alíquota, retenção: o contador informa)
+const SV = { texto: '', r: null, pular: 0, ed: new Map(), erro: '' };
+const lerServ = async () => { try { SV.r = await S.api.rpc('fiscal_servicos', { p_espaco: S.espaco, f: { texto: SV.texto, pular: SV.pular, limite: POR_PAG } }); SV.erro = ''; } catch (e) { SV.erro = e.message; } desenhar(true); };
+const vs = (x, k) => { const v = SV.ed.get(x.id)?.[k] ?? x[k]; return v == null ? '' : k === 'aliquota' ? String(v).replace('.', ',') : String(v); };
+const servicosTela = {
+  get editando() { return SV.ed.size > 0; },
+  entra() { SV.pular = 0; SV.r = null; SV.ed.clear(); if (podeServ()) lerServ(); },
+  render() {
+    if (!podeServ()) return semCargo('Dados fiscais dos serviços'); const r = SV.r, g = S.ctx.grava, pd = r?.padrao || {}, dis = g ? '' : 'disabled';
+    const inp = (x, k, rot, extra) => `<label class="so-leitor" for="sv-${k}-${x.id}">${rot} de ${esc(x.nome)}</label><input id="sv-${k}-${x.id}" class="nf-in" data-sf="${k}" data-id="${x.id}" value="${esc(vs(x, k))}" ${extra} ${dis}>`;
+    return `<header class="cab"><h1>Dados fiscais dos serviços</h1><div class="cab-dir">${podeProd() ? abas('s') : ''}</div></header>
+    <p class="dica nf-contador">${CONTADOR_S} Em branco, vale o padrão da empresa${pd.codigo ? ` (código ${esc(pd.codigo)}${pd.aliquota != null ? `, ISS ${String(pd.aliquota).replace('.', ',')}%` : ''}${pd.retem_pj ? ', cliente empresa retém' : ''})` : ''}${pode('admin') ? ', que fica em <a href="#/fiscal-config">Nota fiscal: emissor</a>' : ''}.</p>
+    <div class="filtros"><label class="so-leitor" for="sv-q">Buscar</label><input id="sv-q" type="search" data-sq placeholder="Nome, código ou categoria" value="${esc(SV.texto)}"></div>
+    ${SV.erro ? `<p class="vazio tarde">${esc(SV.erro)}</p>` : !r ? '<p class="nada">Buscando…</p>' : `<div class="rola"><table class="tab nf-ptab nf-stab"><thead><tr><th>Serviço</th><th>Código nacional</th><th>Código municipal</th><th>ISS (%)</th><th>Cliente empresa retém</th><th>NBS</th></tr></thead><tbody>${r.linhas.map((x) => `<tr class="${SV.ed.has(x.id) ? 'nf-mudou' : ''}">
+      <td data-l="Serviço"><b>${esc(x.nome)}</b><small>${esc([x.cod_item, x.categoria].filter(Boolean).join(' · '))}${x.codigo || pd.codigo ? '' : ' · <span class="tarde">sem código</span>'}</small></td>
+      <td data-l="Código nacional">${inp(x, 'codigo', 'Código nacional', `inputmode="numeric" maxlength="8" placeholder="${esc(pd.codigo || '6 números')}"`)}</td>
+      <td data-l="Código municipal">${inp(x, 'codigo_municipal', 'Código municipal', `maxlength="3" placeholder="${esc(pd.codigo_municipal || '')}"`)}</td>
+      <td data-l="ISS (%)">${inp(x, 'aliquota', 'Alíquota do ISS', `inputmode="decimal" maxlength="5" placeholder="${pd.aliquota != null ? esc(String(pd.aliquota).replace('.', ',')) : ''}"`)}</td>
+      <td data-l="Cliente empresa retém"><label class="so-leitor" for="sv-r-${x.id}">Retenção de ${esc(x.nome)}</label><select id="sv-r-${x.id}" data-sf="retem_pj" data-id="${x.id}" ${dis}>${[['', `Padrão (${pd.retem_pj ? 'sim' : 'não'})`], ['true', 'Sim'], ['false', 'Não']].map(([k, t]) => `<option value="${k}" ${vs(x, 'retem_pj') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td data-l="NBS">${inp(x, 'nbs', 'NBS', 'inputmode="numeric" maxlength="9" placeholder="opcional"')}</td></tr>`).join('') || `<tr><td colspan="6" class="nada">${SV.texto ? 'Nenhum serviço com esse filtro.' : 'Nenhum serviço cadastrado. Cadastre em Cadastros, Itens, com o tipo serviço.'}</td></tr>`}</tbody></table></div>
+      <nav class="nf-pag" aria-label="Páginas"><span>${r.total ? `${SV.pular + 1} a ${Math.min(SV.pular + POR_PAG, r.total)} de ${r.total}` : ''}</span><span><button class="bt bt-mini" data-a="pag" data-v="-1" ${SV.pular ? '' : 'disabled'}>Anteriores</button><button class="bt bt-mini" data-a="pag" data-v="1" ${SV.pular + POR_PAG < r.total ? '' : 'disabled'}>Próximos</button></span></nav>`}
+    ${g && SV.ed.size ? `<div class="nf-salva"><span>${plural(SV.ed.size, 'serviço alterado', 'serviços alterados')}</span><button class="link" data-a="descarta">Desfazer</button><button class="bt bt-pri" data-a="salva">Salvar ${plural(SV.ed.size, 'serviço', 'serviços')}</button></div>` : ''}`;
+  },
+  digita(t) { if (t.matches('[data-sq]')) { SV.texto = t.value; SV.pular = 0; clearTimeout(SV.tm); SV.tm = setTimeout(() => lerServ(), 350); return; } if (t.dataset.sf && t.tagName === 'INPUT') poeS(t.dataset.id, t.dataset.sf, t.value); },
+  muda(t) { if (t.dataset.sf && t.tagName === 'SELECT') { poeS(t.dataset.id, t.dataset.sf, t.value); desenhar(true); } },
+  acoes: {
+    pag(b) { if (SV.ed.size) return toast('Salve ou desfaça as alterações antes de mudar de página.', 'erro'); SV.pular = Math.max(0, SV.pular + Number(b.dataset.v) * POR_PAG); lerServ(); },
+    descarta() { SV.ed.clear(); desenhar(true); },
+    async salva() {
+      const linhas = [...SV.ed.keys()].map((id) => { const x = SV.r.linhas.find((y) => y.id === id) || { id }; return { item_id: id, codigo: so(vs(x, 'codigo')) || null, codigo_municipal: vs(x, 'codigo_municipal').trim() || null, aliquota: vs(x, 'aliquota').trim() || null, retem_pj: vs(x, 'retem_pj') || null, nbs: so(vs(x, 'nbs')) || null }; });
+      const n = await S.api.rpc('fiscal_servicos_salvar', { p_espaco: S.espaco, p_linhas: linhas }); SV.ed.clear(); FS.quando = 0; toast(plural(n, 'serviço salvo', 'serviços salvos')); await lerServ();
+    },
+  },
+};
+function poeS(id, k, v) { if (!SV.r?.linhas.some((y) => y.id === id)) return; SV.ed.set(id, { ...(SV.ed.get(id) || {}), [k]: v }); const s = document.querySelector('.nf-salva span'); if (s) s.textContent = plural(SV.ed.size, 'serviço alterado', 'serviços alterados'); else if (SV.ed.size === 1) { const a = document.activeElement?.id; desenhar(true); if (a) document.getElementById(a)?.focus(); } }
+
+// ============================================================ tela: Notas de serviço do mês (uma NFS-e por mensalidade de contrato, em lote)
+const LM = { mes: '', r: null, erro: '', rodando: false, res: null };
+const lerLM = async () => { try { LM.r = await S.api.rpc('nfse_mes', { p_espaco: S.espaco, p_mes: LM.mes }); LM.erro = ''; } catch (e) { LM.erro = e.message; } desenhar(true); };
+const loteMes = {
+  entra() { if (!LM.mes) LM.mes = mesAgora(); LM.r = null; LM.res = null; if (!podeMensal()) return; estado(true).then(() => desenhar(true)).catch(() => {});
+    (LM.mes === mesAgora() && S.ctx.grava ? S.api.rpc('gerar_fixos', { p_espaco: S.espaco }).catch(() => 0) : Promise.resolve()).then(lerLM); }, // garante as mensalidades deste mês
+  render() {
+    if (!podeMensal()) return semCargo('Notas de serviço do mês'); const e = FS.est, r = LM.r, g = S.ctx.grava, livre = g && e?.nfse_ligada;
+    return `<header class="cab"><div><h1>Notas de serviço do mês</h1><p>Uma NFS-e para cada mensalidade de contrato de manutenção, de uma vez.</p></div><div class="cab-dir"><a class="bt" href="#/fiscal">Notas fiscais</a></div></header>
+    ${faixaAmb(e)}${e && !e.ligado ? desligado(e) : e && !e.nfse_ligada ? `<section class="bloco-p nf-liga">${naoLigada(e)}</section>` : ''}
+    <div class="filtros"><label class="so-leitor" for="lm-mes">Mês</label><input id="lm-mes" type="month" data-lm value="${LM.mes}" max="${mesAgora()}"></div>
+    ${LM.erro ? `<p class="vazio tarde">${esc(LM.erro)}</p>` : !r ? '<p class="nada">Buscando…</p>' : `<div class="tres-n"><div><b>${r.total}</b><span>${r.total === 1 ? 'mensalidade' : 'mensalidades'} de contrato</span></div><div><b>${brl(r.valor)}</b><span>no mês</span></div><div><b class="${r.sem_nota ? 'deve' : ''}">${r.sem_nota}</b><span>sem nota valendo</span></div></div>
+      ${livre && r.linhas.some((x) => !x.nota) ? `<div class="pilha nf-mes-bts"><button class="bt bt-pri" data-a="lote" ${LM.rodando ? 'disabled' : ''}>${ico('pedidos')}${LM.rodando ? 'Emitindo…' : `Emitir as notas de serviço do mês (${r.linhas.filter((x) => !x.nota).length})`}</button></div>` : ''}
+      ${LM.res ? `<section class="bloco-p nf-zip"><h2>Resultado</h2><p>${plural(LM.res.ok, 'nota autorizada', 'notas autorizadas')}${LM.res.pend ? `, ${plural(LM.res.pend, 'esperando a resposta', 'esperando a resposta')}` : ''}${LM.res.err.length ? `, <span class="tarde">${plural(LM.res.err.length, 'não saiu', 'não saíram')}</span>` : ''}.</p>${LM.res.err.map((x) => `<p class="dica tarde">${esc(x.quem)}: ${esc(x.motivo || '')}</p>`).join('')}</section>` : ''}
+      <div class="rola"><table class="tab nf-tab"><thead><tr><th>Contrato</th><th>Cliente</th><th>Vence</th><th class="d">Valor</th><th>Nota de serviço</th><th></th></tr></thead><tbody>${r.linhas.map((x) => `<tr><td data-l="Contrato">Contrato ${x.contrato}<small>${esc(x.titulo)}</small></td><td data-l="Cliente">${esc(x.cliente || '—')}</td><td data-l="Vence">${dataBR(x.vencimento)}${x.pago_em ? '<small>recebida</small>' : ''}</td><td class="d" data-l="Valor">${brl(x.valor)}</td>
+        <td data-l="Nota de serviço">${x.nota ? `NFS-e ${x.nota.numero || ''} ${etq(x.nota.situacao)}` : '<span class="tarde">Sem nota</span>'}</td><td class="ac">${x.nota ? `<button class="link" data-a="ver" data-id="${x.nota.id}">Ver</button>` : ''}${livre && (!x.nota || ['rejeitada', 'cancelada'].includes(x.nota.situacao)) ? `<button class="link" data-a="uma" data-id="${x.id}">${x.nota ? 'Emitir de novo' : 'Emitir'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="nada">Nenhuma mensalidade de contrato neste mês. Os contratos ficam em Serviços, Contratos (a mensalidade entra sozinha em Contas a receber).</td></tr>'}</tbody></table></div>`}
+    <p class="dica">${CONTADOR_S}</p>`;
+  },
+  muda(t) { if (t.matches('[data-lm]') && /^\d{4}-\d{2}$/.test(t.value)) { LM.mes = t.value; LM.res = null; lerLM(); } },
+  acoes: {
+    ver: (b) => verNota(b.dataset.id, () => lerLM()),
+    uma: (b) => emitirNfse({ lancamentoId: b.dataset.id }, () => lerLM()),
+    async lote() {
+      const n = LM.r.linhas.filter((x) => !x.nota).length; if (!(await confirma(`Emitir ${plural(n, 'nota de serviço', 'notas de serviço')}?`, 'Cada mensalidade de contrato sem nota vira uma NFS-e para o cliente do contrato, com o código e a alíquota do cadastro.', 'Emitir as notas', false))) return;
+      const nome = Object.fromEntries(LM.r.linhas.map((x) => [x.id, `Contrato ${x.contrato}, ${x.cliente || ''}`])), pular = [], res = { ok: 0, pend: 0, err: [] };
+      LM.rodando = true; desenhar(true);
+      try {
+        for (let volta = 0; volta < 100; volta++) {
+          const r = await fiscal({ acao: 'lote_nfse', espaco: S.espaco, mes: LM.mes, limite: 10, pular });
+          r.feitas.forEach((x) => { if (x.situacao === 'autorizada') res.ok++; else if (x.situacao === 'pendente') res.pend++; else { res.err.push({ quem: nome[x.id] || '', motivo: x.motivo }); if (x.situacao === 'erro') pular.push(x.id); } });
+          if (!r.restam || !r.feitas.length) break; toast(`${res.ok + res.pend + res.err.length} de ${n}…`);
+        }
+      } finally { LM.rodando = false; LM.res = res; }
+      await lerLM(); toast(`${plural(res.ok, 'nota autorizada', 'notas autorizadas')}`);
+    },
+  },
+};
+
 // ============================================================ rotas e menus
-export const rotas = { fiscal: ['Notas fiscais', 'pedidos', notas], 'fiscal-config': ['Nota fiscal: emissor', 'ajustes', config], 'fiscal-produtos': ['Dados fiscais dos produtos', 'itens', produtos], 'fiscal-mes': ['Arquivo do mês para o contador', 'baixar', mes] };
+export const rotas = { fiscal: ['Notas fiscais', 'pedidos', notas], 'fiscal-config': ['Nota fiscal: emissor', 'ajustes', config], 'fiscal-produtos': ['Dados fiscais dos produtos', 'itens', produtos], 'fiscal-mes': ['Arquivo do mês para o contador', 'baixar', mes],
+  'fiscal-servicos': ['Dados fiscais dos serviços', 'itens', servicosTela], 'fiscal-servicos-mes': ['Notas de serviço do mês', 'repete', loteMes, 'agenda'] };
 export const menu = ['fiscal'];                                                         // Vendas
 export const estoque = { rotas: {}, menu: ['fiscal-produtos'] };                          // Estoque
-export const admin = { rotas: {}, menu: ['fiscal-config', 'fiscal', 'fiscal-produtos', 'fiscal-mes'] }; // Administração
+export const admin = { rotas: {}, menu: ['fiscal-config', 'fiscal', 'fiscal-produtos', 'fiscal-servicos', 'fiscal-mes', 'fiscal-servicos-mes'] }; // Administração
+export const servicos = { rotas: {}, menu: ['fiscal-servicos-mes', 'fiscal-servicos'] };   // Serviços
+export const financeiro = { rotas: {}, menu: ['fiscal-servicos-mes'] };                 // Financeiro
 
 // ============================================================ dados de exemplo da demonstração (sempre homologação, emissão simulada)
 export async function demo(api, ctx) {
   const { ESPACO, id, db } = ctx; DB = db; const H = hoje();
   await db.query("select set_config('app.uid', $1, false)", [id(9, 0)]);
   try {
-    await api.rpc('fiscal_salvar', { p_espaco: ESPACO, p: { cnpj: '11222333000181', ie: '123456789110', uf: 'SP', razao: 'Vento Sul Climatização Ltda', nfce: true, nfe: true } });
+    await api.rpc('fiscal_salvar', { p_espaco: ESPACO, p: { cnpj: '11222333000181', ie: '123456789110', im: '12345678', uf: 'SP', razao: 'Vento Sul Climatização Ltda', nfce: true, nfe: true,
+      nfse: true, municipio_ibge: '3550308', nfse_padrao: 'nacional', nfse_simples: '3', nfse_codigo: '140101', nfse_aliquota: '2', nfse_retem_pj: true } }); // NFS-e: códigos e alíquota de exemplo (na empresa real, o contador informa)
     await api.rpc('fiscal_token', { p_espaco: ESPACO, p_ambiente: 'homologacao', p_token: 'demonstracao-sem-rede-0000' });
     const I = Object.fromEntries((await api.listar('itens')).map((i) => [i.nome, i.id]));
     const F = [['Split 12.000 BTU inverter', '84151011', '5102', '102'], ['Suporte para condensadora', '73269090', '5102', '102'], ['Controle remoto universal', '85437099', '5102', '102'], ['Filtro de ar lavável', '84213990', '5405', '500', '0100100']];
@@ -295,6 +449,20 @@ export async function demo(api, ctx) {
     // uma rejeição de exemplo (NCM errado), numa venda de hoje sem nota
     const kit = (await db.query(`select p.id from ans_pedidos p where p.espaco = $1 and p.etapa = 'concluido' and not exists (select 1 from ans_fiscal_notas n where n.pedido_id = p.id) order by p.concluido_em desc limit 1`, [ESPACO])).rows[0];
     if (kit) await db.query("insert into ans_fiscal_notas (espaco, pedido_id, tipo, ambiente, provedor, ref, situacao, motivo, valor, criado) select $1, id, 'nfce', 'homologacao', 'focus', replace(gen_random_uuid()::text, '-', ''), 'rejeitada', '778: Informado NCM inexistente (simulação)', total, coalesce(concluido_em, now()) from ans_pedidos where id = $2", [ESPACO, kit.id]);
+    // NFS-e: endereço de exemplo nos clientes (cliente empresa com CNPJ precisa dele na nota de serviço; o CNPJ de exemplo pode entrar depois, por outra área)
+    await db.query(`insert into ans_clientes_fiscal (cliente_id, espaco, logradouro, numero, bairro, municipio, municipio_ibge, uf, cep)
+      select c.id, c.espaco, 'Rua Haddock Lobo', (100 + row_number() over (order by c.nome))::text, 'Cerqueira César', 'São Paulo', '3550308', 'SP', '01414001' from ans_clientes c
+      where c.espaco = $1 on conflict (cliente_id) do update set municipio_ibge = coalesce(ans_clientes_fiscal.municipio_ibge, excluded.municipio_ibge),
+      logradouro = coalesce(ans_clientes_fiscal.logradouro, excluded.logradouro), bairro = coalesce(ans_clientes_fiscal.bairro, excluded.bairro), cep = coalesce(ans_clientes_fiscal.cep, excluded.cep)`, [ESPACO]);
+    // NFS-e: código próprio da instalação; uma nota de serviço autorizada num serviço entregue (as mensalidades dos contratos ficam para o lote do mês)
+    const S_ = Object.fromEntries((await api.listar('itens')).filter((i) => i.tipo === 'servico').map((i) => [i.nome, i.id]));
+    const inst = Object.keys(S_).find((n) => /^Instala/.test(n)); if (inst) await api.rpc('fiscal_servicos_salvar', { p_espaco: ESPACO, p_linhas: [{ item_id: S_[inst], codigo: '140601', aliquota: '3' }] });
+    const os = (await db.query(`select p.id, p.concluido_em from ans_pedidos p where p.espaco = $1 and p.etapa = 'concluido' and p.tipo = 'servico' and p.total > 0 and p.cliente_id is not null and p.contrato_id is null
+      and exists (select 1 from ans_pedido_itens x join ans_itens i on i.id = x.item_id where x.pedido_id = p.id and i.tipo = 'servico')
+      and not exists (select 1 from ans_pedido_itens x where x.pedido_id = p.id and x.item_id is null)
+      and 1 = (select count(distinct coalesce(sf.codigo, '140101')) from ans_pedido_itens x join ans_itens i on i.id = x.item_id left join ans_itens_servico_fiscal sf on sf.item_id = i.id where x.pedido_id = p.id and i.tipo = 'servico')
+      order by p.concluido_em desc limit 2`, [ESPACO])).rows;
+    for (const v of os) { try { const n = await executar({ acao: 'emitir', tipo: 'nfse', pedido_id: v.id, destinatario: { iss_retido: false } }, deps); await db.query('update ans_fiscal_notas set criado = $2, autorizada_em = $2 where id = $1', [n.id, v.concluido_em]); } catch (e) { console.warn('NFS-e de exemplo:', e.message); } }
     void H;
   } finally { await db.query("select set_config('app.uid', '', false)"); }
 }
