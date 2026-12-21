@@ -24,9 +24,11 @@ const R = {
 };
 // o menu de cada área: rota, ou [endereço, nome, ícone, recurso do plano]. A primeira é a tela de chegada.
 const MENU = {
-  vendas: ['hoje', 'venda', 'pedidos', ['clientes', 'Cadastros', 'clientes'], 'caixa'], servicos: ['hoje', 'agenda', 'pedidos', 'clientes'],
-  estoque: ['itens', ['itens?f=acabando', 'Comprar', 'pedidos', 'estoque'], 'movimentos', 'tarefas'], financeiro: ['contas', 'caixa', 'resultado', 'clientes', 'tarefas'],
-  admin: [['ajustes?aba=equipe', 'Contas e permissões', 'clientes'], ['ajustes?aba=empresa', 'Empresa', 'ajustes'], ['ajustes?aba=plano', 'Plano', 'contas'], ['ajustes?aba=historico', 'Histórico e dados', 'baixar']],
+  vendas: ['hoje', 'venda', 'pedidos', ['pedidos?tipo=orcamento', 'Orçamentos', 'pedidos'], ['pedidos?ver=fim', 'Vendas entregues', 'ok'], ['clientes', 'Cadastros', 'clientes'], ['clientes?f=devendo', 'Quem está devendo', 'contas'], ['clientes?f=sumidos', 'Clientes para retomar', 'zap'], ['contas?aba=receber', 'A receber', 'contas', 'financeiro'], 'caixa'],
+  servicos: ['hoje', 'agenda', 'pedidos', ['pedidos?tipo=atrasado', 'Atrasados', 'urgente'], ['pedidos?tipo=solto', 'Sem responsável', 'clientes'], ['pedidos?tipo=orcamento', 'Orçamentos', 'pedidos'], ['pedidos?ver=fim', 'Serviços entregues', 'ok'], 'clientes', ['clientes?f=revisao', 'Revisões chegando', 'repete'], ['clientes?f=falar', 'Retornar contato', 'zap']],
+  estoque: ['itens', ['itens?f=acabando', 'Comprar', 'pedidos', 'estoque'], 'compras', 'fornecedores', 'entrada', ['entrada?modo=contagem', 'Contar o estoque', 'tarefas', 'estoque'], 'movimentos', ['itens?f=parados', 'Produtos parados', 'itens'], 'tarefas'],
+  financeiro: [['contas?aba=receber', 'A receber', 'contas', 'financeiro'], ['contas?aba=pagar', 'A pagar', 'contas', 'financeiro'], ['contas?aba=pagas', 'Contas pagas', 'ok', 'financeiro'], ['contas?aba=fixos', 'Todo mês', 'repete', 'financeiro'], ['contas?aba=previsao', 'Previsão', 'resultado', 'financeiro'], 'caixa', 'resultado', ['clientes?f=devendo', 'Quem está devendo', 'clientes'], 'tarefas'],
+  admin: [['ajustes?aba=equipe', 'Contas e permissões', 'clientes'], ['ajustes?aba=empresa', 'Empresa', 'ajustes'], ['ajustes?aba=unidades', 'Unidades', 'local'], ['ajustes?aba=mensagens', 'Mensagens e cobrança', 'zap'], ['ajustes?aba=plano', 'Plano', 'contas'], ['ajustes?aba=historico', 'Histórico', 'repete'], ['ajustes?aba=exportar', 'Importar e exportar', 'baixar'], 'resultado'],
 };
 // telas irmãs: um item só no menu, e abas no alto da tela
 const PARTES = { vendas: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']], [['clientes', 'Clientes'], ['itens', 'Produtos e serviços']]], servicos: [[['hoje', 'Hoje'], ['tarefas', 'Tarefas']]], estoque: [[['itens?f=acabando', 'O que comprar'], ['compras', 'Pedidos de compra'], ['fornecedores', 'Fornecedores']], [['movimentos', 'Entradas e saídas'], ['entrada', 'Chegou mercadoria'], ['entrada?modo=contagem', 'Contar o estoque']]],
@@ -93,9 +95,9 @@ export function desenhar(fica = false) {
   const livre = id === 'portal' || id === 'nada' || (id === 'ajuda' && !S.area), nova = livre || (S.area && DENTRO[S.area].has(id)) ? S.area : minhas.find((k) => DENTRO[k].has(id)), semCargo = !livre && !nova; if (nova && nova !== S.area) { S.area = nova; menu(); } else if (!S.area && semCargo && minhas[0]) { S.area = minhas[0]; menu(); }
   document.body.classList.toggle('portal', id === 'portal' || !S.area);
   const r = R[id]; arg = { a, q: qs }; document.body.classList.remove('menu'); const t = $('#tela'), rolo = rolagem(), y = rolo.scrollTop, cheio = location.hash.slice(2);
-  const pai = { pedido: 'pedidos', cliente: 'clientes' }[id] || id, ls = $$('[data-rota]'), limpo = (x) => x.replace(/&.*$/, ''), grupo = (PARTES[S.area] || []).find((l) => l.some(([h]) => h === limpo(cheio) || h === id)), eu = limpo(cheio), exato = grupo ? grupo[0][0] : ls.some((x) => x.dataset.rota === eu) ? eu : id === 'ajustes' ? 'ajustes?aba=equipe' : pai;
+  const pai = { pedido: 'pedidos', cliente: 'clientes' }[id] || id, ls = $$('[data-rota]'), limpo = (x) => x.replace(/&.*$/, ''), grupo = (PARTES[S.area] || []).find((l) => l.some(([h]) => h === limpo(cheio) || h === id)), eu = limpo(cheio), exato = ls.some((x) => x.dataset.rota === eu) ? eu : grupo ? grupo[0][0] : id === 'ajustes' ? 'ajustes?aba=equipe' : pai;
   const pt = $('#partes'), naParte = grupo && !livre; pt.hidden = !naParte; pt.innerHTML = naParte ? grupo.map(([h, n]) => `<a href="#/${h}" ${h === eu || (h === id && !grupo.some(([x]) => x === eu)) ? 'aria-current="page"' : ''}>${n}${id !== 'tarefas' && h === 'tarefas' ? conta(S.D.tarefas.filter((t) => !t.feita_em && t.prazo <= hoje() && (!t.para || t.para === S.ctx.eu)).length) : ''}</a>`).join('') : '';
-  ls.forEach((x) => (x.dataset.rota === exato ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
+  const achou = ls.some((x) => x.dataset.rota === exato) ? exato : ls.find((x) => x.dataset.rota.split('?')[0] === id)?.dataset.rota; ls.forEach((x) => (x.dataset.rota === achou ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
   const semPlano = r[3] && !tem(r[3]); atual = semCargo || semPlano ? null : r[2];
   if (atual && !fica) try { atual.entra?.(arg); } catch (e) { console.error(e); }
   const p = PLANOS[planoDe(r[3])];
@@ -172,3 +174,8 @@ const ocupado = () => !!$('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(do
   try { await entrar(); montar(); ligar(); desenhar(); if (fila().length) subirFila().then(async (n) => { if (n) { await novidades(); desenhar(true); } }); lerRecados().then(() => { sino(); if (document.body.classList.contains('portal') && !ocupado()) desenhar(true); }).catch(() => {}); if (!S.demo && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
   catch (e) { console.error(e); document.body.innerHTML = `<main class="solta">${falhou('Erro', 'Não deu para abrir a empresa', esc(amigavel(e)), '<a class="bt bt-pri" href="">Tentar de novo</a>')}</main>`; }
 })();
+
+// tabela mais larga que o espaço vira cartões: nenhuma coluna fica escondida atrás da rolagem
+function encaixa() { document.querySelectorAll('#tela table.tab, #tela table.lista').forEach((tb) => { if (tb.closest('.t-resultado, .t-agenda, .folha')) return; tb.classList.remove('cartao'); const box = tb.parentElement; if (tb.scrollWidth > box.clientWidth + 2) tb.classList.add('cartao'); }); }
+let encx = 0; const pedeEncaixe = () => { cancelAnimationFrame(encx); encx = requestAnimationFrame(encaixa); };
+new MutationObserver(pedeEncaixe).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', pedeEncaixe);

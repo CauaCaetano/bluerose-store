@@ -179,3 +179,19 @@ table { border-collapse: collapse; width: 100%; } th { text-align: left; font-si
 @media (min-width:701px) and (max-width:1440px){.acessos.tab th,.acessos.tab td,.acessos th,.acessos td{padding-inline:6px}.acessos td.ac,.tab.acessos td.ac{min-width:190px}.afazer td.ac,.afazer .tab td.ac,.lista td.ac{min-width:136px;padding-inline:6px}}
 @media (max-width: 700px) { .itens.seis tr { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; } .itens.seis td:first-child { grid-column: 1/4; } .itens.seis td:last-child { grid-column: 4; grid-row: 1; justify-self: end; align-self: start; } .itens.seis td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 3px; text-align: left; font-size: .8125rem; color: var(--tinta-2, #4b5673); } .itens.seis td.d:not(:has(input)) { min-height: 62px; text-align: left; } }
 .conta dd { white-space: nowrap; }
+
+/* régua do dia em cartões: cada pessoa numa linha, serviços em ordem de hora, nada cortado (pedido do dono em 21/12) */
+.regua .escala, .regua .agora { display: none; }
+.regua li:not(.agora) { display: block; }
+.regua li > b { display: flex; gap: 8px; align-items: center; padding: 10px 14px 6px; }
+.regua li > div { height: auto !important; min-height: 0; background: none; padding: 0 14px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.regua .blc { position: static; width: auto !important; height: auto; padding: 8px 10px; line-height: 1.35; }
+.regua .blc b, .regua .blc small, .regua .blc i { display: block; white-space: normal; overflow: visible; text-overflow: clip; }
+.regua .blc i { font-style: normal; font-weight: 700; font-size: .8125rem; margin-bottom: 2px; }
+.regua .blc b { font-size: .875rem; }
+@media screen and (min-width: 901px) { .abas { flex-wrap: wrap; overflow: visible; row-gap: 4px; } }
+/* tabela que não cabe na largura vira cartões, em vez de esconder colunas (pedido do dono em 21/12) */
+table.tab.cartao thead { display: none; } table.tab.cartao, table.tab.cartao tbody { display: block; } table.tab.cartao tr { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 11px 12px; border-bottom: 1px solid var(--linha); } table.tab.cartao td { padding: 0; border: 0; } table.tab.cartao td:empty { display: none; } table.tab.cartao td:first-child { flex-basis: 100%; }
+.lista.cartao thead { display: none; } .lista.cartao, .lista.cartao tbody { display: block; } .lista.cartao tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 12px; border-top: 1px solid var(--linha-2); } .lista.cartao td, .lista.cartao .gr th { padding: 0; border: 0; } .lista.cartao .gr { display: block; border-top: 1px solid var(--campo); background: var(--cab); padding: 8px 12px; } .lista.cartao .n { display: none; } .lista.cartao .qd { font-size: .875rem; } .lista.cartao .qd:empty { display: none; } .lista.cartao .oq { grid-column: 1/-1; min-width: 0; } .lista.cartao .d { text-align: left; align-self: center; } .lista.cartao .ac { min-width: 0; grid-column: 2; } .lista.cartao .ac:empty { display: none; }
+.afazer:has(.cartao), .rola:has(.cartao) { overflow-x: visible; }
+@media screen and (min-width: 901px) { .semana { min-width: 0; width: 100%; } .semana th, .semana td { padding: 8px 6px; overflow-wrap: anywhere; } .t-resultado .tab td, .t-resultado .tab th { padding-left: 8px; padding-right: 8px; } .t-resultado .tab td { overflow-wrap: anywhere; } }
