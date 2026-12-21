@@ -104,3 +104,30 @@
 .pmoc-folha .pm-grade th:not(:first-child), .pmoc-folha .pm-grade td:not(:first-child) { white-space: nowrap; }
 .rf-rots li { grid-template-columns: minmax(0, 1fr); } .rf-na, .rf-na .rf-chips { min-width: 0; } .rf-na .rf-chip { white-space: normal; text-align: left; }
 .rf-ap > summary .rf-ap-n { white-space: normal; font-weight: 400; } [data-rf-rot] { min-width: 0; }
+/* parte 4 (29-refrigeracao4.sql): tudo feito num toque, prévia com marca d'água, aviso da ART no início, relatório para o cliente */
+.rf-tudo-vis { width: 100%; min-height: 52px; margin: 0 0 12px; justify-content: center; flex-wrap: wrap; gap: 4px 8px; } .rf-tudo-vis small { font-weight: 400; color: #fff; font-size: .8125rem; }
+.rf-tudo-ap { margin: 8px 12px 0; min-height: 44px; max-width: calc(100% - 24px); }
+.pmoc-folha.pm-previa { position: relative; overflow: hidden; }
+.pm-marca { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+.pm-marca span { transform: rotate(-30deg); max-width: 90%; text-align: center; font-size: clamp(1.25rem, 5vw, 2.75rem); font-weight: 800; line-height: 1.15; color: rgba(166, 27, 27, .22); border: 4px solid rgba(166, 27, 27, .22); padding: 10px 18px; text-transform: uppercase; }
+.pm-aviso-previa { margin: 0 0 12px; padding: 8px 10px; border: 2px solid #a61b1b; color: #6b1010; background: #fbe9e7; font-size: .8125rem; }
+.rf-bloq-dica { margin: 6px 0 0; font-weight: 400; }
+.rf-pronto { margin-bottom: 12px; background: #e6f4ea; border-color: #17663a; color: #0f4a29; }
+.rf-alertas h2 small { font-weight: 400; color: var(--cinza); font-size: .8125rem; }
+.rf-alertas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rf-alertas a { display: grid; gap: 2px; min-height: 44px; padding: 8px 10px; border-left: 4px solid #b26a00; background: var(--amb-c, #fff4e0); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.rf-alertas li.venceu a { border-left-color: #a61b1b; background: var(--verm-c, #fbe9e7); }
+.rf-alertas a span { font-size: .875rem; }
+.rf-rel-per { margin: 8px 0; } .rf-rel-per input { min-width: 0; width: 100%; }
+.rf-rel-n { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.rf-rel-n div { border: 1px solid #bbb; padding: 6px 8px; display: grid; gap: 2px; } .rf-rel-n b { font-size: 1.125rem; } .rf-rel-n span { font-size: .75rem; color: #333; }
+.rf-rel-fotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rf-rel-fotos figure { margin: 0; break-inside: avoid; } .rf-rel-fotos img { width: 100%; height: 150px; object-fit: cover; display: block; border: 1px solid #bbb; } .rf-rel-fotos figcaption { font-size: .6875rem; color: #333; }
+@media (max-width: 700px) { .rf-rel-n { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rf-rel-fotos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rf-acoes .bt { flex: 1 1 100%; } }
+@media print {
+  #impresso .pm-previa { overflow: visible; }
+  #impresso .pm-marca { position: fixed; inset: 0; }
+  #impresso .pm-marca span { font-size: 40pt; color: rgba(166, 27, 27, .25); border-color: rgba(166, 27, 27, .25); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #impresso .rf-rel { page: pmoc; padding: 0; font-size: 9.5pt; } #impresso .rf-rel-fotos img { height: 42mm; }
+  #impresso .rf-rel-n { grid-template-columns: repeat(4, 1fr); } #impresso .rf-rel-fotos { grid-template-columns: repeat(3, 1fr); }
+}

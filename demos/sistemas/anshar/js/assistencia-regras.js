@@ -61,7 +61,8 @@ export const segundos = (t0) => Math.round((Date.now() - t0) / 1000);
 // comprovante de recebimento: papel 'a4' ou '80' (bobina térmica de 80 mm). Termos curtos e a assinatura.
 export function comprovante({ papel = 'a4', empresa, endereco, telefone, logo, termo, p, c, f, assinatura, assinou, quem, quando }) {
   const linhas = [['Cliente', c?.nome], ['Telefone', c?.telefone], ...ficha(f), ['Previsão', p.prazo ? dataBR(p.prazo) : 'A combinar'], ['Orçamento', Number(p.total) > 0 ? brl(p.total) : 'Depois da avaliação'], ['Recebido por', quem]].filter(([, v]) => v);
-  const termos = [`Garantia de ${GARANTIA} dias do serviço feito, contada da entrega. Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.',
+  const tx = Number(f?.taxa_diagnostico) || 0;
+  const termos = [`Garantia de ${GARANTIA} dias do serviço feito, contada da entrega. Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.', ...(tx > 0 ? [taxaTexto(tx)] : []),
     `Retire em até ${RETIRADA} dias depois do aviso de pronto. Traga este comprovante ou um documento com foto.`, 'Faça cópia dos seus arquivos: no conserto, dados podem se perder.'];
   const dia = quando || p.criado || new Date().toISOString(), cab = `${esc(empresa)}`, sub = esc([endereco, telefone].filter(Boolean).join(', '));
   const ass = `<div class="rc-ass"><div class="rc-linha">${assinatura ? `<img src="${esc(assinatura)}" alt="">` : ''}</div><span>${assinou ? esc(assinou) : 'Assinatura do cliente'}</span></div>`;
@@ -142,4 +143,27 @@ export function comprovanteEntrega({ papel = 'a4', empresa, endereco, telefone, 
   return `<article class="folha os os-rec"><header><div>${logo ? `<img class="logo-emp" src="${esc(logo)}" alt="">` : ''}<h1>${esc(empresa)}</h1><p>${sub}</p></div><p class="num">${titulo}<b>OS ${esc(p.numero)}</b></p></header>
     <p>${fim ? 'Devolvido' : 'Entregue'} em ${dataBR(dia)} às ${horaBR(dia)}.</p>${its.length ? `<table class="itens"><tbody>${its.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</tbody></table>` : ''}<dl class="fatos">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <p class="rc-termos">${esc(termo)}</p>${ass}</article>`;
+}
+
+// ---------------------------------------------------------------- parte 4 (28-assistencia4.sql)
+// taxa de diagnóstico: o mesmo texto no comprovante de entrada, no link do cliente e na tela de receber
+export const taxaTexto = (v) => `Se não aprovar o conserto, cobra ${brl(v)} de diagnóstico.`;
+// peça de outra qualidade no lugar da original aprovada: o motivo é um toque (ou texto)
+export const MOTIVOS_TROCA = ['Cliente pediu a mais barata', 'Original em falta', 'Prazo: a original demora'];
+// como o cliente lê a qualidade da peça no link
+export const QUAL_CLIENTE = { original: 'Original', oem: 'OEM (mesma fábrica, sem a marca)', paralela: 'Paralela (de outra fábrica)' };
+// esperando o cliente aprovar (o mesmo "Aguardando aprovação" da bancada) e há quantos dias
+export const esperaCliente = (p, f) => p?.etapa === 'orcamento' && Number(p?.total) > 0 && !f?.fim && f?.situacao !== 'diagnostico';
+export const diasDesde = (t, h = hoje()) => (t ? Math.max(0, Math.round((new Date(h + 'T12:00:00') - new Date(diaDe(t) + 'T12:00:00')) / 864e5)) : 0);
+export const haDias = (n) => (n <= 0 ? 'desde hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`);
+export function msgLembrete(p, c, empresa, link, dias = 0) {
+  return `Olá, ${nome1(c)}! Passando para lembrar do orçamento do seu ${aparelhoDe(p)}: ${brl(p.total)}${dias > 0 ? `, enviado ${haDias(dias)}` : ''}. O conserto começa assim que você aprovar.${link ? ` Para ver e aprovar: ${link}` : ' É só responder SIM por aqui.'} OS ${p.numero}, ${empresa}.`;
+}
+// bloco que aparece no link do orçamento (orcamento.html) quando é OS de aparelho: qualidade de cada peça e a taxa de diagnóstico
+export function linkOS(x) {
+  if (!x) return '';
+  const ps = (x.pecas || []).filter((y) => QUAL_CLIENTE[y.qualidade]), tx = Number(x.taxa) || 0, espera = x.etapa === 'orcamento' && !x.fim;
+  if (!ps.length && !(tx > 0 && espera)) return '';
+  return `<section class="os-link">${ps.length ? `<h2>Qualidade das peças</h2><ul>${ps.map((y) => `<li><span>${esc(y.descricao)}</span> <b class="q-${esc(y.qualidade)}">${esc(QUAL_CLIENTE[y.qualidade])}</b></li>`).join('')}</ul>
+    <p>Original é a peça da marca. OEM sai da mesma fábrica, sem a marca. Paralela é de outra fábrica: custa menos e pode ter acabamento diferente.</p>` : ''}${tx > 0 && espera ? `<p><b>${esc(taxaTexto(tx))}</b></p>` : ''}</section>`;
 }

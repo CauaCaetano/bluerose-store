@@ -6,7 +6,7 @@ import { S, por, pode, tem, carregar, linkOrcamento, nomePessoa, falta, saldo } 
 import { desenhar, ir } from './app.js';
 import { enderecoUn } from './extra.js';
 import { ramo, visivel } from './perfil.js';
-import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega, checkDe, tudoOk, proximoCk, ckDoTipo, FINS, fimDe, msgDevolver } from './assistencia-regras.js';
+import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega, checkDe, tudoOk, proximoCk, ckDoTipo, FINS, fimDe, msgDevolver, taxaTexto, MOTIVOS_TROCA, esperaCliente, diasDesde, haDias, msgLembrete } from './assistencia-regras.js';
 import * as telas from './assistencia-telas.js'; // bancada por situação, peças e reservas, produção por técnico
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="assistencia.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assistencia.css'; document.head.append(l); }
@@ -14,7 +14,7 @@ if (typeof document !== 'undefined' && !document.querySelector('link[href$="assi
 const MARCAS = ['Samsung', 'Apple', 'Motorola', 'Xiaomi', 'LG', 'Realme', 'Asus', 'Lenovo', 'Dell', 'Acer', 'HP', 'Positivo', 'Multilaser'];
 const DEFEITOS = ['Tela quebrada', 'Não carrega', 'Não liga', 'Bateria dura pouco', 'Caiu na água', 'Sem som', 'Câmera não funciona', 'Lento, travando'];
 const so = (x) => String(x || '').replace(/\D/g, '');
-const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, ck: {}, ckRap: false, opcoes: null, novoCli: false, fotos: [], assinatura: null, sujo: false, t0: Date.now(), ok: null, ref: novoId() });
+const zero = () => ({ cli: null, nome: '', tel: '', aparelho: 'celular', marca: '', modelo: '', serie: '', senha: '', padrao: [], ac: [], es: [], defeito: '', previsao: '', valor: '', aprovado: true, ck: {}, ckRap: false, opcoes: null, novoCli: false, fotos: [], assinatura: null, taxaAvisada: false, sujo: false, t0: Date.now(), ok: null, ref: novoId() });
 let R = zero(), urls = [];
 
 // ---------------------------------------------------------------- tela "Receber aparelho"
@@ -58,24 +58,25 @@ export const receber = {
     if (!pode('vender')) return '<h1>Receber aparelho</h1><p class="vazio">A sua conta não abre OS. Quem libera é o administrador.</p>';
     if (!S.ctx.grava) return '<h1>Receber aparelho</h1><p class="vazio">Gravação parada: confira a mensalidade em Administração, Plano.</p>';
     if (R.ok) return pronto();
-    const nb = R.aparelho === 'notebook', vVal = num(R.valor) > 0;
-    return `<header class="cab"><div><h1>Receber aparelho</h1><p class="dica">Só nome e telefone são obrigatórios. O resto ajuda a evitar discussão na entrega.</p></div><div class="cab-dir"><a class="bt" href="#/venda">${ico('venda')}Vender acessório</a></div></header>
+    const nb = R.aparelho === 'notebook', vVal = num(R.valor) > 0, taxa = Number(S.cfg.os_taxa_diagnostico) || 0;
+    return `<header class="cab"><div><h1>Receber aparelho</h1><p class="dica">Obrigatório só o que tem <b>*</b>: cliente, modelo e defeito. O resto é opcional e ajuda a evitar discussão na entrega.</p></div><div class="cab-dir"><a class="bt" href="#/venda">${ico('venda')}Vender acessório</a></div></header>
     <form class="talao rc" data-f="rcSalva" novalidate autocomplete="off">
       <section class="rc-bloco"><h2>Cliente</h2>${cliHTML()}</section>
       <section class="rc-bloco"><h2>Aparelho</h2><div class="rc-chips" role="group" aria-label="Tipo de aparelho">${TIPOS.map(([k, t]) => chip('rcTipo', k, R.aparelho === k, t)).join('')}</div>
         <div class="rc-tres"><label>Marca<input id="rmarca" data-r="marca" list="rc-marcas" maxlength="60" value="${esc(R.marca)}" placeholder="Samsung"><datalist id="rc-marcas">${MARCAS.map((m) => `<option>${m}</option>`).join('')}</datalist></label>
-        <label>Modelo<input id="rmodelo" data-r="modelo" maxlength="80" value="${esc(R.modelo)}" placeholder="${nb ? 'Inspiron 15' : 'Galaxy A54'}"></label>
+        <label>Modelo <b class="rc-obr" aria-hidden="true">*</b><input id="rmodelo" data-r="modelo" maxlength="80" required aria-required="true" value="${esc(R.modelo)}" placeholder="${nb ? 'Inspiron 15' : 'Galaxy A54'}"></label>
         <label><span data-serie-rot>${rotuloSerie(R)}</span><input id="rserie" data-r="serie" maxlength="40" ${['celular', 'tablet'].includes(R.aparelho) ? 'inputmode="numeric"' : ''} value="${esc(R.serie)}" placeholder="${['celular', 'tablet'].includes(R.aparelho) ? 'Disque *#06#' : 'Na etiqueta de baixo'}"></label></div></section>
-      <section class="rc-bloco"><h2>Senha do aparelho <small>só o técnico da OS, o balcão e a gestão abrem; fica anotado quem abriu; apagada na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
+      <section class="rc-bloco"><h2>Defeito que o cliente contou <b class="rc-obr" aria-hidden="true">*</b></h2><input id="rdef" data-r="defeito" maxlength="1000" value="${esc(R.defeito)}" placeholder="Ex.: caiu e a tela ficou preta" aria-label="Defeito relatado (obrigatório)" required aria-required="true">
+        <div class="rc-chips rc-mini" role="group" aria-label="Defeitos comuns">${DEFEITOS.map((d) => `<button type="button" data-a="rcDef" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></section>
+      <section class="rc-bloco"><h2>Senha do aparelho <small>guardada cifrada; só o técnico da OS, o balcão e a gestão abrem; fica anotado quem abriu; apagada na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
         <details class="rc-pad" ${R.padrao.length ? 'open' : ''}><summary>Desenhar o padrão</summary>${padraoHTML()}</details></div></section>
       <section class="rc-bloco"><h2>Veio junto</h2><div class="rc-chips" role="group" aria-label="Acessórios entregues">${ACESSORIOS.map((a) => chip('rcAc', a, R.ac.includes(a))).join('')}</div>
         </section>
       <section class="rc-bloco rc-cheio"><h2><span data-ck-tit>${nb ? 'Conferência do notebook na entrada' : 'Conferência na entrada'}</span> <small>sem problema nenhum? “Tudo OK, exceto…” e toque só no que tem avaria</small></h2>${checkHTML()}</section>
-      <section class="rc-bloco"><h2>Defeito que o cliente contou</h2><input id="rdef" data-r="defeito" maxlength="1000" value="${esc(R.defeito)}" placeholder="Ex.: caiu e a tela ficou preta" aria-label="Defeito relatado">
-        <div class="rc-chips rc-mini" role="group" aria-label="Defeitos comuns">${DEFEITOS.map((d) => `<button type="button" data-a="rcDef" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></section>
       <section class="rc-bloco"><h2>Fotos do aparelho</h2>${fotosHTML()}</section>
       <section class="rc-bloco rc-cheio"><div class="rc-tres"><label>Previsão de entrega<input id="rprev" data-r="previsao" type="date" min="${hoje()}" value="${esc(R.previsao)}"></label><label>Valor do orçamento<input id="rvalor" data-r="valor" inputmode="decimal" value="${esc(R.valor)}" placeholder="Opcional"></label>
         <label class="caixinha rc-aprov" ${vVal ? '' : 'hidden'}><input type="checkbox" data-r="aprovado" ${R.aprovado ? 'checked' : ''}><span>Cliente já aprovou<small>Vai direto para a bancada.</small></span></label></div>
+        ${taxa > 0 ? `<label class="caixinha rc-taxa"><input type="checkbox" data-r="taxaAvisada" ${R.taxaAvisada ? 'checked' : ''}><span>Avisei o cliente da taxa de diagnóstico<small>${esc(taxaTexto(taxa))} Sai no comprovante e no link.</small></span></label>` : ''}
         <div class="rc-chips rc-mini" role="group" aria-label="Previsão rápida">${[[0, 'Hoje'], [1, 'Amanhã'], [3, 'Em 3 dias'], [7, 'Em 1 semana']].map(([d, t]) => `<button type="button" data-a="rcPrev" data-d="${d}" aria-pressed="${R.previsao === maisDias(hoje(), d)}">${t}</button>`).join('')}</div></section>
       <section class="rc-bloco rc-cheio"><h2>Assinatura do cliente</h2><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-a="rcLimpaAss">Limpar a assinatura</button></section>
       <footer class="rc-pe"><button class="bt bt-pri" type="submit">${ico('ok')}Abrir OS</button><span class="dica">Enter também abre. Depois você imprime o comprovante.</span></footer>
@@ -99,11 +100,11 @@ export const receber = {
       return; }
     if (t.id === 'rnome') { R.nome = t.value; R.sujo = true; return; }
     const k = t.dataset.r; if (!k) return; R.sujo = true;
-    if (k === 'aprovado') R.aprovado = t.checked; else R[k] = t.value;
+    if (k === 'aprovado') R.aprovado = t.checked; else if (k === 'taxaAvisada') R.taxaAvisada = t.checked; else R[k] = t.value;
     if (k === 'valor') { const a = $('.rc-aprov'); if (a) a.hidden = !(num(t.value) > 0); }
   },
   async muda(t) {
-    if (t.dataset.r === 'previsao' || t.dataset.r === 'aprovado') return this.digita(t);
+    if (['previsao', 'aprovado', 'taxaAvisada'].includes(t.dataset.r)) return this.digita(t);
     if (!t.matches('[data-rcfoto]') || !t.files.length) return;
     R.fotos = [...R.fotos, ...[...t.files]].slice(0, 8); R.sujo = true; const b = $('.rc-fotos'); if (b) b.outerHTML = fotosHTML();
   },
@@ -151,10 +152,12 @@ function ligaPadrao(raiz) {
 async function salvar() {
   const c = R.cli && por('clientes', R.cli);
   if (!c) { if (R.nome.trim().length < 2) { $('#rnome')?.focus(); throw new Error('Escreva o nome do cliente.'); } if (so(R.tel).length < 10) { $('#rtel')?.focus(); throw new Error('Escreva o telefone com DDD: é por ele que o cliente recebe o aviso.'); } }
+  if (!R.modelo.trim()) { $('#rmodelo')?.focus(); throw new Error('Escreva o modelo do aparelho (ex.: Galaxy A54).'); }
+  if (R.defeito.trim().length < 3) { $('#rdef')?.focus(); throw new Error('Escreva o defeito que o cliente contou.'); }
   if (R.padrao.length && !padraoOk(R.padrao.join('-'))) throw new Error('O padrão precisa ligar pelo menos 4 pontos.');
   const assinou = R.assinatura ? (c?.nome || R.nome.trim()) : '';
   const r = await S.api.rpc('receber_aparelho', { p_espaco: S.espaco, p: { ref: R.ref, unidade_id: S.unidade, cliente_id: c?.id || null, cliente_nome: R.nome.trim(), cliente_telefone: R.tel.trim(), aparelho: R.aparelho, marca: R.marca, modelo: R.modelo, serie: R.serie,
-    senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: estadoDoCheck(R.ck, R.aparelho), checklist: ckDoTipo(R.aparelho, R.ck), novo_cliente: R.novoCli, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado } });
+    senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: estadoDoCheck(R.ck, R.aparelho), checklist: ckDoTipo(R.aparelho, R.ck), novo_cliente: R.novoCli, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado, taxa_avisada: !!R.taxaAvisada } });
   const seg = segundos(R.t0); let fotos = 0;
   // fotos e assinatura sobem depois: se uma falhar, a OS já está aberta
   for (const f of R.fotos) try { await S.api.rpc('anexar', { p_pedido: r.id, p_foto: await encolhe(f, 1280, 390000), p_mini: await encolhe(f, 180, 15500, true), p_legenda: 'Entrada' }); fotos++; } catch (e) { toast(`Uma foto não subiu: ${e.message}`, 'erro'); }
@@ -201,13 +204,13 @@ const ruim = (v) => /Avaria|Não liga|Molhado|Com riscos|defeito|não funciona/.
 export const ultimoAviso = (x, tipo) => (x?.avisos || []).filter((a) => a.tipo === tipo).at(-1);
 // a senha abre para o técnico da OS, a gestão e o balcão (o banco confere de novo)
 const abreSenha = (P) => P?.responsavel === S.ctx.eu || pode('gestao') || pode('vender');
-// esperando o cliente aprovar: só dá para voltar a recebido ou diagnóstico
-const SO_ANTES = ['recebido', 'diagnostico'];
-const sitsDe = (s, sem) => SITUACOES.filter((y) => !['entregue', ...sem].includes(y.k) && (s.k !== 'aprovacao' || SO_ANTES.includes(y.k)));
-const travaAviso = '<p class="dica rc-trava">Esperando o cliente aprovar: o conserto só começa depois de registrar a aprovação.</p>';
-// fim sem conserto: quem pode marcar cada um
-const finsDe = (P) => FINS.filter((y) => (y.k === 'sem_conserto' ? pode('mover') : pode('vender')) && (y.k !== 'recusado' || P.etapa === 'orcamento'));
-const finsHTML = (P) => { const l = finsDe(P); return l.length ? `<details class="rc-fim"><summary>Não vai consertar?</summary><p class="dica">O aparelho volta para o cliente pela entrega de sempre (quem retirou e assinatura), sem cobrar o conserto.</p><div class="pilha">${l.map((y) => `<button class="bt" data-a="osFim" data-v="${y.k}">${esc(y.n)}</button>`).join('')}</div></details>` : ''; };
+// esperando o cliente aprovar: só volta a recebido; voltar ao diagnóstico com valor na OS é da gestão (o banco confere)
+const sitsDe = (s, sem) => SITUACOES.filter((y) => !['entregue', ...sem].includes(y.k) && (s.k !== 'aprovacao' || y.k === 'recebido' || (y.k === 'diagnostico' && pode('gestao'))));
+const travaAviso = '<p class="dica rc-trava">Esperando o cliente aprovar. Enquanto isso dá para testar e anotar o diagnóstico (recado e fotos); reparo e peça só depois de registrar a aprovação.</p>';
+// fim sem conserto: antes do conserto, quem move (sem conserto) ou o balcão (recusado, devolvido); depois de aprovado ou na bancada, só a gestão ou o financeiro
+const depoisAprovado = (P, x) => ['fazendo', 'pronto'].includes(P.etapa) || !!(x?.aprovacoes || []).length;
+const finsDe = (P, x) => FINS.filter((y) => (depoisAprovado(P, x) ? pode('gestao') || pode('financeiro') : y.k === 'sem_conserto' ? pode('mover') : pode('vender')) && (y.k !== 'recusado' || P.etapa === 'orcamento'));
+const finsHTML = (P, x) => { const l = finsDe(P, x); return l.length ? `<details class="rc-fim"><summary>Não vai consertar?</summary><p class="dica">O aparelho volta para o cliente pela entrega de sempre (quem retirou e assinatura), sem cobrar o conserto.</p><div class="pilha">${l.map((y) => `<button class="bt" data-a="osFim" data-v="${y.k}">${esc(y.n)}</button>`).join('')}</div></details>` : ''; };
 
 function blocoSituacao(P, x) {
   const s = situacaoDe(P, x.ficha), fim = P.etapa === 'pronto' && fimDe(x.ficha?.fim), aberto = ['orcamento', 'fila', 'fazendo', 'pronto'].includes(P.etapa), muda = aberto && !fim && S.ctx.grava && pode('mover');
@@ -216,7 +219,8 @@ function blocoSituacao(P, x) {
     ${x.ficha?.fim && x.ficha.fim_motivo ? `<p>Motivo: ${esc(x.ficha.fim_motivo)}${x.ficha.fim_em ? `<small class="dica"> · ${quando(x.ficha.fim_em)}${quemFoi(x.ficha.fim_por)}</small>` : ''}</p>` : ''}
     ${muda ? `<div class="rc-sits mini" role="group" aria-label="Mudar a situação">${sitsDe(s, [s.k]).map((y) => `<button data-a="osSit" data-v="${y.k}">${esc(y.n)}</button>`).join('')}</div>${s.k === 'aprovacao' ? travaAviso : ''}` : ''}
     ${P.etapa === 'pronto' && S.ctx.grava && pode('mover') ? `<button class="bt bt-pri bt-cheio" data-a="osEntrega">${ico('ok')}${fim ? 'Devolver ao cliente' : 'Entregar ao cliente'}</button>` : ''}
-    ${aberto && !fim && S.ctx.grava ? finsHTML(P) : ''}
+    ${aberto && !fim && S.ctx.grava ? finsHTML(P, x) : ''}
+    ${(x.fim_log || []).map((g) => `<p class="dica">Antes de marcar: ${brl(g.total_anterior)}${g.contas ? `, ${plural(g.contas, 'conta em aberto cancelada', 'contas em aberto canceladas')} (guardadas no financeiro)` : ''}${quemFoi(g.por)}.</p>`).join('')}
     ${r ? `<p>Retirado por <b>${esc(r.nome)}</b>${r.quem === 'outro' ? ` (outra pessoa${r.documento ? `, documento ${esc(r.documento)}` : ''})` : ''} em ${quando(r.em)}${r.assinou ? ', com assinatura' : ''}.</p>` : ''}
     ${gr != null ? `<p class="${gr >= 0 ? 'pago' : 'deve'}">${gr > 0 ? `Garantia: faltam ${plural(gr, 'dia', 'dias')}` : gr === 0 ? 'Garantia: vence hoje' : `Garantia venceu há ${plural(-gr, 'dia', 'dias')}`}. Se voltar, use “Voltou em garantia”: a OS nova fica ligada a esta.</p>` : ''}
     ${muda ? `<a class="link" href="#/bancada/${P.id}">Abrir no modo bancada</a>` : ''}</section>`;
@@ -227,14 +231,18 @@ function blocoOrcamento(P, x) {
   return `<section class="bloco ${espera ? '' : 'bom'}"><h2>Orçamento</h2>${ap.length ? `<ul class="curta">${ap.map((a) => `<li><span>Aprovado ${brl(a.valor)} ${COMO[a.como] || ''}${a.nome ? ` (${esc(a.nome)})` : ''}<small>${quando(a.em)}${quemFoi(a.por)}</small></span></li>`).join('')}</ul>` : ''}
     ${espera && P.resposta === 'recusado' ? `<p class="deve">${esc(P.resposta_nome || 'O cliente')} recusou pelo link${P.resposta_em ? ` em ${quando(P.resposta_em)}` : ''}.${pode('vender') && S.ctx.grava ? ' <button class="link" data-a="osFim" data-v="recusado">Marcar orçamento recusado</button>' : ''}</p>` : ''}
     ${espera ? `<p class="${venc ? 'deve' : ''}">${ap.length ? 'O valor subiu: precisa de nova aprovação. ' : ''}${P.validade ? `${venc ? 'Venceu em' : 'Vale até'} ${dataBR(P.validade)}.` : ''}</p>${av ? `<p class="dica">Enviado no WhatsApp em ${quando(av.em)}.</p>` : ''}
-      ${pode('vender') && S.ctx.grava ? `<div class="pilha"><button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button><button class="bt" data-a="osAprovou">${ico('ok')}Cliente aprovou (WhatsApp, telefone ou balcão)</button></div>` : ''}` : ''}</section>`;
+      ${esperaCliente(P, x.ficha) ? `<p class="rc-espera"><b>Esperando o cliente ${haDias(diasEspera(x))}</b>${ultimoAviso(x, 'lembrete') ? ` · lembrado em ${quando(ultimoAviso(x, 'lembrete').em)}` : ''}</p>` : ''}
+      ${pode('vender') && S.ctx.grava ? `<div class="pilha"><button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>${esperaCliente(P, x.ficha) ? `<button class="bt" data-a="osLembra">${ico('zap')}Lembrar o cliente</button>` : ''}<button class="bt" data-a="osAprovou">${ico('ok')}Cliente aprovou (WhatsApp, telefone ou balcão)</button></div>` : ''}` : ''}</section>`;
 }
+// desde quando o cliente tem o orçamento na mão (o último envio) ou, sem envio, desde a entrada ou a última aprovação
+const diasEspera = (x) => diasDesde(ultimoAviso(x, 'orcamento')?.em || [x.ficha?.criado, ...(x.aprovacoes || []).map((a) => a.em)].filter(Boolean).sort().at(-1));
 function blocoFicha(P, x) {
   const f = x.ficha, ck = conferencia(f);
   const senha = f.tem_senha ? `<p>${ico('cadeado')} Senha guardada. <b>Apagada na entrega</b> (ou se cancelar). Cada vez que alguém abre, fica anotado quem e quando.</p>`
     : f.senha_apagada_em ? `<p>${ico('cadeado')} Senha apagada ${f.senha_apagada_por === 'cancelamento' ? 'no cancelamento' : 'na entrega'} em ${quando(f.senha_apagada_em)}.</p>` : '';
   return `<section class="bloco rc-ficha"><h2>Ficha de entrada</h2><dl>${ficha(f).filter(([k]) => k !== 'Senha').map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${ck.length ? `<h3>Conferência na entrada</h3><dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+    ${Number(f.taxa_diagnostico) > 0 ? `<p>Taxa de diagnóstico de ${brl(f.taxa_diagnostico)}: ${f.taxa_avisada ? 'cliente avisado na entrada' : '<span class="deve">o balcão não marcou que avisou o cliente</span>'}.</p>` : ''}
     ${senha}<div class="pilha">${f.tem_senha && abreSenha(P) ? `<button class="bt" data-a="osSenha">${ico('cadeado')}Ver a senha do aparelho</button>` : f.tem_senha ? '<p class="dica">Só o técnico da OS ou a gestão abrem a senha.</p>' : ''}${pode('gestao') && (f.tem_senha || f.senha_apagada_em) ? '<button class="link" data-a="osSenhaQuem">Quem abriu a senha</button>' : ''}</div>
     <p class="dica">A senha não sai no comprovante, na planilha nem em exportação.</p></section>`;
 }
@@ -274,8 +282,10 @@ function janelaSoma(P, depois) {
 // cliente aprovou peça original e o técnico vai pôr outra: confirma, com o motivo, e fica anotado na OS
 function confirmaTroca(P, msg, segue) {
   janela({ titulo: `Peça diferente da aprovada, OS ${P.numero}`, botao: 'Usar mesmo assim', perigo: true, corpo: `<p class="aviso-p">${esc(msg)}</p>
-    <label>Por que vai usar esta peça?<textarea name="motivo" rows="2" maxlength="300" required minlength="3" placeholder="Ex.: original em falta, cliente avisado por telefone"></textarea></label>
+    <p>Por que vai usar esta peça?</p><div class="rc-chips rc-mini" role="group" aria-label="Motivos comuns">${MOTIVOS_TROCA.map((m) => `<button type="button" data-motivo="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join('')}</div>
+    <label>Motivo<textarea name="motivo" rows="2" maxlength="300" required minlength="3" placeholder="Toque num motivo acima ou escreva"></textarea></label>
     <p class="dica">Fica anotado na OS com o seu nome, a data e a hora. Combine com o cliente antes de trocar.</p>`,
+  aoAbrir(d) { const t = d.querySelector('[name=motivo]'); d.querySelectorAll('[data-motivo]').forEach((b) => { b.onclick = () => { d.querySelectorAll('[data-motivo]').forEach((y) => y.setAttribute('aria-pressed', y === b)); t.value = b.dataset.motivo; t.focus(); }; }); },
   envia: (d) => segue(d.motivo.trim()) });
 }
 function janelaAprovou(P) {
@@ -335,7 +345,7 @@ function perguntaEnviou(P, c, tipo) {
   aoAbrir(d, fecha) {
     d.querySelector('[data-nao]').onclick = () => { fecha(); toast('Aviso não marcado. Mande de novo quando puder.'); };
     d.querySelector('[data-sim]').onclick = async (e) => { const b = e.currentTarget; b.disabled = true;
-      try { await S.api.rpc('os_avisou', { p_pedido: P.id, p_tipo: tipo }); fecha(); ENT.delete(P.id); desenhar(true); toast(tipo === 'pronto' ? 'Aviso de pronto marcado na OS' : 'Orçamento enviado marcado na OS'); }
+      try { await S.api.rpc('os_avisou', { p_pedido: P.id, p_tipo: tipo }); fecha(); ENT.delete(P.id); desenhar(true); toast(tipo === 'pronto' ? 'Aviso de pronto marcado na OS' : tipo === 'lembrete' ? 'Lembrete marcado na OS' : 'Orçamento enviado marcado na OS'); }
       catch (x) { b.disabled = false; const er = d.querySelector('[data-er]'); er.textContent = x.message; er.hidden = false; } };
   } }));
 }
@@ -345,6 +355,8 @@ async function mandaPronto(P) { const c = por('clientes', P.cliente_id); if (!c?
 async function mandaOrcamento(P, comLink) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
   const itens = P.itens?.length ? P.itens : await S.api.listar('pedido_itens', { eq: { pedido_id: P.id }, ordem: [['ordem']] });
   zap(c.telefone, msgOrcamentoTexto(P, c, S.cfg.nome, { itens, link: comLink && !S.demo ? linkOrcamento(P) : '' })); perguntaEnviou(P, c, 'orcamento'); }
+async function lembra(P) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
+  zap(c.telefone, msgLembrete(P, c, S.cfg.nome, S.demo ? '' : linkOrcamento(P), diasEspera(entradaDe(P) || {}))); perguntaEnviou(P, c, 'lembrete'); }
 async function verSenha(P) { const s = await S.api.rpc('os_senha', { p_pedido: P.id }); if (!s) throw new Error('A senha já foi apagada: ela some quando o aparelho é entregue.');
   const pad = s.padrao ? s.padrao.split('-').map(Number) : [];
   janela({ titulo: `Senha do aparelho, OS ${P.numero}`, botao: '', corpo: `${s.senha ? `<p class="rc-senha-v" data-sem-termos>${esc(s.senha)}</p>` : ''}${pad.length ? `<div class="rc-padrao so-ver" aria-label="Padrão: ${esc(padraoTexto(s.padrao))}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<span class="${pad.includes(n) ? 'on' : ''}">${pad.includes(n) ? pad.indexOf(n) + 1 : ''}</span>`).join('')}</div><p class="dica">Ordem: ${esc(padraoTexto(s.padrao))}</p>` : ''}<p class="dica">Não anote em papel. Esta abertura ficou anotada com o seu nome. A senha é apagada quando o aparelho for entregue.</p>` }); }
@@ -353,6 +365,7 @@ export const acoesOS = (get) => ({
   osOrc: () => mandaOrcamento(get(), true),
   osOrcTexto() { const P = get(); janela({ titulo: `Orçamento da OS ${P.numero} no WhatsApp`, botao: 'Abrir o WhatsApp', corpo: `<p>Vai escrito na mensagem: aparelho, serviço, valor, prazo e validade. O cliente aprova respondendo SIM.</p><label class="caixinha"><input type="checkbox" name="link"><span>Mandar também o link de aprovar<small>Bom para quem abre link. Quem não abre aprova respondendo.</small></span></label><p class="dica">Quando ele responder SIM, toque em “Cliente aprovou” e escolha “Pelo WhatsApp”.</p>`, envia: (d) => mandaOrcamento(P, !!d.link) }); },
   osAprovou: () => janelaAprovou(get()),
+  osLembra: () => lembra(get()),
   osSoma: () => janelaSoma(get()),
   osEntrega: () => janelaEntrega(get()),
   osFim: (b) => janelaFim(get(), b.dataset.v),
@@ -391,7 +404,7 @@ const modoBancada = {
     <div class="mb">
       <section class="bloco-p mb-topo"><p class="maior"><b>${esc(P.objeto || P.titulo)}</b></p><p>${esc(c?.nome || 'Sem cliente')}${f?.serie ? ` · ${rotuloSerie(f)} ${esc(f.serie)}` : ''}${P.prazo ? ` · entregar até <b class="${P.prazo < hoje() ? 'deve' : ''}">${dataBR(P.prazo)}</b>` : ''}</p>
         <h2>Defeito que o cliente contou</h2><p class="mb-defeito">${esc(f?.defeito || P.descricao || 'Não anotado')}</p>${f?.fim && f.fim_motivo ? `<p>Motivo: ${esc(f.fim_motivo)}</p>` : ''}${f?.tem_senha && abreSenha(P) ? `<button class="bt" data-a="mbSenha">${ico('cadeado')}Ver a senha</button>` : ''}</section>
-      ${muda ? `<section class="bloco-p"><h2>Mudar a situação</h2><div class="rc-sits grande" role="group" aria-label="Situação">${sitsDe(s, []).map((y) => `<button data-a="mbSit" data-v="${y.k}" aria-pressed="${y.k === s.k}" class="sit-${y.k}">${esc(y.n)}</button>`).join('')}</div>${s.k === 'aprovacao' ? travaAviso : ''}${finsDe(P).some((y) => y.k === 'sem_conserto') ? '<button class="bt rc-sem" data-a="mbFim" data-v="sem_conserto">Sem conserto</button>' : ''}</section>` : ''}
+      ${muda ? `<section class="bloco-p"><h2>Mudar a situação</h2><div class="rc-sits grande" role="group" aria-label="Situação">${sitsDe(s, []).map((y) => `<button data-a="mbSit" data-v="${y.k}" aria-pressed="${y.k === s.k}" class="sit-${y.k}">${esc(y.n)}</button>`).join('')}</div>${s.k === 'aprovacao' ? travaAviso : ''}${finsDe(P, MB.x).some((y) => y.k === 'sem_conserto') ? '<button class="bt rc-sem" data-a="mbFim" data-v="sem_conserto">Sem conserto</button>' : ''}</section>` : ''}
       <section class="bloco-p"><h2>Conferência na entrada</h2>${ck.length ? `<dl class="rc-conf">${ck.map(([k, v]) => `<div class="${ruim(v) ? 'deve' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<p class="dica">Não foi feita na entrada.</p>'}${(f?.acessorios || []).length ? `<p>Veio junto: ${esc(f.acessorios.join(', '))}</p>` : ''}</section>
       <section class="bloco-p"><h2>Fotos</h2><div class="fotos">${MB.fotos.filter((x) => !x.legenda?.startsWith('Assinatura')).map((x) => `<img src="${esc(x.mini)}" alt="${esc(x.legenda || 'Foto do aparelho')}">`).join('')}${aberto && S.ctx.grava && MB.fotos.length < 12 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" data-mbfoto class="so-leitor"></label>` : ''}</div></section>
       <section class="bloco-p"><h2>Peças</h2>${ps.length ? `<ul class="curta">${ps.map((i) => `<li><span>${esc(i.descricao)} × ${qtdBR(i.qtd)}<small>${P.etapa === 'concluido' ? 'Saiu do estoque' : 'Reservada para esta OS'}</small></span></li>`).join('')}</ul>` : '<p class="dica">Nenhuma peça na OS.</p>'}

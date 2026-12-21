@@ -101,3 +101,10 @@
   .rc-rap-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rc-check > .rc-tudo { width: 100%; justify-content: center; }
   .rc-enviou .bt, .rc-fim .bt { width: 100%; }
 }
+
+/* parte 4 (28-assistencia4.sql): obrigatórios do balcão, taxa avisada, esperando o cliente */
+.rc-obr { color: var(--verm); font-weight: 700; }
+.rc-taxa { margin-top: 8px; }
+.rc-espera { margin: 6px 0; padding: 8px 10px; background: var(--amb-c); border-radius: var(--r); color: #5c3800; }
+.rc-bancada td small.deve { color: var(--verm); font-weight: 600; }
+.rc-bancada td .link { display: block; margin-top: 2px; text-align: left; }

@@ -147,3 +147,21 @@ export function modelo(extras = [], ramo = '') {
   const base = [['Maria Souza', '(16) 99999-0000', '123.456.789-09', 'maria@exemplo.com', 'Rua das Flores, 10, Centro', ...ap[0]], ['Maria Souza', '(16) 99999-0000', '', '', '', ...ap[1]]];
   return base.map((b, i) => Object.fromEntries([...CAMPOS.map(([, n], j) => [n, b[j]]), ...extras.map(([, n, t]) => [n, ex(t, i)])]));
 }
+
+// ---------------------------------------------------------------- relatório depois de importar (refrigeração parte 4, serve para todos os ramos)
+// o que não entrou, agrupado pelo motivo: [{ motivo, n, linhas: [..] }]
+export function agruparMotivos(motivos = []) {
+  const g = new Map(); for (const x of motivos) { const k = String(x.motivo || 'sem motivo'); const y = g.get(k) || { motivo: k, n: 0, linhas: [] }; y.n++; if (y.linhas.length < 30) y.linhas.push(x.linha); g.set(k, y); }
+  return [...g.values()].sort((a, b) => b.n - a.n);
+}
+// possíveis repetidos: o que entrou agora e tem o mesmo nome de algo que já existia (cliente com outro telefone, aparelho igual sem série)
+// antes = { clientes: Set(ids), equipamentos: Set(ids) } tirados antes de importar; depois, as listas já recarregadas
+export function possiveisRepetidos(antes, clientes = [], equipamentos = []) {
+  const velhosC = new Map(), l = [];
+  for (const c of clientes) if (antes.clientes.has(c.id)) { const k = semAc(c.nome); if (k && !velhosC.has(k)) velhosC.set(k, c); }
+  for (const c of clientes) if (!antes.clientes.has(c.id)) { const v = velhosC.get(semAc(c.nome)); if (v) l.push({ tipo: 'cliente', id: c.id, nome: c.nome, com: v.nome, comId: v.id, porque: `já havia um cliente com este nome${v.telefone ? ` (telefone ${v.telefone})` : ''}` }); }
+  const velhosA = new Map(); for (const e of equipamentos) if (antes.equipamentos.has(e.id)) { const k = e.cliente_id + '|' + semAc(e.nome); if (!velhosA.has(k)) velhosA.set(k, e); }
+  const nomeC = (id) => clientes.find((c) => c.id === id)?.nome || '';
+  for (const e of equipamentos) if (!antes.equipamentos.has(e.id)) { const v = velhosA.get(e.cliente_id + '|' + semAc(e.nome)); if (v && (!e.serie || !v.serie)) l.push({ tipo: 'aparelho', id: e.id, nome: e.nome, cliente: nomeC(e.cliente_id), clienteId: e.cliente_id, com: v.nome, porque: `o cliente já tinha um aparelho com este nome${v.serie ? ` (série ${v.serie})` : ' sem série'}` }); }
+  return l;
+}

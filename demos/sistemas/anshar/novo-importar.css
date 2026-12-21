@@ -16,3 +16,7 @@
   .t-importar .imp-ex { max-width: none; }
   .t-importar .imp-bts .bt { flex: 1 1 auto; justify-content: center; }
 }
+/* relatório depois de importar: importados, ignorados (por quê) e possíveis repetidos */
+.imp-res { margin: 0 0 10px; overflow-wrap: anywhere; }
+.imp-motivos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; } .imp-motivos small { display: block; color: var(--cinza); overflow-wrap: anywhere; }
+.imp-bloco h3 small { font-weight: 400; color: var(--cinza); font-size: .8125rem; } .imp-bloco td small { display: block; color: var(--cinza); }

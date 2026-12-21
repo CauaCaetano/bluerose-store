@@ -6,6 +6,7 @@ import { S, AREAS, pode, minhasAreas, aoReceber } from './dados.js';
 import { moldura, desenhar } from './app.js';
 import { acabando } from './avisos.js';
 import { avisosDedet } from './novo-dedetizacao.js'; // dedetização: licença, documento do RT e produto vencendo
+import { avisosRefri } from './refrigeracao.js'; // refrigeração: ART ou TRT vencendo ou bloqueando o PMOC
 import { PERGUNTAS, RAMOS, PRESETS, comPreset, montar, escondida, areasFora, campos, motivo, dicionario, trocar, guardaDados, inicioDe, passosDe, extrasDe, fixa, TERMOS, doRamo } from './perfil-regras.js';
 
 const q = new URLSearchParams(location.search);
@@ -141,7 +142,7 @@ const fechouPassos = () => { try { return localStorage.getItem('anshar-passos:' 
 export function inicioHTML() {
   const r = R0(); if (!r?.ramo) return ''; const ini = inicioDe(r.ramo), oks = ini.numeros.map((k) => NUM[k]()).filter(([, , , h]) => visivel(h)), at = ini.atalhos.filter(([, h]) => visivel(h.split('?')[0]) && (pode('vender') || !h.startsWith('pedido')));
   const ps = pode('admin') && !fechouPassos() ? passosDe(r.ramo).filter(([, , h]) => visivel(h.split('?')[0])) : [], feitos = ps.filter(([k]) => CONF[k]?.()).length;
-  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2>${r.ramo === 'dedetizacao' ? avisosDedet() : ''}${ini.aviso ? `<p class="pf-aviso">${esc(ini.aviso)}</p>` : ''}<ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
+  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2>${r.ramo === 'dedetizacao' ? avisosDedet() : ''}${r.ramo === 'refrigeracao' ? avisosRefri() : ''}${ini.aviso ? `<p class="pf-aviso">${esc(ini.aviso)}</p>` : ''}<ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
     ${at.length ? `<nav class="pf-cria" aria-label="Criar">${at.map(([t, h, a]) => `<a class="bt ${t.startsWith('Nov') || t === 'Vender' || t.startsWith('Receber') ? 'bt-pri' : ''}" href="${leva(h.replace('{hoje}', hoje()), a)}">${ico(t.startsWith('Nov') || t.startsWith('Receber') ? 'mais' : 'seta')}${esc(t)}</a>`).join('')}</nav>` : ''}</section>
     ${ps.length ? `<section class="bloco-p pf-passos"><h2>Primeiros passos <span>${feitos} de ${ps.length}</span></h2><progress max="${ps.length}" value="${feitos}" aria-label="Primeiros passos feitos"></progress><ol>${ps.map(([k, t, h]) => { const ok = CONF[k]?.(); return `<li class="${ok ? 'feito' : ''}">${ico(ok ? 'ok' : 'mais')}${ok ? `<span>${esc(t)}</span>` : `<a href="${leva(h, h.startsWith('ajustes') ? 'admin' : h.startsWith('item') || h === 'entrada' ? 'estoque' : h === 'venda' ? 'vendas' : 'servicos')}">${esc(t)}</a>`}</li>`; }).join('')}</ol><button type="button" class="link" data-a="pfPassos">${feitos === ps.length ? 'Tudo feito, tirar daqui' : 'Já sei usar, tirar daqui'}</button></section>` : ''}`;
 }

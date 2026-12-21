@@ -131,3 +131,18 @@
 .dd-ltl { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 4px; } .dd-ltl small { display: block; }
 .dd-modelos h3 .etq { margin-left: 6px; font-size: .75rem; vertical-align: middle; }
 .cert-gar td[data-r="Não cobre"] { font-size: .75rem; }
+/* parte 4: RT conferiu, valor para o aplicador, fotos, certificado pendente, tipo do retorno */
+.dd-rt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--linha); border-radius: var(--r); }
+.dd-rt.ok { border-color: var(--verde); background: var(--verde-c); } .dd-rt > span { flex: 1 1 220px; min-width: 0; } .dd-rt svg { flex: none; }
+.dd-valor { margin: 6px 0; } .dd-valor .ok { color: var(--verde); font-weight: 600; }
+.dd-fotol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.dd-fotol li { display: grid; gap: 4px; min-width: 0; } .dd-fotol img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); border: 1px solid var(--linha); }
+.dd-fotol .caixinha { font-size: .8125rem; }
+.dd-rtipo { display: block; margin-top: 4px; max-width: 100%; min-height: 36px; font-size: .8125rem; }
+.dd-pendl a span { white-space: normal; }
+.cert-subs { margin: 0; padding: 8px 12px; background: #eef3fb; border-left: 4px solid #1f4aa8; font-weight: 600; }
+.cert-rt { margin: 8px 0 0; text-align: center; color: #17603c; }
+.cert-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.cert-fotos figure { margin: 0; break-inside: avoid; } .cert-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #ccd3e0; }
+.cert-fotos figcaption { font-size: .8125rem; color: #4b5670; }
+@media print { .cert-fotos { grid-template-columns: repeat(4, 1fr); } }

@@ -27,8 +27,8 @@ export async function carregarCampo() { const [f, c, d, m] = await Promise.all([
 const COLS_PI = 'id,espaco,pedido_id,item_id,ordem,descricao,qtd,preco,un,fator,qtd_un,preco_un'; // igual ao novo-grade.js
 const SIT = { feito: 'feito', nao_aplica: 'não se aplica', pendente: 'pendente' };
 const ROT = { marcar: (p) => `${p.ok ? 'marcou' : 'desmarcou'} “${p.t || 'item da lista'}”`, foto: () => 'foto', nota: () => 'recado', mover: (p) => `passar para “${ETAPAS[p.para] || p.para}”`,
-  rotina: (p) => `rotina “${String(p.rotina || '').slice(0, 40)}” ${SIT[p.situacao] || ''}`, falhou: () => 'não consegui concluir' };
-const RF = new Set(['rotina', 'falhou']); const fn = (tipo) => (RF.has(tipo) ? 'campo_rf' : 'campo_enviar');
+  rotina: (p) => `rotina “${String(p.rotina || '').slice(0, 40)}” ${SIT[p.situacao] || ''}`, falhou: () => 'não consegui concluir', rotinas: (p) => `tudo feito: ${(p.marcas || []).length} rotinas` }; // rotinas: refrigeração parte 4
+const RF = new Set(['rotina', 'falhou', 'rotinas']); const fn = (tipo) => (RF.has(tipo) ? 'campo_rf' : 'campo_enviar');
 const VIS = new Map(), HIS = new Map(); // o que já veio do banco nesta sessão (rotinas da visita e histórico do aparelho)
 const enviados = new Set(); let ultimoEnvio = null;
 export const rotulo = (op) => `Pedido ${por('pedidos', op.p.pedido)?.numero ?? ''}: ${ROT[op.tipo](op.p)}`.replace('Pedido : ', '');
@@ -41,7 +41,7 @@ export function aplica(op) {
 // as rotinas da visita como o técnico deixou, com o que ainda espera a internet
 export function comPendentes(v) {
   if (!v?.pedido) return v; const r = structuredClone(v); r.marcas ||= [];
-  for (const op of pendentes().filter((x) => x.tipo === 'rotina' && x.p.pedido === v.pedido)) { r.marcas = r.marcas.filter((m) => !((m.aparelho || null) === (op.p.aparelho || null) && m.rotina === op.p.rotina)); r.marcas.push({ aparelho: op.p.aparelho || null, rotina: op.p.rotina, situacao: op.p.situacao, motivo: op.p.motivo || null, por: 'você', em: op.quando, espera: true }); }
+  for (const op of pendentes().filter((x) => (x.tipo === 'rotina' || x.tipo === 'rotinas') && x.p.pedido === v.pedido).flatMap((x) => (x.tipo === 'rotinas' ? (x.p.marcas || []).filter((y) => !r.marcas.some((m) => (m.aparelho || null) === (y.aparelho || null) && m.rotina === y.rotina && ['feito', 'nao_aplica'].includes(m.situacao))).map((y) => ({ ...x, p: { ...y, situacao: 'feito' } })) : [x]))) { r.marcas = r.marcas.filter((m) => !((m.aparelho || null) === (op.p.aparelho || null) && m.rotina === op.p.rotina)); r.marcas.push({ aparelho: op.p.aparelho || null, rotina: op.p.rotina, situacao: op.p.situacao, motivo: op.p.motivo || null, por: 'você', em: op.quando, espera: true }); }
   return r;
 }
 const visitaLocal = (id) => { const v = C.dia?.os?.[id]?.visita || VIS.get(id); if (!v) throw semRede(); return comPendentes(v); };
@@ -54,7 +54,7 @@ export function opDe(tipo, a) {
   if (tipo === 'foto') return { pedido: a.p_pedido, foto: a.p_foto, mini: a.p_mini, legenda: a.p_legenda || null };
   return { pedido: a.p_pedido, para: a.p_etapa, de: p?.etapa || null };
 }
-const OPS = { marcar: 'marcar', anexar: 'foto', mover_pedido: 'mover', pmoc_marcar: 'rotina', nao_concluiu: 'falhou' };
+const OPS = { marcar: 'marcar', anexar: 'foto', mover_pedido: 'mover', pmoc_marcar: 'rotina', nao_concluiu: 'falhou', pmoc_marcar_varios: 'rotinas' };
 let cru = null; // a conexão sem a fila (para subir o que está guardado)
 
 async function mandar(a, tipo, p) {

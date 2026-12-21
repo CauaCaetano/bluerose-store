@@ -35,8 +35,11 @@ export function certificadoHTML(o, { link } = {}) {
   const horario = o.inicio || o.fim ? `${o.inicio ? `das ${hora(o.inicio)}` : ''}${o.fim ? ` às ${hora(o.fim)}` : ''}` : '';
   const antidotos = pr.filter((x) => x.antidoto || x.grupo), gar = Number(o.garantia_dias) || 0;
   const subst = o.situacao === 'substituido', gp = Array.isArray(o.garantias) ? o.garantias : [];
+  // fotos: só imagem embutida (data:image) ou https; até 4
+  const fotos = (Array.isArray(o.fotos) ? o.fotos : []).filter((x) => /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(String(x?.foto || ''))).slice(0, 4), rt = o.rt_conferiu && typeof o.rt_conferiu === 'object' ? o.rt_conferiu : null;
   return `<article class="cert${subst ? ' cert-subst' : ''}" data-sem-termos>
   ${subst ? `<p class="cert-faixa" role="alert"><b>Substituído.</b> Este certificado foi substituído por uma correção em ${dataBR(o.substituido_em)}${o.vigente ? `: vale a versão ${Number(o.vigente.versao)}, código ${esc(o.vigente.codigo)}` : ''}. Confira a versão válida pelo QR.</p>` : ''}
+  ${o.motivo && Number(o.versao) > 1 ? `<p class="cert-subs">Substitui a versão ${Number(o.versao) - 1} — motivo: ${esc(o.motivo)}</p>` : ''}
   <div class="cert-topo"><div>${o.logo ? `<img class="cert-logo" src="${esc(o.logo)}" alt="">` : ''}<b class="cert-emp">${esc(o.empresa)}</b>${o.documento ? `<span>CNPJ ${esc(o.documento)}</span>` : ''}${contato ? `<span>${contato}</span>` : ''}</div>
     <p class="cert-num">Certificado nº<b>${esc(o.numero)}</b><span>${dataBR(o.feito_em)}</span>${o.codigo ? `<span class="cert-cod">Código ${esc(o.codigo)} · Versão ${Number(o.versao) || 1}</span>` : ''}</p></div>
   <h1>Certificado de execução de serviço e garantia</h1>
@@ -54,9 +57,11 @@ export function certificadoHTML(o, { link } = {}) {
     ${gp.length ? `<table class="cert-prod cert-gar"><thead><tr><th>Praga</th><th>Garantia</th><th>Válida até</th><th>Não cobre</th></tr></thead><tbody>${gp.map((x) => `<tr><td data-r="Praga">${esc(x.praga)}</td><td data-r="Garantia">${Number(x.dias) ? `${Number(x.dias)} dias` : 'sem garantia'}</td><td data-r="Válida até">${Number(x.dias) && x.ate ? dataBR(x.ate) : ''}</td><td data-r="Não cobre">${esc(x.exclusoes || '')}</td></tr>`).join('')}</tbody></table>` : ''}
     <p class="cert-cond"><b>Condições e exclusões${gp.length ? ' gerais' : ''}:</b> ${esc(o.garantia_texto || GARANTIA_PADRAO)}</p>
     <p class="cert-ret"><b>Retorno preventivo:</b> ${o.retorno ? `marcado para ${dataBR(o.retorno)}` : Number(o.retorno_dias) ? `a cada ${Number(o.retorno_dias)} dias` : 'não combinado'}. É a próxima visita do plano de controle, feita mesmo sem praga aparecendo. Não é a garantia.</p></section>
+  ${fotos.length ? `<h2>Fotos da aplicação</h2><div class="cert-fotos">${fotos.map((x) => `<figure><img src="${esc(x.foto)}" alt="${esc(x.legenda || 'Foto da aplicação')}">${x.legenda ? `<figcaption>${esc(x.legenda)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
   ${o.obs ? `<p class="cert-obs"><b>Observações:</b> ${esc(o.obs)}</p>` : ''}
   <dl class="cert-dados cert-lic">${linha('Licença sanitária', esc([o.licenca, o.licenca_validade ? `válida até ${dataBR(o.licenca_validade)}` : ''].filter(Boolean).join(', ')) || 'não informada')}${linha('Responsável técnico', esc([o.resp_tecnico, o.resp_registro].filter(Boolean).join(', ')) || 'não informado')}${linha('Documento do RT', esc([o.rt_documento, o.rt_validade ? `válido até ${dataBR(o.rt_validade)}` : ''].filter(Boolean).join(', ')))}</dl>
   <div class="cert-assina"><div><span>${esc(o.resp_tecnico || 'Responsável técnico')}</span><small>Responsável técnico${o.resp_registro ? `, ${esc(o.resp_registro)}` : ''}</small></div><div><span>${esc(o.aplicador || 'Aplicador')}</span><small>Aplicador</small></div></div>
+  ${rt ? `<p class="cert-rt"><b>Conferido por RT ${esc(rt.nome || '')}</b>${rt.em ? ` em ${dataBR(rt.em)} às ${hora(rt.em)}` : ''}.</p>` : ''}
   ${link ? `<div class="cert-confere"><div class="cert-qr">${qrSVG(link, 'QR Code para conferir este certificado')}</div><p><b>Confira a versão válida pelo QR</b>Aponte a câmera do celular para o QR Code ou abra:<span class="cert-link">${esc(link)}</span>${o.codigo ? `Código ${esc(o.codigo)}, versão ${Number(o.versao) || 1}${o.emitido ? `, emitido em ${dataBR(o.emitido)}` : ''}. Se houver correção, o link mostra “Substituído” e leva à versão que vale.` : ''}</p></div>` : ''}
 </article>`;
 }

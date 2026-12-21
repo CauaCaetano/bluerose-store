@@ -5,7 +5,7 @@ import { S, pode, carregar } from './dados.js';
 import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
 import { extrasDe } from './perfil-regras.js';
-import { lerArquivo, camposCom, adivinhar, pareceCab, montar, resumoLinha, modelo } from './importar-ler.js';
+import { lerArquivo, camposCom, adivinhar, pareceCab, montar, resumoLinha, modelo, agruparMotivos, possiveisRepetidos } from './importar-ler.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo-importar.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'novo-importar.css'; document.head.append(l); }
 
@@ -61,11 +61,14 @@ function passo2() {
 }
 
 function relatorio() {
-  const r = P.fim, m = r.motivos;
-  return `<section class="bloco-p imp-bloco" role="status"><h2>Pronto</h2>
-    <ul class="imp-conta grande"><li><b>${r.clientes}</b> ${r.clientes === 1 ? 'cliente novo' : 'clientes novos'}</li><li><b>${r.aparelhos}</b> ${r.aparelhos === 1 ? 'aparelho' : 'aparelhos'}</li>${r.ja_existiam ? `<li><b>${r.ja_existiam}</b> ${r.ja_existiam === 1 ? 'linha era de cliente que já estava cadastrado' : 'linhas eram de clientes que já estavam cadastrados'}</li>` : ''}<li><b>${r.pulados}</b> ${r.pulados === 1 ? 'linha pulada' : 'linhas puladas'}</li></ul>
-    ${m.length ? `<h3>Linhas puladas</h3><div class="rola"><table class="tab"><thead><tr><th>Linha</th><th>Por quê</th></tr></thead><tbody>${m.slice(0, 50).map((x) => `<tr><td data-l="Linha">${x.linha}</td><td data-l="Por quê">${esc(x.motivo)}</td></tr>`).join('')}</tbody></table></div>${m.length > 50 || r.pulados > m.length ? `<p class="dica">Mostrando ${Math.min(50, m.length)} de ${r.pulados}. Baixe a lista para ver todas.</p>` : ''}` : ''}
-    <div class="imp-bts"><a class="bt bt-pri" href="#/clientes">Ver os clientes</a>${m.length ? `<button class="bt" data-a="impPuladas">${ico('baixar')}Baixar a lista das puladas</button>` : ''}<button class="bt" data-a="impTroca">Importar outra planilha</button></div></section>`;
+  const r = P.fim, m = r.motivos, g = agruparMotivos(m), rep = r.repetidos || [], entrou = r.clientes + r.aparelhos;
+  return `<section class="bloco-p imp-bloco" role="status"><h2>Pronto: confira o que entrou</h2>
+    <p class="imp-res"><b>Importados ${entrou}</b> (${plural(r.clientes, 'cliente novo', 'clientes novos')} e ${plural(r.aparelhos, 'aparelho', 'aparelhos')}), <b class="${r.pulados ? 'deve' : ''}">ignorados ${r.pulados}</b>, <b class="${rep.length ? 'deve' : ''}">possíveis repetidos ${rep.length}</b>.</p>
+    <ul class="imp-conta grande"><li><b>${r.clientes}</b> ${r.clientes === 1 ? 'cliente novo' : 'clientes novos'}</li><li><b>${r.aparelhos}</b> ${r.aparelhos === 1 ? 'aparelho' : 'aparelhos'}</li>${r.ja_existiam ? `<li><b>${r.ja_existiam}</b> ${r.ja_existiam === 1 ? 'linha era de cliente que já estava cadastrado' : 'linhas eram de clientes que já estavam cadastrados'}</li>` : ''}<li><b>${r.pulados}</b> ${r.pulados === 1 ? 'linha ignorada' : 'linhas ignoradas'}</li><li><b>${rep.length}</b> ${rep.length === 1 ? 'possível repetido' : 'possíveis repetidos'}</li></ul>
+    ${g.length ? `<h3>Por que não entraram</h3><ul class="imp-motivos">${g.map((x) => `<li><b>${x.n}</b> ${esc(x.motivo)} <small>linha${x.n === 1 ? '' : 's'} ${x.linhas.join(', ')}${x.n > x.linhas.length ? ', …' : ''}</small></li>`).join('')}</ul>
+    <h3>O que não entrou</h3><div class="rola"><table class="tab"><thead><tr><th>Linha</th><th>Por quê</th></tr></thead><tbody>${m.slice(0, 50).map((x) => `<tr><td data-l="Linha">${x.linha}</td><td data-l="Por quê">${esc(x.motivo)}</td></tr>`).join('')}</tbody></table></div>${m.length > 50 || r.pulados > m.length ? `<p class="dica">Mostrando ${Math.min(50, m.length)} de ${r.pulados}. Baixe a lista para ver todas.</p>` : ''}` : ''}
+    ${rep.length ? `<h3>Possíveis repetidos <small>entraram, mas parecem com algo que já estava cadastrado</small></h3><div class="rola"><table class="tab"><thead><tr><th>O que entrou</th><th>Parece com</th><th>Por quê</th></tr></thead><tbody>${rep.slice(0, 50).map((x) => `<tr><td data-l="O que entrou">${x.tipo === 'cliente' ? `<a href="#/cliente/${esc(x.id)}">${esc(x.nome)}</a>` : `${esc(x.nome)}<small>${esc(x.cliente)}</small>`}</td><td data-l="Parece com">${x.tipo === 'cliente' ? `<a href="#/cliente/${esc(x.comId)}">${esc(x.com)}</a>` : `<a href="#/cliente/${esc(x.clienteId)}">${esc(x.com)}</a>`}</td><td data-l="Por quê">${esc(x.porque)}</td></tr>`).join('')}</tbody></table></div><p class="dica">Se for o mesmo cliente, use “Juntar dois cadastros” na ficha dele. Aparelho repetido: apague o que sobrou na ficha do cliente.</p>` : ''}
+    <div class="imp-bts"><a class="bt bt-pri" href="#/clientes">Ver os clientes</a>${m.length || rep.length ? `<button class="bt" data-a="impPuladas">${ico('baixar')}Baixar o relatório</button>` : ''}<button class="bt" data-a="impTroca">Importar outra planilha</button></div></section>`;
 }
 
 const tela = {
@@ -86,10 +89,10 @@ const tela = {
   acoes: {
     impModelo() { baixarCSV(`modelo-clientes-e-aparelhos${ramo() ? '-' + ramo() : ''}.csv`, modelo(extrasDe(ramo()), ramo())); },
     impTroca() { zera(); desenhar(true); },
-    impPuladas() { baixarCSV('linhas-puladas.csv', P.fim.motivos.map((x) => ({ linha: x.linha, motivo: x.motivo }))); },
+    impPuladas() { baixarCSV('relatorio-da-importacao.csv', [...P.fim.motivos.map((x) => ({ situacao: 'ignorado', linha: x.linha, nome: '', motivo: x.motivo })), ...(P.fim.repetidos || []).map((x) => ({ situacao: 'possível repetido', linha: '', nome: x.tipo === 'cliente' ? x.nome : `${x.nome} (${x.cliente})`, motivo: `${x.porque}: ${x.com}` }))]); },
     async impVai() {
       const l = prontas().filter((o) => !resumoLinha(o).vazia); if (!l.length) return;
-      const tot = { clientes: 0, ja_existiam: 0, aparelhos: 0, pulados: 0, motivos: [] };
+      const tot = { clientes: 0, ja_existiam: 0, aparelhos: 0, pulados: 0, motivos: [], repetidos: [] }, antes = { clientes: new Set((S.D.clientes || []).map((c) => c.id)), equipamentos: new Set((S.D.equipamentos || []).map((e) => e.id)) };
       try {
         for (let i = 0; i < l.length; i += LOTE) {
           P.indo = l.length > LOTE ? `Importando ${Math.min(i + LOTE, l.length)} de ${l.length}…` : 'Importando…'; desenhar(true);
@@ -97,7 +100,7 @@ const tela = {
           for (const k of ['clientes', 'ja_existiam', 'aparelhos', 'pulados']) tot[k] += Number(r?.[k] || 0); tot.motivos.push(...(r?.motivos || []));
         }
       } catch (e) { P.indo = ''; if (tot.clientes || tot.aparelhos) { P.fim = tot; toast(`Parou no meio: ${e.message}`, 'erro'); } else { desenhar(true); throw e; } }
-      P.indo = ''; P.fim = tot; await carregar('clientes', 'equipamentos'); desenhar(true);
+      P.indo = ''; P.fim = tot; await carregar('clientes', 'equipamentos'); try { tot.repetidos = possiveisRepetidos(antes, S.D.clientes || [], S.D.equipamentos || []); } catch { tot.repetidos = []; } desenhar(true);
       toast(`${plural(tot.clientes, 'cliente novo', 'clientes novos')} e ${plural(tot.aparelhos, 'aparelho', 'aparelhos')}`);
     },
   },
