@@ -13,6 +13,7 @@ import * as telas from './assistencia-telas.js'; // bancada por situação, peç
 import * as mais from './assistencia-mais.js'; // parte 5: histórico por IMEI, troca com fornecedor, parados, termos, quem pode retirar
 import * as a6 from './assistencia6.js'; // parte 6: usados, pré-orçamento, etiqueta, sinal, crédito, abandono, retrabalho, fornecedores
 import * as a8 from './assistencia8.js'; // parte 8: diagnóstico, conta bloqueada, terceiro, peça instalada, avisar cliente
+import * as a9 from './assistencia9.js'; // parte 9: aparelho aberto, garantia, conta na entrega, reserva, sucata
 import * as a7 from './assistencia7.js'; // parte 7: tempo e prazos, peça encomendada, teste antes e depois, usado
 import { CORES, MEMORIAS } from './assistencia6-regras.js';
 
@@ -213,7 +214,7 @@ async function imprimir(id, papel = 'a4') {
   const quem = (S.ctx.equipe || []).find((y) => y.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
   const { senha, padrao, ...semSenha } = f || {}; void senha; void padrao;
   $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado, cfg: S.cfg, fotos: fs.filter((y) => /^Entrada/.test(y.legenda || '')) });
-  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, false);
+  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, false); await a9.noComprovante(id);
   pagina80(papel);
 }
 async function imprimirEntrega(id, papel = 'a4') {
@@ -222,7 +223,7 @@ async function imprimirEntrega(id, papel = 'a4') {
   if (!x?.retirada) throw new Error('Esta OS ainda não foi entregue.');
     const temPeca = its.some((i) => por('itens', i.item_id)?.tipo === 'produto'), cg = garantias(S.cfg);
   $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada, pecaDias: temPeca && S.cfg.os_garantia_peca != null ? cg.peca : null });
-  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, true);
+  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, true); await a9.noComprovante(id);
   pagina80(papel);
 }
 
@@ -304,7 +305,7 @@ export function blocoOS(P) {
   if (!x?.ficha) { const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone && ehAssist(P);
     if (!fala || !(P.etapa === 'pronto' || (P.etapa === 'orcamento' && Number(P.total) > 0))) return '';
     return `<section class="bloco rc-ficha"><h2>Avisar o cliente</h2><div class="pilha">${P.etapa === 'pronto' ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : `<button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>`}</div></section>`; }
-  return `${a8.topo(P, x)}${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}${a7.bloco(P, x)}${a8.bloco(P, x)}`;
+  return `${a9.topo(P, x)}${a8.topo(P, x)}${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}${a7.bloco(P, x)}${a8.bloco(P, x)}${a9.bloco(P, x)}`;
 }
 
 // janelas da OS
@@ -360,10 +361,10 @@ function janelaEntrega(P, depois) {
   janela({ titulo: `${fim ? 'Devolver' : 'Entregar'} a OS ${P.numero}`, botao: fim ? 'Devolver' : 'Entregar', largo: true, corpo: `<fieldset class="rc-radio"><legend>Quem está retirando</legend><label class="caixinha"><input type="radio" name="quem" value="cliente" checked><span>O próprio cliente${c ? `: ${esc(c.nome)}` : ''}</span></label>${aut.map((y, i) => `<label class="caixinha"><input type="radio" name="quem" value="aut${i}"><span>${esc(y.nome)}<small>autorizado na entrada${y.documento ? `, documento ${esc(y.documento)}` : ''}. Confira o documento.</small></span></label>`).join('')}<label class="caixinha"><input type="radio" name="quem" value="outro"><span>Outra pessoa</span></label></fieldset>
     <div class="dois" data-outro hidden><label>Nome de quem retira<input name="nome" maxlength="120"></label><label>Documento (RG ou CPF)<input name="documento" maxlength="30"></label></div><p class="deve" data-fora hidden>${aut.length ? 'Esta pessoa não está na lista de autorizados da entrada. Confira com o cliente antes de entregar: fica anotado.' : 'O cliente não deixou ninguém autorizado na entrada. Confira com ele antes de entregar: fica anotado.'}</p>${a6.docHTML}${a6.conferenciaHTML(acs)}
     <p class="dica">Assinatura de quem retira (vai no comprovante de entrega).</p><canvas class="assina-c rc-assina" width="900" height="260" aria-label="Área da assinatura: assine com o dedo ou com o mouse"></canvas><button type="button" class="link" data-limpa>Limpar a assinatura</button>
-    ${falta(P) > 0 ? `<p class="deve">Falta receber ${brl(falta(P))}. Registre o pagamento antes de entregar.</p>` : ''}`,
+    ${a9.contaEntrega(P)}`,
   aoAbrir(d) { const o = d.querySelector('[data-outro]'), fo = d.querySelector('[data-fora]'); d.querySelectorAll('[name=quem]').forEach((r) => { r.onchange = () => { const v = d.querySelector('[name=quem]:checked').value, y = /^aut\d$/.test(v) ? aut[Number(v.slice(3))] : null; fo.hidden = v !== 'outro'; d.querySelector('[data-doc]').hidden = v !== 'outro'; o.hidden = v !== 'outro' && !(y && !y.documento);
       if (y) { d.querySelector('[name=nome]').value = y.nome; d.querySelector('[name=documento]').value = ''; } }; });
-    const limpa = ligaAssina(d.querySelector('canvas'), (v) => { ass = v; }); d.querySelector('[data-limpa]').onclick = limpa; a6.ligaEntrega(d); },
+    const limpa = ligaAssina(d.querySelector('canvas'), (v) => { ass = v; }); d.querySelector('[data-limpa]').onclick = limpa; a6.ligaEntrega(d); a9.ligaConta(d, P); },
   async envia(d, f) { const y = /^aut\d$/.test(d.quem) ? aut[Number(d.quem.slice(3))] : null, outro = d.quem !== 'cliente', mais6 = await a6.dadosEntrega(acs, d, f);
     await S.api.rpc('os_entregar_mais', { p_pedido: P.id, p: { quem: outro ? 'outro' : 'cliente', nome: y ? y.nome : outro ? d.nome : null, documento: y?.documento || (outro ? d.documento : null), assinatura: ass, ...mais6 } }); await (depois ? depois() : reler(P, 'Aparelho entregue'));
     setTimeout(() => janela({ titulo: fim ? 'Aparelho devolvido' : 'Aparelho entregue', botao: '', corpo: `<p>A senha do aparelho foi apagada. Quer imprimir o comprovante de entrega?</p><div class="pilha"><button type="button" class="bt bt-pri" data-papel="80">${ico('imprimir')}Comprovante 80 mm</button><button type="button" class="bt" data-papel="a4">${ico('imprimir')}Comprovante A4</button></div>`,
@@ -412,7 +413,7 @@ export const acoesOS = (get) => ({
   osAut() { const P = get(); mais.janelaAutorizados(P, entradaDe(P), () => reler(P)); },
   ...mais.acoesPecas(get, () => reler(get())),
   ...a6.acoes(get),
-  ...a7.acoes(get), ...a8.acoes(get, reler),
+  ...a7.acoes(get), ...a8.acoes(get, reler), ...a9.acoes(get, reler),
   async osSit(b) { const P = get(); if (b.dataset.v === 'peca') return mais.janelaPeca(P, entradaDe(P), () => reler(P, 'Situação: Aguardando peça')); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
   osComp: (b) => imprimir(get().id, b.dataset.papel),
   osCompE: (b) => imprimirEntrega(get().id, b.dataset.papel),
@@ -453,6 +454,7 @@ const modoBancada = {
       <section class="bloco-p"><h2>Fotos</h2><div class="fotos">${MB.fotos.filter((x) => !x.legenda?.startsWith('Assinatura')).map((x) => `<img src="${esc(x.mini)}" alt="${esc(x.legenda || 'Foto do aparelho')}">`).join('')}${aberto && S.ctx.grava && MB.fotos.length < 12 ? `<label class="poe-foto">${ico('foto')}Tirar foto<input type="file" accept="image/*" capture="environment" data-mbfoto class="so-leitor"></label>` : ''}</div></section>
       <section class="bloco-p"><h2>Peças</h2>${ps.length ? `<ul class="curta">${ps.map((i) => `<li><span>${esc(i.descricao)} × ${qtdBR(i.qtd)}<small>${P.etapa === 'concluido' ? 'Saiu do estoque' : 'Reservada para esta OS'}</small></span></li>`).join('')}</ul>` : '<p class="dica">Nenhuma peça na OS.</p>'}
         ${aberto && pode('vender') && S.ctx.grava ? `<button class="bt" data-a="mbSoma">${ico('mais')}Pôr peça ou acessório</button>` : '<p class="dica">Faltou peça? Escreva no recado e marque “Aguardando peça”.</p>'}</section>
+      ${a9.topo(P, MB.x)}${a9.bloco(P, MB.x, true)}
       <section class="bloco-p"><h2>Recado</h2>${S.ctx.grava ? '<form data-f="mbNota" class="mb-nota"><label class="so-leitor" for="mbn">Recado</label><textarea id="mbn" name="texto" rows="2" maxlength="2000" placeholder="Ex.: troquei o conector, testei carga e áudio" required></textarea><button class="bt bt-pri">Anotar</button></form>' : ''}
         <ul class="curta">${MB.notas.slice(0, 12).map((n) => `<li><span>${esc(n.texto)}<small>${quando(n.criado)}${n.tipo === 'nota' && n.criado_por ? quemFoi(n.criado_por) : ''}</small></span></li>`).join('')}</ul></section>
       ${P.etapa === 'pronto' && S.ctx.grava && pode('mover') ? `<button class="bt bt-pri bt-cheio" data-a="mbEntrega">${ico('ok')}${f?.fim ? 'Devolver ao cliente' : 'Entregar ao cliente'}</button>` : ''}
@@ -464,6 +466,7 @@ const modoBancada = {
     mbSoma: () => janelaSoma(por('pedidos', MB.id), voltaMB),
     mbEntrega: () => janelaEntrega(por('pedidos', MB.id), voltaMB),
     mbFim: (b) => janelaFim(por('pedidos', MB.id), b.dataset.v, voltaMB),
+    ...Object.fromEntries(['a9Achado', 'a9Manda', 'a9Cancela', 'a9Garantia'].map((k) => [k, (b) => a9.acoes(() => por('pedidos', MB.id), async (P, m) => { await voltaMB(); toast(m); })[k](b)])),
   },
   envia: { async mbNota(d, f) { const t = d.texto.trim(); if (!t) return; await S.api.inserir('notas', { pedido_id: MB.id, texto: t }); f.reset(); await lerMB(MB.id); toast('Recado anotado'); } },
   async muda(t) { if (!t.matches('[data-mbfoto]') || !t.files.length) return; const f = t.files[0];

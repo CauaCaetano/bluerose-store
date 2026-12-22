@@ -3,7 +3,7 @@
 // estoque por local (depósito e carro de cada técnico), "Meu carro", Resultado dos serviços, funil de orçamentos,
 // "Concluídos sem receber" no Hoje e o número da nota da prefeitura no pedido. Textos e contas sem tela: geral6-regras.js.
 import { esc, ico, brl, hoje, maisDias, dataBR, dataCurta, horaBR, janela, toast, plural, zap, baixarCSV, qtdBR } from './util.js';
-import { S, por, pode, tem, carregar, nomePessoa, amigavel } from './ponte.js';
+import { S, por, pode, tem, carregar, nomePessoa, amigavel, quemPaga } from './ponte.js';
 import { desenhar, ir } from './app.js';
 import { msgAtraso, msgRenovar, COMO, novoValor, quando, TIPO_MOV, linhasLevar, tempoTxt, margemPct, FONTES, MOTIVOS_PERDA, nomeMotivo, msgLembrete, pctTxt, msgSemReceber, notaTexto, notaValida, daFila, naFila } from './geral6-regras.js';
 
@@ -53,7 +53,7 @@ const cobranca = {
   acoes: {
     g6de_novo() { lerCC(); },
     async g6cobra(b) {
-      const c = CC.d.atraso.find((x) => (x.cliente_id || '') === b.dataset.id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
+      const c = quemPaga(CC.d.atraso.find((x) => (x.cliente_id || '') === b.dataset.id), b.dataset.id, 'nome'); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
       zap(c.telefone, msgAtraso(c, emp())); await S.api.rpc('marcar_cobrado', { p_ids: c.contas.map((x) => x.id), p_etapa: 'avulsa' }); toast('Cobrança anotada com o seu nome e a hora.'); await lerCC();
     },
     g6renova(b) { const x = CC.d.renovar.find((k) => k.id === b.dataset.id); zap(x.telefone, msgRenovar(x, emp())); },
@@ -252,7 +252,7 @@ export function avisosHoje() {
   return a + b;
 }
 export const acoesHoje = {
-  async g6semRec(b) { const x = AV.d.sem_receber.lista.find((y) => y.id === b.dataset.id); zap(x.telefone, msgSemReceber(x, emp())); },
+  async g6semRec(b) { const y0 = AV.d.sem_receber.lista.find((y) => y.id === b.dataset.id), x = quemPaga(y0, y0.cliente_id); zap(x.telefone, msgSemReceber(x, emp())); },
 };
 
 // ================================================================ rotas, menus e demonstração

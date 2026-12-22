@@ -4,6 +4,7 @@ import { esc, $, $$, ico, brl, num, hoje, maisDias, dataBR, horaBR, janela, toas
 import { S, por, pode, carregar, nomePessoa, linkOrcamento } from './ponte.js';
 import { desenhar } from './app.js';
 import { qrSVG } from './qr.js';
+import { blocoNumeros, esqueceNumeros } from './assistencia9.js';
 import { msgRecebido, msgPronto, msgDevolver, msgOrcamentoTexto, garantiaResta, aparelhoDe, situacaoDe } from './assistencia-regras.js';
 import { CAUSAS, QUALIDADES, CONTAS, CONTA_QUAIS, AVISOS, ETAPAS_LOTE, avisoDaVez, textoAviso, diagHTML, pecaTexto, pecasHTML, tempo, margemTexto, confereLote } from './assistencia8-regras.js';
 
@@ -246,7 +247,7 @@ const NU = { de: '', ate: '', d: null };
 const lerNU = async () => { NU.d = await S.api.rpc('os8_numeros', { p_espaco: S.espaco, p_ini: NU.de, p_fim: NU.ate }); if (aqui('os-numeros')) desenhar(true); };
 const cartao = (t, v, s) => `<section class="bloco"><h2>${t}</h2><p class="maior"><b>${v}</b></p><p class="dica">${s}</p></section>`;
 const numeros = {
-  entra() { NU.de ||= maisDias(hoje(), -30); NU.ate ||= hoje(); NU.d = null; if (pode('gestao')) lerNU().catch(erro); },
+  entra() { NU.de ||= maisDias(hoje(), -30); NU.ate ||= hoje(); NU.d = null; esqueceNumeros(); if (pode('gestao')) lerNU().catch(erro); },
   render() {
     const cab = `<header class="cab"><div><h1>Números da assistência</h1><p class="dica">Tempos, orçamentos, retornos e atrasos no período escolhido.</p></div></header>`;
     if (!pode('gestao')) return `${cab}<p class="vazio">Esta tela é só para a gestão.</p>`;
@@ -257,7 +258,7 @@ const numeros = {
       ${cartao('Tempo esperando peça', tempo(d.peca.horas), `${plural(d.peca.n, 'peça chegou', 'peças chegaram')} no período (da encomenda até chegar). Esperando agora: ${d.peca.esperando}.`)}
       ${cartao('Orçamentos aprovados e recusados', `${d.aprovados} a ${d.recusados}`, tot ? `${Math.round((d.aprovados * 100) / tot)}% aprovados (contam as aprovações e recusas registradas na OS).` : 'Nenhuma resposta registrada no período.')}</div>
       <section class="bloco"><h2>Retornos em garantia por técnico</h2>${d.retornos.length ? `<div class="rola"><table class="tab"><thead><tr><th>Técnico</th><th class="d">Voltaram</th><th class="d">Entregues no período</th></tr></thead><tbody>${d.retornos.map((r) => `<tr><td>${esc(r.nome || 'Sem técnico')}</td><td class="d">${r.retornos}</td><td class="d">${r.entregues}</td></tr>`).join('')}</tbody></table></div>` : '<p class="dica">Nenhum retorno em garantia no período.</p>'}</section>
-      <section class="bloco"><h2>Atrasados por motivo</h2>${d.atrasados.length ? `<ul class="a8-lista">${d.atrasados.map((a) => `<li><div>${esc(a.motivo)}</div><b>${a.n}</b></li>`).join('')}</ul><p class="dica">OS com prazo dentro do período que passaram dele.</p>` : '<p class="dica">Nenhuma OS com prazo neste período passou dele.</p>'}</section>`;
+      <section class="bloco"><h2>Atrasados por motivo</h2>${d.atrasados.length ? `<ul class="a8-lista">${d.atrasados.map((a) => `<li><div>${esc(a.motivo)}</div><b>${a.n}</b></li>`).join('')}</ul><p class="dica">OS com prazo dentro do período que passaram dele.</p>` : '<p class="dica">Nenhuma OS com prazo neste período passou dele.</p>'}</section>${blocoNumeros(NU.de, NU.ate)}`;
   },
   envia: { async a8Per(d) { NU.de = d.de; NU.ate = d.ate; await lerNU(); } },
 };

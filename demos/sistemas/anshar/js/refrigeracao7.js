@@ -3,6 +3,7 @@
 // - Telas: material reservado (#/rf-material), documentos com vencimento (#/rf-docs), PMOC do mês (#/rf-parcial),
 //   cilindros pesados (#/rf-cilindros) e ferramentas (#/rf-ferramentas, no lugar da tela da parte 6).
 // Contas sem tela em refrigeracao7-regras.js. Quem confere tudo é o banco.
+import { cilFora, limiteCil, tolTxt } from './refrigeracao9-regras.js';
 import { esc, ico, hoje, maisDias, dataBR, horaBR, plural, janela, toast, zap, encolhe, confirma } from './util.js';
 import { S, por, pode, carregar } from './ponte.js';
 import { folhaP, tabelaP } from './extra.js';
@@ -204,20 +205,22 @@ function editarCil(c) {
 function pesar(c, cuida) {
   const sai = !c.fora;
   janela({ titulo: `${sai ? 'Saída' : 'Volta'} do cilindro ${c.codigo}`, botao: 'Registrar o peso', corpo: `${sai ? (cuida ? `<label>Quem vai levar<select name="pessoa">${opcoes(equipe(), S.ctx.eu)}</select></label>` : '') : `<p>Saiu com <b>${esc(c.fora.nome || 'alguém')}</b> pesando ${kg(c.fora.saida)}.</p>`}<label>Peso na balança (kg)<input name="peso" required inputmode="decimal" maxlength="8"></label><label>Observação<input name="obs" maxlength="300"></label>`,
-    async envia(d) { await rpc('rf_pesar', { p_cilindro: c.id, p: { ...d, acao: sai ? 'saida' : 'volta' } }); toast(sai ? 'Saída registrada' : 'Volta registrada'); relê('cil'); } });
+    async envia(d) { await rpc('rf_pesar', { p_cilindro: c.id, p: { ...d, acao: sai ? 'saida' : 'volta' } }); const w = sai ? null : (await rpc('rf_cilindros', { p_espaco: S.espaco })).lista.find((y) => y.id === c.id)?.pesagens[0], tol = w && await rpc('rf_cil_tol', { p_espaco: S.espaco });
+      if (w && cilFora(w, tol)) toast(`Atenção: diferença de ${kg(Math.abs(w.diferenca))} entre a balança e as OS, acima do aceitável`, 'erro'); else toast(sai ? 'Saída registrada' : 'Volta registrada, dentro do normal'); relê('cil'); } });
 }
-const difTxt = (w) => (w.volta == null ? 'ainda fora' : Math.abs(Number(w.diferenca)) < 0.05 ? 'confere com as OS' : Number(w.diferenca) > 0 ? `${kg(w.diferenca)} sem anotação em OS` : `anotado ${kg(-w.diferenca)} a mais que a balança`);
+const difTxt = (w, tol) => (w.volta == null ? 'ainda fora' : !cilFora(w, tol) ? 'normal, confere com as OS' : Number(w.diferenca) > 0 ? `${kg(w.diferenca)} sem anotação em OS` : `anotado ${kg(-w.diferenca)} a mais que a balança`);
 const telaCil = {
   entra() { G.delete('cil'); },
   render() {
-    const x = ler('cil', () => rpc('rf_cilindros', { p_espaco: S.espaco })), d = x.d;
-    const t = cab('Cilindros de gás', 'Peso na saída e na volta, comparado com o que foi anotado nas OS.', d?.cuida ? `<button class="bt bt-pri" data-a="cilNovo">${ico('mais')}Novo cilindro</button>` : '');
+    const x = ler('cil', () => rpc('rf_cilindros', { p_espaco: S.espaco })), d = x.d, tol = ler('cil:tol', () => quieto('rf_cil_tol', { p_espaco: S.espaco })).d || { valor: 50, tipo: 'g' };
+    const t = cab('Cilindros de gás', 'Peso na saída e na volta, comparado com o que foi anotado nas OS.', d?.cuida ? `<button class="bt" data-a="cilTol">Diferença aceitável</button><button class="bt bt-pri" data-a="cilNovo">${ico('mais')}Novo cilindro</button>` : '');
     if (!d) return t + espera(x, 'Buscando os cilindros…');
-    return t + (d.lista.length ? d.lista.map((c) => `<section class="bloco-p"><h2>${esc(c.codigo)} <small>${esc(c.gas)}${c.ativo ? '' : ', fora da lista'}</small></h2><p>${c.fora ? `Com ${esc(c.fora.nome || 'alguém')} desde ${dataBR(c.fora.em)}, saiu com ${kg(c.fora.saida)}` : 'Na empresa'}</p>
+    return t + `<p class="dica">Diferença de até ${tolTxt(tol)} entre a balança e as OS é normal.</p>` + (d.lista.length ? d.lista.map((c) => `<section class="bloco-p"><h2>${esc(c.codigo)} <small>${esc(c.gas)}${c.ativo ? '' : ', fora da lista'}</small></h2><p>${c.fora ? `Com ${esc(c.fora.nome || 'alguém')} desde ${dataBR(c.fora.em)}, saiu com ${kg(c.fora.saida)}` : 'Na empresa'}</p>
       <div class="rf7-bts">${d.pesa && c.ativo && (!c.fora || d.cuida || c.fora.pessoa === S.ctx.eu) ? `<button class="bt bt-mini bt-pri" data-a="cilPesar" data-id="${esc(c.id)}">${c.fora ? 'Pesar a volta' : 'Pesar a saída'}</button>` : ''}${d.cuida ? `<button class="link" data-a="cilEd" data-id="${esc(c.id)}">Editar</button>` : ''}</div>
-      ${c.pesagens.length ? `<ul class="curta">${c.pesagens.map((w) => `<li><span><b>${dataBR(w.saida_em)} · ${esc(w.nome || '')}</b><small>Saiu ${kg(w.saida)}${w.volta == null ? '' : `, voltou ${kg(w.volta)}: usado ${kg(w.pesado)}`}. Anotado nas OS: ${kg(w.anotado)}${w.oss.length ? ` (${esc(w.oss.map((o) => `pedido ${o.pedido}: ${num(o.colocado)}`).join(', '))})` : ''}</small><small class="${w.volta != null && Math.abs(Number(w.diferenca)) >= 0.05 ? 'rf7-falta' : ''}">${difTxt(w)}</small></span></li>`).join('')}</ul>` : ''}</section>`).join('') : '<p class="vazio">Nenhum cilindro cadastrado.</p>');
+      ${c.pesagens.length ? `<ul class="curta">${c.pesagens.map((w) => `<li><span><b>${dataBR(w.saida_em)} · ${esc(w.nome || '')}</b><small>Saiu ${kg(w.saida)}${w.volta == null ? '' : `, voltou ${kg(w.volta)}: usado ${kg(w.pesado)}`}. Anotado nas OS: ${kg(w.anotado)}${w.oss.length ? ` (${esc(w.oss.map((o) => `pedido ${o.pedido}: ${num(o.colocado)}`).join(', '))})` : ''}</small><small class="${cilFora(w, tol) ? 'rf7-falta' : ''}">${difTxt(w, tol)}</small></span></li>`).join('')}</ul>` : ''}</section>`).join('') : '<p class="vazio">Nenhum cilindro cadastrado.</p>');
   },
   acoes: {
+    cilTol: async () => { const t = await rpc('rf_cil_tol', { p_espaco: S.espaco }); janela({ titulo: 'Diferença aceitável no cilindro', botao: 'Salvar', corpo: `<p class="dica">Até esse tanto de diferença entre a balança e o anotado nas OS, a pesagem aparece como normal. Acima, vira aviso.</p><div class="dois"><label>Quanto<input name="valor" required inputmode="decimal" maxlength="6" value="${esc(num(t.valor))}"></label><label>Medido em<select name="tipo">${opcoes([['g', 'gramas'], ['pct', '% do que saiu']], t.tipo)}</select></label></div>`, async envia(d) { await rpc('rf_cil_tol_salvar', { p_espaco: S.espaco, p_valor: Number(String(d.valor).replace(/\./g, '').replace(',', '.')), p_tipo: d.tipo }); toast('Salvo'); relê('cil'); } }); },
     cilNovo: () => editarCil(null), cilEd: (b) => editarCil(G.get('cil').d.lista.find((c) => c.id === b.dataset.id)),
     cilPesar: (b) => { const d = G.get('cil').d; pesar(d.lista.find((c) => c.id === b.dataset.id), d.cuida); },
   },

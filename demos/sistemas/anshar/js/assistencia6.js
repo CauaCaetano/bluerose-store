@@ -219,7 +219,7 @@ export function bloco(P, x) {
     g && pode('gestao') && P.etapa === 'pronto' && !ab && parado >= prazoRetirada() && `<button class="link perigo" data-a="a6Aband">Fazer termo de abandono</button>`,
     ab && `<button class="link" data-a="a6AbandImp">Imprimir o termo de abandono</button>`,
   ].filter(Boolean);
-  const dev = g && pecas.length && (pode('mover') || pode('vender')) ? `<details class="a6-dev"><summary>Peça separada e não usada?</summary><ul class="curta">${pecas.map((i) => `<li><span>${esc(i.descricao)}<small>${Number(i.qtd)} un.</small></span><button class="link" data-a="a6Dev" data-id="${i.id}">Devolver ao estoque</button></li>`).join('')}</ul></details>` : '';
+  const dev = g && pecas.length && (pode('mover') || pode('vender')) ? `<details class="a6-dev"><summary>Peça não usada ou não serviu?</summary><ul class="curta">${pecas.map((i) => `<li><span>${esc(i.descricao)}<small>${Number(i.qtd)} un.</small></span><button class="link" data-a="a9Tira" data-id="${i.id}" data-qtd="${Number(i.qtd)}" data-nome="${esc(i.descricao)}">Tirar da OS</button></li>`).join('')}</ul></details>` : '';
   return `<section class="bloco a6-os"><h2>Mais desta OS</h2>${linhas.length ? `<ul class="curta">${linhas.join('')}</ul>` : ''}<div class="pilha">${bts.join('')}</div>${dev}</section>`;
 }
 

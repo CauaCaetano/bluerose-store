@@ -5,6 +5,7 @@
 // - Peça trocada na OS: também sem internet (fila neste aparelho, só da pessoa que fez).
 // - Início: "PMOC do mês atrasado". Cliente: lembretes de limpeza já feitos. Ferramentas (#/rf-ferramentas): com quem está cada uma.
 // Regras sem tela em refrigeracao6-regras.js. Quem confere tudo é o banco.
+import { editarOnde, buscaAparelho, ligaBusca } from './refrigeracao9.js';
 import { esc, ico, hoje, maisDias, dataBR, horaBR, plural, janela, toast, brl, zap, qtdBR, encolhe, novoId, confirma } from './util.js';
 import { S, por, pode, carregar } from './ponte.js';
 import { papel } from './extra.js';
@@ -176,8 +177,8 @@ function fichaHTML(id) {
   const servs = (h?.servicos || []).slice(0, 12);
   return `<header class="cab"><div>${vertudo() ? `<a class="volta" href="#/cliente/${esc(a.cliente_id)}">${ico('voltar')}${esc(a.cliente || 'Cliente')}</a>` : '<a class="volta" href="#/agenda">' + ico('voltar') + 'Agenda</a>'}<h1>${esc(a.nome)}</h1><p>${esc([a.cliente, a.local, e.etiqueta].filter(Boolean).join(' · '))}${a.desativado ? `. <b class="tarde">Saiu em ${dataBR(a.desativado)}</b>` : ''}</p></div><div class="cab-dir"><a class="bt" href="#/rf-aparelhos">${ico('busca')}Ler outra etiqueta</a></div></header>
   <div class="rf6-ficha">
-    <section class="bloco"><h2>Ficha técnica</h2><dl class="fatos">${dado('Fabricante', a.marca)}${dado('Modelo', e.modelo)}${dado('Capacidade', e.btu && `${e.btu} BTU`)}${dado('Número de série', a.serie)}${dado('Fluido', e.gas)}${dado('Tensão', e.tensao)}${dado('Tipo', e.tipo)}${dado('Onde está', e.local)}${dado('Instalado em', a.instalado && dataBR(a.instalado))}${dado('Próxima manutenção', a.proxima && dataBR(a.proxima))}</dl>
-      ${![a.marca, e.modelo, e.btu, a.serie, e.gas, e.tensao].some(Boolean) ? '<p class="nada">Nada preenchido ainda.</p>' : ''}${ed ? `<button class="bt" data-a="f6Edita">${ico('ajustes')}Preencher a ficha</button>` : ''}</section>
+    <section class="bloco"><h2>Ficha técnica</h2><dl class="fatos">${dado('Fabricante', a.marca)}${dado('Modelo', e.modelo)}${dado('Capacidade', e.btu && `${e.btu} BTU`)}${dado('Número de série', a.serie)}${dado('Fluido', e.gas)}${dado('Tensão', e.tensao)}${dado('Tipo', e.tipo)}${dado('Andar', e.andar)}${dado('Onde está', e.local)}${dado('Instalado em', a.instalado && dataBR(a.instalado))}${dado('Próxima manutenção', a.proxima && dataBR(a.proxima))}</dl>
+      ${![a.marca, e.modelo, e.btu, a.serie, e.gas, e.tensao].some(Boolean) ? '<p class="nada">Nada preenchido ainda.</p>' : ''}${ed ? `<button class="bt" data-a="f6Edita">${ico('ajustes')}Preencher a ficha</button> <button class="bt" data-a="f9Onde">${ico('local')}Andar e ambiente</button>` : ''}</section>
     <section class="bloco"><h2>Foto da etiqueta de fábrica</h2>${f.foto ? `<img class="rf6-foto" src="${esc(f.foto)}" alt="Etiqueta de fábrica de ${esc(a.nome)}"><p class="dica">Tirada em ${dataBR(f.foto_em)}${f.foto_por ? ` por ${esc(f.foto_por)}` : ''}.</p>` : '<p class="nada">Sem foto ainda. A etiqueta de fábrica tem modelo, série, fluido e tensão.</p>'}
       ${ed ? `<label class="bt poe-foto">${ico('foto')}${f.foto ? 'Tirar outra foto' : 'Tirar foto da etiqueta'}<input type="file" accept="image/*" capture="environment" data-f6foto class="so-leitor"></label>` : ''}</section>
     <section class="bloco"><h2>Etiqueta para colar no aparelho</h2>${f.codigo ? `<div class="rf6-etq-tela">${etiquetaHTML({ ...a, ...e, codigo: f.codigo }, { qr: qrSVG(linkEtiqueta(location.href, f.codigo), 'QR que abre a ficha deste aparelho'), empresa: S.cfg.nome, telefone: S.cfg.telefone })}</div><p class="dica">Código ${esc(codigoBonito(f.codigo))}. A câmera do celular lê o QR e abre esta ficha.</p><button class="bt" data-a="f6Imprime">${ico('imprimir')}Imprimir etiqueta</button>` : `<p class="nada">Este aparelho ainda não tem etiqueta.</p>${S.ctx.grava ? `<button class="bt bt-pri" data-a="f6Cria">${ico('mais')}Criar o código e a etiqueta</button>` : ''}`}</section>
@@ -206,9 +207,9 @@ const telaAp = {
     return `<header class="cab"><div><h1>Ler a etiqueta do aparelho</h1><p>Aponte a câmera para o QR colado na máquina, ou digite o código de 6 letras e números.</p></div></header>
     <section class="bloco-p rf6-ler">${temLeitor() ? `<button class="bt bt-pri bt-cheio" data-a="f6Cam">${ico('foto')}Ler com a câmera</button><div class="rf6-cam" hidden><video playsinline muted aria-label="Imagem da câmera"></video><button class="bt" data-a="f6Para">Parar a câmera</button></div>` : '<p class="dica">Pela câmera do celular: abra a câmera, aponte para o QR da etiqueta e toque no link que aparecer.</p>'}
       <form data-f="f6Cod" class="rf6-cod"><label for="f6c">Código da etiqueta</label><div class="linha-f"><input id="f6c" name="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7P-2QX" required><button class="bt bt-pri">Abrir</button></div></form>
-      <p class="dica">${vertudo() ? 'Para imprimir a etiqueta de um aparelho, abra o cliente e toque em “Ficha e etiqueta”.' : 'Abre os aparelhos dos clientes que estão na sua agenda.'}</p></section>`;
+      <p class="dica">${vertudo() ? 'Para imprimir a etiqueta de um aparelho, abra o cliente e toque em “Ficha e etiqueta”.' : 'Abre os aparelhos dos clientes que estão na sua agenda.'}</p></section>${buscaAparelho()}`;
   },
-  depois(t, { a }) { if (!a) setTimeout(() => t.querySelector('#f6c')?.focus({ preventScroll: true }), 0); },
+  depois(t, { a }) { if (!a) { ligaBusca(t); setTimeout(() => t.querySelector('#f6c')?.focus({ preventScroll: true }), 0); } },
   envia: { f6Cod: (d) => abrirCodigo(d.c) },
   acoes: {
     rf7GasAp: (b) => gasDoAparelho(b.dataset.id),
@@ -221,6 +222,7 @@ const telaAp = {
     },
     f6Para: () => paraCamera(),
     f6Edita: (b, { a }) => editarFicha(a),
+    f9Onde(b, { a }) { editarOnde(FIC.get(a).f.aparelho, () => lerFicha(a)); },
     async f6Cria(b, { a }) { await S.api.rpc('rf_etiqueta', { p_equipamento: a }); toast('Código criado: imprima a etiqueta e cole no aparelho'); await lerFicha(a); },
     f6Imprime(b, { a }) { const { f } = FIC.get(a) || {}; if (!f?.codigo) return; papel(`<div class="rf6-folha-etq">${etiquetaHTML({ ...f.aparelho, ...(f.aparelho.extra || {}), codigo: f.codigo }, { qr: qrSVG(linkEtiqueta(location.href, f.codigo), 'QR do aparelho'), empresa: S.cfg.nome, telefone: S.cfg.telefone })}</div>`); },
     async f6TiraP(b, { a }) { if (!(await confirma('Tirar este registro de peça?', 'Use só se foi lançado por engano.', 'Tirar registro'))) return; await S.api.rpc('rf_peca_apagar', { p_id: b.dataset.id }); toast('Registro tirado'); await lerFicha(a); },

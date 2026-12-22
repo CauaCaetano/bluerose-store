@@ -15,7 +15,7 @@ import { extrasDe, comPreset, montar } from './perfil-regras.js';
 import { ler as lerLocal, gravar as gravarLocal, fora, pendentes } from './campo.js';
 import { bloco5, acoes5, enviarFila5, antesDoCertificado, tiraPendentes, extraCert, rotas5, menu5, demo5, minimoTd, editarMinimo, avisoComprar } from './dedetizacao5.js';
 import { venc7, restr7, bloco7, calda7, campos7, ler7, salva7, rotas7, menu7, embrulha7, demo7 } from './dedetizacao7.js';
-import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
+import { area9, bloco9 } from './dedetizacao9.js'; import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
 import { campos6, ler6, salva6, loteFefo, avisoFefo, docsTd6, modelo6, envio6, avisoDia6, avisos6, enviarFila6, bloco6, horasParado, parado, registraEnvio, textoNova, carroLote, epi6, topoRota6, grupoRota6, visitaRota6, rotas6, menu6, embrulha6, demo6, abrirDocCert } from './dedetizacao6.js';
 import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
@@ -124,7 +124,7 @@ function linhaProd(x = {}) {
       : `<input type="hidden" data-p="lote_id" value="${esc(sel?.id || '')}">${ls.length > 1 ? `<div class="dd-lotes" role="group" aria-label="Lote usado de ${esc(c.nome)}"><span class="dd-lt-t">Qual lote você usou?</span>${ls.map((l) => `<button type="button" class="dd-tg${l.validade && l.validade < hoje() ? ' dd-lt-venc' : ''}" data-dd="lote" data-lid="${esc(l.id)}" aria-pressed="${l.id === sel?.id}"><b>${esc(l.lote)}</b><small>${l.validade ? `${l.validade < hoje() ? 'venceu' : 'val.'} ${dataBR(l.validade)}` : 'sem validade'}${qtdLote(l, c.un_uso) ? ` · ${esc(qtdLote(l, c.un_uso))}` : ''}</small>${carroLote(l.id, c.un_uso)}</button>`).join('')}</div>${sel ? avisoFefo(sel, ls.filter((l) => loteVale(l))) : '<p class="dd-venc">Toque no lote que você usou.</p>'}` : `<p class="dd-dil">Lote <b>${esc(esc1.lote)}</b>${esc1.validade ? `, validade ${dataBR(esc1.validade)}` : ''}${qtdLote(esc1, c.un_uso) ? ` · ${esc(qtdLote(esc1, c.un_uso))}` : ''} ${carroLote(esc1.id, c.un_uso)}</p>`}`;
     return `<fieldset class="dd-prod dd-prod-c" data-pid="${esc(c.id)}" data-x="${guarda}"><legend><b>${esc(c.nome)}</b><small>${esc([[c.principio, c.concentracao].filter(Boolean).join(' '), c.registro && `reg. ${c.registro}`].filter(Boolean).join(' · '))}</small></legend>
     <label>Quantidade usada<span class="dd-q"><input data-p="uso" inputmode="decimal" maxlength="12" value="${esc(x.uso ?? '')}" placeholder="0"><i>${esc(x.un || c.un_uso || 'un')}</i></span></label>
-    ${calda7(c)}
+    ${area9(c)}${calda7(c)}
     ${lote}
     <p class="dd-dil">Diluição: <b>${esc(x.diluicao || c.diluicao || 'pronto para uso')}</b></p>${(ls.length ? vence : venc) ? '<p class="dd-venc" role="alert">Lote vencido: não use.</p>' : ''}${tira}</fieldset>`;
   }
@@ -296,7 +296,7 @@ export function blocoDedet(P) {
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${blocoCert(P, a)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },
@@ -332,7 +332,7 @@ const aplicar = {
     ${fim ? '' : venc7() + restr7(P)}${!fim && P.agendado ? avisoDia6(diaDe(P.agendado)) : ''}${!fim && P.responsavel === S.ctx.eu && P.agendado && diaDe(P.agendado) === hoje() ? epi6() : ''}<div class="dd-rapida">
       <section class="bloco dd-onde"><h2>Onde e o quê</h2>${end ? `<p class="dd-end">${esc(end)}</p><a class="bt" href="${esc(mapa(end))}" target="_blank" rel="noopener">${ico('local')}Abrir no mapa</a>` : '<p class="tarde">Sem endereço.</p>'}${c?.telefone ? ` <a class="bt" href="tel:${esc(c.telefone.replace(/[^\d+]/g, ''))}">Ligar para o cliente</a>` : ''}
         ${P.descricao ? `<h3 class="dd-sub">Instruções</h3><p class="dd-instr">${esc(P.descricao)}</p>` : ''}${lista.length ? `<ul class="dd-lista">${lista.map((x) => `<li class="${x.ok ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>` : ''}
-        ${h.length ? `<details class="dd-hist"><summary>Histórico do local (${h.length})</summary><ul class="curta">${h.map((x) => `<li><span><b>${dataBR(x.feito_em)}</b> · ${esc((x.pragas || []).join(', '))}<small>${esc((x.produtos || []).map((y) => [y.nome, y.qtd, y.lote && `lote ${y.lote}`].filter(Boolean).join(' ')).join('; '))}${x.obs ? ` · ${esc(x.obs)}` : ''} · ${esc(x.aplicador || '')}</small></span></li>`).join('')}</ul></details>` : ''}${bloco6(P, { campo: true })}${bloco7(P, { campo: true })}${bloco8(P, APL.get(P.id))}</section>
+        ${h.length ? `<details class="dd-hist"><summary>Histórico do local (${h.length})</summary><ul class="curta">${h.map((x) => `<li><span><b>${dataBR(x.feito_em)}</b> · ${esc((x.pragas || []).join(', '))}<small>${esc((x.produtos || []).map((y) => [y.nome, y.qtd, y.lote && `lote ${y.lote}`].filter(Boolean).join(' ')).join('; '))}${x.obs ? ` · ${esc(x.obs)}` : ''} · ${esc(x.aplicador || '')}</small></span></li>`).join('')}</ul></details>` : ''}${bloco6(P, { campo: true })}${bloco7(P, { campo: true })}${bloco8(P, APL.get(P.id))}${bloco9(P)}</section>
       <form class="dd-form" data-f="ddq" novalidate><div data-envio="${P.id}">${estadoEnvio(P.id)}</div><div data-ddf="rapido">${formApl(d, { rapido: true })}</div>
         <fieldset class="dd-fotos" data-fotosbox>${fotosHTML(id, ap)}</fieldset>
         ${bloco5(P, { campo: true })}

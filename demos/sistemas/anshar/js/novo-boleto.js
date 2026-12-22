@@ -4,7 +4,7 @@
 // Na demonstração tudo é simulado no aparelho, sem rede, e dá para simular o cliente pagando para ver a baixa automática.
 import { esc, $$, ico, brl, dataBR, hoje, plural, janela, confirma, toast, zap } from './util.js';
 import { S, por, pode, tem } from './dados.js';
-import { desenhar } from './app.js';
+import { desenhar } from './app.js'; import { quemPaga } from './ponte.js';
 import { executar, receberAviso, PROVEDORES } from './boleto-nucleo.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo-boleto.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'novo-boleto.css'; document.head.append(l); }
@@ -52,7 +52,7 @@ function textoZap(l) {
   if (a.length === 1) return `${cab} Segue o boleto de ${b.descricao}: ${brl(b.valor)}, vence em ${dataBR(b.vencimento)}.${b.linha_digitavel ? `\n\nLinha digitável:\n${b.linha_digitavel}` : ''}${b.pix_copia ? `\n\nOu pague por Pix (copia e cola):\n${b.pix_copia}` : ''}${b.pdf_url ? `\n\nBoleto em PDF: ${b.pdf_url}` : ''}`;
   return `${cab} Segue o carnê (${plural(a.length, 'parcela em aberto', 'parcelas em aberto')}):${a.map((x) => `\n\n${x.parcela}/${x.parcelas} · vence ${dataBR(x.vencimento)} · ${brl(x.valor)}${x.linha_digitavel ? `\n${x.linha_digitavel}` : ''}${x.pdf_url ? `\n${x.pdf_url}` : ''}`).join('')}`;
 }
-function enviaZap(l) { const b = l[0]; if (!b?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(b.telefone, textoZap(l)); }
+function enviaZap(l) { l = l.map((x) => quemPaga(x, x.cliente_id)); const b = l[0]; if (!b?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(b.telefone, textoZap(l)); }
 async function copiar(t, o) { try { await navigator.clipboard.writeText(t); toast(`${o} copiado`); } catch { toast('Não deu para copiar. Selecione o texto e copie.', 'erro'); } }
 function imprimir(l) {
   const imp = document.getElementById('impresso'); if (!imp) return; const e = FS.est;

@@ -149,7 +149,7 @@ const artCel = (k, h) => { const a = artAlerta(k.pm_art_validade, h, avDias()); 
 const pmocT = {
   entra() { M.l = null; if (tem('agenda') && vertudo()) lerPmoc().catch((e) => toast(e.message, 'erro')); },
   render() {
-    const cab = `<header class="cab"><div><h1>PMOC</h1><p>O plano de manutenção de cada contrato, pronto para imprimir. Em cima, o que vence primeiro.</p></div><div class="cab-dir">${pode('gestao') ? '<button type="button" class="bt" data-rf-listas>Listas por tipo de serviço</button><button type="button" class="bt" data-rf-cfg>Aviso da ART e motivos</button>' : ''}<a class="bt" href="#/contratos">Contratos</a></div></header>`;
+    const cab = `<header class="cab"><div><h1>PMOC</h1><p>O plano de manutenção de cada contrato, pronto para imprimir. Em cima, o que vence primeiro.</p></div><div class="cab-dir">${pode('gestao') ? '<button type="button" class="bt" data-rf-listas>Listas por tipo de serviço</button><button type="button" class="bt" data-rf-cfg>Aviso da ART e motivos</button>' : ''}<a class="bt" href="#/rf-pacote">Pacote por cliente</a><a class="bt" href="#/contratos">Contratos</a></div></header>`;
     if (!tem('agenda')) return `${cab}<div class="vazio"><p>O PMOC sai dos contratos de manutenção, que fazem parte do plano Equipe.</p>${pode('dono') ? '<a class="bt bt-pri" href="#/ajustes?aba=plano">Ver os planos</a>' : ''}</div>`;
     if (!vertudo()) return `${cab}<p class="vazio">O PMOC é de quem cuida dos contratos. As suas visitas estão na agenda.</p>`;
     if (!M.l) return `${cab}<p class="nada">Buscando os contratos…</p>`;
@@ -233,7 +233,7 @@ function trocarAparelho(o) {
 async function relatorioCliente(k, chave = 'passado', de0, ate0) {
   const h = hoje(), per = de0 ? { de: de0, ate: ate0 } : periodoRel(chave, h);
   const o = await S.api.rpc('rf_relatorio', { p_contrato: k.id, p_de: per.de, p_ate: per.ate }); o.assinaturas = await S.api.rpc('rf_assinaturas', { p_contrato: k.id, p_de: o.de || per.de, p_ate: o.ate || per.ate }).catch(() => []); o.rt = await S.api.rpc('rf_rt', { p_contrato: k.id }).catch(() => null); // parte 6: nome e registro do RT
-  const html = relatorioHTML(o, { gerado: h }), n = contasRel(o), tel = o.cliente?.telefone;
+  o.pend = (await S.api.rpc('rf_pendencias', { p_espaco: S.espaco, p_contrato: k.id }).catch(() => null))?.lista; const html = relatorioHTML(o, { gerado: h }), n = contasRel(o), tel = o.cliente?.telefone;
   const j = janela({ titulo: `Relatório para o cliente, contrato ${k.numero}`, largo: true, botao: '', corpo: `<div class="rf-chips" role="group" aria-label="Período">${PERIODOS_REL.map(([c, t]) => `<button type="button" class="rf-chip" data-rp="${c}" aria-pressed="${!de0 && c === chave}">${t}</button>`).join('')}</div>
     <div class="dois rf-rel-per"><label>De<input type="date" name="de" value="${esc(o.de)}"></label><label>Até<input type="date" name="ate" value="${esc(o.ate)}" max="${h}"></label></div>
     <div class="rf-acoes"><button type="button" class="bt bt-pri" data-rr="papel">${ico('imprimir')}Imprimir ou salvar em PDF</button>${tel ? '<button type="button" class="bt" data-rr="zap">Mandar pelo WhatsApp</button>' : ''}<span class="dica">${n.feitas} de ${plural(n.previstas, 'visita prevista', 'visitas previstas')} feitas${n.nao ? `, ${plural(n.nao, 'não concluída', 'não concluídas')}` : ''}. Sai como está no sistema, sem editar.</span></div>

@@ -1,9 +1,10 @@
 // Anshar · parte 8 (47-operacao8.sql): pedido de compra da equipe, produtividade, custos da OS, abastecimento, mínimo por local,
 // equipamentos e EPI, ocorrências, compra recebida em partes, rota do dia e preço por BTU. Contas sem tela: operacao8-regras.js.
+import { temposRf9 } from './refrigeracao9.js';
 import { esc, ico, brl, hoje, maisDias, dataBR, dataCurta, horaBR, diaDe, janela, confirma, toast, plural, encolhe, qtdBR, num } from './util.js';
 import { S, por, pode, tem, amigavel, nomePessoa, carregar } from './ponte.js';
 import { desenhar } from './app.js';
-import { avisos } from './avisos.js';
+import { avisos } from './avisos.js'; import { blocoCuidados } from './geral9.js';
 import { ramo } from './perfil.js';
 import { pertoPrimeiro } from './certificado-folha.js';
 import { FONTES } from './geral6-regras.js';
@@ -95,6 +96,7 @@ const produtividade = {
     return `${cab(T, d.todos ? 'Uma linha por pessoa, pelo responsável de cada pedido.' : 'Os seus números no período.')}
     <form class="filtros" data-f="p8per"><label>De <input type="date" name="ini" value="${PR.ini}" required></label><label>Até <input type="date" name="fim" value="${PR.fim}" required></label><button class="bt">Ver</button></form>
     ${d.pessoas.length ? tabela(cols, d.pessoas.map((p) => [esc(p.nome), p.com_tempo ? `${horas(p.minutos)}<small>${p.com_tempo} de ${plural(p.concluidos, 'serviço', 'serviços')} com horário</small>` : '<small>sem horário marcado</small>', p.concluidos, p.media != null ? horas(p.media) : '', p.retornos, p.parados, ...(d.ve_dinheiro ? [brl(p.recebido)] : [])])) : '<p class="vazio">Ninguém com serviço neste período. Os números aparecem quando os pedidos têm responsável e são entregues.</p>'}
+    ${temposRf9(PR.ini, PR.fim)}
     <section class="bloco-p p8-fontes"><h2>De onde vem cada número</h2><ul>
     <li><b>Horas trabalhadas:</b> soma do tempo entre "Marcar que cheguei" e "Marcar que saí" dos serviços entregues no período. Sem esses toques, usa o início e o fim do serviço. Só conta de 2 minutos a 3 dias.</li>
     <li><b>Serviços concluídos:</b> pedidos entregues no período em que a pessoa é a responsável. Venda de balcão não entra.</li>
@@ -125,14 +127,14 @@ function abastecer() {
 const abastecimento = {
   entra() { AB.d = null; lerAB(); },
   render() {
-    const T = 'Abastecimento';
+    const T = 'Abastecimento e manutenção';
     if (!AB.d) return esperando(T, AB);
     const d = AB.d, g = consumoGeral(d.carros);
     return `${cab(T, 'Anote cada abastecimento com o hodômetro. O sistema faz o km por litro e o custo por km.', S.ctx.grava ? `${d.cuida ? `<button class="bt" data-a="p8carro">${ico('mais')}Novo carro</button>` : ''}<button class="bt bt-pri" data-a="p8abast">Anotar abastecimento</button>` : '')}
     ${d.ve_custo ? `<section class="bloco-p p8-km"><h2>Custo do km</h2><p>Configurado hoje: <b>${d.valor_km != null ? brl(d.valor_km) : 'nenhum'}</b>. Nos abastecimentos: <b>${g ? `${brl(g.custoKm)} por km` : 'precisa de 2 abastecimentos do mesmo carro'}</b>.</p>
       ${g && d.muda_km ? `<p><button class="bt" data-a="p8usakm" data-v="${g.custoKm}">Usar este valor</button></p><p class="dica">O real é só combustível. Se o seu valor inclui desgaste do carro, some por conta própria.</p>` : ''}</section>` : ''}
     ${d.carros.length ? d.carros.map((c) => { const k = consumo(c.registros); return `<section class="bloco-p${c.ativo ? '' : ' p8-parado'}"><h2>${esc(c.nome)}${c.placa ? ` <span>${esc(c.placa)}</span>` : ''}</h2><p class="dica">${c.pessoa ? `Usa: ${esc(c.pessoa)}. ` : ''}${k ? `${n2(k.kml)} km por litro e ${brl(k.custoKm)} por km, em ${n2(k.km)} km.` : 'Ainda sem média.'} ${d.cuida ? `<button class="link" data-a="p8carro" data-id="${c.id}">Editar</button>` : ''}</p>
-      ${c.registros.length ? tabela([['Data'], ['Quem'], ['Litros', 1], ['Valor', 1], ['Hodômetro', 1], ['', 1]], [...c.registros].reverse().slice(0, 15).map((a) => [dataBR(a.dia), esc(a.quem), n2(a.litros), brl(a.valor), n2(a.hodometro), `<span class="p8-bts">${a.tem_foto ? `<button class="link" data-a="p8afoto" data-id="${a.id}">Cupom</button>` : ''}${S.ctx.grava && (a.meu || d.cuida) ? `<button class="link" data-a="p8aapaga" data-id="${a.id}">Apagar</button>` : ''}</span>`])) : '<p class="nada">Nenhum abastecimento.</p>'}</section>`; }).join('') : `<p class="vazio">Nenhum carro ainda. ${d.cuida ? 'Toque em "Novo carro" para começar.' : 'Peça à gestão para cadastrar o seu carro.'}</p>`}`;
+      ${c.registros.length ? tabela([['Data'], ['Quem'], ['Litros', 1], ['Valor', 1], ['Hodômetro', 1], ['', 1]], [...c.registros].reverse().slice(0, 15).map((a) => [dataBR(a.dia), esc(a.quem), n2(a.litros), brl(a.valor), n2(a.hodometro), `<span class="p8-bts">${a.tem_foto ? `<button class="link" data-a="p8afoto" data-id="${a.id}">Cupom</button>` : ''}${S.ctx.grava && (a.meu || d.cuida) ? `<button class="link" data-a="p8aapaga" data-id="${a.id}">Apagar</button>` : ''}</span>`])) : '<p class="nada">Nenhum abastecimento.</p>'}${blocoCuidados(c)}</section>`; }).join('') : `<p class="vazio">Nenhum carro ainda. ${d.cuida ? 'Toque em "Novo carro" para começar.' : 'Peça à gestão para cadastrar o seu carro.'}</p>`}`;
   },
   acoes: {
     p8carro(b) { carroForm(AB.d.carros.find((c) => c.id === b.dataset.id)); }, p8abast: () => abastecer(),

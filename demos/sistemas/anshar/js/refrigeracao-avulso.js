@@ -4,9 +4,10 @@
 // Na OS: lançar material quebrado (3,5 m, 0,8 kg), colher a assinatura e o comprovante com garantia (A4, 80 mm e WhatsApp).
 // Na agenda: ligar, WhatsApp, mapa e "Estou a caminho" num toque. E a importação do histórico de manutenção de antes do Anshar.
 // Regras sem tela em refrigeracao5-regras.js. Quem confere tudo é o banco.
+import { marcaCaminho } from './refrigeracao9.js';
 import { lerBTU, precoDoAparelho } from './operacao8.js';
 import { esc, ico, brl, hoje, maisDias, dataBR, plural, janela, toast, zap, qtdBR, diaDe, num, confirma, baixarCSV } from './util.js';
-import { S, por, pode, tem, carregar, nomePessoa, saldo, linkOrcamento, mensagens } from './ponte.js';
+import { S, por, pode, tem, carregar, nomePessoa, saldo, linkOrcamento, mensagens, alvo } from './ponte.js';
 import { papel, linkMapa, enderecoUn } from './extra.js';
 import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
@@ -162,7 +163,7 @@ export const acoesToque = {
   rfLiga: (b) => ligar(por('clientes', pedidoDe(b).cliente_id)),
   rfZap(b) { const p = pedidoDe(b), c = por('clientes', p.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, `Olá, ${String(c.nome).split(' ')[0]}! Aqui é da ${S.cfg.nome}, sobre o serviço ${p.numero} (${p.titulo}).`); },
   rfMapa(b) { const p = pedidoDe(b), e = p.endereco || por('clientes', p.cliente_id)?.endereco; if (!e) throw new Error('Este serviço não tem endereço.'); open(linkMapa(e), '_blank', 'noopener'); },
-  rfCaminho(b) { const p = pedidoDe(b), c = por('clientes', p.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); let t = ''; try { t = mensagens(p).caminho; } catch { t = ''; } zap(c.telefone, t || textoCaminho({ cliente: c.nome, tecnico: p.responsavel ? nomePessoa(p.responsavel) : '', empresa: S.cfg.nome })); toast('WhatsApp aberto com a mensagem pronta'); },
+  rfCaminho(b) { const p = pedidoDe(b), c = alvo(por('clientes', p.cliente_id), 'caminho'); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); let t = ''; try { t = mensagens(p).caminho; } catch { t = ''; } zap(c.telefone, t || textoCaminho({ cliente: c.nome, tecnico: p.responsavel ? nomePessoa(p.responsavel) : '', empresa: S.cfg.nome })); toast('WhatsApp aberto com a mensagem pronta'); marcaCaminho(p); },
 };
 
 // ---------------------------------------------------------------- importar o histórico de manutenção (planilha com data, aparelho e serviço)

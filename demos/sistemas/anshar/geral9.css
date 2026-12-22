@@ -1,0 +1,40 @@
+/* Anshar · geral, parte 9 */
+.topo .g9-rap { margin-left: auto; white-space: nowrap; } .topo .g9-rap + .novo { margin-left: 0; }
+body[data-area="estoque"] .g9-rap, body[data-area="financeiro"] .g9-rap { display: none; }
+/* atendimento rápido */
+.g9-rapido { display: grid; gap: 12px; } .g9-campo { position: relative; }
+.g9-sug { position: absolute; z-index: 5; inset: 100% 0 auto; margin: 2px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--linha); box-shadow: 0 8px 24px #0c1a3826; max-height: 260px; overflow-y: auto; }
+.g9-sug button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; align-items: center; padding: 8px 10px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.g9-sug button:hover, .g9-sug button:focus-visible { background: #eef2f8; } .g9-sug small { flex: none; }
+.g9-campo .dica { margin: 4px 0 0; }
+.g9-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.g9-bts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* jeito simples na rua */
+.g9-passos { margin-bottom: 16px; } .g9-passos .g9-bts { margin: 10px 0 4px; }
+.g9-passos ol { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: p; }
+.g9-passos ol li { counter-increment: p; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; min-height: 44px; }
+.g9-passos ol li::before { content: counter(p); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--linha); font-weight: 600; font-size: .875rem; }
+.g9-passos ol li.feito::before { background: #0f6b3c; border-color: #0f6b3c; color: #fff; }
+.g9-passos ol .bt { min-height: 44px; } .g9-passos label.bt { position: relative; cursor: pointer; }
+.g9-um { grid-template-columns: minmax(0, 1fr); } .g9-um .ao-lado { position: static; }
+.g9-mais { margin-top: 16px; background: #fff; border: 1px solid var(--linha); }
+.g9-mais > summary { padding: 14px 16px; font-weight: 600; cursor: pointer; } .g9-mais > summary small { display: block; font-weight: 400; }
+.g9-mais > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 12px 14px; }
+.g9-rua { margin-top: 18px; } .g9-rua .caixinha { padding: 10px 0; } .g9-rua input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; } .g9-rua small { display: block; font-weight: 400; }
+/* material do serviço */
+.g9-lista { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--linha); } .g9-lista summary { cursor: pointer; font-weight: 600; } .g9-lista[open] > * + * { margin-top: 10px; }
+.g9-mlin { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto 44px; gap: 8px; align-items: center; padding: 4px 0; } .g9-mlin span { overflow-wrap: anywhere; } .g9-mlin input { margin: 0; }
+.g9-mat .curta + .bt { margin-top: 8px; }
+/* carro, contatos, acordo e linha do tempo */
+.g9-carro { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linha); } .g9-carro h3 { margin: 0 0 6px; font-size: 1rem; } .g9-carro .bt { margin-top: 8px; } .g9-carro details, .g9-acordo details, .g9-linha { margin-top: 10px; }
+.g9-carro summary, .g9-acordo summary, .g9-linha summary { cursor: pointer; min-height: 32px; }
+.g9-papeis, .g9-contas { border: 1px solid var(--linha); padding: 8px 12px; margin: 0; } .g9-contas { max-height: 240px; overflow-y: auto; }
+.g9-acordo { padding-bottom: 10px; } .g9-acordo + .g9-acordo { border-top: 1px solid var(--linha); padding-top: 10px; } .g9-acordo p small { display: block; }
+.g9-previa { max-height: 220px; overflow-y: auto; }
+.g9-tempo { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--linha); display: grid; gap: 10px; } .g9-tempo span, .g9-tempo small { display: block; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .topo .g9-rap { min-height: 44px; } }
+@media (max-width: 560px) {
+  .topo:has(.unid) { flex-wrap: wrap; gap: 8px; } .topo:has(.unid) .busca-geral { flex: 1 0 100%; } .topo:has(.unid) .unid { flex: 1; max-width: none; min-width: 0; } .topo:has(.unid) .unid select { width: 100%; }
+  .topo .g9-rap { padding: 0 10px; } .topo .g9-rap span { font-size: .8125rem; white-space: normal; line-height: 1.1; text-align: left; max-width: 86px; }
+  .g9-tres { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g9-tres > :last-child { grid-column: 1 / -1; }
+}

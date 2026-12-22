@@ -1,0 +1,15 @@
+/* Anshar · dedetização, parte 9: sobra e descarte, responsável técnico, acidentes, EPI e documentos do cliente. */
+.d9-area { grid-column: 1 / -1; flex: 1 0 100%; display: grid; gap: 4px; } .d9-area:empty { display: none; } .d9-area p, .d9-par { margin: 0; }
+.d9-par { padding: 8px 12px; border: 1px solid var(--amb); border-left-width: 4px; border-radius: var(--r); font-weight: 600; margin: 6px 0; }
+.d9-sec { margin-top: 20px; } .d9-sec h2 { font-size: 1.0625rem; }
+.d9-lista { display: grid; gap: 10px; margin-bottom: 14px; }
+.d9-card { min-width: 0; padding: 14px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--r); display: grid; gap: 8px; }
+.d9-card h3, .d9-card h2 { margin: 0; font-size: 1.0625rem; overflow-wrap: anywhere; } .d9-card p, .d9-card ul { margin: 0; overflow-wrap: anywhere; }
+.d9-card small { color: var(--cinza); } .d9-card.grave { border-left: 4px solid var(--verm); }
+.d9-bts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.d9-itens { list-style: none; padding: 0; } .d9-itens li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--linha); }
+.d9-itens small { display: block; }
+.d9-pad { width: 100%; max-width: 450px; height: 170px; background: #fff; border: 1px solid var(--linha); border-radius: var(--r); touch-action: none; }
+.d9-ret { display: block; margin-top: 6px; } .d9-ret select { display: block; width: 100%; max-width: 220px; }
+.d9-ficha table { width: 100%; border-collapse: collapse; } .d9-ficha th, .d9-ficha td { border: 1px solid #999; padding: 4px 6px; text-align: left; font-size: 12px; }
+.d9-assina { margin-top: 36px; width: 300px; } .d9-assina img { display: block; max-width: 100%; height: 90px; object-fit: contain; } .d9-assina span { display: block; border-top: 1px solid #000; padding-top: 4px; }

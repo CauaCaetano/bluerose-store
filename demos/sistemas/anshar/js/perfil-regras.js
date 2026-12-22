@@ -79,6 +79,7 @@ Object.assign(DO_RAMO, { 'os-aparelho': 'assistencia', 'os-paradas': 'assistenci
 Object.assign(DO_RAMO, { 'os-usados': 'assistencia', 'os-preorc': 'assistencia', 'os-qualidade': 'assistencia' }); // assistência parte 6 (37-assistencia6.sql)
 Object.assign(DO_RAMO, { 'os-bancada': 'assistencia' }); // assistência parte 7 (40-assistencia7.sql)
 Object.assign(DO_RAMO, { 'os-lote': 'assistencia', 'os-conferencia': 'assistencia', 'os-fora': 'assistencia', 'os-contestados': 'assistencia', 'os-numeros': 'assistencia' }); MANTER.assistencia.push('os-conferencia', 'os-fora', 'os-contestados', 'os-numeros', 'os-lote'); // assistência parte 8 (45-assistencia8.sql)
+Object.assign(DO_RAMO, { 'os-reserva': 'assistencia', 'os-sucata': 'assistencia' }); MANTER.assistencia.push('os-reserva', 'os-sucata'); // assistência parte 9 (51-assistencia9.sql)
 Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
 Object.assign(DO_RAMO, { 'dedet-envios': 'dedetizacao', 'dedet-reclamacoes': 'dedetizacao', 'dedet-equipe': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-envios', 'dedet-reclamacoes', 'dedet-equipe'); // dedetização parte 6 (38-dedetizacao6.sql)
 Object.assign(DO_RAMO, { 'dedet-contratos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-contratos'); // dedetização parte 7 (42-dedetizacao7.sql)

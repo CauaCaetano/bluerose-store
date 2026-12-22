@@ -1,0 +1,12 @@
+/* refrigeração parte 9: pendências, pacote do PMOC, tempos e busca do aparelho */
+.rf9-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rf9-lista li { border: 1px solid var(--linha, #ccd3e0); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.rf9-lista small { display: block; opacity: .8; }
+.rf9-bts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rf9-urg { color: #9b1c1c; font-weight: 700; }
+.rf9-mini { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+.rf9-foto { max-width: 100%; height: auto; }
+.rf9-pac .pm-tit + .pm-lei { margin-bottom: 12px; }
+@media print { .rf9-pac > * { break-before: page; } .rf9-pac > :first-child { break-before: auto; } }
+
+.bloco-p > form:has([data-rf9cli]) { display: grid; gap: 12px; } .bloco-p > form:has([data-rf9cli]) > .bt { justify-self: start; }

@@ -1,6 +1,6 @@
 // Agenda: dia, semana e mês. Arrastar muda o dia e a pessoa; clicar no + marca um serviço novo.
 import { esc, ico, hoje, maisDias, diaDe, horaBR, dataCurta, diaSemana, MESES, toast, plural, janela, confirma } from './util.js';
-import { S, por, pode, ETAPAS, avatar, nomePessoa, junta, mensagens } from './ponte.js';
+import { S, por, pode, ETAPAS, avatar, nomePessoa, junta, mensagens, alvo } from './ponte.js';
 import { zap } from './util.js';
 import { mais, feriado, ausente, folhaP, tabelaP, rota } from './extra.js';
 import { feito, desenhar, ir } from './app.js';
@@ -15,7 +15,7 @@ const diaAlvo = () => (modo === 'dia' ? base : hoje());
 // uma mensagem por cliente: abre o WhatsApp de um em um e marca quem já foi avisado
 function confirmar(d) { const l = doDia(d).filter((p) => p.etapa !== 'concluido'); if (!l.length) throw new Error(`Nada marcado para ${dataCurta(d)}.`);
   const j = janela({ titulo: `Confirmar os clientes de ${diaSemana(d)}, ${dataCurta(d)}`, largo: true, botao: '', corpo: `<p>Toque em cada um para abrir o WhatsApp com a mensagem pronta.</p><ul class="curta">${l.map((p) => { const c = por('clientes', p.cliente_id); return `<li><span><b>${horaBR(p.agendado)} ${esc(c?.nome || 'Sem cliente')}</b><small>${esc(p.titulo)}</small></span>${c?.telefone ? `<button type="button" class="bt bt-mini" data-z="${p.id}">${ico('zap')}Confirmar</button>` : '<small class="nada">sem WhatsApp</small>'}</li>`; }).join('')}</ul>` });
-  j.d.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => { const p = por('pedidos', b.dataset.z); zap(por('clientes', p.cliente_id).telefone, mensagens(p).visita); b.innerHTML = `${ico('ok')}Avisado`; }; }); }
+  j.d.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => { const p = por('pedidos', b.dataset.z); zap(alvo(por('clientes', p.cliente_id), 'visita').telefone, mensagens(p).visita); b.innerHTML = `${ico('ok')}Avisado`; }; }); }
 const seg = (d) => maisDias(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7)), mesDe = (d) => d.slice(0, 7), fimDe = (p) => new Date(p.agendado).getTime() + (p.duracao || 60) * 60000;
 const move = () => S.ctx.grava && pode('mover') && S.ctx.cargo !== 'tecnico';
 const janelaDe = () => { if (modo === 'dia') return [base, base]; if (modo === 'semana') return [seg(base), maisDias(seg(base), 6)]; const a = seg(mesDe(base) + '-01'); return [a, maisDias(a, 41)]; };

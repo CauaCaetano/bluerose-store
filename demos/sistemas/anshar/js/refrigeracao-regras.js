@@ -1,5 +1,6 @@
 // Anshar · refrigeração: regras sem tela (nome do aparelho, rotinas do PMOC, o que vence primeiro e a folha do plano para imprimir).
 // Arquivo sem DOM, para ler e testar fácil. Tudo o que vem do banco passa por esc().
+import { pendHTML } from './refrigeracao9-regras.js';
 import { esc, dataBR, maisDias, diaDe, plural, horaBR } from './util.js';
 import { rtRel } from './refrigeracao6-regras.js'; // parte 6: responsável técnico no relatório do cliente
 
@@ -249,6 +250,7 @@ export function relatorioHTML(o, { gerado } = {}) {
   <section><h3>Visitas</h3>${n.visitas.length ? `<table class="pm-tab"><thead><tr><th>Data</th><th>OS</th><th>Técnico</th><th>Situação</th><th>Rotinas</th></tr></thead><tbody>${n.visitas.map((v) => { const d = v.ap.reduce((s2, y) => s2 + y.devidas, 0), f = v.ap.reduce((s2, y) => s2 + y.feito + y.na, 0); return `<tr><td>${dataBR(v.data)}</td><td>${esc(num(v))}</td><td>${esc(v.tecnico || '')}</td><td>${sitVisita(v)}</td><td>${v.etapa === 'concluido' || f ? `${f} de ${d}` : '—'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma visita neste período.</p>'}</section>
   <section><h3>Rotinas por aparelho</h3>${n.porAp.length ? `<table class="pm-tab"><thead><tr><th>Aparelho</th><th>Visitas</th><th>Feitas</th><th>Não se aplica</th><th>Pendentes</th></tr></thead><tbody>${n.porAp.map((z) => `<tr><td>${esc(z.aparelho.nome)}</td><td>${z.visitas}</td><td>${z.feito} de ${z.devidas}</td><td>${z.na}${z.naMotivos.length ? `<small class="pm-na">${z.naMotivos.slice(0, 6).map((x) => `${dataBR(x.data)}, ${esc(x.t)}: ${esc(x.motivo || 'sem motivo anotado')}`).join('<br>')}</small>` : ''}</td><td class="${z.pend ? 'pm-venc' : ''}">${z.pend}${z.pendentes.length ? `<small class="pm-na">${z.pendentes.slice(0, 6).map((x) => `${dataBR(x.data)}, ${esc(x.t)}`).join('<br>')}</small>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma visita concluída neste período.</p>'}</section>
   ${(o.trocas || []).filter((t) => t.data >= o.de && t.data <= o.ate).length ? trocasHTML(o.trocas.filter((t) => t.data >= o.de && t.data <= o.ate)) : ''}
+  ${pendHTML(o.pend, o.de, o.ate)}
   ${assinaturasHTML(o.assinaturas || [])}
   ${rtRel(o.rt)}
   ${fotos.length ? `<section><h3>Fotos${Number(o.fotos_total) > fotos.length ? ` <small>(${fotos.length} de ${o.fotos_total})</small>` : ''}</h3><div class="rf-rel-fotos">${fotos.map((f) => { const v = visita(f.pedido); return `<figure><img src="${esc(f.foto)}" alt="${esc(f.legenda || 'Foto da visita')}"><figcaption>${esc(f.legenda || 'Foto')}${v ? `, visita de ${dataBR(v.data)}` : ''}</figcaption></figure>`; }).join('')}</div></section>` : ''}

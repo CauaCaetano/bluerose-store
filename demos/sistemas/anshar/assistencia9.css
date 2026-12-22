@@ -1,0 +1,17 @@
+/* assistência parte 9 (51-assistencia9.sql) */
+.a9-lista { list-style: none; margin: 0 0 10px; padding: 0; }
+.a9-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.a9-lista li > div { min-width: 0; overflow-wrap: anywhere; } .a9-lista small { display: block; }
+.a9-bts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.a9-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .a9-mini img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+.a9-espera { border: 2px solid var(--linha); border-radius: 8px; padding: 10px 12px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.a9-conta { border: 1px solid var(--linha); border-radius: 8px; padding: 10px 12px; margin: 8px 0; } .a9-conta p { margin: 0 0 6px; }
+.a9-pecas { display: grid; gap: 8px; } .a9-peca { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: end; }
+.a9-peca label { min-width: 0; margin: 0; } .a9-peca input { width: 100%; min-width: 0; box-sizing: border-box; }
+.a9-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 8px; } .a9-nums p { margin: 0; }
+:is(.t-os-reserva, .t-os-sucata) .bloco, .t-os-numeros .a9-bloco { background: #fff; border: 1px solid var(--linha); padding: 16px 18px; margin: 0 0 16px; }
+/* página pública do link */
+.a9-conf { max-width: 560px; margin: 0 auto; padding: 16px; } .a9-conf label { display: block; margin: 0 0 12px; } .a9-conf input, .a9-conf textarea { width: 100%; box-sizing: border-box; }
+.a9-conf .bt { width: 100%; margin: 0 0 8px; } .a9-texto { font-size: 1.1em; white-space: pre-wrap; overflow-wrap: anywhere; } .a9-foto { display: block; width: 100%; border-radius: 8px; margin: 0 0 8px; }
+.a9-aviso { border: 2px solid var(--linha); border-radius: 8px; padding: 12px; }
+.a9-assina { margin-top: 48px; }

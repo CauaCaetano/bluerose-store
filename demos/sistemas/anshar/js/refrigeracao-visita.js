@@ -2,6 +2,7 @@
 // "não consegui concluir" com motivo (vira recado e avisa o escritório) e o histórico do aparelho a um toque.
 // Tudo passa pela fila do campo.js: sem internet fica guardado, mostra "esperando internet" e sobe sozinho. Quem confere é o banco (24-refrigeracao2.sql).
 // Parte 3 (25-refrigeracao3.sql): "não se aplica" pede o porquê; "não consegui concluir" já remarca a volta e leva fotos.
+import { blocoRf9, acoesRf9 } from './refrigeracao9.js'; // parte 9: problema no aparelho e tempo do atendimento
 import { esc, ico, dataBR, horaBR, plural, janela, toast, hoje, maisDias, encolhe } from './util.js';
 import { S, por, pode } from './ponte.js';
 import { desenhar } from './app.js';
@@ -51,10 +52,10 @@ export function blocoRefri(P) {
   const bts = [(doPedido(P).length || P.contrato_id) && `<button class="bt" data-a="rfHist">${ico('olho')}Histórico do aparelho</button>`,
     ABERTA.includes(P.etapa) && S.ctx.grava && pode('mover') && '<button class="bt" data-a="rfFalhou">Não consegui concluir</button>'].filter(Boolean);
   if (bts.length) partes.push(`<section class="bloco"><h2>Na visita</h2><div class="pilha">${bts.join('')}</div></section>`);
-  partes.push(blocoAvulso(P), blocoRf6(P), blocoRf7(P));
+  partes.push(blocoRf9(P), blocoAvulso(P), blocoRf6(P), blocoRf7(P));
   return partes.join('');
 }
-export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()), ...acoesAvulso(P), ...acoesRf6(P), ...acoesRf7(P) });
+export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()), ...acoesAvulso(P), ...acoesRf6(P), ...acoesRf7(P), ...acoesRf9(P) });
 
 // ---------------------------------------------------------------- agenda do dia: o que espera internet e os 2 botões do técnico
 export function botoesAgenda(p) {
