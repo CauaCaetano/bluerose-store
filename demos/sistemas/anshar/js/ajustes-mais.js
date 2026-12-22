@@ -1,7 +1,6 @@
 // Administração, segunda parte. Cada função daqui responde a uma reclamação real anotada em RECLAMACOES.md.
 import { esc, $, ico, num, dataBR, horaBR, janela, confirma, toast, plural, brl, hoje, maisDias, diaDe, lerCSV, baixarCSV, semAcento, acha, qtdBR } from './util.js';
 import { S, PLANOS, CARGOS, por, pode, tem, lerContexto, salvarConfig, saldo, nomePessoa } from './ponte.js';
-import { comNomes } from './geral8-regras.js';
 import { feito, desenhar, filtrando } from './app.js';
 import { folhaP, tabelaP, mais } from './extra.js';
 
@@ -9,7 +8,6 @@ const vivo = (p) => !['concluido', 'cancelado'].includes(p.etapa);
 const nomeP = (id) => S.ctx.equipe.find((x) => x.id === id)?.nome || 'Cliente, pelo link';
 const somaP = (l) => l.reduce((s, p) => s + Number(p.total), 0);
 const tarefa = async (titulo, prazo, obs, repetir = 'nao') => { await S.api.inserir('tarefas', { titulo, para: S.ctx.eu, prazo, repetir, obs }); };
-function baixaTexto(nome, txt, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
 // ---------------------------------------------------------------- contas e permissões
 const TELAS = { vendas: ['Pedidos', 'Venda rápida', 'Clientes'], servicos: ['Agenda', 'Pedidos'], estoque: ['Produtos e serviços', 'Entradas e saídas', 'Compras', 'Fornecedores'], financeiro: ['Caixa', 'Contas', 'Resultado'] };
@@ -52,7 +50,7 @@ export function blocoPlano() {
     ${p ? `<p>O plano que serve é o <b>${p.nome}</b>. Por mês sai ${rs(p.mensal)}. No ano, pagando mês a mês, dá ${rs(p.mensal * 12)}; no anual, ${rs(p.anual)}: você fica com ${rs(p.mensal * 12 - p.anual)}. Por pessoa, com ${n}, dá ${brl(p.mensal / n)} por mês.</p>` : '<p>Acima de 20 pessoas, fale com a gente antes: (16) 99150-0746.</p>'}</section>
   <section class="bloco-p"><h2>Sem surpresa na cobrança</h2><p>${a.proxima ? `A próxima é em ${dataBR(a.proxima)}${a.valor ? `, de ${brl(a.valor)}` : ''}. Dá para criar uma tarefa que avisa 10 dias antes.` : 'Quando houver data de cobrança, ela aparece aqui e dá para criar um aviso 10 dias antes.'}</p>${a.proxima && S.ctx.grava ? `<button class="bt" data-a="avisaPlano">${ico('sino')}Avisar 10 dias antes</button>` : ''}
     <h3>Se a mensalidade atrasar</h3><p>Ver, pesquisar, imprimir e baixar tudo continua liberado. Só gravar coisa nova fica parado até acertar.</p></section>
-  <section class="bloco-p"><h2>Se quiser sair</h2><ol class="passo-i"><li>Baixe a cópia completa dos dados. Ela é sua.</li><li>Abra Minha conta, no site, e escolha Cancelar. Não precisa ligar para ninguém e não tem multa.</li><li>O acesso segue até o fim do que já foi pago.</li></ol><div class="cab-dir" style="justify-content:flex-start"><button class="bt" data-a="copia">${ico('baixar')}Baixar cópia completa</button>${pode('dono') && !S.demo ? '<a class="bt" href="../../../app/">Abrir Minha conta</a>' : ''}</div></section>`;
+  <section class="bloco-p"><h2>Se quiser sair</h2><ol class="passo-i"><li>Baixe a cópia completa dos dados. Ela é sua.</li><li>Abra Minha conta, no site, e escolha Cancelar. Não precisa ligar para ninguém e não tem multa.</li><li>O acesso segue até o fim do que já foi pago.</li></ol><div class="cab-dir" style="justify-content:flex-start"><button class="bt" data-a="copia">${ico('baixar')}Baixar tudo em Excel</button>${pode('dono') && !S.demo ? '<a class="bt" href="../../../app/">Abrir Minha conta</a>' : ''}</div></section>`;
 }
 
 // ---------------------------------------------------------------- histórico
@@ -87,7 +85,7 @@ export function importar(tipo) {
 }
 const modelo = (t) => baixarCSV(`modelo-${t}.csv`, [Object.fromEntries(COLUNAS[t].map((k, i) => [k, EXEMPLO[t][i]]))]);
 export const blocoImporta = () => `<section class="bloco-p largo-t"><h2>Trazer do sistema antigo ou da planilha</h2><p>Você vê as primeiras linhas antes de confirmar. O que já existe aqui não entra duas vezes, e o arquivo baixado daqui também volta por aqui.</p><table class="tab"><tbody>${['clientes', 'itens', ...(tem('estoque') ? ['fornecedores'] : [])].map((t) => `<tr><td><b>${TIT[t][0].toUpperCase() + TIT[t].slice(1)}</b></td><td class="ac"><button class="link" data-a="modeloI" data-t="${t}">Baixar modelo</button><button class="link" data-a="traz" data-t="${t}">Importar ${TIT[t]}</button></td></tr>`).join('')}</tbody></table></section>
-  <section class="bloco-p largo-t"><h2>Cópia completa</h2><p>Um arquivo só, com tudo o que a sua empresa tem aqui. Guarde no computador ou no pendrive. Continua liberado com a mensalidade vencida.</p><div class="cab-dir" style="justify-content:flex-start"><button class="bt bt-pri" data-a="copia">${ico('baixar')}Baixar cópia completa</button>${S.ctx.grava ? '<button class="bt" data-a="lembraCopia">Lembrar todo mês</button>' : ''}</div>${ultima() ? `<p class="dica">Última cópia baixada neste aparelho: ${dataBR(ultima())}.</p>` : ''}</section>`;
+  <section class="bloco-p largo-t"><h2>Cópia completa</h2><p>Uma planilha do Excel com tudo o que a sua empresa lançou aqui, uma aba para cada assunto. Fotos e PDFs não cabem em planilha: continuam abrindo no sistema. Continua liberado com a mensalidade vencida.</p><div class="cab-dir" style="justify-content:flex-start"><button class="bt bt-pri" data-a="copia">${ico('baixar')}Baixar tudo em Excel</button>${S.ctx.grava ? '<button class="bt" data-a="lembraCopia">Lembrar todo mês</button>' : ''}</div>${ultima() ? `<p class="dica">Última cópia baixada neste aparelho: ${dataBR(ultima())}.</p>` : ''}</section>`;
 const chaveC = () => 'anshar-copia:' + S.espaco, ultima = () => { try { return localStorage.getItem(chaveC()); } catch { return null; } };
 
 export const digitaA = (t) => { if (t.matches('[data-hb]')) { fh2.q = t.value; filtrando(); return true; } if (t.matches('[data-buscau]')) { buscaU = t.value; filtrando(); return true; } return false; };
@@ -110,9 +108,12 @@ export const acoesA = {
   async avisaPlano() { const q = maisDias(S.plano.proxima.slice(0, 10), -10), t = 'Conferir a mensalidade do Anshar'; if (S.D.tarefas.some((x) => !x.feita_em && x.titulo === t)) throw new Error('Esse aviso já está nas suas tarefas.'); await tarefa(t, q < hoje() ? hoje() : q, `Cobrança em ${dataBR(S.plano.proxima)}.`); await feito('Aviso criado nas suas tarefas', 'tarefas'); },
   soH(b) { fh2.so = b.dataset.k; desenhar(true); },
   modeloI(b) { modelo(b.dataset.t); },
-  async lembraCopia() { const t = 'Baixar a cópia dos dados da empresa'; if (S.D.tarefas.some((x) => !x.feita_em && x.titulo === t)) throw new Error('Esse lembrete já está nas suas tarefas.'); await tarefa(t, maisDias(hoje(), 30), 'Administração, Importar e exportar, Baixar cópia completa.', 'mes'); await feito('Lembrete criado, todo mês', 'tarefas'); },
-  async copia() { const T = ['config', 'unidades', 'clientes', 'itens', 'saldos', 'pedidos', 'pedido_itens', 'equipamentos', 'tarefas', 'notas', ...(tem('estoque') ? ['movimentos', 'fornecedores', 'compras'] : []), ...(pode('financeiro') ? ['lancamentos', 'fixos'] : [])], o = { empresa: S.cfg.nome, quando: new Date().toISOString(), sistema: 'Anshar' }; let n = 0;
-    for (const t of T) { const l = await S.api.listar(t); o[t] = l.map(({ token, ...x }) => x); n += l.length; } for (const t of T) o[t] = comNomes(o[t], o.pedidos, o.clientes); if (pode('admin')) for (const [t, l] of Object.entries(await S.api.rpc('g8_copia', { p_espaco: S.espaco }) || {})) { o[t] = comNomes(l, o.pedidos, o.clientes); n += l.length; } if (S.D.banco?.[0]) o.banco = S.D.banco; baixaTexto(`anshar-copia-${hoje()}.json`, JSON.stringify(o, null, 1), 'application/json'); try { localStorage.setItem(chaveC(), hoje()); } catch { /* sem armazenamento */ } desenhar(true); toast(`Cópia baixada, com ${plural(n, 'registro', 'registros')}`); },
+  async lembraCopia() { const t = 'Baixar a cópia dos dados da empresa'; if (S.D.tarefas.some((x) => !x.feita_em && x.titulo === t)) throw new Error('Esse lembrete já está nas suas tarefas.'); await tarefa(t, maisDias(hoje(), 30), 'Administração, Importar e exportar, Baixar tudo em Excel.', 'mes'); await feito('Lembrete criado, todo mês', 'tarefas'); },
+  async copia(b) { if (!pode('admin')) throw new Error('A cópia completa é para quem administra.'); const t0 = b?.innerHTML; if (b) b.disabled = true;
+    try { const m = await import('./copia.js'), d = await m.buscaTudo((t, i) => S.api.rpc('copia', { p_espaco: S.espaco, p_tabela: t, p_pular: i }), (a, z) => { if (b) b.textContent = `Preparando ${a} de ${z}`; });
+      const arq = await m.pastaExcel(d, S.ctx.equipe || [], S.cfg.nome || 'empresa', new Date().toISOString()), a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = `anshar-copia-${hoje()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      try { localStorage.setItem(chaveC(), hoje()); } catch { /* sem armazenamento */ } desenhar(true); toast(`Planilha baixada, com ${plural(Object.values(d).reduce((s, x) => s + x.length, 0), 'registro', 'registros')}`);
+    } finally { if (b?.isConnected) { b.disabled = false; b.innerHTML = t0; } } },
 };
 export async function voltaH(h) { const v = daVolta(h), k = Object.keys(v); if (!k.length) return; if (!(await confirma('Voltar como era?', `${nomeH(h)} volta ao que estava antes de ${dataBR(h.criado)} às ${horaBR(h.criado)}. Esta volta também fica no histórico.`, 'Voltar como era', false))) return false; await S.api.alterar(h.tabela, h.registro, v); await feito('Voltou como era', h.tabela); return true; }
 export const imprimeH = (l, linha) => folhaP('Histórico', plural(l.length, 'mudança', 'mudanças'), tabelaP([['Quando'], ['Quem'], ['O quê'], ['Mudança']], l.map(linha)));
