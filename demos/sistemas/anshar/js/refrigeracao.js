@@ -7,6 +7,7 @@ import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
 import { TIPOS, BTUS, GASES, MARCAS, LOCAIS, OUTRO, escolha, nomeAparelho, fichaAparelho, pmocVencendo, pmocHTML, faltaNoPmoc, rotinasDaVisita, proximaDoContrato, ROTINAS, rotinasDoMes, SERVICOS, listaDoTipo, trocaLista, tipoDaLista, artAlerta, motivoFalha, identAparelho, bloqueioPmoc, aparelhoOk, relatorioHTML, textoRel, periodoRel, PERIODOS_REL, contasRel } from './refrigeracao-regras.js';
 import { cfgRf, lerCfgRf, poeCfgRf } from './refrigeracao-visita.js'; // parte 4: aviso da ART e motivos próprios
+import { rotas7, avisos7, demo7, liga7 } from './refrigeracao7.js'; // parte 7: reserva, documentos, PMOC por aparelho, gás, cilindros
 import { rotas6, avisoPmocMes, demo6 } from './refrigeracao6.js'; // parte 6: garantias, ficha do aparelho, PMOC do mês, ferramentas
 import { rotasAvulso, demo5 } from './refrigeracao-avulso.js'; import { semPlanoOficial, motivoSemPlano } from './refrigeracao5-regras.js'; // parte 5: serviço avulso, limpezas e contratos sem plano oficial
 
@@ -169,7 +170,8 @@ const pmocT = {
   acoes: { pmocAbre(b) { return abrirPmoc(b.dataset.id); }, async rfResolve(b) { await S.api.rpc('rf_falha_resolver', { p_id: b.dataset.id }); toast('Marcado como resolvido'); await lerPmoc(); } },
 };
 export const rotas = { pmoc: ['PMOC', 'repete', pmocT, 'agenda'], get 'rf-avulso'() { return rotasAvulso['rf-avulso']; },
-  get 'rf-garantias'() { return rotas6['rf-garantias']; }, get 'rf-aparelhos'() { return rotas6['rf-aparelhos']; }, get 'rf-ferramentas'() { return rotas6['rf-ferramentas']; } }; // as da parte 5 são lidas quando o app monta o menu
+  get 'rf-garantias'() { return rotas6['rf-garantias']; }, get 'rf-aparelhos'() { return rotas6['rf-aparelhos']; }, get 'rf-ferramentas'() { liga7(); return rotas6['rf-ferramentas']; },
+  get 'rf-material'() { return rotas7['rf-material']; }, get 'rf-docs'() { return rotas7['rf-docs']; }, get 'rf-parcial'() { return rotas7['rf-parcial']; }, get 'rf-cilindros'() { return rotas7['rf-cilindros']; } }; // as da parte 5 são lidas quando o app monta o menu
 
 // ---------------------------------------------------------------- parte 4 (29-refrigeracao4.sql)
 // configuração da empresa: com quantos dias de antecedência avisa a ART e os motivos próprios do "não consegui concluir"
@@ -187,7 +189,7 @@ export async function editarCfgRf() {
 
 // aviso no início do dono: ART ou TRT vencendo ou bloqueando o plano
 const AV = { p: null, vez: null };
-export function avisosRefri() { return avisoPmocMes() + avisosArt(); } // parte 6: PMOC do mês atrasado antes da ART
+export function avisosRefri() { return avisoPmocMes() + avisosArt() + avisos7(); } // parte 6: PMOC do mês atrasado antes da ART
 function avisosArt() {
   if (!vertudo() || !tem('agenda')) return '';
   if (!AV.vez && S.api && S.espaco) AV.vez = (S.api.quieto || S.api).rpc('pmoc_painel', { p_espaco: S.espaco }).then((r) => { AV.p = r || {}; desenhar(true); }).catch(() => { AV.vez = null; });
@@ -245,7 +247,7 @@ async function relatorioCliente(k, chave = 'passado', de0, ate0) {
   j.d.querySelector('[data-rr="zap"]')?.addEventListener('click', () => zap(tel, textoRel(o)));
 }
 
-export const menu = [['pmoc', 'PMOC', 'repete', 'agenda'], ['rf-avulso', 'Avulsos e limpezas', 'pedidos'], ['rf-garantias', 'Retornos em garantia', 'voltar'], ['rf-aparelhos', 'Ler etiqueta', 'busca'], ['rf-ferramentas', 'Ferramentas', 'itens']]; // parte 6: garantias, etiqueta do aparelho e ferramentas
+export const menu = [['pmoc', 'PMOC', 'repete', 'agenda'], ['rf-avulso', 'Avulsos e limpezas', 'pedidos'], ['rf-garantias', 'Retornos em garantia', 'voltar'], ['rf-aparelhos', 'Ler etiqueta', 'busca'], ['rf-ferramentas', 'Ferramentas', 'itens'], ['rf-parcial', 'PMOC do mês', 'repete'], ['rf-material', 'Material reservado', 'itens'], ['rf-docs', 'Documentos', 'pedidos'], ['rf-cilindros', 'Cilindros de gás', 'itens']]; // parte 6: garantias, etiqueta do aparelho e ferramentas
 
 // ---------------------------------------------------------------- dados de exemplo (?ramo=refrigeracao)
 export async function demo(api, { ESPACO, id, plano, qtos, db }) {
@@ -276,6 +278,7 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
   for (const [h, titulo, c, n, lista] of [['17:00', 'Higienização de 2 splits', 'Escola Girassol', 'Limpeza de split', ['Lavar os filtros', 'Limpar bandeja e dreno', 'Aplicar bactericida', 'Medir a temperatura de saída', 'Foto do antes e do depois']], ['14:00', 'Manutenção preventiva da câmara fria', 'Mercado Bom Dia', 'Visita técnica', ['Limpar o condensador', 'Conferir a vedação da porta', 'Medir a temperatura interna', 'Conferir o degelo']]])
     await api.rpc('salvar_pedido', { p_espaco: ESPACO, p: { titulo, tipo: 'servico', etapa: 'fila', cliente_id: C[c], responsavel: h === '17:00' ? T1 : T2, agendado: em(0, h), duracao: 120, garantia_dias: 90, itens: [li(n)], lista: lista.map((t) => ({ t })) } });
   await demo6(api, { ESPACO, H, em, T1, T2, sql }).catch((e) => console.warn('exemplo da parte 6 não montou:', e.message));
+  await demo7(api, { ESPACO, H, sql }).catch((e) => console.warn('exemplo da parte 7 não montou:', e.message));
 }
 
 // refrigeração parte 2 (24-refrigeracao2.sql): rotinas marcadas por aparelho, ART vencendo, versão emitida, visita de hoje para o técnico e um "não consegui concluir"

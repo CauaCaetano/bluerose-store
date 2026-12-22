@@ -80,6 +80,7 @@ Object.assign(DO_RAMO, { 'os-usados': 'assistencia', 'os-preorc': 'assistencia',
 Object.assign(DO_RAMO, { 'os-bancada': 'assistencia' }); // assistência parte 7 (40-assistencia7.sql)
 Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
 Object.assign(DO_RAMO, { 'dedet-envios': 'dedetizacao', 'dedet-reclamacoes': 'dedetizacao', 'dedet-equipe': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-envios', 'dedet-reclamacoes', 'dedet-equipe'); // dedetização parte 6 (38-dedetizacao6.sql)
+Object.assign(DO_RAMO, { 'dedet-contratos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-contratos'); // dedetização parte 7 (42-dedetizacao7.sql)
 export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];

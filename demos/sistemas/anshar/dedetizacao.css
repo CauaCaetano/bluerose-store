@@ -215,3 +215,17 @@
 @media print { .cert-reentra { background: #fff; } }
 .d6-carro { display: block; font-weight: 400; font-size: .75rem; } .dd-tg[aria-pressed=true] .d6-carro { color: #fff; } .d6-carro:empty { display: none; }
 .d6-epil .dd-tg[aria-pressed=true] small { color: #fff; }
+/* parte 7 */
+.d7-venc, .d7-restr { margin: 8px 0; padding: 10px 12px; border-left: 4px solid var(--verm); background: var(--amb-c); border-radius: var(--r); overflow-wrap: anywhere; } .d7-venc p, .d7-restr p { margin: 2px 0; }
+.d7-marcas { display: flex; flex-wrap: wrap; gap: 6px; } .d7-marcas span { padding: 2px 8px; border: 1px solid var(--verm); border-radius: 2px; font-weight: 700; }
+.d7-form { display: grid; gap: 10px; min-width: 0; } .d7-form fieldset, .d7-caixas { min-width: 0; }
+.d7-foco { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; align-items: center; margin-bottom: 8px; } .d7-foco select { min-width: 0; width: 100%; }
+.d7-iscas label { display: grid; grid-template-columns: 1fr 72px; gap: 8px; align-items: center; margin-bottom: 6px; } .d7-iscas small { display: block; font-weight: 400; } .d7-iscas input { min-width: 0; }
+.d7-tempo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.d7-calda:empty { display: none; } .d7-calda p { margin: 4px 0; } .d7-passou { color: var(--verm); font-weight: 700; }
+.d7-evo { list-style: none; margin: 0; padding: 0; } .d7-evo li { padding: 6px 0; border-bottom: 1px solid #8884; overflow-wrap: anywhere; } .d7-evo li > span { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; } .d7-evo small { display: block; font-weight: 400; }
+.d7-calda { grid-column: 1 / -1; }
+.d7-n { font-size: .8125rem; font-weight: 600; } .d7-n2 { color: var(--amb); } .d7-n3 { color: var(--verm); }
+.d7-levar small { display: block; }
+.d7-comp li { flex-wrap: wrap; gap: 6px 12px; } .d7-img { display: block; max-width: 100%; height: auto; }
+.d7-ct { margin-bottom: 10px; padding: 14px 18px 16px; background: #fff; border: 1px solid var(--linha); } .d7-ct > h2 { margin-top: 0; } .d7-ct > p { margin: 4px 0; } .d7-ct > .bt { margin-top: 8px; }

@@ -1,16 +1,19 @@
 // Guarda as telas do app (nunca dados da empresa) para abrir rápido e aguentar queda de internet.
 // Letras e biblioteca não mudam: vêm da cópia. O resto: rede primeiro; se ela não responde em 2,5 segundos, abre a cópia e atualiza por trás.
-const V = 'anshar-34';
+const V = 'anshar-36';
 const CASCA = ['app.html', 'anshar.css', 'icone.svg', 'logo.svg', 'manifest.webmanifest', 'icones/192.png', '../../../app/config.js', '../base/supabase.js', 'js/app.js', 'js/ajuda-mais.js', 'js/ajustes-mais.js', 'js/avisos.js', 'js/dados.js', 'js/dinheiro-mais.js', 'js/estoque-mais.js', 'js/extra.js', 'js/folha.js', 'js/orcamento.js', 'js/planos.js', 'js/ponte.js', 'js/t-agenda.js', 'js/t-ajuda.js', 'js/t-ajustes.js', 'js/t-cadastros.js', 'js/t-compras.js', 'js/t-dinheiro.js', 'js/t-entrada.js', 'js/t-hoje.js', 'js/t-pedidos.js', 'js/t-portal.js', 'js/t-tarefas.js', 'js/t-venda.js', 'js/util.js', 'js/novo-vendas.js', 'novo-vendas.css', 'js/novo-servicos.js', 'novo-servicos.css', 'js/novo-estoque.js', 'novo-estoque.css', 'js/novo-financeiro.js', 'novo-financeiro.css', 'js/novo-admin.js', 'novo-admin.css', 'js/novo-fiscal.js', 'js/fiscal-nucleo.js', 'novo-fiscal.css', 'js/novo-extrato.js', 'js/extrato-ler.js', 'novo-extrato.css', 'js/novo-boleto.js', 'js/boleto-nucleo.js', 'novo-boleto.css', 'js/novo-grade.js', 'novo-grade.css', 'js/perfil.js', 'js/perfil-regras.js', 'perfil.css', 'js/assistencia.js', 'js/assistencia-regras.js', 'assistencia.css', 'js/novo-importar.js', 'js/importar-ler.js', 'novo-importar.css', 'js/novo-dedetizacao.js', 'js/certificado-folha.js', 'js/qr.js', 'dedetizacao.css', 'js/campo.js', 'js/refrigeracao.js', 'js/refrigeracao-regras.js', 'js/refrigeracao-visita.js', 'refrigeracao.css'];
 CASCA.push('js/assistencia-telas.js'); // assistência parte 2
 CASCA.push('js/assistencia-mais.js'); // assistência parte 5
 CASCA.push('js/refrigeracao-avulso.js', 'js/refrigeracao5-regras.js'); // refrigeração parte 5
 CASCA.push('js/dedetizacao5.js'); // dedetização parte 5
 CASCA.push('js/geral6.js', 'js/geral6-regras.js', 'geral6.css'); // geral parte 6
+CASCA.push('js/geral7.js', 'js/geral7-regras.js', 'geral7.css'); // geral parte 7
 CASCA.push('js/refrigeracao6.js', 'js/refrigeracao6-regras.js', 'refrigeracao6.css'); // refrigeração parte 6
+CASCA.push('js/refrigeracao7.js', 'js/refrigeracao7-regras.js'); // refrigeração parte 7
 CASCA.push('js/assistencia6.js', 'js/assistencia6-regras.js'); // assistência parte 6
 CASCA.push('js/assistencia7.js'); // assistência parte 7
 CASCA.push('js/dedetizacao6.js'); // dedetização parte 6
+CASCA.push('js/dedetizacao7.js', 'js/dedetizacao7-regras.js'); // dedetização parte 7
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((k) => Promise.all(CASCA.map((x) => k.add(new Request(x, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('anshar-') && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 const guarda = (r, u) => { if (r.ok) { const c = r.clone(); caches.open(V).then((k) => k.put(u, c)); } return r; };

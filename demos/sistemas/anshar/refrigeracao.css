@@ -145,3 +145,20 @@
 .rf-comp-ass { display: grid; justify-items: center; gap: 2px; margin-top: 18px; } .rf-comp-ass img { height: 60px; } .rf-comp-ass span { min-width: 60%; padding-top: 4px; border-top: 1px solid #000; text-align: center; font-size: .8125rem; }
 .recibo.rf-comp td { border: 0; padding: 2px 0; } .recibo.rf-comp .rf-comp-ass img { height: 44px; }
 @media (max-width: 700px) { .rf-av-bts .bt { flex: 1 1 calc(50% - 8px); } .rf-limp-bt { justify-content: flex-start; } .rf-rel-ass { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rf-toque .bt-mini { flex: 1 1 calc(50% - 6px); } }
+
+/* parte 7: urgente, falta de material, documentos, PMOC por aparelho, cilindros e ferramentas */
+.rf7-urg { display: inline-block; justify-self: start; padding: 1px 6px; border-radius: 4px; background: #a51616; color: #fff; font-weight: 700; font-size: .75rem; }
+.rf7-falta { color: #a51616; font-weight: 600; }
+.rf7-item { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: flex-start; }
+.rf7-item > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.rf7-item > .rf7-bts, .rf7-bts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rf7-sit { font-weight: 600; }
+.rf7-sit.rf7-vencido { color: #a51616; }
+.rf7-sit.rf7-vencendo { color: #8a4b00; }
+.rf7-fora { opacity: .65; }
+.rf7-filtros { flex-wrap: wrap; max-width: 100%; }
+.rf7-duas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.rf7-gas span, .rf7-res span { min-width: 0; overflow-wrap: anywhere; }
+.rf7-linha { min-width: 0; }
+.rf7-foto { max-width: 100%; height: auto; }
+.bloco-p progress { width: 100%; }

@@ -8,6 +8,7 @@ import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
 import { seloMarca, seloAgenda, pendentes } from './campo.js';
 import { blocoAvulso, acoesAvulso, botoesToque, acoesToque, histAntigo, linhaAntiga } from './refrigeracao-avulso.js'; // parte 5: serviço avulso, 1 toque na agenda, histórico importado
+import { blocoRf7, acoesRf7 } from './refrigeracao7.js'; // parte 7
 import { blocoRf6, acoesRf6 } from './refrigeracao6.js'; import { pecasHist } from './refrigeracao6-regras.js'; // parte 6: peça trocada, ficha do aparelho, retorno em garantia
 import { rotinasDoMes, SITUACOES, motivoFalha, fichaAparelho, PERIODOS, identAparelho, SUGESTOES_NA, motivoNaOk, motivosDe, motivoParaBanco, FOTOS_FALHA, faltaFazer } from './refrigeracao-regras.js';
 
@@ -50,10 +51,10 @@ export function blocoRefri(P) {
   const bts = [(doPedido(P).length || P.contrato_id) && `<button class="bt" data-a="rfHist">${ico('olho')}Histórico do aparelho</button>`,
     ABERTA.includes(P.etapa) && S.ctx.grava && pode('mover') && '<button class="bt" data-a="rfFalhou">Não consegui concluir</button>'].filter(Boolean);
   if (bts.length) partes.push(`<section class="bloco"><h2>Na visita</h2><div class="pilha">${bts.join('')}</div></section>`);
-  partes.push(blocoAvulso(P), blocoRf6(P));
+  partes.push(blocoAvulso(P), blocoRf6(P), blocoRf7(P));
   return partes.join('');
 }
-export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()), ...acoesAvulso(P), ...acoesRf6(P) });
+export const acoesRefri = (P, recados) => ({ rfRotinas: () => rotinas(P()), rfFalhou: () => naoConcluiu(P(), recados), rfHist: () => historico(P()), ...acoesAvulso(P), ...acoesRf6(P), ...acoesRf7(P) });
 
 // ---------------------------------------------------------------- agenda do dia: o que espera internet e os 2 botões do técnico
 export function botoesAgenda(p) {

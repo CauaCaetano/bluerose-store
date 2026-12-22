@@ -14,6 +14,7 @@ import { ramo } from './perfil.js';
 import { extrasDe, comPreset, montar } from './perfil-regras.js';
 import { ler as lerLocal, gravar as gravarLocal, fora, pendentes } from './campo.js';
 import { bloco5, acoes5, enviarFila5, antesDoCertificado, tiraPendentes, extraCert, rotas5, menu5, demo5, minimoTd, editarMinimo, avisoComprar } from './dedetizacao5.js';
+import { venc7, restr7, bloco7, calda7, campos7, ler7, salva7, rotas7, menu7, embrulha7, demo7 } from './dedetizacao7.js';
 import { campos6, ler6, salva6, loteFefo, avisoFefo, docsTd6, modelo6, envio6, avisoDia6, avisos6, enviarFila6, bloco6, horasParado, parado, registraEnvio, textoNova, carroLote, epi6, topoRota6, grupoRota6, visitaRota6, rotas6, menu6, embrulha6, demo6, abrirDocCert } from './dedetizacao6.js';
 import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
@@ -64,7 +65,7 @@ const ehRede = (e) => e?.rede || fora() || /failed to fetch|network|internet/i.t
 async function salvarApl(id, p, { fin = false } = {}) {
   p = tiraPendentes(id, p); const q = await filaQ();
   if (!fora() && !q.some((x) => x.pedido === id)) {
-    try { const { x6, ...pp } = p; const r = await S.api.rpc('dedet_salvar', { p_pedido: id, p: pp }); await salva6(id, x6); ENVIO.set(id, { quando: new Date().toISOString() }); return { ok: true, r }; } catch (e) { if (!ehRede(e)) throw e; }
+    try { const { x6, x7, ...pp } = p; const r = await S.api.rpc('dedet_salvar', { p_pedido: id, p: pp }); await salva6(id, x6); await salva7(id, x7); ENVIO.set(id, { quando: new Date().toISOString() }); return { ok: true, r }; } catch (e) { if (!ehRede(e)) throw e; }
   }
   // finalizar pedido antes (sem internet) continua valendo mesmo que salve de novo
   const ja = q.find((x) => x.pedido === id)?.fin;
@@ -79,7 +80,7 @@ export async function enviarFilaDedet() {
   for (const x of [...q]) {
     if (x.eu && x.eu !== S.ctx?.eu) continue; // feito por outra pessoa neste aparelho: espera ela entrar de novo
     try {
-      const { x6, ...pp } = x.p; const r = await S.api.rpc('dedet_salvar', { p_pedido: x.pedido, p: pp }); await salva6(x.pedido, x6); APL.set(x.pedido, r); ENVIO.set(x.pedido, { quando: new Date().toISOString() }); n++;
+      const { x6, x7, ...pp } = x.p; const r = await S.api.rpc('dedet_salvar', { p_pedido: x.pedido, p: pp }); await salva6(x.pedido, x6); await salva7(x.pedido, x7); APL.set(x.pedido, r); ENVIO.set(x.pedido, { quando: new Date().toISOString() }); n++;
       if (x.fin) { const f = await S.api.rpc('dedet_finalizar', { p_pedido: x.pedido }); FIN.set(x.pedido, f); CERTS.delete(x.pedido); const P = por('pedidos', x.pedido); if (P && f?.etapa) P.etapa = f.etapa; toast(f?.situacao === 'emitido' ? `Certificado da aplicação ${P?.numero ?? ''} emitido: código ${f.codigo}` : `Aplicação ${P?.numero ?? ''} enviada. Certificado pendente: o escritório acerta e ele sai sozinho.`); }
     }
     catch (e) { if (ehRede(e)) break; toast(`Os dados da aplicação não foram aceitos: ${e.message}`, 'erro'); }
@@ -122,6 +123,7 @@ function linhaProd(x = {}) {
       : `<input type="hidden" data-p="lote_id" value="${esc(sel?.id || '')}">${ls.length > 1 ? `<div class="dd-lotes" role="group" aria-label="Lote usado de ${esc(c.nome)}"><span class="dd-lt-t">Qual lote você usou?</span>${ls.map((l) => `<button type="button" class="dd-tg${l.validade && l.validade < hoje() ? ' dd-lt-venc' : ''}" data-dd="lote" data-lid="${esc(l.id)}" aria-pressed="${l.id === sel?.id}"><b>${esc(l.lote)}</b><small>${l.validade ? `${l.validade < hoje() ? 'venceu' : 'val.'} ${dataBR(l.validade)}` : 'sem validade'}${qtdLote(l, c.un_uso) ? ` · ${esc(qtdLote(l, c.un_uso))}` : ''}</small>${carroLote(l.id, c.un_uso)}</button>`).join('')}</div>${sel ? avisoFefo(sel, ls.filter((l) => loteVale(l))) : '<p class="dd-venc">Toque no lote que você usou.</p>'}` : `<p class="dd-dil">Lote <b>${esc(esc1.lote)}</b>${esc1.validade ? `, validade ${dataBR(esc1.validade)}` : ''}${qtdLote(esc1, c.un_uso) ? ` · ${esc(qtdLote(esc1, c.un_uso))}` : ''} ${carroLote(esc1.id, c.un_uso)}</p>`}`;
     return `<fieldset class="dd-prod dd-prod-c" data-pid="${esc(c.id)}" data-x="${guarda}"><legend><b>${esc(c.nome)}</b><small>${esc([[c.principio, c.concentracao].filter(Boolean).join(' '), c.registro && `reg. ${c.registro}`].filter(Boolean).join(' · '))}</small></legend>
     <label>Quantidade usada<span class="dd-q"><input data-p="uso" inputmode="decimal" maxlength="12" value="${esc(x.uso ?? '')}" placeholder="0"><i>${esc(x.un || c.un_uso || 'un')}</i></span></label>
+    ${calda7(c)}
     ${lote}
     <p class="dd-dil">Diluição: <b>${esc(x.diluicao || c.diluicao || 'pronto para uso')}</b></p>${(ls.length ? vence : venc) ? '<p class="dd-venc" role="alert">Lote vencido: não use.</p>' : ''}${tira}</fieldset>`;
   }
@@ -144,7 +146,7 @@ function formApl(a = {}, { rapido = false } = {}) {
     <label>Cuidados depois da aplicação<textarea name="cuidados" rows="2" maxlength="600" placeholder="Em branco: os do modelo e do produto">${esc(a.cuidados || '')}</textarea></label>
     <label>Observação para o cliente<textarea name="obs" rows="2" maxlength="1000">${esc(a.obs || '')}</textarea></label>`;
   return `${ms.length ? `<label>Modelo de aplicação<select data-modelo name="modelo_id"><option value="">Sem modelo</option>${ms.map((m) => `<option value="${esc(m.id)}" ${m.id === a.modelo_id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select><small class="dica">Preenche ambientes, pragas e produtos. Depois é só ajustar a quantidade e o lote.</small></label>` : ''}
-    ${blocoAmb(a.ambientes || [])}${camposPragas(a.pragas || [])}${campos6(a)}
+    ${blocoAmb(a.ambientes || [])}${camposPragas(a.pragas || [])}${campos6(a)}${campos7(a)}
     <h3 class="dd-sub">Produtos usados</h3><div data-prods>${prods.map(linhaProd).join('')}</div>${sugeridos(a.modelo_id)}${botoesCatalogo()}
     <div class="dois dd-horas">${campoHora('inicio', 'Início', a.inicio)}${campoHora('fim', 'Fim', a.fim)}</div><div class="dd-agora"><button type="button" class="bt" data-dd="agora" data-k="inicio">Comecei agora</button><button type="button" class="bt" data-dd="agora" data-k="fim">Terminei agora</button></div>
     ${rapido ? `<details class="dd-mais"><summary>Reentrada, cuidados, garantia e local</summary><p class="dica">Em branco, vêm do cadastro do produto e do modelo.</p>${tecnico}${prazo}</details>` : tecnico + prazo}`;
@@ -159,7 +161,7 @@ function lerForm(box) {
   return { modelo_id: v('[data-modelo]') || null, ambientes: [...box.querySelectorAll('.dd-amb.on')].map((e) => ({ nome: e.dataset.amb, metodo: e.querySelector('[data-met]').value || null })),
     pragas: [...box.querySelectorAll('[name=praga]:checked')].map((x) => x.value).concat(v('[name=outra]').split(',').map((s) => s.trim()).filter(Boolean)), produtos,
     inicio: iso(v('[data-h=inicio]')), fim: iso(v('[data-h=fim]')), reentrada: v('[name=reentrada]'), metodo: v('[name=metodo]'), cuidados: v('[name=cuidados]'), obs: v('[name=obs]'),
-    local_tipo: v('[name=local_tipo]'), area: v('[name=area]') ? num(v('[name=area]')) : null, garantia_dias: v('[name=garantia_dias]'), retorno_dias: v('[name=retorno_dias]'), x6: ler6(box) };
+    local_tipo: v('[name=local_tipo]'), area: v('[name=area]') ? num(v('[name=area]')) : null, garantia_dias: v('[name=garantia_dias]'), retorno_dias: v('[name=retorno_dias]'), x6: ler6(box), x7: ler7(box) };
 }
 // o modelo escolhido entra no lugar do que estava vazio
 function comModelo(a, m) {
@@ -293,7 +295,7 @@ export function blocoDedet(P) {
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${blocoCert(P, a)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },
@@ -326,10 +328,10 @@ const aplicar = {
     const c = por('clientes', P.cliente_id), end = P.endereco || c?.endereco || '', h = HIST.get(id) || [], d = RASC.get(id) || (ap?.modelo_id || ap?.produtos?.length || !doCliente(P.cliente_id)?.modelo_id ? ap || {} : comModelo(ap || {}, D().modelos.find((m) => m.id === doCliente(P.cliente_id).modelo_id) || { produtos: [] }));
     const fim = P.etapa === 'concluido', lista = (P.lista || []).filter((x) => x?.t);
     return `<header class="cab"><div><a class="volta" href="#/pedido/${P.id}">${ico('voltar')}Aplicação ${P.numero}</a><h1>${esc(c?.nome || P.titulo)}</h1><p>${esc(P.titulo)}${P.agendado ? ` · ${dataCurta(P.agendado)} às ${horaBR(P.agendado)}` : ''}</p></div><span class="etq e-${P.etapa}">${fim ? 'Concluída' : ETAPAS[P.etapa]}</span></header>
-    ${!fim && P.agendado ? avisoDia6(diaDe(P.agendado)) : ''}${!fim && P.responsavel === S.ctx.eu && P.agendado && diaDe(P.agendado) === hoje() ? epi6() : ''}<div class="dd-rapida">
+    ${fim ? '' : venc7() + restr7(P)}${!fim && P.agendado ? avisoDia6(diaDe(P.agendado)) : ''}${!fim && P.responsavel === S.ctx.eu && P.agendado && diaDe(P.agendado) === hoje() ? epi6() : ''}<div class="dd-rapida">
       <section class="bloco dd-onde"><h2>Onde e o quê</h2>${end ? `<p class="dd-end">${esc(end)}</p><a class="bt" href="${esc(mapa(end))}" target="_blank" rel="noopener">${ico('local')}Abrir no mapa</a>` : '<p class="tarde">Sem endereço.</p>'}${c?.telefone ? ` <a class="bt" href="tel:${esc(c.telefone.replace(/[^\d+]/g, ''))}">Ligar para o cliente</a>` : ''}
         ${P.descricao ? `<h3 class="dd-sub">Instruções</h3><p class="dd-instr">${esc(P.descricao)}</p>` : ''}${lista.length ? `<ul class="dd-lista">${lista.map((x) => `<li class="${x.ok ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>` : ''}
-        ${h.length ? `<details class="dd-hist"><summary>Histórico do local (${h.length})</summary><ul class="curta">${h.map((x) => `<li><span><b>${dataBR(x.feito_em)}</b> · ${esc((x.pragas || []).join(', '))}<small>${esc((x.produtos || []).map((y) => [y.nome, y.qtd, y.lote && `lote ${y.lote}`].filter(Boolean).join(' ')).join('; '))}${x.obs ? ` · ${esc(x.obs)}` : ''} · ${esc(x.aplicador || '')}</small></span></li>`).join('')}</ul></details>` : ''}${bloco6(P, { campo: true })}</section>
+        ${h.length ? `<details class="dd-hist"><summary>Histórico do local (${h.length})</summary><ul class="curta">${h.map((x) => `<li><span><b>${dataBR(x.feito_em)}</b> · ${esc((x.pragas || []).join(', '))}<small>${esc((x.produtos || []).map((y) => [y.nome, y.qtd, y.lote && `lote ${y.lote}`].filter(Boolean).join(' ')).join('; '))}${x.obs ? ` · ${esc(x.obs)}` : ''} · ${esc(x.aplicador || '')}</small></span></li>`).join('')}</ul></details>` : ''}${bloco6(P, { campo: true })}${bloco7(P, { campo: true })}</section>
       <form class="dd-form" data-f="ddq" novalidate><div data-envio="${P.id}">${estadoEnvio(P.id)}</div><div data-ddf="rapido">${formApl(d, { rapido: true })}</div>
         <fieldset class="dd-fotos" data-fotosbox>${fotosHTML(id, ap)}</fieldset>
         ${bloco5(P, { campo: true })}
@@ -531,7 +533,7 @@ const catalogo = {
 export function avisosDedet({ soVenc = false } = {}) {
   const l = D().alertas || [], h = hoje(), pe = soVenc || !vertudo() ? [] : D().pendentes || [], sc = soVenc || !vertudo() ? [] : D().retornos.filter((r) => aberto(r) && r.data < h && !Number(r.tentativas));
   const cp = soVenc || vertudo() ? avisoComprar() : '';
-  const x6 = soVenc ? '' : avisos6(); // parte 6: EPI, habilitação, certificados para mandar, alertas de pontos, reclamações, lotes abertos
+  const x6 = soVenc ? '' : venc7() + avisos6(); // parte 6: EPI, habilitação, certificados para mandar, alertas de pontos, reclamações, lotes abertos
   if (!l.length && !pe.length && !sc.length) return cp + x6; css();
   return `${cp}${l.length ? `<section class="bloco-p dd-alertas" aria-label="Vencimentos"><h2>Vencimentos nos próximos ${Number(D().aviso_dias) || 30} dias</h2><ul>${l.map((x) => `<li class="${x.validade < h ? 'venceu' : ''}"><a href="${x.tipo === 'produto' ? '#/dedet-produtos' : '#/ajustes?aba=empresa'}"><b>${esc(x.nome)}</b><span>${venceTxt(x.validade)} (${dataBR(x.validade)})</span></a></li>`).join('')}</ul></section>` : ''}
   ${pe.length ? `<section class="bloco-p dd-alertas dd-pendl" aria-label="Certificados pendentes"><h2>Certificados pendentes (${pe.length})</h2><ul>${pe.slice(0, 5).map((x) => `<li class="${x.falta?.length ? 'venceu' : ''}"><a href="#/pedido/${esc(x.pedido_id)}"><b>Nº ${esc(x.numero)} · ${esc(x.cliente || x.titulo)}</b><span>${x.falta?.length ? esc(resumoFalta(x.falta)) : 'Nada falta: emita com um toque'}${horasParado(x) != null ? ` · ${esc(parado(x))}` : ''}</span></a></li>`).join('')}</ul>${pe.length > 5 ? `<a class="link" href="#/aplicacoes?f=pendentes">Ver os ${pe.length}</a>` : ''}</section>` : ''}
@@ -622,7 +624,8 @@ export const licencaDados = (d) => (d.licenca_sanitaria === undefined ? {} : { .
 export const rotas = { aplicacoes: ['Aplicações', 'pedidos', aplicacoes], 'dedet-retornos': ['Retornos', 'repete', retornosT], 'dedet-rota': ['Rota do dia', 'local', rota], 'dedet-produtos': ['Produtos e modelos', 'itens', catalogo] };
 export const menu = [['aplicacoes', 'Aplicações', 'pedidos'], ['dedet-rota', 'Rota do dia', 'local'], ['dedet-retornos', 'Retornos', 'repete'], ['dedet-produtos', 'Produtos e modelos', 'itens']];
 Object.assign(rotas, rotas5); menu.push(...menu5); // parte 5: pontos de isca, recebido na porta, histórico por endereço
-Object.assign(rotas, rotas6); menu.push(...menu6); embrulha6(rotas); // parte 6: certificados para mandar, reclamações, habilitação da equipe
+Object.assign(rotas, rotas7); menu.push(...menu7); // parte 7: aplicações por contrato
+Object.assign(rotas, rotas6); menu.push(...menu6); embrulha6(rotas); embrulha7(rotas); // parte 6: certificados para mandar, reclamações, habilitação da equipe
 
 // ---------------------------------------------------------------- demonstração: ?ramo=dedetizacao vira uma empresa de controle de pragas
 const PRODUTOS = { gel: { nome: 'Gel Barreira', ativo: 'Fipronil 0,05%', registro: '3.0000.0001', diluicao: 'Pronto para uso', qtd: '30 g' }, po: { nome: 'Pó Seco Formigas', ativo: 'Deltametrina 0,2%', registro: '3.0000.0002', diluicao: 'Pronto para uso', qtd: '200 g' },
@@ -675,6 +678,7 @@ export async function demo(api, { ESPACO, id, qtos, db, plano }) {
   try { await demo2(api, { ESPACO, db, plano, H, sv, vivos }); } catch (e) { console.warn('exemplo da dedetização (parte 2) não montou:', e.message); }
   try { await demo5(api, { ESPACO, db, vivos, sv }); } catch (e) { console.warn('exemplo da dedetização (parte 5) não montou:', e.message); }
   try { await demo6(api, { ESPACO, db, vivos, sv }); } catch (e) { console.warn('exemplo da dedetização (parte 6) não montou:', e.message); }
+  try { await demo7(api, { ESPACO, db, vivos }); } catch (e) { console.warn('exemplo da dedetização (parte 7) não montou:', e.message); }
 }
 // parte 2: catálogo, modelos, combinado do cliente, aplicações completas, certificados emitidos (um corrigido), contatos e vencimentos
 async function demo2(api, { ESPACO, db, plano, H, sv, vivos }) {

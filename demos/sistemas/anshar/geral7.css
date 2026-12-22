@@ -1,0 +1,15 @@
+/* geral, parte 7 */
+.g7-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.g7-grade > * { min-width: 0; margin: 0; }
+.g7-pessoa progress { width: 100%; height: 10px; }
+.g7-dias { list-style: none; margin: 8px 0 0; padding: 0; }
+.g7-dias li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid rgb(127 127 127 / .25); }
+.g7-dias small { grid-column: 1 / -1; }
+.g7-semana { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; padding: 0; margin: 0; }
+.g7-semana label { display: flex; gap: 6px; align-items: center; width: auto; }
+.g7-bts { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.g7-tab td small { display: block; }
+.g7-plano { width: 100%; }
+.g7-plano h3 { margin: 12px 0 4px; font-size: 1rem; }
+.g7-plano ul { margin: 0; padding-left: 18px; max-width: 80ch; }
+.g7-bloco details { margin-top: 8px; }

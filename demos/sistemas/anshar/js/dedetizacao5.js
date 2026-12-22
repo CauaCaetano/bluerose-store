@@ -72,7 +72,7 @@ function vis(id) {
   }
   return v;
 }
-const refaz = (id) => { const el = document.querySelector(`[data-d5="${CSS.escape(id)}"]`); if (el) el.innerHTML = miolo(id, por('pedidos', id), el.dataset.d5m === 'campo'); };
+const refaz = (id) => { const el = document.querySelector(`[data-d5="${CSS.escape(id)}"]`); if (el) el.innerHTML = miolo(id, por('pedidos', id), el.dataset.d5m === 'campo'); window.dispatchEvent(new CustomEvent('d5-refez', { detail: id })); };
 
 // ---------------------------------------------------------------- tela Aplicação rápida (celular) e folha do pedido
 // campo: a tela do aplicador (toques). Fora dela: resumo e o que o escritório faz (conferir, agendar a volta, relatório)

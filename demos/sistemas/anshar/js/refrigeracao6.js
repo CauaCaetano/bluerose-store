@@ -12,6 +12,7 @@ import { desenhar, ir } from './app.js';
 import { ramo } from './perfil.js';
 import { DO_RAMO, MANTER, REGRAS, tem as temResp } from './perfil-regras.js';
 import { qrSVG } from './qr.js';
+import { gasDoAparelho } from './refrigeracao7.js'; // parte 7: gás e pressões por aparelho
 import { voltouGarantia } from './novo-servicos.js';
 import { qtdMaterial, atalhosQtd, textoLembrete } from './refrigeracao5-regras.js';
 import { CAUSAS, causaNome, PERIODOS_G, COMPONENTES, componente, linhaPeca, limpaCodigo, codigoOk, codigoBonito, linkEtiqueta, codigoLido, etiquetaHTML, TENSOES, SIT_MES, faltamTexto,
@@ -180,6 +181,7 @@ function fichaHTML(id) {
     <section class="bloco"><h2>Foto da etiqueta de fábrica</h2>${f.foto ? `<img class="rf6-foto" src="${esc(f.foto)}" alt="Etiqueta de fábrica de ${esc(a.nome)}"><p class="dica">Tirada em ${dataBR(f.foto_em)}${f.foto_por ? ` por ${esc(f.foto_por)}` : ''}.</p>` : '<p class="nada">Sem foto ainda. A etiqueta de fábrica tem modelo, série, fluido e tensão.</p>'}
       ${ed ? `<label class="bt poe-foto">${ico('foto')}${f.foto ? 'Tirar outra foto' : 'Tirar foto da etiqueta'}<input type="file" accept="image/*" capture="environment" data-f6foto class="so-leitor"></label>` : ''}</section>
     <section class="bloco"><h2>Etiqueta para colar no aparelho</h2>${f.codigo ? `<div class="rf6-etq-tela">${etiquetaHTML({ ...a, ...e, codigo: f.codigo }, { qr: qrSVG(linkEtiqueta(location.href, f.codigo), 'QR que abre a ficha deste aparelho'), empresa: S.cfg.nome, telefone: S.cfg.telefone })}</div><p class="dica">Código ${esc(codigoBonito(f.codigo))}. A câmera do celular lê o QR e abre esta ficha.</p><button class="bt" data-a="f6Imprime">${ico('imprimir')}Imprimir etiqueta</button>` : `<p class="nada">Este aparelho ainda não tem etiqueta.</p>${S.ctx.grava ? `<button class="bt bt-pri" data-a="f6Cria">${ico('mais')}Criar o código e a etiqueta</button>` : ''}`}</section>
+    <section class="bloco"><h2>Gás e pressões</h2><button class="bt" data-a="rf7GasAp" data-id="${esc(a.id)}">Ver o histórico de gás</button></section>
     <section class="bloco"><h2>Peças trocadas <span>${f.pecas.length}</span></h2>${f.pecas.length ? `<ol class="rf-linha rf6-pecas">${f.pecas.map((p) => `<li><b>${dataBR(p.data)}</b><span>${esc(p.componente)}${p.descricao ? ` <small>${esc(p.descricao)}</small>` : ''}</span><small>${p.pedido_id ? `<a href="#/pedido/${esc(p.pedido_id)}">OS ${esc(p.numero)}</a>` : 'Sem OS'}${p.tecnico ? `, ${esc(p.tecnico)}` : ''}${p.garantia ? ', na garantia' : ''}${p.apaga && S.ctx.grava ? ` <button class="link perigo" data-a="f6TiraP" data-id="${esc(p.id)}">tirar</button>` : ''}</small></li>`).join('')}</ol>` : '<p class="nada">Nenhuma peça trocada registrada. O técnico registra na OS, em “Peça trocada”.</p>'}</section>
     <section class="bloco rf6-larga"><h2>Serviços neste aparelho</h2>${servs.length ? `<ol class="rf-linha">${servs.map((s) => `<li class="${s.etapa === 'concluido' ? '' : 'rf-aberto'}"><b>${dataBR(s.quando)}</b><span><a href="#/pedido/${esc(s.id)}">Pedido ${esc(s.numero)}</a>: ${esc(s.titulo)}</span><small>${esc(s.tecnico || '')}${s.etapa !== 'concluido' ? ', ainda aberto' : ''}</small></li>`).join('')}</ol>` : '<p class="nada">Nenhum serviço registrado neste aparelho.</p>'}</section>
   </div>`;
@@ -209,6 +211,7 @@ const telaAp = {
   depois(t, { a }) { if (!a) setTimeout(() => t.querySelector('#f6c')?.focus({ preventScroll: true }), 0); },
   envia: { f6Cod: (d) => abrirCodigo(d.c) },
   acoes: {
+    rf7GasAp: (b) => gasDoAparelho(b.dataset.id),
     async f6Cam() {
       const box = document.querySelector('.rf6-cam'), v = box?.querySelector('video'); if (!v) return;
       try { CAM.s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { throw new Error('Não deu para abrir a câmera. Libere a câmera no navegador ou digite o código.'); }
@@ -332,7 +335,7 @@ export async function demo6(api, { ESPACO, H, em, T1, T2, sql }) {
   const um = async (q, a) => (await sql(q, a)).rows[0];
   const C = Object.fromEntries((await api.listar('clientes')).map((c) => [c.nome, c.id])), I = Object.fromEntries((await api.listar('itens')).map((i) => [i.nome, i]));
   // logo da empresa (sai no plano PMOC, no relatório e no comprovante): desenhado na hora, em PNG
-  if (typeof document !== 'undefined') try { const cv = document.createElement('canvas'); cv.width = 240; cv.height = 80; const g = cv.getContext('2d'); g.fillStyle = '#0f3d75'; g.fillRect(0, 0, 240, 80); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(22, 22); g.lineTo(40, 58); g.lineTo(58, 22); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.fillText('VENTO SUL', 74, 51);
+  if (typeof document !== 'undefined') try { const cv = document.createElement('canvas'); cv.width = 240; cv.height = 80; const g = cv.getContext('2d'); g.fillStyle = '#0f3d75'; g.fillRect(0, 0, 240, 80); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(22, 22); g.lineTo(40, 58); g.lineTo(58, 22); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.fillText('VENTO SUL', 74, 51, 150);
     await api.alterar('config', ESPACO, { logo: cv.toDataURL('image/png') }); } catch (e) { console.warn('logo do exemplo não entrou:', e.message); }
   // ficha: tensão nos aparelhos da clínica, etiqueta com código em todos e foto da etiqueta de fábrica no primeiro
   const cli = C['Clínica Sorriso'], aps = (await api.listar('equipamentos')).filter((e) => e.cliente_id === cli && !e.desativado).sort((a, b) => a.nome.localeCompare(b.nome));
