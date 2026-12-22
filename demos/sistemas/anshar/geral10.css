@@ -1,0 +1,12 @@
+/* geral, parte 10 */
+.g10-linhas, .g10-fila, .g10-marcar { list-style: none; margin: 0; padding: 0; }
+.g10-linhas li, .g10-fila li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; flex-wrap: wrap; }
+.g10-linhas li + li, .g10-fila li + li, .g10-marcar li + li { border-top: 1px solid var(--linha-2); }
+.g10-linhas li > span { flex: 1 1 60%; min-width: 0; }
+.g10-fila { background: #fff; border: 1px solid var(--linha); padding: 4px 14px; }
+.g10-fila li.feito { color: var(--cinza); }
+.g10-fila label { flex: 1 1 260px; min-width: 0; }
+.g10-fila small, .g10-marcar small, .g10-mes small { display: block; font-weight: 400; }
+.g10-marcar { max-height: 40vh; overflow: auto; margin-bottom: 12px; }
+.g10-marcar li { padding: 7px 0; }
+.g10-tres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 14px; }

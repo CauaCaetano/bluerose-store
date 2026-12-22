@@ -1,0 +1,29 @@
+.c10-bloco > * + * { margin-top: 12px; }
+.c10-bloco h3 { font-size: .9rem; margin: 0 0 6px; }
+.c10-bloco summary, .c10-cil summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.c10-bloco details .pilha { margin-top: 8px; }
+.c10-lugares { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.c10-peca { margin: 6px 0 4px; }
+.c10-marca { font-size: .85rem; }
+.c10-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.c10-chips label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #b8c2d6; border-radius: 8px; padding: 9px 12px; min-height: 44px; cursor: pointer; }
+.c10-chips input { width: auto; margin: 0; }
+.c10-chips label:has(input:checked) { border-color: #1d3f8f; box-shadow: inset 0 0 0 1px #1d3f8f; }
+.c10-lugar { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid #b8c2d6; border-radius: 6px; padding: 4px 8px; font: inherit; font-size: .85rem; color: inherit; cursor: pointer; }
+.c10-lugar .ico { width: 14px; height: 14px; }
+.c10-cil { margin-bottom: 16px; }
+.c10-cil ul { list-style: none; margin: 0; padding: 0; }
+.c10-cil li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e7f0; }
+.c10-cil li select { width: auto; max-width: 100%; }
+.c10-seg button { font: inherit; font-size: .85rem; padding: 7px 10px; border: 1px solid #b8c2d6; background: #fff; color: #0c1a38; cursor: pointer; }
+.c10-seg button[aria-pressed="true"] { background: #1d3f8f; border-color: #1d3f8f; color: #fff; }
+.c10-conf { max-width: 520px; margin: 0 auto; padding: 20px 16px; }
+.c10-conf form { display: flex; flex-direction: column; gap: 10px; }
+.c10-conf label { display: flex; flex-direction: column; gap: 4px; }
+.c10-conf input, .c10-conf textarea { font: inherit; font-size: 16px; padding: 10px; border: 1px solid #b8c2d6; border-radius: 8px; width: 100%; box-sizing: border-box; }
+.c10-conf .link { align-self: flex-start; }
+.c10-assina { width: 100%; height: auto; border: 1px dashed #6b7a99; border-radius: 8px; background: #fff; touch-action: none; }
+.c10-rot { margin: 4px 0 0; }
+.c10-aviso { border: 1px solid #b8c2d6; border-radius: 8px; padding: 12px; }
+.c10-rm { display: none; }
+@media (max-width: 700px) { .c10-rm { display: block; } }

@@ -12,6 +12,7 @@ import { ramo } from './perfil.js';
 import { DO_RAMO, MANTER } from './perfil-regras.js';
 import { rotas6 } from './refrigeracao6.js';
 import { TIPOS_FERR, diasCom } from './refrigeracao6-regras.js';
+import { blocoCil } from './campo10.js';
 import { GASES } from './refrigeracao-regras.js';
 import { TIPOS_DOC, nomeDoc, SIT_DOC, ACOES_FERR, num, kg, parcialContrato, msgHorario } from './refrigeracao7-regras.js';
 
@@ -215,7 +216,7 @@ const telaCil = {
     const x = ler('cil', () => rpc('rf_cilindros', { p_espaco: S.espaco })), d = x.d, tol = ler('cil:tol', () => quieto('rf_cil_tol', { p_espaco: S.espaco })).d || { valor: 50, tipo: 'g' };
     const t = cab('Cilindros de gás', 'Peso na saída e na volta, comparado com o que foi anotado nas OS.', d?.cuida ? `<button class="bt" data-a="cilTol">Diferença aceitável</button><button class="bt bt-pri" data-a="cilNovo">${ico('mais')}Novo cilindro</button>` : '');
     if (!d) return t + espera(x, 'Buscando os cilindros…');
-    return t + `<p class="dica">Diferença de até ${tolTxt(tol)} entre a balança e as OS é normal.</p>` + (d.lista.length ? d.lista.map((c) => `<section class="bloco-p"><h2>${esc(c.codigo)} <small>${esc(c.gas)}${c.ativo ? '' : ', fora da lista'}</small></h2><p>${c.fora ? `Com ${esc(c.fora.nome || 'alguém')} desde ${dataBR(c.fora.em)}, saiu com ${kg(c.fora.saida)}` : 'Na empresa'}</p>
+    return t + blocoCil() + `<p class="dica">Diferença de até ${tolTxt(tol)} entre a balança e as OS é normal.</p>` + (d.lista.length ? d.lista.map((c) => `<section class="bloco-p"><h2>${esc(c.codigo)} <small>${esc(c.gas)}${c.ativo ? '' : ', fora da lista'}</small></h2><p>${c.fora ? `Com ${esc(c.fora.nome || 'alguém')} desde ${dataBR(c.fora.em)}, saiu com ${kg(c.fora.saida)}` : 'Na empresa'}</p>
       <div class="rf7-bts">${d.pesa && c.ativo && (!c.fora || d.cuida || c.fora.pessoa === S.ctx.eu) ? `<button class="bt bt-mini bt-pri" data-a="cilPesar" data-id="${esc(c.id)}">${c.fora ? 'Pesar a volta' : 'Pesar a saída'}</button>` : ''}${d.cuida ? `<button class="link" data-a="cilEd" data-id="${esc(c.id)}">Editar</button>` : ''}</div>
       ${c.pesagens.length ? `<ul class="curta">${c.pesagens.map((w) => `<li><span><b>${dataBR(w.saida_em)} · ${esc(w.nome || '')}</b><small>Saiu ${kg(w.saida)}${w.volta == null ? '' : `, voltou ${kg(w.volta)}: usado ${kg(w.pesado)}`}. Anotado nas OS: ${kg(w.anotado)}${w.oss.length ? ` (${esc(w.oss.map((o) => `pedido ${o.pedido}: ${num(o.colocado)}`).join(', '))})` : ''}</small><small class="${cilFora(w, tol) ? 'rf7-falta' : ''}">${difTxt(w, tol)}</small></span></li>`).join('')}</ul>` : ''}</section>`).join('') : '<p class="vazio">Nenhum cilindro cadastrado.</p>');
   },

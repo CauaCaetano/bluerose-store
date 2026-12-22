@@ -9,6 +9,7 @@ import { margemHTML, janelaUsado } from './assistencia7.js'; // parte 7: trava, 
 import { jaVeio, jaVeioHTML } from './assistencia-mais.js';
 import { infoCliente, infoPronta, usarCredito, esqueceCliente } from './novo-vendas.js';
 import { TIPOS, diasDesde, haDias } from './assistencia-regras.js';
+import { lugarDe } from './campo10.js';
 import { etiqueta, termoProcedencia, termoAbandono, CAUSAS, DESTINOS, CANAIS, CORES, MEMORIAS, resumoClienteTexto, nomeSeminovo, reservaTexto } from './assistencia6-regras.js';
 
 const erro = (e) => toast(e.message, 'erro');
@@ -29,7 +30,7 @@ const foto = (f, lado = 1280, lim = 390000) => (f && f.size ? encolhe(f, lado, l
 // ================================================================ etiqueta 50 x 30 mm (na OS e logo depois de receber)
 export function imprimirEtiqueta(P) {
   const c = por('clientes', P.cliente_id);
-  imprime(etiqueta({ numero: P.numero, cliente: c?.nome, modelo: P.objeto || P.titulo, data: P.criado, empresa: S.cfg.nome, qr: qrDaOS(P.id) }), 'size: 50mm 30mm; margin: 0;');
+  imprime(etiqueta({ numero: P.numero, cliente: c?.nome, modelo: P.objeto || P.titulo, data: P.criado, lugar: lugarDe(P.id), empresa: S.cfg.nome, qr: qrDaOS(P.id) }), 'size: 50mm 30mm; margin: 0;');
 }
 
 // ================================================================ 15 resumo do cliente (abertura da OS e venda rápida)

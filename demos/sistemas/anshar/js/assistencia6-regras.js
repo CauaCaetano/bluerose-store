@@ -11,8 +11,8 @@ export const MEMORIAS = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB']
 export const nomeSeminovo = (d) => ['Seminovo', d.marca, d.modelo, d.armazenamento, d.cor].map((x) => String(x || '').trim()).filter(Boolean).join(' ');
 
 // etiqueta adesiva de 50 x 30 mm para colar no aparelho
-export function etiqueta({ numero, cliente, modelo, data, empresa, qr }) {
-  const t = `${empresa ? `<small>${esc(empresa)}</small>` : ''}<b>OS ${esc(numero)}</b><span>${esc(cliente || 'Sem cliente')}</span><span>${esc(modelo || '')}</span><small>${dataBR(data)}</small>`;
+export function etiqueta({ numero, cliente, modelo, data, lugar, empresa, qr }) {
+  const t = `${empresa ? `<small>${esc(empresa)}</small>` : ''}<b>OS ${esc(numero)}</b><span>${esc(cliente || 'Sem cliente')}</span><span>${esc(modelo || '')}</span><small>${dataBR(data)}${lugar ? `, ${esc(lugar)}` : ''}</small>`;
   return `<article class="etiqueta-50${qr ? ' com-qr' : ''}">${qr ? `<div>${t}</div>${qr}` : t}</article>`; // qr: SVG pronto, só com o endereço da OS
 }
 

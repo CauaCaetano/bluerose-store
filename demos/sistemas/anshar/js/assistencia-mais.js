@@ -5,6 +5,7 @@ import { esc, ico, brl, hoje, dataBR, dataCurta, janela, toast, plural, zap, bai
 import { pecasTexto } from './assistencia8-regras.js';
 import { S, por, pode, nomePessoa } from './ponte.js';
 import { desenhar } from './app.js';
+import { botaoTroca, trocaRapida } from './campo10.js';
 import { rotuloSerie, garantias, garantiaForn, garantiaFornTexto, garantiaPecaCliente, RMA_SITS, rmaNome, rmaAberta, atrasoPeca, faixaParado, msgAbandonado, autorizadosTexto, serieLimpa, diasDesde } from './assistencia-regras.js';
 import { comPix } from './geral8-regras.js';
 
@@ -45,19 +46,20 @@ const podeRma = () => S.ctx.grava && (pode('vender') || pode('estoque') || pode(
 export const rma = {
   entra() { RM.d = null; lerRM().catch(erro); },
   render() {
-    const cab = `<header class="cab"><div><h1>Troca com fornecedor</h1><p class="dica">Peça que deu defeito e volta para quem vendeu. Abra pela folha da OS, em “Peças e garantia do fornecedor”.</p></div><div class="cab-dir">${RM.d?.length ? `<button class="bt" data-a="rmCsv">${ico('baixar')}Baixar planilha</button>` : ''}</div></header>`;
+    const cab = `<header class="cab"><div><h1>Troca com fornecedor</h1><p class="dica">Peça que deu defeito e volta para quem vendeu. Peça: abra pela folha da OS, em “Peças e garantia do fornecedor”.</p></div><div class="cab-dir">${botaoTroca()}${RM.d?.length ? `<button class="bt" data-a="rmCsv">${ico('baixar')}Baixar planilha</button>` : ''}</div></header>`;
     if (!RM.d) return `${cab}<p class="nada">Buscando as trocas…</p>`;
     const ab = RM.d.filter((x) => rmaAberta(x.situacao)), L = RM.so === 'abertas' ? ab : RM.d;
     return `${cab}<div class="rc-sits" role="group" aria-label="Mostrar"><button data-a="rmSo" data-v="abertas" aria-pressed="${RM.so === 'abertas'}">Em andamento <b>${ab.length}</b></button><button data-a="rmSo" data-v="todas" aria-pressed="${RM.so === 'todas'}">Todas <b>${RM.d.length}</b></button></div>
     <div class="rola"><table class="tab"><thead><tr><th>Peça</th><th>Fornecedor</th><th>OS</th><th>Garantia do fornecedor</th><th>Situação</th><th></th></tr></thead><tbody>${L.map((x) => { const fora = !!x.vence_forn && x.vence_forn < diaDe(x.em); return `<tr>
       <td><b>${esc(x.descricao)}</b><small>${esc(x.motivo)}</small></td><td data-l="Fornecedor">${esc(x.fornecedor || 'Não anotado')}${x.comprado_em ? `<small>comprada em ${dataBR(x.comprado_em)}</small>` : ''}</td>
-      <td data-l="OS"><a href="#/pedido/${x.pedido_id}">${x.numero}</a>${x.retorno ? `<small>retorno: <a href="#/pedido/${x.retorno_id}">${x.retorno}</a></small>` : ''}</td>
+      <td data-l="OS">${x.pedido_id ? `<a href="#/pedido/${x.pedido_id}">${x.numero}</a>` : 'Balcão'}${x.retorno ? `<small>retorno: <a href="#/pedido/${x.retorno_id}">${x.retorno}</a></small>` : ''}</td>
       <td data-l="Garantia do fornecedor" class="${fora ? 'deve' : ''}">${x.vence_forn ? `${fora ? 'Fora' : 'Dentro'}: até ${dataBR(x.vence_forn)}` : '<span class="dica">Não anotada</span>'}<small>aberta ${dataCurta(x.em)}</small></td>
       <td data-l="Situação"><span class="etq">${esc(rmaNome(x.situacao))}</span>${x.obs ? `<small>${esc(x.obs)}</small>` : ''}</td>
       <td>${podeRma() ? `<button class="link" data-a="rmMuda" data-id="${x.id}">Mudar situação</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="6" class="nada">${RM.d.length ? 'Nenhuma troca em andamento.' : 'Nenhuma troca com fornecedor ainda.'}</td></tr>`}</tbody></table></div>`;
   },
   acoes: {
     rmSo(b) { RM.so = b.dataset.v; desenhar(true); },
+    c10Troca() { trocaRapida(lerRM); },
     rmMuda(b) { const x = RM.d.find((y) => y.id === b.dataset.id); if (!x) return;
       janela({ titulo: `Troca: ${x.descricao}`, botao: 'Salvar', corpo: `<label>Situação<select name="s">${RMA_SITS.map(([k, n]) => `<option value="${k}" ${k === x.situacao ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Observação<input name="obs" maxlength="300" placeholder="Ex.: enviada pelo motoboy, nota 1234"></label>`,
         async envia(d) { await S.api.rpc('os_rma_mudar', { p_rma: x.id, p: { situacao: d.s, obs: d.obs } }); await lerRM(); toast(`Troca: ${rmaNome(d.s)}`); } }); },

@@ -15,7 +15,7 @@ import { extrasDe, comPreset, montar } from './perfil-regras.js';
 import { ler as lerLocal, gravar as gravarLocal, fora, pendentes } from './campo.js';
 import { bloco5, acoes5, enviarFila5, antesDoCertificado, tiraPendentes, extraCert, rotas5, menu5, demo5, minimoTd, editarMinimo, avisoComprar } from './dedetizacao5.js';
 import { venc7, restr7, bloco7, calda7, campos7, ler7, salva7, rotas7, menu7, embrulha7, demo7 } from './dedetizacao7.js';
-import { area9, bloco9 } from './dedetizacao9.js'; import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
+import { area9, bloco9 } from './dedetizacao9.js'; import { bloco10D } from './dedetizacao10.js'; import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
 import { campos6, ler6, salva6, loteFefo, avisoFefo, docsTd6, modelo6, envio6, avisoDia6, avisos6, enviarFila6, bloco6, horasParado, parado, registraEnvio, textoNova, carroLote, epi6, topoRota6, grupoRota6, visitaRota6, rotas6, menu6, embrulha6, demo6, abrirDocCert } from './dedetizacao6.js';
 import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
@@ -296,7 +296,7 @@ export function blocoDedet(P) {
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${bloco10D(P)}${blocoCert(P, a)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },

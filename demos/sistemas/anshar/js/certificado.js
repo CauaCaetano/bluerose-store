@@ -4,6 +4,8 @@ import { esc, dataBR } from './util.js';
 import { amigavel } from './dados.js';
 import { certificadoHTML, linkCertificado } from './certificado-folha.js';
 import { paginaAchado } from './assistencia9-regras.js'; // link em que o cliente aceita o que apareceu no aparelho aberto
+import { paginaAssinar } from './campo10-regras.js'; // link em que o cliente assina depois
+import { paginaRT } from './dedetizacao10-regras.js';
 import { paginaConfirma } from './dedetizacao8-regras.js'; // link em que o cliente confirma o serviço sem assinatura
 
 const t = new URLSearchParams(location.search).get('c') || '', c = window.NEXO_NUVEM, m = document.getElementById('cert-main');
@@ -29,4 +31,6 @@ async function mostra() {
   m.querySelectorAll('[data-doc]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); abreDoc(a.dataset.doc).catch((x) => alert(x.message)); }; });
 }
 const conf = new URLSearchParams(location.search).get('confirma'), achado = new URLSearchParams(location.search).get('achado');
-(achado != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="assistencia9.css">'), paginaAchado(m, rpc, achado)) : conf != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao8.css">'), paginaConfirma(m, rpc, conf)) : mostra()).catch((e) => { m.innerHTML = `<h1>Não deu para abrir</h1><p>${esc(e.message)}</p>`; });
+const assinar = location.hash.match(/^#assinar=([^&]*)/)?.[1]; // assinatura do cliente: também depois do #
+const rt10 = location.hash.match(/^#rt=([^&]*)/)?.[1]; // link do responsável técnico: o código fica depois do # e não vai para o servidor de páginas
+(rt10 != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao10.css">'), paginaRT(m, rpc, rt10)) : assinar != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="campo10.css">'), paginaAssinar(m, rpc, assinar)) : achado != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="assistencia9.css">'), paginaAchado(m, rpc, achado)) : conf != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao8.css">'), paginaConfirma(m, rpc, conf)) : mostra()).catch((e) => { m.innerHTML = `<h1>Não deu para abrir</h1><p>${esc(e.message)}</p>`; });

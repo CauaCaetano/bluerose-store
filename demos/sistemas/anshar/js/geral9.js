@@ -63,7 +63,7 @@ let doEspaco = '';
 const PASSO_MOVE = { fila: ['fazendo', 'Começar o serviço'], fazendo: ['pronto', 'Terminar o serviço'], pronto: ['concluido', 'Entregar e encerrar'] };
 let maisAberto = false;
 // o que vai para "Mais detalhes". O que não está aqui continua à vista: aplicação (produto, dose, lote e EPI), rotinas do PMOC, bancada, conferência, avisos e material
-const EXTRAS = 'form.talao, .nf-bloco, .serv-acomp, .p8-bloco, .bo-bloco, .g6-bloco, .g7-bloco, .rc-ficha, .mais-ac';
+const EXTRAS = '.c10-bloco, form.talao, .nf-bloco, .serv-acomp, .p8-bloco, .bo-bloco, .g6-bloco, .g7-bloco, .rc-ficha, .mais-ac';
 const TITULOS = /^(Falar com o cliente|Fotos|Tarefas deste|Recados e histórico|Problemas nos aparelhos|Tempo deste|Peças e ficha do aparelho|Horário|Material reservado|Gás e pressões|Visita de contrato|Serviço avulso)/;
 export function jeitoSimples(t, P, { fotos = [], notas = [] } = {}) {
   if (!P?.id || S.cfg.g9_rua !== 'essencial' || S.ctx.cargo !== 'tecnico' || P.tipo === 'balcao' || !PASSO_MOVE[P.etapa]) return;

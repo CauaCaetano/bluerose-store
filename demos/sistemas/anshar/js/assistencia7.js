@@ -1,5 +1,6 @@
 // Anshar · assistência técnica, parte 7 (40-assistencia7.sql): tempo e prazos da bancada, peça encomendada na OS, teste antes e depois,
 // e no aparelho usado: trava, lista para apagar dados, defeito depois da compra e margem.
+import { seloLugar } from './campo10.js';
 import { esc, $, ico, brl, num, hoje, maisDias, dataBR, janela, toast } from './util.js';
 import { S, por, pode, carregar, nomePessoa } from './ponte.js';
 import { desenhar, ir } from './app.js';
@@ -23,7 +24,7 @@ const linha = (x) => { const c = por('clientes', x.cliente_id), s = situacaoDe(x
   <small>${esc(c?.nome || 'Sem cliente')}${x.responsavel ? ` · ${esc(nomePessoa(x.responsavel).split(' ')[0])}` : ''}</small>
   ${e ? `<small class="${e.previsao && e.previsao < hoje() ? 'deve' : ''}">Peça: ${esc(e.peca)}${e.previsao ? `, previsão ${dataBR(e.previsao)}` : ''}${e.quantas > 1 ? ` (mais ${e.quantas - 1})` : ''}</small>` : ''}</div>
   <div class="a7-t"><span class="etq sit-${s.k}">${esc(s.n)}</span><small>${haQuanto(x.desde)}</small><small class="${x.atraso > 0 ? 'deve' : ''}">${x.prazo ? `Prometido ${dataBR(x.prazo)}${x.atraso > 0 ? `, ${x.atraso} ${x.atraso === 1 ? 'dia' : 'dias'} de atraso` : ''}` : 'Sem prazo'}</small>
-  <button class="link" data-a="a7Etq" data-id="${x.pedido_id}">Etiqueta</button></div></li>`; };
+  <button class="link" data-a="a7Etq" data-id="${x.pedido_id}">Etiqueta</button>${seloLugar(x.pedido_id)}</div></li>`; };
 const fila = {
   entra() { FL = null; lerFila().catch(erro); },
   render() {
