@@ -4,6 +4,7 @@
 import { esc, $, ico, brl, num, hoje, maisDias, dataBR, janela, toast, zap, encolhe } from './util.js';
 import { S, por, pode, carregar, nomePessoa, falta, saldo } from './ponte.js';
 import { desenhar, ir } from './app.js';
+import { margemHTML, janelaUsado } from './assistencia7.js'; // parte 7: trava, lista antes de vender, defeito e margem
 import { jaVeio, jaVeioHTML } from './assistencia-mais.js';
 import { infoCliente, infoPronta, usarCredito, esqueceCliente } from './novo-vendas.js';
 import { TIPOS, diasDesde, haDias } from './assistencia-regras.js';
@@ -46,14 +47,16 @@ export function reservaDe(itemId) {
   if (RS.u !== S.unidade || Date.now() - RS.em > 60000) { RS = { u: S.unidade, l: RS.u === S.unidade ? RS.l : [], em: Date.now() };
     S.api.rpc('os_reservadas', { p_espaco: S.espaco, p_unidade: S.unidade }).then((l) => { const mudou = JSON.stringify(l) !== JSON.stringify(RS.l); RS.l = l || []; if (mudou && aqui('venda')) desenhar(true); }).catch(() => {}); }
   const r = (RS.l || []).filter((x) => x.item_id === itemId); if (!r.length) return '';
+  const av = r.find((x) => x.aviso); if (av) return `<small class="tarde">Não vender: ${esc(av.aviso)}</small>`;
   if (r.some((x) => x.reparo)) return '<small class="tarde">Em reparo interno</small>';
   return `<small class="${Number(r[0].livre) <= 0 ? 'tarde' : 'dica'}">${esc(reservaTexto(r[0]))}${Number(r[0].livre) > 0 ? `, livre ${r[0].livre}` : ''}</small>`;
 }
 
 // ================================================================ 1 compra de aparelho usado
-const US = { d: null, so: 'estoque' };
-const lerUS = async () => { US.d = await S.api.listar('os_usados', { cols: 'id,item_id,cliente_id,aparelho,marca,modelo,serie,cor,armazenamento,estado,valor,forma,vendedor_nome,vendedor_doc,situacao,reparo_obs,criado', ordem: [['criado', 'desc']], limite: 300 }); if (aqui('os-usados')) desenhar(true); };
-const situUS = (x) => (x.item_id && saldo(x.item_id) <= 0 ? ['vendido', 'Vendido'] : x.situacao === 'reparo' ? ['reparo', 'Em reparo interno'] : ['venda', 'À venda']);
+const US = { d: null, r: new Map(), so: 'estoque' };
+const lerUS = async () => { US.d = await S.api.listar('os_usados', { cols: 'id,item_id,cliente_id,aparelho,marca,modelo,serie,cor,armazenamento,estado,valor,forma,vendedor_nome,vendedor_doc,situacao,reparo_obs,criado', ordem: [['criado', 'desc']], limite: 300 });
+  US.r = new Map((await S.api.rpc('os_usado_resumo', { p_espaco: S.espaco }).catch(() => [])).map((x) => [x.id, x])); RS.em = 0; if (aqui('os-usados')) desenhar(true); };
+const situUS = (x) => (US.r.get(x.id)?.devolvido ? ['vendido', 'Devolvido'] : x.item_id && saldo(x.item_id) <= 0 ? ['vendido', 'Vendido'] : US.r.get(x.id)?.bloqueado ? ['reparo', 'Travado'] : x.situacao === 'reparo' ? ['reparo', 'Em reparo interno'] : ['venda', 'À venda']);
 const usados = {
   entra() { US.d = null; if (podeLoja()) lerUS().catch(erro); },
   render() {
@@ -66,12 +69,13 @@ const usados = {
       <td><b>${esc(nomeSeminovo(x))}</b><small>IMEI ou série ${esc(x.serie)}${x.estado ? ` · ${esc(x.estado)}` : ''}</small></td>
       <td data-l="Quem vendeu">${esc(x.vendedor_nome)}<small>${dataBR(x.criado)}</small></td>
       <td class="d" data-l="Pago">${brl(x.valor)}<small>${x.forma === 'credito' ? `crédito para ${esc(por('clientes', x.cliente_id)?.nome || 'o cliente')}` : x.forma === 'pix' ? 'Pix' : 'dinheiro'}</small></td>
-      <td data-l="Situação"><span class="etq ${k === 'reparo' ? 'sit-peca' : k === 'vendido' ? 'e-concluido' : 'sit-pronto'}">${n}</span>${it && k !== 'vendido' ? `<small>vende por ${brl(it.preco)}</small>` : ''}${x.reparo_obs && k === 'reparo' ? `<small>${esc(x.reparo_obs)}</small>` : ''}</td>
-      <td class="ac">${S.ctx.grava && k !== 'vendido' ? `<button class="link" data-a="usSit" data-id="${x.id}">${k === 'reparo' ? 'Pôr à venda' : 'Mandar para reparo'}</button>` : ''}<button class="link" data-a="usTermo" data-id="${x.id}">Termo</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="nada">${US.d.length ? 'Nada com esse filtro.' : 'Nenhum aparelho usado comprado ainda.'}</td></tr>`}</tbody></table></div>`;
+      <td data-l="Situação"><span class="etq ${k === 'reparo' ? 'sit-peca' : k === 'vendido' ? 'e-concluido' : 'sit-pronto'}">${n}</span>${it && k !== 'vendido' ? `<small>vende por ${brl(it.preco)}</small>` : ''}${x.reparo_obs && k === 'reparo' ? `<small>${esc(x.reparo_obs)}</small>` : ''}${k !== 'vendido' && US.r.get(x.id)?.impede ? '<small class="deve">Falta liberar para venda</small>' : ''}${margemHTML(US.r.get(x.id))}</td>
+      <td class="ac">${S.ctx.grava && k !== 'vendido' ? `<button class="link" data-a="usSit" data-id="${x.id}">${k === 'reparo' ? 'Pôr à venda' : 'Mandar para reparo'}</button>` : ''}<button class="link" data-a="usConf" data-id="${x.id}">Conferir e margem</button><button class="link" data-a="usTermo" data-id="${x.id}">Termo</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="nada">${US.d.length ? 'Nada com esse filtro.' : 'Nenhum aparelho usado comprado ainda.'}</td></tr>`}</tbody></table></div>`;
   },
   acoes: {
     usSo(b) { US.so = b.dataset.v; desenhar(true); },
     usCompra: () => janelaCompra(),
+    usConf(b) { janelaUsado(US.d.find((y) => y.id === b.dataset.id), US.r.get(b.dataset.id), lerUS); },
     usSit(b) { const x = US.d.find((y) => y.id === b.dataset.id), it = por('itens', x.item_id), vai = x.situacao === 'reparo' ? 'venda' : 'reparo';
       janela({ titulo: vai === 'reparo' ? 'Mandar para reparo interno' : 'Pôr à venda', botao: 'Salvar', corpo: vai === 'reparo' ? `<p>Enquanto estiver em reparo, ${esc(nomeSeminovo(x))} não sai na venda rápida.</p><label>O que vai fazer<input name="obs" maxlength="300" placeholder="Ex.: trocar a bateria"></label>`
         : `<div class="dois"><label>Custo do reparo<input name="custo" inputmode="decimal" placeholder="0,00"><small class="dica">Soma no custo do aparelho.</small></label><label>Preço de venda<input name="preco" inputmode="decimal" value="${it ? String(it.preco).replace('.', ',') : ''}"></label></div>`,

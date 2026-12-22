@@ -10,6 +10,7 @@ import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, pa
 import * as telas from './assistencia-telas.js'; // bancada por situação, peças e reservas, produção por técnico
 import * as mais from './assistencia-mais.js'; // parte 5: histórico por IMEI, troca com fornecedor, parados, termos, quem pode retirar
 import * as a6 from './assistencia6.js'; // parte 6: usados, pré-orçamento, etiqueta, sinal, crédito, abandono, retrabalho, fornecedores
+import * as a7 from './assistencia7.js'; // parte 7: tempo e prazos, peça encomendada, teste antes e depois, usado
 import { CORES, MEMORIAS } from './assistencia6-regras.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="assistencia.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assistencia.css'; document.head.append(l); }
@@ -208,6 +209,7 @@ async function imprimir(id, papel = 'a4') {
   const quem = (S.ctx.equipe || []).find((y) => y.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
   const { senha, padrao, ...semSenha } = f || {}; void senha; void padrao;
   $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado, cfg: S.cfg, fotos: fs.filter((y) => /^Entrada/.test(y.legenda || '')) });
+  await a7.testesNoComprovante(id, papel);
   pagina80(papel);
 }
 async function imprimirEntrega(id, papel = 'a4') {
@@ -216,6 +218,7 @@ async function imprimirEntrega(id, papel = 'a4') {
   if (!x?.retirada) throw new Error('Esta OS ainda não foi entregue.');
     const temPeca = its.some((i) => por('itens', i.item_id)?.tipo === 'produto'), cg = garantias(S.cfg);
   $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada, pecaDias: temPeca && S.cfg.os_garantia_peca != null ? cg.peca : null });
+  await a7.testesNoComprovante(id, papel);
   pagina80(papel);
 }
 
@@ -298,7 +301,7 @@ export function blocoOS(P) {
   if (!x?.ficha) { const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone && ehAssist(P);
     if (!fala || !(P.etapa === 'pronto' || (P.etapa === 'orcamento' && Number(P.total) > 0))) return '';
     return `<section class="bloco rc-ficha"><h2>Avisar o cliente</h2><div class="pilha">${P.etapa === 'pronto' ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : `<button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>`}</div></section>`; }
-  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}`;
+  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}${a7.bloco(P, x)}`;
 }
 
 // janelas da OS
@@ -406,6 +409,7 @@ export const acoesOS = (get) => ({
   osAut() { const P = get(); mais.janelaAutorizados(P, entradaDe(P), () => reler(P)); },
   ...mais.acoesPecas(get, () => reler(get())),
   ...a6.acoes(get),
+  ...a7.acoes(get),
   async osSit(b) { const P = get(); if (b.dataset.v === 'peca') return mais.janelaPeca(P, entradaDe(P), () => reler(P, 'Situação: Aguardando peça')); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
   osComp: (b) => imprimir(get().id, b.dataset.papel),
   osCompE: (b) => imprimirEntrega(get().id, b.dataset.papel),
@@ -466,8 +470,8 @@ const modoBancada = {
 // #/bancada é a lista por situação; #/bancada/<id da OS> é o modo bancada daquela OS (mesma rota: quem vê a bancada vê a OS)
 let naOS = false; const T = () => (naOS ? modoBancada : telas.bancada);
 const bancadaOuOS = { entra(c) { naOS = !!c?.a; return T().entra(c); }, render: (...x) => T().render(...x), get acoes() { return T().acoes; }, get envia() { return T().envia; }, digita: (...x) => T().digita?.(...x), muda: (...x) => T().muda?.(...x) };
-export const rotas = { receber: ['Receber aparelho', 'chegou', receber], ...telas.rotas, ...mais.rotas, ...a6.rotas, bancada: ['Bancada', 'tarefas', bancadaOuOS] };
-export const menu = [['receber', 'Receber aparelho', 'chegou'], ...telas.menu, ...mais.menu, ...a6.menu];
+export const rotas = { receber: ['Receber aparelho', 'chegou', receber], ...telas.rotas, ...mais.rotas, ...a6.rotas, ...a7.rotas, bancada: ['Bancada', 'tarefas', bancadaOuOS] };
+export const menu = [['receber', 'Receber aparelho', 'chegou'], ...telas.menu, ...mais.menu, ...a6.menu, ...a7.menu];
 
 // ---------------------------------------------------------------- demonstração: ?ramo=assistencia vira uma assistência de celular e notebook
 export async function demo(api, { ESPACO, id, plano, qtos, db }) {
@@ -492,7 +496,7 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
   const rs = await os({ cliente_nome: 'Rafael Souza', checklist: { tela: 'ok', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'avaria', liga: 'ok', molhado: 'ok', riscos: 'ok' }, cliente_telefone: '(21) 99001-2233', aparelho: 'tablet', marca: 'Samsung', modelo: 'Galaxy Tab A8', serie: '352211009988776', acessorios: ['Capinha', 'Caneta'], estado: [], defeito: 'Não carrega', previsao: maisDias(H, -1), valor: 150, aprovado: true }, ['fazendo'], 4, T1);
   const pg = await os({ cliente_nome: 'Patrícia Gomes', checklist: { tela: 'avaria', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'ok', biometria: 'ok', liga: 'ok', molhado: 'ok', riscos: 'avaria' }, cliente_telefone: '(21) 98555-7788', aparelho: 'celular', marca: 'Xiaomi', modelo: 'Redmi Note 12', serie: '861234567890123', senha: '0000', acessorios: ['Chip', 'Cartão de memória'], estado: ['Tela trincada', 'Riscos'], defeito: 'Tela quebrada, touch não responde', previsao: maisDias(H, 1), valor: 290, aprovado: true }, [], 0, T2);
   const ve = await os({ cliente_nome: 'Lucas Andrade', checklist: { tela: 'ok', traseira: 'ok', camera: 'ok', botoes: 'ok', som: 'ok', conector: 'avaria', biometria: 'ok', liga: 'ok', molhado: 'ok', riscos: 'ok' }, cliente_telefone: '(21) 97000-1122', aparelho: 'celular', marca: 'Samsung', modelo: 'Galaxy A14', serie: '357700112233445', acessorios: ['Capinha'], estado: [], defeito: 'Não carrega', valor: 150, aprovado: true }, ['fazendo', 'pronto'], 8, T2);
-  await api.rpc('receber', { p_pedido: ve.id, p_valor: 150, p_forma: 'pix' }); await api.rpc('os_entregar', { p_pedido: ve.id, p: { quem: 'outro', nome: 'Renata Andrade', documento: '12.345.678-9' } });
+  await api.rpc('receber', { p_pedido: ve.id, p_valor: 150, p_forma: 'pix' }); await api.rpc('os_entregar', { p_pedido: ve.id, p: { quem: 'outro', nome: 'Renata Andrade', documento: '12.345.678-9', foto_doc: 'data:image/jpeg;base64,/9j/AAAA', assinatura: 'data:image/png;base64,iVBORw0KGgo=' } });
   await db.query("update ans_pedidos set concluido_em = now() - interval '6 days' where id = $1", [ve.id]); await db.query("update ans_os_retiradas set em = now() - interval '6 days' where pedido_id = $1", [ve.id]);
   // parte 2: situação na bancada, aviso de pronto, peças com reserva e dados, película na conta da OS, entregues do mês e um retorno na garantia
   for (const [r, sit] of [[dc, 'diagnostico'], [jl, 'teste']]) try { await api.rpc('os_situacao', { p_pedido: r.id, p_sit: sit }); } catch (e) { console.warn('situação da demonstração:', e.message); }
@@ -533,4 +537,5 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
   } catch (e) { console.warn('parte 5 da demonstração:', e.message); }
   // parte 6: usados, crédito, sinal, reserva, pré-orçamentos, recusa por item, causa do retorno, abandono e fornecedores
   try { await a6.demo(api, { ESPACO, db, os, I, u, H, T1, mv, jl, pg, rs }); } catch (e) { console.warn('parte 6 da demonstração:', e.message); }
+  try { await a7.demo(api, { ESPACO, db, jl, mv, pg, rs }); } catch (e) { console.warn('parte 7 da demonstração:', e.message); }
 }

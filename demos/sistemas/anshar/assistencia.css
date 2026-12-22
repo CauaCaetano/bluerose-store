@@ -136,3 +136,27 @@
 .etiqueta-50 b { font-size: 15pt; letter-spacing: .02em; } .etiqueta-50 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .etiqueta-50 small { font-size: 8pt; }
 .termo-us .termo-fotos { display: flex; gap: 12px; margin: 12px 0; } .termo-us figure { margin: 0; text-align: center; font-size: .75rem; } .termo-us .termo-fotos img { width: 220px; height: 150px; object-fit: cover; border: 1px solid #999; }
 .termo-us .termo-ass img { width: 260px; border-bottom: 1px solid #000; } .termo-ab .assina-l { margin-top: 48px; text-align: center; }
+
+/* assistência parte 7 (40-assistencia7.sql): tempo e prazos, teste dos componentes, margem do usado */
+.a7-busca { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.a7-g ul { list-style: none; margin: 0; padding: 0; }
+.a7-os { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-top: 1px solid rgba(127, 127, 127, .25); }
+.a7-os > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.a7-os .a7-t { align-items: flex-end; text-align: right; }
+.a7-tarde h2 { color: #b3261e; }
+.a7-teste { width: 100%; border-collapse: collapse; } .a7-teste th, .a7-teste td { text-align: left; padding: 3px 6px 3px 0; font-size: .875rem; }
+.a7-lin { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .a7-lin select { width: auto; }
+.a7-margem { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; } .a7-margem dd { margin: 0; font-weight: 700; }
+@media (max-width: 420px) { .a7-os .a7-t { align-items: flex-start; text-align: left; width: 100%; } }
+
+/* assistência parte 7 (40-assistencia7.sql): tempo e prazos, teste dos componentes, margem do usado */
+.a7-busca { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.a7-g ul { list-style: none; margin: 0; padding: 0; }
+.a7-os { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-top: 1px solid rgba(127, 127, 127, .25); }
+.a7-os > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.a7-os .a7-t { align-items: flex-end; text-align: right; }
+.a7-tarde h2 { color: #b3261e; }
+.a7-teste { width: 100%; border-collapse: collapse; } .a7-teste th, .a7-teste td { text-align: left; padding: 3px 6px 3px 0; font-size: .875rem; }
+.a7-lin { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .a7-lin select { width: auto; }
+.a7-margem { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; } .a7-margem dd { margin: 0; font-weight: 700; }
+@media (max-width: 420px) { .a7-os .a7-t { align-items: flex-start; text-align: left; width: 100%; } }

@@ -77,6 +77,7 @@ export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizac
 Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-producao': 'assistencia' }); // assistência parte 2 (22-assistencia2.sql)
 Object.assign(DO_RAMO, { 'os-aparelho': 'assistencia', 'os-paradas': 'assistencia', 'os-rma': 'assistencia' }); // assistência parte 5 (33-assistencia5.sql)
 Object.assign(DO_RAMO, { 'os-usados': 'assistencia', 'os-preorc': 'assistencia', 'os-qualidade': 'assistencia' }); // assistência parte 6 (37-assistencia6.sql)
+Object.assign(DO_RAMO, { 'os-bancada': 'assistencia' }); // assistência parte 7 (40-assistencia7.sql)
 Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
 Object.assign(DO_RAMO, { 'dedet-envios': 'dedetizacao', 'dedet-reclamacoes': 'dedetizacao', 'dedet-equipe': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-envios', 'dedet-reclamacoes', 'dedet-equipe'); // dedetização parte 6 (38-dedetizacao6.sql)
 export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
