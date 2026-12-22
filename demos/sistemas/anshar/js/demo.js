@@ -8,12 +8,42 @@ export const ESPACO = id(1, 1);
 const V = 'vendas', E = 'servicos';
 const G = [['Helena Prado', 'dono'], ['Marcos Lima', 'gerente', [V, E, 'estoque', 'financeiro']], ['Bia Nunes', 'equipe', [V, E]], ['Jonas Reis', 'tecnico', [E]], ['Davi Melo', 'tecnico', [E]], ['Rute Sales', 'equipe', ['financeiro']], ['Caio Dutra', 'equipe', ['estoque']]];
 
+// cópia pronta da empresa de exemplo (testes/gerar-copias.mjs): abre em menos de 1 s; montar do zero leva uns 20 s num celular simples
+let banco = null; export const copiar = async () => { await banco.exec('vacuum full'); await banco.exec('select pg_switch_wal()'); await banco.exec('checkpoint'); return { seg: (await banco.query('select pg_walfile_name(pg_current_wal_lsn()) s, (pg_current_wal_lsn() - \'0/0\'::pg_lsn) % 16777216 o')).rows[0], tar: await banco.dumpDataDir('none') }; };
+const COPIAS = { refrigeracao: 1, assistencia: 1, dedetizacao: 1 };
+async function daCopia(plano, ramo) {
+  const q = new URLSearchParams(location.search); if (q.get('copia') === '0') return null;
+  const nome = plano === 'operacao' && COPIAS[ramo] ? `operacao-${ramo}` : plano === 'equipe' && !COPIAS[ramo] ? 'equipe-geral' : null; if (!nome) return null;
+  try {
+    const u = (f) => new URL('../banco/copias/' + f, import.meta.url), i = await (await fetch(u('indice.json'), { cache: 'no-cache' })).json(); if (!i.copias?.[nome]) return null;
+    const r = await fetch(u(`${nome}.tgz?v=${i.copias[nome]}`)); if (!r.ok) return null;
+    const db = await PGlite.create({ loadDataDir: new Blob([await r.arrayBuffer()], { type: 'application/x-gzip' }) }); await paraHoje(db, i.dia); return db;
+  } catch (e) { console.warn('cópia pronta não abriu, montando do zero:', e.message); return null; }
+}
+// a cópia foi feita num dia; as datas andam juntas até hoje. Coluna que só guarda dia 1º é mês: anda em meses.
+async function paraHoje(db, dia) {
+  const H = hoje(), n = Math.round((Date.parse(H) - Date.parse(dia)) / 864e5); if (!n) return;
+  const m = (Number(H.slice(0, 4)) - Number(dia.slice(0, 4))) * 12 + Number(H.slice(5, 7)) - Number(dia.slice(5, 7));
+  await db.exec(`do $$ declare t record; c record; s1 text; s2 text; mes boolean; begin set local session_replication_role = replica;
+    for t in select k.oid::regclass r, k.oid from pg_class k where k.relkind = 'r' and k.relnamespace = 'public'::regnamespace and k.relname ~ '^(ans|nexo)_' loop s1 := ''; s2 := '';
+      for c in select quote_ident(a.attname) n, a.atttypid = 'date'::regtype d from pg_attribute a where a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.atttypid in ('date'::regtype, 'timestamptz'::regtype) loop
+        mes := false; if c.d then execute format('select coalesce(bool_and(extract(day from %s) = 1), false) from %s', c.n, t.r) into mes; end if;
+        s1 := s1 || format(', %1$s = %1$s + interval ''400 years''', c.n); s2 := s2 || case when mes then format(', %1$s = %1$s - interval ''400 years'' + interval ''${m} months''', c.n) else format(', %1$s = %1$s - interval ''400 years'' + interval ''${n} days''', c.n) end; end loop;
+      if s1 <> '' then execute format('update %s set %s', t.r, substr(s1, 3)); execute format('update %s set %s', t.r, substr(s2, 3)); end if; end loop; end $$`);
+}
+
 let aberta = null; // trocar de pessoa mantém a mesma empresa; trocar de plano começa outra
-export async function abrirDemo(plano, pessoa = 0) {
+async function doZero(t) {
+  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2', '25-refrigeracao3', '26-assistencia3', '27-dedetizacao3', '28-assistencia4', '29-refrigeracao4', '30-dedetizacao4', '31-seguranca', '32-refrigeracao5', '33-assistencia5', '34-dedetizacao5', '35-geral6', '36-refrigeracao6', '37-assistencia6', '38-dedetizacao6', '39-seguranca2'].map((n) => t(n + '.sql'))]);
+  await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5); await db.exec(s6); for (const s of sNovos) await db.exec(s);
+  return db;
+}
+
+export async function abrirDemo(plano, pessoa = 0, ramo = new URLSearchParams(location.search).get('ramo')) {
   if (aberta?.plano === plano) { aberta.vira(pessoa); return aberta.api; }
   const t = async (f) => { const r = await fetch(new URL('../banco/' + f, import.meta.url)); if (!r.ok) throw new Error('Não deu para abrir a demonstração. Recarregue a página.'); return r.text(); };
-  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2', '25-refrigeracao3', '26-assistencia3', '27-dedetizacao3', '28-assistencia4', '29-refrigeracao4', '30-dedetizacao4', '31-seguranca', '32-refrigeracao5', '33-assistencia5', '34-dedetizacao5', '35-geral6', '36-refrigeracao6', '37-assistencia6', '38-dedetizacao6'].map((n) => t(n + '.sql'))]);
-  await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5); await db.exec(s6); for (const s of sNovos) await db.exec(s);
+  const pronta = await daCopia(plano, ramo), db = pronta || await doZero(t);
+  banco = db;
   const qtos = plano === 'essencial' ? 3 : G.length; let uid = id(9, 0);
   const como = (sql, args = [], anon = false) => db.transaction(async (x) => { await x.query("select set_config('app.uid', $1, true)", [anon ? '' : uid]); await x.exec(`set local role ${anon ? 'anon' : 'authenticated'}`); return (await x.query(sql, args)).rows; })
     .catch((e) => { throw new Error(amigavel(e)); });
@@ -28,7 +58,10 @@ export async function abrirDemo(plano, pessoa = 0) {
     async rpc(nome, args = {}) { const k = Object.keys(args), anon = ['orcamento', 'responder_orcamento', 'acompanhar', 'os_link'].includes(nome), cham = `ans_${nome}(${k.map((x, i) => `${x} => $${i + 1}`)})`, v = k.map((x) => val(args[x]));
       return TABELA.includes(nome) ? json(`select * from ${cham}`, v, anon) : (await como(`select to_jsonb(${cham}) r`, v, anon))[0]?.r ?? null; },
   };
-  await semear(db, api, plano, qtos); for (const m of await Promise.all(['vendas', 'servicos', 'estoque', 'financeiro', 'admin', 'fiscal', 'extrato', 'boleto', 'grade', 'dedetizacao'].map((n) => import(`./novo-${n}.js`)))) try { await m.demo?.(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo de uma área não montou:', e.message); } try { await (await import('./perfil.js')).demoRamo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo do ramo não montou:', e.message); } try { await (await import('./refrigeracao.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo da refrigeração não montou:', e.message); } try { await (await import('./assistencia.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo da assistência não montou:', e.message); } try { await (await import('./geral6.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo geral 6 não montou:', e.message); } const vira = (n) => { uid = id(9, Math.min(n, qtos - 1)); }; vira(pessoa); aberta = { plano, api, vira };
+  if (!pronta) {
+  await semear(db, api, plano, qtos); for (const m of await Promise.all(['vendas', 'servicos', 'estoque', 'financeiro', 'admin', 'fiscal', 'extrato', 'boleto', 'grade', 'dedetizacao'].map((n) => import(`./novo-${n}.js`)))) try { await m.demo?.(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo de uma área não montou:', e.message); } try { await (await import('./perfil.js')).demoRamo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo do ramo não montou:', e.message); } try { await (await import('./refrigeracao.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo da refrigeração não montou:', e.message); } try { await (await import('./assistencia.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo da assistência não montou:', e.message); } try { await (await import('./geral6.js')).demo(api, { ESPACO, id, plano, qtos, db }); } catch (e) { console.warn('exemplo geral 6 não montou:', e.message); }
+  }
+  const vira = (n) => { uid = id(9, Math.min(n, qtos - 1)); }; vira(pessoa); aberta = { plano, api, vira };
   return api;
 }
 

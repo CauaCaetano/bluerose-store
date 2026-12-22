@@ -48,6 +48,7 @@
 <script src="js/rastro-prospeccao.js?v=3" defer></script>
 <script src="js/meta-pixel.js?v=2" defer></script>
 <script src="js/anshar-medida.js?v=1" defer></script>
+<script src="js/funil-anshar.js?v=1" defer></script>
 <style>
 .ans .np-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:34px}.ans .np-hero-txt{max-width:760px}
 .ans .np-hero{padding-top:34px}.ans .np-hero .pp-preco-h1{margin-top:16px}.ans .pp-sec{padding-top:clamp(44px,6vw,76px)}.ans-logo{display:block;width:220px;height:auto;margin-bottom:22px}
@@ -67,6 +68,7 @@
 .ans-comp th,.ans-comp td{padding:11px 14px;border-bottom:1px solid #e3e7ef;text-align:center}.ans-comp tbody th,.ans-comp thead th:first-child{text-align:left;font-weight:400}.ans-comp thead th,.ans-comp .gr th{font-weight:700;background:#eef1f6}
 .ans-comp .tem{color:#17603c}.ans-comp .ico{width:18px;height:18px}
 .ans-queixa{margin:8px 0 0}.ans-queixa div{display:grid;gap:6px;padding:18px 0;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)}.ans-queixa dt{font-weight:700;font-size:1.1rem}.ans-queixa dd{margin:0;line-height:1.6}@media(min-width:800px){.ans-queixa div{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px}}
+@media (max-width:700px){.ans .np-trilha{display:none}.ans .np-hero{padding-top:18px;gap:22px}.ans-logo{width:138px;margin-bottom:12px}.ans .np-hero h1{margin-top:0}.ans .np-hero-txt{display:flex;flex-direction:column}.ans .np-hero .pp-preco-h1{order:1;margin:10px 0 0}.ans .np-cta{order:2;margin-top:16px;gap:10px}.ans .np-cta .btn{flex:1 1 100%;justify-content:center}.ans .np-nota{order:3}.ans .np-hero .sub{order:4;margin-top:16px}.ans-logo,.ans .np-hero h1{order:0}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -98,8 +100,8 @@
       <h1>A empresa inteira num sistema só.</h1>
       <p class="sub">O pedido que o balcão anotou, o serviço que está na rua, a peça que saiu do estoque e a conta que vence amanhã. Cada pessoa entra com a própria conta e vê só a parte dela.</p>
       <p class="pp-preco-h1"><b>A partir de R$&nbsp;149/mês</b>, sem taxa de entrada e sem fidelidade</p>
-      <div class="np-cta"><a class="btn btn-primary" href="#precos">Testar 7 dias grátis</a><a class="btn btn-ghost" href="demos/sistemas/anshar/app.html">Abrir a demonstração</a></div>
-      <p class="np-nota">A demonstração abre sem cadastro, com uma empresa de exemplo. O teste pede o cartão no Mercado Pago e nada é cobrado antes do 8º dia.</p>
+      <div class="np-cta"><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1">Montar para o meu ramo</a><a class="btn btn-ghost" href="#precos">Ver planos e testar</a></div>
+      <p class="np-nota">São 8 perguntas de clicar. No fim abre uma empresa de exemplo com as telas do seu ramo, sem cadastro e sem cartão. O teste de 7 dias com os seus dados pede o cartão no Mercado Pago e nada é cobrado antes do 8º dia.</p>
     </div>
     <a class="ans-tela" href="demos/sistemas/anshar/app.html" aria-label="Abrir a demonstração do Anshar"><img src="img/sistemas/anshar-portal.webp?v=2" width="1440" height="900" fetchpriority="high" decoding="async" alt="Portal do Anshar depois de entrar: as áreas Vendas, Serviços, Estoque, Financeiro e Administração, cada uma com os números do dia"></a>
   </section>

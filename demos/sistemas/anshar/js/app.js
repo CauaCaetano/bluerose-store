@@ -14,7 +14,7 @@ import entrada from './t-entrada.js';
 import { compras, fornecedoresT } from './t-compras.js';
 import ajuda from './t-ajuda.js';
 import { avisos } from './avisos.js';
-import { ligarPerfil, lerPerfil, visivel, talvezQuestionario } from './perfil.js';
+import { ligarPerfil, lerPerfil, visivel, talvezQuestionario, questionarioNaHora, questionarioAberto } from './perfil.js';
 import * as nG6 from './geral6.js'; // geral 6 (35-geral6.sql): cobrança dos contratos, estoque por local, resultado, funil
 import * as nAssist from './assistencia.js'; // assistência técnica: receber aparelho (20-assistencia.sql)
 import * as nVendas from './novo-vendas.js'; import * as nServicos from './novo-servicos.js'; import * as nEstoque from './novo-estoque.js'; import * as nFinanceiro from './novo-financeiro.js'; import * as nAdmin from './novo-admin.js'; import * as nExtrato from './novo-extrato.js'; import * as nFiscal from './novo-fiscal.js'; import * as nBoleto from './novo-boleto.js'; import * as nGrade from './novo-grade.js'; import * as nDedet from './novo-dedetizacao.js'; import * as nImportar from './novo-importar.js';
@@ -45,9 +45,9 @@ const DENTRO = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, new S
 for (const k of ['vendas', 'servicos', 'financeiro']) DENTRO[k].add('importar'); // atalho em Clientes: quem cadastra cliente importa sem ir para a Administração
 const FEZ = { compras: 'Faça o pedido de compra pelo que está acabando, mande ao fornecedor e, quando chegar, dê entrada sem digitar de novo.', fornecedores: 'Contato, prazo e o histórico de compras de cada fornecedor.', entrada: 'Dê entrada em vários produtos de uma vez e já lance a conta do fornecedor, parcelada se precisar.', movimentos: 'Tudo o que entrou, saiu ou foi contado, com a data e quem mexeu.', agenda: 'Veja a semana de cada pessoa e marque serviço sem bater horário.', contas: 'Contas a pagar, a receber, mensalidades e contas fixas que entram sozinhas todo mês.', resultado: 'Quanto vendeu, quanto custou e o que sobrou no mês, por produto e por pessoa.' };
 let atual = null, arg = null;
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), EXEMPLO = ['refrigeracao', 'assistencia', 'dedetizacao']; // ramos com empresa de exemplo própria
 
-async function entrar() {
+async function entrar(ramoDemo) {
   if (q.get('conta')) {
     let i = null; try { i = JSON.parse(sessionStorage.getItem('veltria-conta') || localStorage.getItem('anshar-conta') || 'null'); } catch { i = null; } // instalado, abre direto na última empresa
     const volta = () => { location.replace('../../../app/anshar/'); return new Promise(() => {}); };
@@ -57,7 +57,7 @@ async function entrar() {
     S.sb = sb; S.info = i; S.espaco = i.espaco; try { localStorage.setItem('anshar-conta', JSON.stringify(i)); } catch { /* ok */ } S.api = comEspera(apiConta(sb, i.espaco));
   } else {
     const { abrirDemo, ESPACO } = await import('./demo.js'); const pl = PLANOS[q.get('plano')] ? q.get('plano') : 'equipe';
-    S.demo = true; S.espaco = ESPACO; S.api = comEspera(await abrirDemo(pl, Number(q.get('pessoa')) || 0));
+    S.demo = true; S.espaco = ESPACO; S.api = comEspera(await (EXEMPLO.includes(ramoDemo) ? abrirDemo('operacao', 0, ramoDemo) : abrirDemo(pl, Number(q.get('pessoa')) || 0)));
   }
   S.api = comCampo(S.api); await carregarCampo();
   try { await abrirEmpresa(); } catch (e) { if (!e.rede || !abrirGuardado()) throw e; } // sem internet: abre a agenda e as OS guardadas neste aparelho
@@ -78,7 +78,7 @@ const quebrou = (e) => falhou('Erro', 'Esta tela não abriu', `Nada foi perdido:
 export function moldura() { montar(); menu(); }
 function montar() {
   const eu = S.ctx.equipe.find((x) => x.id === S.ctx.eu) || {}; const us = unidades(); S.area = minhasAreas().includes(S.area) ? S.area : null;
-  document.body.innerHTML = `<a class="pular" href="#tela">Ir para o conteúdo</a><div class="barra"><div class="marca"><a href="#/portal" aria-label="Anshar, ir para as áreas">${LOGO}</a>${S.cfg.logo ? `<img class="logo-emp" src="${esc(S.cfg.logo)}" alt="">` : ''}<span>${esc(S.cfg.nome)}</span></div><div class="sino"><button class="bt-ico" data-sino aria-expanded="false" aria-controls="sinos">${ico('sino')}<span class="so-leitor">Avisos</span><b hidden></b></button><div id="sinos" hidden></div></div>${S.demo ? `<div class="demo"><span>Empresa de exemplo</span><label>Plano <select data-demo="plano">${Object.entries(PLANOS).map(([k, p]) => `<option value="${k}" ${k === S.ctx.plano ? 'selected' : ''}>${p.nome}</option>`).join('')}</select></label><label>Entrar como <select data-demo="pessoa">${S.ctx.equipe.map((p, i) => `<option value="${i}" ${p.id === S.ctx.eu ? 'selected' : ''}>${esc(p.nome)} (${CARGOS[p.cargo].toLowerCase()})</option>`).join('')}</select></label></div>` : `<div class="conta-eu"><span>${esc(eu.nome)}, ${CARGOS[S.ctx.cargo].toLowerCase()}</span><button data-sair>Sair</button></div>`}</div>
+  document.body.innerHTML = `<a class="pular" href="#tela">Ir para o conteúdo</a><div class="barra"><div class="marca"><a href="#/portal" aria-label="Anshar, ir para as áreas">${LOGO}</a>${S.cfg.logo ? `<img class="logo-emp" src="${esc(S.cfg.logo)}" alt="">` : ''}<span>${esc(S.cfg.nome)}</span></div><div class="sino"><button class="bt-ico" data-sino aria-expanded="false" aria-controls="sinos">${ico('sino')}<span class="so-leitor">Avisos</span><b hidden></b></button><div id="sinos" hidden></div></div>${S.demo ? `<div class="demo"><span>Empresa de exemplo</span><label>Plano <select data-demo="plano">${Object.entries(PLANOS).map(([k, p]) => `<option value="${k}" ${k === S.ctx.plano ? 'selected' : ''}>${p.nome}</option>`).join('')}</select></label><label>Entrar como <select data-demo="pessoa">${S.ctx.equipe.map((p, i) => `<option value="${i}" ${p.id === S.ctx.eu ? 'selected' : ''}>${esc(p.nome)} (${CARGOS[p.cargo].toLowerCase()})</option>`).join('')}</select></label></div>` : `<div class="conta-eu"><span>${esc(eu.nome)}, ${CARGOS[S.ctx.cargo].toLowerCase()}</span><button data-sair>Sair</button></div>`}</div>${S.demo ? '<p class="demo-ir"><span>Empresa de exemplo, pode mexer à vontade.</span> <a href="../../../anshar.html#precos">Usar na minha empresa</a></p>' : ''}
   <div class="app"><aside class="lado"><div class="area"></div><nav aria-label="Menu principal"></nav>
     <a class="ajuda" href="#/ajuda" data-rota="ajuda">${ico('ajuda')}<span>Ajuda e guia</span></a><div class="quem">${avatar(S.ctx.eu)}<span><b>${esc(eu.nome)}</b>${esc(funcaoDe(S.ctx.eu))}</span></div></aside>
   <div class="meio"><header class="topo"><div class="busca-geral" data-busca="geral"><label class="so-leitor" for="bg">Buscar pedido ou cliente</label>${ico('busca')}<input id="bg" type="search" placeholder="Buscar pedido ou cliente" autocomplete="off"><ul hidden></ul></div>
@@ -186,7 +186,7 @@ async function trocaDemo(t) {
 const ocupado = () => !!$('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!atual?.editando;
 
 (async () => {
-  try { await entrar(); montar(); ligar(); desenhar(); talvezQuestionario();if (fila().length) subirFila().then(async (n) => { if (n) { await novidades(); desenhar(true); } }); lerRecados().then(() => { sino(); if (document.body.classList.contains('portal') && !ocupado()) desenhar(true); }).catch(() => {}); if (!S.demo && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
+  try { if (!q.get('conta') && q.get('primeira')) await questionarioNaHora(async (ramo) => { import('./demo.js'); await entrar(await ramo); montar(); ligar(); desenhar(); }); else { await entrar(); montar(); ligar(); desenhar(); } if (!questionarioAberto()) talvezQuestionario(); if (fila().length) subirFila().then(async (n) => { if (n) { await novidades(); desenhar(true); } }); lerRecados().then(() => { sino(); if (document.body.classList.contains('portal') && !ocupado()) desenhar(true); }).catch(() => {}); if (!S.demo && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
   catch (e) { console.error(e); document.body.innerHTML = `<main class="solta">${falhou('Erro', 'Não deu para abrir a empresa', esc(amigavel(e)), '<a class="bt bt-pri" href="">Tentar de novo</a>')}</main>`; }
 })();
 

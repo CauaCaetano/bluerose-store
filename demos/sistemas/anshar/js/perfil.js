@@ -64,10 +64,14 @@ export function aplicar() {
 // ---------------------------------------------------------------- questionário em tela cheia
 let st = null; // { passo, r, esc }
 export function talvezQuestionario() { if (pode('admin') && !P() && (!S.demo || q.get('primeira'))) abrirQuestionario(); }
-export function abrirQuestionario(antes = R0()) {
+// demonstração com ?primeira=1: o questionário aparece na hora e a empresa abre por trás, já com os exemplos do ramo escolhido
+let espera = null; // { ramo(valor), pronto: Promise }
+export function questionarioNaHora(pronto) { let ramo; const r = new Promise((ok) => { ramo = ok; }); espera = { ramo, pronto: pronto(r) }; espera.pronto.catch(() => {}); abrirQuestionario({}, document.documentElement); return espera.pronto; }
+export const questionarioAberto = () => !!document.getElementById('questionario');
+export function abrirQuestionario(antes = R0(), onde = document.body) {
   document.getElementById('questionario')?.remove();
   st = { passo: 0, r: antes ? { ...antes } : {}, esc: null };
-  const d = document.createElement('dialog'); d.id = 'questionario'; d.className = 'qz'; d.setAttribute('aria-labelledby', 'qz-t'); document.body.append(d);
+  const d = document.createElement('dialog'); d.id = 'questionario'; d.className = 'qz'; d.setAttribute('aria-labelledby', 'qz-t'); onde.append(d);
   d.addEventListener('cancel', (e) => e.preventDefault()); d.addEventListener('click', clique); d.showModal(); pinta();
 }
 const total = PERGUNTAS.length + 1;
@@ -100,11 +104,12 @@ async function clique(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const pg = PERGUNTAS[st.passo];
   if (b.dataset.qzV) { const k = b.dataset.qzV;
     if (pg.varias) { let l = [...(st.r[pg.id] || [])]; l = l.includes(k) ? l.filter((x) => x !== k) : [...l, k]; if (pg.id === 'nota') l = k === 'nao' && l.includes('nao') ? ['nao'] : l.filter((x) => x !== 'nao' || k === 'nao'); st.r[pg.id] = l; st.esc = null; return pinta(); }
-    if (pg.id === 'ramo' && st.r.ramo !== k) st.r = comPreset(k); st.r[pg.id] = k; st.esc = null; pinta(); setTimeout(() => { if (PERGUNTAS[st.passo] === pg) { st.passo++; pinta(); } }, 180); return; }
+    if (pg.id === 'ramo' && st.r.ramo !== k) st.r = comPreset(k); st.r[pg.id] = k; st.esc = null; pinta(); if (pg.id === 'ramo') espera?.ramo(k); setTimeout(() => { if (PERGUNTAS[st.passo] === pg) { st.passo++; pinta(); } }, 180); return; }
   if (b.dataset.qzT) { const h = b.dataset.qzT, s = new Set(st.esc); if (s.has(h)) s.delete(h); else s.add(h); st.esc = [...s].sort(); return pinta(); }
   const a = b.dataset.qz; if (a === 'volta') { st.passo = Math.max(0, st.passo - 1); return pinta(); } if (a === 'segue') { st.passo++; return pinta(); }
   if (a === 'pular' || a === 'usa') { b.disabled = true; const p = a === 'pular' ? { ramo: null, respostas: { pulou: true }, escondidas: [] } : { ramo: st.r.ramo, respostas: { ...PRESETS[st.r.ramo], ...st.r }, escondidas: st.esc ?? montar(st.r) };
-    try { S.perfil = await gravarNoBanco(p); } catch (x) { b.disabled = false; return toast(x.message, 'erro'); }
+    if (espera) { b.textContent = 'Abrindo a empresa de exemplo…'; espera.ramo(null); }
+    try { if (espera) await espera.pronto; espera = null; S.perfil = await gravarNoBanco(p); } catch (x) { b.disabled = false; return toast(x.message, 'erro'); }
     fecharQ(); aplicar(); await lerContratos(); await lerDedet(); if (S.area) moldura(); if (location.hash === '#/portal') desenhar(); else location.hash = '#/portal';
     toast(a === 'pular' ? 'Pronto: o sistema está completo. Para montar depois, vá em Administração, Montar o sistema.' : 'Pronto: o Anshar foi montado para a sua empresa.'); }
 }
