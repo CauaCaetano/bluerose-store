@@ -72,7 +72,7 @@ export function abrirQuestionario(antes = R0(), onde = document.body) {
   document.getElementById('questionario')?.remove();
   st = { passo: 0, r: antes ? { ...antes } : {}, esc: null };
   const d = document.createElement('dialog'); d.id = 'questionario'; d.className = 'qz'; d.setAttribute('aria-labelledby', 'qz-t'); onde.append(d);
-  d.addEventListener('cancel', (e) => e.preventDefault()); d.addEventListener('click', clique); d.showModal(); pinta();
+  d.addEventListener('cancel', (e) => e.preventDefault()); d.addEventListener('click', clique); d.addEventListener('input', (e) => { if (e.target.id === 'qz-falta') st.falta = e.target.value; }); d.showModal(); pinta();
 }
 const total = PERGUNTAS.length + 1;
 function pinta() {
@@ -89,10 +89,21 @@ function pinta() {
 }
 // a tela final: o que ficou ligado e o que ficou escondido, com botão em cada tela
 function telas(rm = ramo()) { const vistos = new Set(), out = []; for (const k of Object.keys(AREAS)) for (const x of MENU[k] || []) { const h = href(x); if (vistos.has(h) || !doRamo(h, rm)) continue; vistos.add(h); out.push({ k, h, nome: Array.isArray(x) ? x[1] : R[h]?.[0] || h }); } return out; }
+// pedido do jeito da empresa: abre o WhatsApp da Blue Rose com o texto pronto (quem envia é a pessoa)
+const ZAP_BR = '5516991500746';
+const faltaHTML = (v = '') => `<section class="qz-falta"><h2>Sentiu falta de alguma coisa?</h2><p>Conte como você faz hoje. A gente lê e responde se dá para deixar o Anshar desse jeito para você.</p>
+  <label for="qz-falta">Escreva do seu jeito</label><textarea id="qz-falta" rows="3" maxlength="800" placeholder="Exemplo: eu cobro a visita e desconto do serviço quando o cliente fecha. Dá para fazer assim?">${esc(v)}</textarea>
+  <p class="deve" id="qz-falta-erro" role="alert" hidden>Escreva o que você precisa antes de mandar.</p><button type="button" class="bt" data-qz="falta" data-a="pfFalta">${ico('zap')}Mandar pelo WhatsApp</button></section>`;
+export function textoFalta(t, r) { const l = String(t || '').trim().slice(0, 800); return l ? `Oi! Estou vendo o Anshar${r && RAMOS[r] ? ` para ${RAMOS[r].toLowerCase()}` : ''} e queria saber se dá para personalizar:\n\n${l}` : ''; }
+function mandaFalta(r) {
+  const c = document.getElementById('qz-falta'), m = textoFalta(c?.value, r), e = document.getElementById('qz-falta-erro'); if (e) e.hidden = !!m; if (!m) { c?.focus(); return; }
+  window.open(`https://wa.me/${ZAP_BR}?text=${encodeURIComponent(m)}`, '_blank', 'noopener');
+}
 function resumo() {
   const r = st.r, esc0 = (st.esc ??= montar(r)), fora = new Set(esc0), d = dicionario(r.ramo), l = telas(r.ramo), af = areasFora(r);
   const nome = (t) => esc(trocar(t, d));
   return `<h1 id="qz-t">Seu Anshar ficou assim</h1><p class="qz-dica">Para ${esc(RAMOS[r.ramo] || 'a sua empresa').toLowerCase()}. Toque numa tela para ligar ou esconder. Nada se perde: escondida, ela só sai do menu, e dá para mudar depois em Administração, Montar o sistema.</p>
+    ${faltaHTML(st.falta)}
     <div class="qz-areas">${Object.keys(AREAS).map((k) => { const ls = l.filter((t) => t.k === k); if (!ls.length) return ''; const n = ls.filter((t) => !fora.has(t.h)).length;
       return `<section class="qz-area"><h2>${ico(AREAS[k][1])}${esc(AREAS[k][0])}<small>${af.includes(k) ? 'fora do início' : `${n} de ${ls.length} ligadas`}</small></h2><ul>${ls.map((t) => { const f = fixa(t.h), off = !f && fora.has(t.h);
         return `<li><button type="button" class="qz-tela ${off ? 'off' : ''}" data-qz-t="${esc(t.h)}" aria-pressed="${!off}" ${f ? 'disabled' : ''}><span>${nome(t.nome)}<small>${f ? 'sempre aparece' : off ? `escondida: ${esc(motivo(r, t.h))}` : 'ligada'}</small></span><i aria-hidden="true">${off ? 'Escondida' : 'Ligada'}</i></button></li>`; }).join('')}</ul></section>`; }).join('')}</div>
@@ -106,7 +117,7 @@ async function clique(e) {
     if (pg.varias) { let l = [...(st.r[pg.id] || [])]; l = l.includes(k) ? l.filter((x) => x !== k) : [...l, k]; if (pg.id === 'nota') l = k === 'nao' && l.includes('nao') ? ['nao'] : l.filter((x) => x !== 'nao' || k === 'nao'); st.r[pg.id] = l; st.esc = null; return pinta(); }
     if (pg.id === 'ramo' && st.r.ramo !== k) st.r = comPreset(k); st.r[pg.id] = k; st.esc = null; pinta(); if (pg.id === 'ramo') espera?.ramo(k); setTimeout(() => { if (PERGUNTAS[st.passo] === pg) { st.passo++; pinta(); } }, 180); return; }
   if (b.dataset.qzT) { const h = b.dataset.qzT, s = new Set(st.esc); if (s.has(h)) s.delete(h); else s.add(h); st.esc = [...s].sort(); return pinta(); }
-  const a = b.dataset.qz; if (a === 'volta') { st.passo = Math.max(0, st.passo - 1); return pinta(); } if (a === 'segue') { st.passo++; return pinta(); }
+  const a = b.dataset.qz; if (a === 'falta') return mandaFalta(st.r.ramo); if (a === 'volta') { st.passo = Math.max(0, st.passo - 1); return pinta(); } if (a === 'segue') { st.passo++; return pinta(); }
   if (a === 'pular' || a === 'usa') { b.disabled = true; const p = a === 'pular' ? { ramo: null, respostas: { pulou: true }, escondidas: [] } : { ramo: st.r.ramo, respostas: { ...PRESETS[st.r.ramo], ...st.r }, escondidas: st.esc ?? montar(st.r) };
     if (espera) { b.textContent = 'Abrindo a empresa de exemplo…'; espera.ramo(null); }
     try { if (espera) await espera.pronto; espera = null; S.perfil = await gravarNoBanco(p); } catch (x) { b.disabled = false; return toast(x.message, 'erro'); }
@@ -166,12 +177,14 @@ export function sistemaHTML() {
   const p = P(), r = R0(), fora = new Set(p?.escondidas || []), l = telas();
   return `<section class="bloco-p pf-sis"><div><h2>${r ? `Montado para ${esc(RAMOS[r.ramo] || 'a sua empresa').toLowerCase()}` : p ? 'Sistema completo, sem montar' : 'Ainda não montado'}</h2><p>${r ? `${plural(fora.size, 'tela escondida', 'telas escondidas')} do menu. Elas continuam abrindo pelo endereço, e ninguém perde dado.` : 'Responda 8 perguntas de um clique e o menu, o início e as palavras ficam do jeito da sua empresa.'}</p></div>
     <button class="bt bt-pri" data-a="pfMontar">${ico('repete')}${p ? 'Montar o sistema de novo' : 'Montar o sistema'}</button></section>
+    ${faltaHTML()}
     <h2 class="pf-tit">Telas escondidas</h2><p class="dica">Ligue ou esconda uma de cada vez. Vale para toda a equipe na próxima vez que abrirem.</p>
     <div class="pf-telas">${Object.keys(AREAS).map((k) => { const ls = l.filter((t) => t.k === k); return ls.length ? `<section><h3>${esc(AREAS[k][0])}</h3><ul>${ls.map((t) => { const f = fixa(t.h), off = !f && escondida(t.h, [...fora]);
       return `<li><span>${esc(trocar(t.nome, dic))}${f ? '<small>sempre aparece</small>' : off && r ? `<small>${esc(motivo(r, t.h))}</small>` : ''}</span>${f ? '' : `<button class="bt bt-mini ${off ? '' : 'pf-on'}" data-a="pfTela" data-h="${esc(t.h)}" aria-pressed="${!off}">${off ? 'Escondida' : 'Ligada'}</button>`}</li>`; }).join('')}</ul></section>` : ''; }).join('')}</div>`;
 }
 export const acoesSistema = {
   pfMontar() { abrirQuestionario(); },
+  pfFalta() { mandaFalta(ramo()); },
   async pfTela(b) { const p = P() || { ramo: null, respostas: { pulou: true }, escondidas: [] }, s = new Set(p.escondidas || []), h = b.dataset.h; if (s.has(h)) s.delete(h); else s.add(h);
     S.perfil = await gravarNoBanco({ ...p, escondidas: [...s].sort() }); aplicar(); if (S.area) moldura(); desenhar(true); toast(s.has(h) ? 'Tela escondida do menu' : 'Tela de volta no menu'); },
 };

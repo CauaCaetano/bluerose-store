@@ -21,7 +21,7 @@
     setTimeout(function () { conta('t-30s'); }, 30000);
     window.addEventListener('pagehide', function () { if (Date.now() - t0 < 8000) conta('saiu-antes-8s'); });
     if (demo) {
-      document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('a,button') : null; if (!b) return; if (/anshar\.html#precos/.test(b.getAttribute('href') || '')) conta('clique-usar'); else if (b.dataset.qz === 'usa') conta('questionario-fim'); else if (b.dataset.qz === 'pular') conta('questionario-pulou'); else if (b.dataset.qzV) conta('questionario-comecou'); }, true);
+      document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('a,button') : null; if (!b) return; if (/anshar\.html#precos/.test(b.getAttribute('href') || '')) conta('clique-usar'); else if (b.dataset.qz === 'usa') conta('questionario-fim'); else if (b.dataset.qz === 'falta') conta('pedido-personalizado'); else if (b.dataset.qz === 'pular') conta('questionario-pulou'); else if (b.dataset.qzV) conta('questionario-comecou'); }, true);
       var telas = 0;
       window.addEventListener('hashchange', function () { telas++; if (telas === 1) conta('1-abriu-tela'); if (telas === 5) conta('2-abriu-5-telas'); });
       var olha = setInterval(function () { if (!document.querySelector('main.abre')) { clearInterval(olha); conta('0-carregou'); } }, 1000);

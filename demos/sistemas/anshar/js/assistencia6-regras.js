@@ -11,8 +11,9 @@ export const MEMORIAS = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB']
 export const nomeSeminovo = (d) => ['Seminovo', d.marca, d.modelo, d.armazenamento, d.cor].map((x) => String(x || '').trim()).filter(Boolean).join(' ');
 
 // etiqueta adesiva de 50 x 30 mm para colar no aparelho
-export function etiqueta({ numero, cliente, modelo, data }) {
-  return `<article class="etiqueta-50"><b>OS ${esc(numero)}</b><span>${esc(cliente || 'Sem cliente')}</span><span>${esc(modelo || '')}</span><small>${dataBR(data)}</small></article>`;
+export function etiqueta({ numero, cliente, modelo, data, empresa, qr }) {
+  const t = `${empresa ? `<small>${esc(empresa)}</small>` : ''}<b>OS ${esc(numero)}</b><span>${esc(cliente || 'Sem cliente')}</span><span>${esc(modelo || '')}</span><small>${dataBR(data)}</small>`;
+  return `<article class="etiqueta-50${qr ? ' com-qr' : ''}">${qr ? `<div>${t}</div>${qr}` : t}</article>`; // qr: SVG pronto, só com o endereço da OS
 }
 
 // termo de procedência assinado por quem vende o aparelho usado

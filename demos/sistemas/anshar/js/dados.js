@@ -132,7 +132,7 @@ export async function vender(pedido, pagamentos) {
 let subindo = false;
 export async function subirFila() {
   if (subindo || !fila().length || navigator.onLine === false) return 0; subindo = true; let n = 0;
-  try { for (const v of fila()) { if (v.motivo) continue; try { await S.api.rpc('vender', v.a); grava(fila().filter((x) => x.a.p.ref !== v.a.p.ref)); n++; } catch (e) { if (e.rede) break; grava(fila().map((x) => (x.a.p.ref === v.a.p.ref ? { ...x, motivo: e.message } : x))); } } } finally { subindo = false; }
+  try { for (const v of fila()) { if (v.motivo) continue; try { await S.api.rpc('g8_vender_fila', v.a); grava(fila().filter((x) => x.a.p.ref !== v.a.p.ref)); n++; } catch (e) { if (e.rede) break; grava(fila().map((x) => (x.a.p.ref === v.a.p.ref ? { ...x, motivo: e.message } : x))); } } } finally { subindo = false; }
   return n;
 }
 export const tentarFila = () => { grava(fila().map(({ motivo, ...x }) => x)); return subirFila(); };

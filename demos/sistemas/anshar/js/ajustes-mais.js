@@ -1,6 +1,7 @@
 // Administração, segunda parte. Cada função daqui responde a uma reclamação real anotada em RECLAMACOES.md.
 import { esc, $, ico, num, dataBR, horaBR, janela, confirma, toast, plural, brl, hoje, maisDias, diaDe, lerCSV, baixarCSV, semAcento, acha, qtdBR } from './util.js';
 import { S, PLANOS, CARGOS, por, pode, tem, lerContexto, salvarConfig, saldo, nomePessoa } from './ponte.js';
+import { comNomes } from './geral8-regras.js';
 import { feito, desenhar, filtrando } from './app.js';
 import { folhaP, tabelaP, mais } from './extra.js';
 
@@ -111,7 +112,7 @@ export const acoesA = {
   modeloI(b) { modelo(b.dataset.t); },
   async lembraCopia() { const t = 'Baixar a cópia dos dados da empresa'; if (S.D.tarefas.some((x) => !x.feita_em && x.titulo === t)) throw new Error('Esse lembrete já está nas suas tarefas.'); await tarefa(t, maisDias(hoje(), 30), 'Administração, Importar e exportar, Baixar cópia completa.', 'mes'); await feito('Lembrete criado, todo mês', 'tarefas'); },
   async copia() { const T = ['config', 'unidades', 'clientes', 'itens', 'saldos', 'pedidos', 'pedido_itens', 'equipamentos', 'tarefas', 'notas', ...(tem('estoque') ? ['movimentos', 'fornecedores', 'compras'] : []), ...(pode('financeiro') ? ['lancamentos', 'fixos'] : [])], o = { empresa: S.cfg.nome, quando: new Date().toISOString(), sistema: 'Anshar' }; let n = 0;
-    for (const t of T) { const l = await S.api.listar(t); o[t] = l.map(({ token, ...x }) => x); n += l.length; } if (S.D.banco?.[0]) o.banco = S.D.banco; baixaTexto(`anshar-copia-${hoje()}.json`, JSON.stringify(o, null, 1), 'application/json'); try { localStorage.setItem(chaveC(), hoje()); } catch { /* sem armazenamento */ } desenhar(true); toast(`Cópia baixada, com ${plural(n, 'registro', 'registros')}`); },
+    for (const t of T) { const l = await S.api.listar(t); o[t] = l.map(({ token, ...x }) => x); n += l.length; } for (const t of T) o[t] = comNomes(o[t], o.pedidos, o.clientes); if (pode('admin')) for (const [t, l] of Object.entries(await S.api.rpc('g8_copia', { p_espaco: S.espaco }) || {})) { o[t] = comNomes(l, o.pedidos, o.clientes); n += l.length; } if (S.D.banco?.[0]) o.banco = S.D.banco; baixaTexto(`anshar-copia-${hoje()}.json`, JSON.stringify(o, null, 1), 'application/json'); try { localStorage.setItem(chaveC(), hoje()); } catch { /* sem armazenamento */ } desenhar(true); toast(`Cópia baixada, com ${plural(n, 'registro', 'registros')}`); },
 };
 export async function voltaH(h) { const v = daVolta(h), k = Object.keys(v); if (!k.length) return; if (!(await confirma('Voltar como era?', `${nomeH(h)} volta ao que estava antes de ${dataBR(h.criado)} às ${horaBR(h.criado)}. Esta volta também fica no histórico.`, 'Voltar como era', false))) return false; await S.api.alterar(h.tabela, h.registro, v); await feito('Voltou como era', h.tabela); return true; }
 export const imprimeH = (l, linha) => folhaP('Histórico', plural(l.length, 'mudança', 'mudanças'), tabelaP([['Quando'], ['Quem'], ['O quê'], ['Mudança']], l.map(linha)));

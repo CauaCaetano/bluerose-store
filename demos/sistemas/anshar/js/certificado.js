@@ -3,6 +3,7 @@
 import { esc, dataBR } from './util.js';
 import { amigavel } from './dados.js';
 import { certificadoHTML, linkCertificado } from './certificado-folha.js';
+import { paginaConfirma } from './dedetizacao8-regras.js'; // link em que o cliente confirma o serviço sem assinatura
 
 const t = new URLSearchParams(location.search).get('c') || '', c = window.NEXO_NUVEM, m = document.getElementById('cert-main');
 const rpc = async (nome, args) => { const r = await fetch(`${c.url}/rest/v1/rpc/ans_${nome}`, { method: 'POST', headers: { apikey: c.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); const j = await r.json().catch(() => null); if (!r.ok) { const e = new Error(amigavel(j || {})); e.cod = j?.code; throw e; } return j; };
@@ -26,4 +27,5 @@ async function mostra() {
   // FISPQ e bula: só os documentos guardados nesta versão do certificado
   m.querySelectorAll('[data-doc]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); abreDoc(a.dataset.doc).catch((x) => alert(x.message)); }; });
 }
-mostra().catch((e) => { m.innerHTML = `<h1>Não deu para abrir</h1><p>${esc(e.message)}</p>`; });
+const conf = new URLSearchParams(location.search).get('confirma');
+(conf != null ? (document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao8.css">'), paginaConfirma(m, rpc, conf)) : mostra()).catch((e) => { m.innerHTML = `<h1>Não deu para abrir</h1><p>${esc(e.message)}</p>`; });

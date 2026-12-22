@@ -17,7 +17,7 @@ export const rotuloSerie = (f) => (['celular', 'tablet'].includes(f?.aparelho) ?
 export function ficha(f) {
   if (!f) return [];
   const tipo = TIPOS.find(([k]) => k === f.aparelho)?.[1] || 'Aparelho';
-  return [['Aparelho', [tipo, f.marca, f.modelo].filter(Boolean).join(' ')], [rotuloSerie(f), f.serie || 'Não anotado'], ...(f.cor || f.armazenamento ? [['Cor e memória', [f.cor, f.armazenamento].filter(Boolean).join(', ')]] : []), ['Acessórios entregues', (f.acessorios || []).join(', ') || 'Nenhum'],
+  return [['Aparelho', [tipo, f.marca, f.modelo].filter(Boolean).join(' ')], [rotuloSerie(f), f.serie || 'Não anotado'], ...(f.num_serie ? [['Número de série', f.num_serie]] : []), ...(f.conta && f.conta !== 'nv' ? [['Conta no aparelho', f.conta === 'livre' ? 'Livre' : `Bloqueada${f.conta_qual ? ` (${f.conta_qual})` : ''}`]] : []), ...(f.cor || f.armazenamento ? [['Cor e memória', [f.cor, f.armazenamento].filter(Boolean).join(', ')]] : []), ['Acessórios entregues', (f.acessorios || []).join(', ') || 'Nenhum'],
     ['Estado ao receber', (f.estado || []).join(', ') || 'Sem marcas anotadas'], ['Defeito relatado', f.defeito || 'Não anotado'], ['Senha', f.tem_senha ? 'Guardada no sistema' : f.senha_apagada_em ? `Deixou; apagada ${f.senha_apagada_por === 'cancelamento' ? 'no cancelamento' : 'na entrega'}` : 'Não deixou']];
 }
 

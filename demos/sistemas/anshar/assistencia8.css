@@ -1,0 +1,22 @@
+/* assistência parte 8 (45-assistencia8.sql) */
+.a8-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.a8-alerta { border: 2px solid var(--verm); background: var(--verm-c); color: var(--verm); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+.a8-linhas { display: grid; gap: 10px; }
+.a8-linha { display: grid; grid-template-columns: 1.3fr 1.1fr 1.2fr 1.6fr 1.1fr 1.1fr .7fr; gap: 8px; align-items: end; min-width: 0; }
+.a8-linha label { min-width: 0; margin: 0; } .a8-linha input, .a8-linha select { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 1250px) { .a8-linha { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 12px; border-bottom: 1px solid var(--linha); } }
+@media (max-width: 600px) { .a8-linha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.a8-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.a8-lista { list-style: none; margin: 0; padding: 0; }
+.a8-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.a8-lista li > div { min-width: 0; } .a8-lista small { display: block; }
+.a8-video { width: 100%; max-height: 50vh; background: #000; border-radius: 8px; }
+.etiqueta-50.com-qr { flex-direction: row; align-items: center; justify-content: space-between; gap: 2mm; padding: 2mm; }
+.etiqueta-50.com-qr > div { display: flex; flex-direction: column; min-width: 0; gap: .5mm; }
+.etiqueta-50.com-qr svg { width: 20mm; height: 20mm; flex: none; }
+/* telas da parte 8 no mesmo cartão branco das outras */
+:is(.t-os-conferencia, .t-os-contestados, .t-os-numeros, .t-os-fora) .bloco { background: #fff; border: 1px solid var(--linha); padding: 16px 18px; margin: 0 0 16px; }
+:is(.t-os-conferencia, .t-os-numeros) form.a8-topo, .t-os-conferencia .maior { margin: 0 0 16px; }
+:is(.t-os-conferencia, .t-os-numeros) form.a8-topo { align-items: end; } :is(.t-os-conferencia, .t-os-numeros) form.a8-topo label { margin: 0; }
+.t-os-numeros .a8-nums { gap: 16px; margin-bottom: 16px; } .t-os-numeros .a8-nums .bloco { margin: 0; } .t-os-numeros .bloco > .dica:last-child { margin: 8px 0 0; }
+:is(.t-os-contestados, .t-os-lote) .a8-topo { margin-top: 14px; } .t-os-contestados .a8-lista li:last-child, .t-os-numeros .a8-lista li:last-child, .t-os-conferencia .a8-lista li:last-child { border-bottom: 0; }

@@ -2,9 +2,11 @@
 // parados (aguardando peça e prontos não retirados), termos e garantias da empresa, quem pode retirar e a garantia das peças na folha da OS.
 // Textos e contas sem tela: assistencia-regras.js. A senha do aparelho não passa por aqui.
 import { esc, ico, brl, hoje, dataBR, dataCurta, janela, toast, plural, zap, baixarCSV, diaDe } from './util.js';
+import { pecasTexto } from './assistencia8-regras.js';
 import { S, por, pode, nomePessoa } from './ponte.js';
 import { desenhar } from './app.js';
 import { rotuloSerie, garantias, garantiaForn, garantiaFornTexto, garantiaPecaCliente, RMA_SITS, rmaNome, rmaAberta, atrasoPeca, faixaParado, msgAbandonado, autorizadosTexto, serieLimpa, diasDesde } from './assistencia-regras.js';
+import { comPix } from './geral8-regras.js';
 
 const erro = (e) => toast(e.message, 'erro');
 const ETAPA = { orcamento: 'Na bancada', fila: 'Na bancada', fazendo: 'Na bancada', pronto: 'Pronto', concluido: 'Entregue', cancelado: 'Cancelado' };
@@ -25,7 +27,7 @@ export const historico = {
       : `<p class="maior">${plural(L.length, 'passagem', 'passagens')} deste aparelho${fecha.length ? `, ${plural(fecha.length, 'entregue', 'entregues')}` : ''}.</p>
       <div class="rola"><table class="tab"><thead><tr><th>OS</th><th>Aparelho e cliente</th><th>Defeito</th><th>Situação</th><th>Entrada</th><th class="d">Total</th></tr></thead><tbody>${L.map((x) => `<tr>
         <td><a href="#/pedido/${x.pedido_id}">${x.numero}</a></td><td>${esc(x.objeto || '')}<small>${esc(x.cliente || 'Sem cliente')} · ${esc(rotuloSerie(x))} ${esc(x.serie || '')}</small></td>
-        <td data-l="Defeito">${esc(x.defeito || '')}${x.garantia_de ? '<small>Voltou na garantia</small>' : ''}${x.fim ? '<small>Devolvido sem conserto</small>' : ''}</td>
+        <td data-l="Defeito">${esc(x.defeito || '')}${x.garantia_de ? '<small>Voltou na garantia</small>' : ''}${x.fim ? '<small>Devolvido sem conserto</small>' : ''}${pecasTexto(x.pecas)}</td>
         <td data-l="Situação">${esc(ETAPA[x.etapa] || x.etapa)}${x.concluido_em ? `<small>${dataBR(x.concluido_em)}</small>` : ''}</td><td data-l="Entrada">${dataBR(x.criado)}</td><td class="d" data-l="Total">${brl(x.total)}</td></tr>`).join('')}</tbody></table></div>`}`;
   },
   envia: { hiBusca: (d) => buscaH(String(d.q || '').trim()) },
@@ -90,7 +92,7 @@ export const paradas = {
   acoes: {
     paAba(b) { PA.aba = b.dataset.v; desenhar(true); }, paFaixa(b) { PA.faixa = Number(b.dataset.v); desenhar(true); },
     paAvisa(b) { const x = PA.d.prontos.find((y) => y.pedido_id === b.dataset.id), c = por('clientes', x?.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
-      zap(c.telefone, msgAbandonado(x, c, S.cfg.nome, diasPronto(x), { retirada: garantias(S.cfg).retirada, pix: S.cfg.pix }));
+      zap(c.telefone, comPix(msgAbandonado(x, c, S.cfg.nome, diasPronto(x), { retirada: garantias(S.cfg).retirada, pix: S.cfg.pix }), S.cfg, Math.max(0, Number(x.total || 0) - Number(x.pago || 0))));
       setTimeout(() => janela({ titulo: 'Conseguiu enviar?', botao: 'Sim, enviei', corpo: `<p>Abrimos o WhatsApp com o aviso para ${esc(c.nome)}. Só fica marcado na OS ${x.numero} se você enviou.</p>`,
         async envia() { await S.api.rpc('os_avisou', { p_pedido: x.pedido_id, p_tipo: 'pronto' }); await lerPA(); toast('Aviso marcado na OS'); } }), 1200); },
   },

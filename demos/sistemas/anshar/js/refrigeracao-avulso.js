@@ -4,6 +4,7 @@
 // Na OS: lançar material quebrado (3,5 m, 0,8 kg), colher a assinatura e o comprovante com garantia (A4, 80 mm e WhatsApp).
 // Na agenda: ligar, WhatsApp, mapa e "Estou a caminho" num toque. E a importação do histórico de manutenção de antes do Anshar.
 // Regras sem tela em refrigeracao5-regras.js. Quem confere tudo é o banco.
+import { lerBTU, precoDoAparelho } from './operacao8.js';
 import { esc, ico, brl, hoje, maisDias, dataBR, plural, janela, toast, zap, qtdBR, diaDe, num, confirma, baixarCSV } from './util.js';
 import { S, por, pode, tem, carregar, nomePessoa, saldo, linkOrcamento, mensagens } from './ponte.js';
 import { papel, linkMapa, enderecoUn } from './extra.js';
@@ -54,7 +55,7 @@ export function novoAvulso(k0 = 'limpeza', { orc = false, cliente = null, aparel
     let c = clis.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
     if (!c) c = (await S.api.inserir('clientes', { nome, telefone: String(d.tel || '').trim() || null, endereco: String(d.end || '').trim() || null }))[0];
     else if (!c.telefone && String(d.tel || '').trim()) await S.api.alterar('clientes', c.id, { telefone: String(d.tel).trim() }).catch(() => {});
-    const it = servicoDoTipo(k, S.D.itens || []), v = num(d.valor), ap = String(d.ap || '').trim();
+    const it = servicoDoTipo(k, S.D.itens || []), ap = String(d.ap || '').trim(); await lerBTU(); const v = num(d.valor) === Number(it?.preco) ? Number(precoDoAparelho(it.id, c.id, ap, num(d.valor))) : num(d.valor); // valor de catálogo: vale a faixa de BTU do aparelho
     if (v < 0) throw new Error('Confira o valor.');
     const id = await S.api.rpc('salvar_pedido', { p_espaco: S.espaco, p: { ref: crypto.randomUUID?.(), titulo: tituloAvulso(k, ap), tipo: 'servico', etapa: orc ? 'orcamento' : 'fila', unidade_id: S.unidade, cliente_id: c.id, responsavel: d.quem || null,
       agendado: d.quando ? new Date(d.quando).toISOString() : null, endereco: String(d.end || '').trim() || c.endereco || null, objeto: ap || null, duracao: k === 'instalacao' ? 180 : 60, garantia_dias: Math.max(0, Math.min(3650, Math.round(Number(d.gar) || 0))),

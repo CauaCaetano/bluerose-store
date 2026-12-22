@@ -9,6 +9,7 @@ import { chegando } from './t-compras.js';
 import { parados, parado, gerarVisitas } from './novo-servicos.js';
 import { hoje7 } from './dedetizacao7.js';
 import { hoje6 } from './dedetizacao6.js'; // dedetização 6: EPI do dia e avisos do aplicador
+import { hoje8 } from './dedetizacao8.js'; // dedetização 8: lotes vencendo e EPI de quem foi junto
 import { avisosHoje, cargaHoje, acoesHoje } from './geral6.js'; // geral 6: concluídos sem receber, reajustes e renovações de contrato
 
 let meu = null;
@@ -59,7 +60,7 @@ export default {
       ${pode('vender') && !serv ? grupo('Orçamentos sem resposta', resp.slice(0, 8).map((p) => linha(p, p.resposta === 'recusado' ? 'recusado' : p.validade < h ? 'venceu ' + dataCurta(p.validade) : 'até ' + dataCurta(p.validade), { acao: !p.resposta && cli(p.cliente_id)?.telefone ? `<button class="bt bt-mini" data-a="resposta" data-id="${p.id}">${ico('zap')}Cobrar resposta</button>` : '' }))) : ''}</table></section>` : ''}
       ${!tarde.length && !hora.length && !ate.length && !pronto.length && !solto.length && !novo ? `<p class="vazio">Nenhum serviço aberto${meu ? ' no seu nome' : ''}.${pode('vender') ? ' <a href="#/pedido/novo">Criar um pedido</a>' : ''}</p>` : ''}
     </div><aside>
-      ${hoje7()}${hoje6()}${avisosHoje()}
+      ${hoje7()}${hoje8()}${hoje6()}${avisosHoje()}
       <section class="bloco"><h2>Tarefas <span>${tar.length}</span></h2><ul class="tarefas">${tar.map(tarefaLin).join('') || '<li class="nada">Tudo feito por hoje.</li>'}</ul>${S.ctx.grava ? `<button class="link" data-a="tarefa">${ico('mais')}Nova tarefa</button>` : ''} <a class="link" href="#/tarefas">Ver todas</a></section>
       ${bl('Parados além do prazo', parou.length, parou.slice(0, 6).map((p) => `<li><span><a href="#/pedido/${p.id}">${p.numero} ${esc(p.titulo)}</a><small class="tarde">${plural(parado(p).d, 'dia', 'dias')} em ${ETAPAS[p.etapa].toLowerCase()}, o combinado é ${parado(p).lim}</small></span></li>`), parou.length > 6 || S.area === 'servicos' ? '<a class="link" href="#/prazos">Ver todos</a>' : '')}
       ${bl('Falar com clientes', gente.length, gente.slice(0, 6).map((c) => `<li><span><a href="#/cliente/${c.id}">${esc(c.nome)}</a><small class="${c.retorno < h ? 'tarde' : ''}">${esc(c.retorno_nota || 'Retorno combinado')}, ${c.retorno < h ? `desde ${dataCurta(c.retorno)}` : 'hoje'}</small></span>${zp('fala', c.id, 'Falar', c)}</li>`), gente.length > 6 ? '<a class="link" href="#/clientes?f=falar">Ver todos</a>' : '')}

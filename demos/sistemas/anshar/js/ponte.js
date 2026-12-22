@@ -2,6 +2,7 @@
 import { esc, brl, dataBR, hoje, maisDias, janela, num, campoNum, r2, zap, toast, semAcento } from './util.js';
 import { S, por, FORMAS, falta, linkOrcamento, caixaAberto, pode, nomePessoa } from './dados.js';
 import { atualizado } from './extra.js';
+import { pixMensagem } from './geral8-regras.js'; // Pix copia e cola com o valor
 export * from './dados.js';
 
 // textos do WhatsApp: a empresa troca em Administração, Mensagens e cobrança. O que está entre chaves é preenchido na hora.
@@ -18,12 +19,12 @@ export const TEXTOS = {
   revisao: ['Lembrar da revisão', 'Olá, {cliente}! Aqui é da {empresa}. Está na hora da revisão: {servico}. Qual dia fica bom para você?'],
   niver: ['Dar parabéns', 'Olá, {cliente}! A {empresa} deseja um feliz aniversário.'] };
 export const texto = (k, v) => { let m = (S.cfg.mensagens?.[k] || '').trim() || TEXTOS[k][1]; const d = { empresa: S.cfg.nome, pix: S.cfg.pix ? `Chave Pix: ${S.cfg.pix}.` : '', horario: S.cfg.horario || '', ...v }; if (!d.cliente) m = m.replace(/,? \{cliente\}/g, '');
-  return m.replace(/\{(\w+)\}/g, (_, x) => d[x] ?? '').replace(/ {2,}/g, ' ').replace(/ +([.,!?])/g, '$1').trim(); };
+  return m.replace(/\{(\w+)\}/g, (_, x) => d[x] ?? '').replace(/\n +/g, '\n').replace(/ {2,}/g, ' ').replace(/ +([.,!?])/g, '$1').trim(); };
 const nome1 = (c) => c?.nome.split(' ')[0] || '';
-export const mensagens = (p) => { const c = por('clientes', p.cliente_id), v = { cliente: nome1(c), servico: p.titulo, numero: p.numero, valor: brl(p.total), falta: falta(p) > 0 ? `Falta acertar ${brl(falta(p))}.` : '', link: S.demo ? '' : linkOrcamento(p), validade: dataBR(p.validade), pessoa: p.responsavel ? nomePessoa(p.responsavel).split(' ')[0] : 'A equipe',
+export const mensagens = (p) => { const c = por('clientes', p.cliente_id), v = { cliente: nome1(c), servico: p.titulo, numero: p.numero, valor: brl(p.total), falta: falta(p) > 0 ? `Falta acertar ${brl(falta(p))}. ${pixMensagem(S.cfg, falta(p))}` : '', link: S.demo ? '' : linkOrcamento(p), validade: dataBR(p.validade), pessoa: p.responsavel ? nomePessoa(p.responsavel).split(' ')[0] : 'A equipe',
   data: p.agendado ? `dia ${dataBR(p.agendado)} às ${new Date(p.agendado).toTimeString().slice(0, 5)}` : 'data a combinar' }; return Object.fromEntries(['orcamento', 'resposta', 'visita', 'caminho', 'pronto', 'resumo'].map((k) => [k, texto(k, v)])); };
 export function falar(c, k, v = {}) { if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, texto(k, { cliente: nome1(c), ...v })); }
-export const cobranca = (l) => falar(por('clientes', l.cliente_id), 'cobranca', { valor: brl(atualizado(l)), servico: l.descricao.toLowerCase(), vencimento: dataBR(l.vencimento) });
+export const cobranca = (l) => falar(por('clientes', l.cliente_id), 'cobranca', { pix: pixMensagem(S.cfg, atualizado(l)), valor: brl(atualizado(l)), servico: l.descricao.toLowerCase(), vencimento: dataBR(l.vencimento) });
 export const opcoesForma = (sel = 'pix') => Object.entries(FORMAS).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
 
 export function receberPedido(p, depois) {

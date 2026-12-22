@@ -7,9 +7,12 @@ import { desenhar, ir } from './app.js';
 import { enderecoUn } from './extra.js';
 import { ramo, visivel } from './perfil.js';
 import { TIPOS, ACESSORIOS, ficha, msgPronto, msgOrcamentoTexto, msgRecebido, padraoOk, padraoTexto, segundos, comprovante, rotuloSerie, checkTexto, estadoDoCheck, conferencia, situacaoDe, SITUACOES, garantiaResta, comprovanteEntrega, checkDe, tudoOk, proximoCk, ckDoTipo, FINS, fimDe, msgDevolver, taxaTexto, MOTIVOS_TROCA, esperaCliente, diasDesde, haDias, msgLembrete, FOTOS_ENTRADA, MAX_FOTOS, imeiOk, garantias, ACEITE } from './assistencia-regras.js';
+import { comPix } from './geral8-regras.js';
+import { avisoAtraso } from './geral8.js';
 import * as telas from './assistencia-telas.js'; // bancada por situação, peças e reservas, produção por técnico
 import * as mais from './assistencia-mais.js'; // parte 5: histórico por IMEI, troca com fornecedor, parados, termos, quem pode retirar
 import * as a6 from './assistencia6.js'; // parte 6: usados, pré-orçamento, etiqueta, sinal, crédito, abandono, retrabalho, fornecedores
+import * as a8 from './assistencia8.js'; // parte 8: diagnóstico, conta bloqueada, terceiro, peça instalada, avisar cliente
 import * as a7 from './assistencia7.js'; // parte 7: tempo e prazos, peça encomendada, teste antes e depois, usado
 import { CORES, MEMORIAS } from './assistencia6-regras.js';
 
@@ -28,7 +31,7 @@ let R = zero(), urls = [];
 const chip = (a, v, on, txt = v) => `<button type="button" data-a="${a}" data-v="${esc(v)}" aria-pressed="${on}">${on ? ico('ok') : ''}${esc(txt)}</button>`;
 function cliHTML() {
   const c = R.cli && por('clientes', R.cli);
-  if (c) return `<div class="escolhido rc-cli-ok"><span><b>${esc(c.nome)}</b>${c.telefone ? `<small>${esc(c.telefone)}</small>` : ''}</span><button type="button" class="link" data-a="rcSemCli">Trocar</button></div>${a6.resumoCliente(c.id)}`;
+  if (c) return `<div class="escolhido rc-cli-ok"><span><b>${esc(c.nome)}</b>${c.telefone ? `<small>${esc(c.telefone)}</small>` : ''}</span><button type="button" class="link" data-a="rcSemCli">Trocar</button></div>${a6.resumoCliente(c.id)}${avisoAtraso(c.id)}`;
   const ops = (R.opcoes || []).map((id) => por('clientes', id)).filter(Boolean);
   const esc2 = ops.length > 1 ? `<div class="rc-escolha" role="group" aria-label="Clientes com este telefone"><p><b>${ops.length} clientes têm esse telefone.</b> Qual é?</p>${ops.map((c) => `<button type="button" class="bt" data-a="rcEscolhe" data-id="${c.id}">${esc(c.nome)}${c.documento ? `<small>${esc(c.documento)}</small>` : ''}</button>`).join('')}<button type="button" class="link" data-a="rcOutraPessoa">É outra pessoa: cadastrar nova</button></div>`
     : R.novoCli ? '<p class="dica">Vai cadastrar como cliente novo, com o mesmo telefone. <button type="button" class="link" data-a="rcSemCli">Desfazer</button></p>' : '';
@@ -77,7 +80,7 @@ export const receber = {
         <div class="rc-tres"><label>Marca<input id="rmarca" data-r="marca" list="rc-marcas" maxlength="60" value="${esc(R.marca)}" placeholder="Samsung"><datalist id="rc-marcas">${MARCAS.map((m) => `<option>${m}</option>`).join('')}</datalist></label>
         <label>Modelo <b class="rc-obr" aria-hidden="true">*</b><input id="rmodelo" data-r="modelo" maxlength="80" required aria-required="true" value="${esc(R.modelo)}" placeholder="${nb ? 'Inspiron 15' : 'Galaxy A54'}"></label>
         <label><span data-serie-rot>${rotuloSerie(R)}</span><input id="rserie" data-r="serie" maxlength="40" ${['celular', 'tablet'].includes(R.aparelho) ? 'inputmode="numeric"' : ''} value="${esc(R.serie)}" placeholder="${['celular', 'tablet'].includes(R.aparelho) ? 'Disque *#06#' : 'Na etiqueta de baixo'}"></label></div><div data-javeio>${serieAviso()}</div>
-        <div class="rc-tres"><label>Cor<input data-r="cor" maxlength="40" list="rc-cores" value="${esc(R.cor)}" placeholder="Opcional"><datalist id="rc-cores">${CORES.map((x) => `<option>${x}</option>`).join('')}</datalist></label><label>Armazenamento<input data-r="arm" maxlength="20" list="rc-mem" value="${esc(R.arm)}" placeholder="Opcional"><datalist id="rc-mem">${MEMORIAS.map((x) => `<option>${x}</option>`).join('')}</datalist></label></div>${R.pre ? '<p class="dica">Veio do pré-orçamento: confira os dados e abra a OS.</p>' : ''}</section>
+        <div class="rc-tres"><label>Cor<input data-r="cor" maxlength="40" list="rc-cores" value="${esc(R.cor)}" placeholder="Opcional"><datalist id="rc-cores">${CORES.map((x) => `<option>${x}</option>`).join('')}</datalist></label><label>Armazenamento<input data-r="arm" maxlength="20" list="rc-mem" value="${esc(R.arm)}" placeholder="Opcional"><datalist id="rc-mem">${MEMORIAS.map((x) => `<option>${x}</option>`).join('')}</datalist></label></div>${R.pre ? '<p class="dica">Veio do pré-orçamento: confira os dados e abra a OS.</p>' : ''}</section>${a8.camposReceber(R)}
       <section class="rc-bloco"><h2>Defeito que o cliente contou <b class="rc-obr" aria-hidden="true">*</b></h2><input id="rdef" data-r="defeito" maxlength="1000" value="${esc(R.defeito)}" placeholder="Ex.: caiu e a tela ficou preta" aria-label="Defeito relatado (obrigatório)" required aria-required="true">
         <div class="rc-chips rc-mini" role="group" aria-label="Defeitos comuns">${DEFEITOS.map((d) => `<button type="button" data-a="rcDef" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></section>
       <section class="rc-bloco"><h2>Senha do aparelho <small>guardada cifrada; só o técnico da OS, o balcão e a gestão abrem; fica anotado quem abriu; apagada na entrega</small></h2><div class="rc-senha"><label>Senha ou PIN<span class="rc-olho"><input id="rsenha" data-r="senha" type="password" maxlength="60" autocomplete="new-password" value="${esc(R.senha)}" placeholder="Opcional"><button type="button" class="bt-ico" data-a="rcVerSenha" aria-label="Mostrar a senha">${ico('olho')}</button></span></label>
@@ -186,6 +189,7 @@ async function salvar() {
   const r = await S.api.rpc('receber_aparelho', { p_espaco: S.espaco, p: { ref: R.ref, unidade_id: S.unidade, cliente_id: c?.id || null, cliente_nome: R.nome.trim(), cliente_telefone: R.tel.trim(), aparelho: R.aparelho, marca: R.marca, modelo: R.modelo, serie: R.serie,
     senha: R.senha || null, padrao: R.padrao.length ? R.padrao.join('-') : null, acessorios: R.ac, estado: estadoDoCheck(R.ck, R.aparelho), checklist: ckDoTipo(R.aparelho, R.ck), novo_cliente: R.novoCli, defeito: R.defeito, previsao: R.previsao || null, valor: num(R.valor) || 0, aprovado: !!R.aprovado, taxa_avisada: !!R.taxaAvisada } });
   const seg = segundos(R.t0); let fotos = 0;
+  await a8.aoReceber(r.id, R.aparelho);
   if (R.cor.trim() || R.arm.trim()) try { await S.api.rpc('os_ficha_mais', { p_pedido: r.id, p: { cor: R.cor, armazenamento: R.arm } }); } catch (e) { toast(`Cor e memória não foram salvas: ${e.message}`, 'erro'); }
   if (num(R.sinal) > 0 && pode('receber')) try { await S.api.rpc('receber', { p_pedido: r.id, p_valor: num(R.sinal), p_forma: R.sinalForma }); await S.api.inserir('notas', { pedido_id: r.id, texto: `Sinal de ${brl(num(R.sinal))} recebido na entrada. Abate na entrega.` }); } catch (e) { toast(`O sinal não foi registrado: ${e.message}`, 'erro'); }
   if (R.pre) try { await S.api.rpc('os_preorc_fim', { p_id: R.pre, p_situacao: 'recebido', p_pedido: r.id }); } catch (e) { toast(`O pré-orçamento não foi baixado: ${e.message}`, 'erro'); }
@@ -209,7 +213,7 @@ async function imprimir(id, papel = 'a4') {
   const quem = (S.ctx.equipe || []).find((y) => y.id === (f?.criado_por || S.ctx.eu))?.nome, un = enderecoUn(p.unidade_id) || {};
   const { senha, padrao, ...semSenha } = f || {}; void senha; void padrao;
   $('#impresso').innerHTML = comprovante({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, termo: S.cfg.termo, p, c: por('clientes', p.cliente_id), f: f ? semSenha : null, assinatura: img, assinou: as?.legenda.slice(14), quem, quando: f?.criado || p.criado, cfg: S.cfg, fotos: fs.filter((y) => /^Entrada/.test(y.legenda || '')) });
-  await a7.testesNoComprovante(id, papel);
+  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, false);
   pagina80(papel);
 }
 async function imprimirEntrega(id, papel = 'a4') {
@@ -218,7 +222,7 @@ async function imprimirEntrega(id, papel = 'a4') {
   if (!x?.retirada) throw new Error('Esta OS ainda não foi entregue.');
     const temPeca = its.some((i) => por('itens', i.item_id)?.tipo === 'produto'), cg = garantias(S.cfg);
   $('#impresso').innerHTML = comprovanteEntrega({ papel, empresa: S.cfg.nome, endereco: un.endereco || S.cfg.endereco, telefone: un.telefone || S.cfg.telefone, logo: S.cfg.logo, p, c: por('clientes', p.cliente_id), f: x.ficha, itens: its, ret: x.retirada, pecaDias: temPeca && S.cfg.os_garantia_peca != null ? cg.peca : null });
-  await a7.testesNoComprovante(id, papel);
+  await a7.testesNoComprovante(id, papel); await a8.noComprovante(id, true);
   pagina80(papel);
 }
 
@@ -289,10 +293,9 @@ function blocoPecas(P, x) {
     ${soma ? `<button class="bt" data-a="osSoma">${ico('mais')}Somar peça ou acessório nesta OS</button>` : ''}${visivel('os-pecas') ? '<a class="link" href="#/os-pecas">Ver peças e reservas</a>' : ''}</section>`;
 }
 function blocoAvisos(P, x) {
-  const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone, avP = ultimoAviso(x, 'pronto'), r = x.retirada;
+  const avP = ultimoAviso(x, 'pronto'), r = x.retirada;
   return `<section class="bloco"><h2>Avisos e comprovantes</h2>${avP ? `<p class="pago">${x.ficha?.fim ? 'Aviso para retirar' : 'Aviso de pronto'} enviado em ${quando(avP.em)}${quemFoi(avP.por)}.</p>` : P.etapa === 'pronto' ? '<p class="deve">O cliente ainda não foi avisado que está pronto.</p>' : ''}
-    <div class="pilha">${fala && P.etapa === 'pronto' ? `<button class="bt ${avP ? '' : 'bt-pri'}" data-a="osPronto">${ico('zap')}${avP ? 'Avisar de novo' : x.ficha?.fim ? 'Avisar: pode retirar (sem conserto)' : 'Avisar: pronto para retirar'}</button>` : ''}
-    <button class="bt" data-a="osComp" data-papel="80">${ico('imprimir')}Recebimento 80 mm</button><button class="bt" data-a="osComp" data-papel="a4">${ico('imprimir')}Recebimento A4</button>
+    <div class="pilha"><button class="bt" data-a="osComp" data-papel="80">${ico('imprimir')}Recebimento 80 mm</button><button class="bt" data-a="osComp" data-papel="a4">${ico('imprimir')}Recebimento A4</button>
     ${r ? `<button class="bt" data-a="osCompE" data-papel="80">${ico('imprimir')}Entrega 80 mm</button><button class="bt" data-a="osCompE" data-papel="a4">${ico('imprimir')}Entrega A4</button>` : ''}
     ${visivel('venda') && pode('vender') && ehAssist(P) ? `<a class="bt" href="#/venda">${ico('venda')}Vender acessório à parte</a>` : ''}</div></section>`;
 }
@@ -301,7 +304,7 @@ export function blocoOS(P) {
   if (!x?.ficha) { const c = por('clientes', P.cliente_id), fala = pode('vender') && c?.telefone && ehAssist(P);
     if (!fala || !(P.etapa === 'pronto' || (P.etapa === 'orcamento' && Number(P.total) > 0))) return '';
     return `<section class="bloco rc-ficha"><h2>Avisar o cliente</h2><div class="pilha">${P.etapa === 'pronto' ? `<button class="bt bt-pri" data-a="osPronto">${ico('zap')}Avisar: pronto para retirar</button>` : `<button class="bt bt-pri" data-a="osOrcTexto">${ico('zap')}Mandar orçamento por escrito no WhatsApp</button>`}</div></section>`; }
-  return `${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}${a7.bloco(P, x)}`;
+  return `${a8.topo(P, x)}${blocoSituacao(P, x)}${blocoOrcamento(P, x)}${blocoFicha(P, x)}${blocoPecas(P, x)}${mais.blocoPecasForn(P, () => desenhar(true))}${mais.blocoAutorizados(P, x)}${blocoAvisos(P, x)}${a6.bloco(P, x)}${a7.bloco(P, x)}${a8.bloco(P, x)}`;
 }
 
 // janelas da OS
@@ -388,7 +391,7 @@ function perguntaEnviou(P, c, tipo) {
 }
 async function mandaPronto(P) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
   const f = entradaDe(P)?.ficha;
-  zap(c.telefone, f?.fim && P.etapa === 'pronto' ? msgDevolver(P, c, S.cfg.nome, f, { pix: S.cfg.pix }) : msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix })); perguntaEnviou(P, c, 'pronto'); }
+  zap(c.telefone, comPix(f?.fim && P.etapa === 'pronto' ? msgDevolver(P, c, S.cfg.nome, f, { pix: S.cfg.pix }) : msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix }), S.cfg, falta(P))); perguntaEnviou(P, c, 'pronto'); }
 async function mandaOrcamento(P, comLink) { const c = por('clientes', P.cliente_id); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.');
   const itens = P.itens?.length ? P.itens : await S.api.listar('pedido_itens', { eq: { pedido_id: P.id }, ordem: [['ordem']] });
   zap(c.telefone, msgOrcamentoTexto(P, c, S.cfg.nome, { itens, link: comLink && !S.demo ? linkOrcamento(P) : '' })); perguntaEnviou(P, c, 'orcamento'); }
@@ -409,7 +412,7 @@ export const acoesOS = (get) => ({
   osAut() { const P = get(); mais.janelaAutorizados(P, entradaDe(P), () => reler(P)); },
   ...mais.acoesPecas(get, () => reler(get())),
   ...a6.acoes(get),
-  ...a7.acoes(get),
+  ...a7.acoes(get), ...a8.acoes(get, reler),
   async osSit(b) { const P = get(); if (b.dataset.v === 'peca') return mais.janelaPeca(P, entradaDe(P), () => reler(P, 'Situação: Aguardando peça')); await S.api.rpc('os_situacao', { p_pedido: P.id, p_sit: b.dataset.v }); await reler(P, `Situação: ${SITUACOES.find((s) => s.k === b.dataset.v)?.n}`); if (b.dataset.v === 'pronto') avisoPronto(por('pedidos', P.id)); },
   osComp: (b) => imprimir(get().id, b.dataset.papel),
   osCompE: (b) => imprimirEntrega(get().id, b.dataset.papel),
@@ -420,7 +423,7 @@ export const acoesOS = (get) => ({
 // mudou para "Pronto": já oferece o aviso no WhatsApp com o texto da empresa (Administração, Mensagens)
 export function avisoPronto(P) {
   const c = por('clientes', P?.cliente_id); if (!P || !c?.telefone || !pode('vender') || !ehAssist(P)) return;
-  const f = entradaDe(P)?.ficha, t = f?.fim ? msgDevolver(P, c, S.cfg.nome, f, { pix: S.cfg.pix }) : msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix });
+  const f = entradaDe(P)?.ficha, t = comPix(f?.fim ? msgDevolver(P, c, S.cfg.nome, f, { pix: S.cfg.pix }) : msgPronto(P, c, S.cfg.nome, { modelo: S.cfg.mensagens?.aparelho_pronto, pix: S.cfg.pix }), S.cfg, falta(P));
   janela({ titulo: f?.fim ? 'Avisar o cliente que pode retirar?' : 'Avisar o cliente que está pronto?', botao: 'Abrir o WhatsApp', corpo: `<p class="rc-msg">${esc(t)}</p><p class="dica">Abre a conversa com ${esc(c.nome)} e o texto já escrito. É só enviar; na volta perguntamos se foi. O texto muda em Administração, Mensagens.</p>`, envia: () => mandaPronto(P) });
 }
 // no quadro da bancada: receber e vender acessório a um toque

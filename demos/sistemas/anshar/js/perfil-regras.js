@@ -78,10 +78,13 @@ Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-
 Object.assign(DO_RAMO, { 'os-aparelho': 'assistencia', 'os-paradas': 'assistencia', 'os-rma': 'assistencia' }); // assistência parte 5 (33-assistencia5.sql)
 Object.assign(DO_RAMO, { 'os-usados': 'assistencia', 'os-preorc': 'assistencia', 'os-qualidade': 'assistencia' }); // assistência parte 6 (37-assistencia6.sql)
 Object.assign(DO_RAMO, { 'os-bancada': 'assistencia' }); // assistência parte 7 (40-assistencia7.sql)
+Object.assign(DO_RAMO, { 'os-lote': 'assistencia', 'os-conferencia': 'assistencia', 'os-fora': 'assistencia', 'os-contestados': 'assistencia', 'os-numeros': 'assistencia' }); MANTER.assistencia.push('os-conferencia', 'os-fora', 'os-contestados', 'os-numeros', 'os-lote'); // assistência parte 8 (45-assistencia8.sql)
 Object.assign(DO_RAMO, { 'dedet-pontos': 'dedetizacao', 'dedet-recebidos': 'dedetizacao', 'dedet-enderecos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-pontos', 'dedet-recebidos', 'dedet-enderecos'); // dedetização parte 5 (34-dedetizacao5.sql)
 Object.assign(DO_RAMO, { 'dedet-envios': 'dedetizacao', 'dedet-reclamacoes': 'dedetizacao', 'dedet-equipe': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-envios', 'dedet-reclamacoes', 'dedet-equipe'); // dedetização parte 6 (38-dedetizacao6.sql)
 Object.assign(DO_RAMO, { 'dedet-contratos': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-contratos'); // dedetização parte 7 (42-dedetizacao7.sql)
-export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || k === ramo; };
+Object.assign(DO_RAMO, { 'dedet-lotes': 'dedetizacao', 'dedet-bairros': 'dedetizacao', 'dedet-pasta': 'dedetizacao', 'dedet-indicadores': 'dedetizacao', 'dedet-vazias': 'dedetizacao', 'dedet-licenca': 'dedetizacao' }); MANTER.dedetizacao.push('dedet-lotes', 'dedet-bairros', 'dedet-pasta', 'dedet-indicadores', 'dedet-vazias', 'dedet-licenca'); // dedetização parte 8 (46-dedetizacao8.sql)
+export const doRamo = (h, ramo) => { const k = DO_RAMO[String(h).split('?')[0]]; return !k || (k[0] === '!' ? k.slice(1) !== ramo : k === ramo); };
+Object.assign(DO_RAMO, { 'preco-btu': 'refrigeracao', 'rota-dia': '!dedetizacao', ocorrencias: '!dedetizacao' }); // parte 8 (47-operacao8.sql)
 // nunca somem: sem elas não dá para usar nem para desfazer
 export const FIXAS = ['hoje', 'pedidos', 'clientes', 'itens', 'caixa', 'ajustes?aba=equipe', 'ajustes?aba=empresa', 'ajustes?aba=sistema', 'ajustes?aba=plano'];
 export const fixa = (h) => FIXAS.includes(h);

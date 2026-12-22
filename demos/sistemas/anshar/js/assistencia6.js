@@ -4,6 +4,7 @@
 import { esc, $, ico, brl, num, hoje, maisDias, dataBR, janela, toast, zap, encolhe } from './util.js';
 import { S, por, pode, carregar, nomePessoa, falta, saldo } from './ponte.js';
 import { desenhar, ir } from './app.js';
+import { qrDaOS, janelaContestar } from './assistencia8.js'; // parte 8: QR na etiqueta e usado contestado
 import { margemHTML, janelaUsado } from './assistencia7.js'; // parte 7: trava, lista antes de vender, defeito e margem
 import { jaVeio, jaVeioHTML } from './assistencia-mais.js';
 import { infoCliente, infoPronta, usarCredito, esqueceCliente } from './novo-vendas.js';
@@ -28,7 +29,7 @@ const foto = (f, lado = 1280, lim = 390000) => (f && f.size ? encolhe(f, lado, l
 // ================================================================ etiqueta 50 x 30 mm (na OS e logo depois de receber)
 export function imprimirEtiqueta(P) {
   const c = por('clientes', P.cliente_id);
-  imprime(etiqueta({ numero: P.numero, cliente: c?.nome, modelo: P.objeto || P.titulo, data: P.criado }), 'size: 50mm 30mm; margin: 0;');
+  imprime(etiqueta({ numero: P.numero, cliente: c?.nome, modelo: P.objeto || P.titulo, data: P.criado, empresa: S.cfg.nome, qr: qrDaOS(P.id) }), 'size: 50mm 30mm; margin: 0;');
 }
 
 // ================================================================ 15 resumo do cliente (abertura da OS e venda rápida)
@@ -70,11 +71,12 @@ const usados = {
       <td data-l="Quem vendeu">${esc(x.vendedor_nome)}<small>${dataBR(x.criado)}</small></td>
       <td class="d" data-l="Pago">${brl(x.valor)}<small>${x.forma === 'credito' ? `crédito para ${esc(por('clientes', x.cliente_id)?.nome || 'o cliente')}` : x.forma === 'pix' ? 'Pix' : 'dinheiro'}</small></td>
       <td data-l="Situação"><span class="etq ${k === 'reparo' ? 'sit-peca' : k === 'vendido' ? 'e-concluido' : 'sit-pronto'}">${n}</span>${it && k !== 'vendido' ? `<small>vende por ${brl(it.preco)}</small>` : ''}${x.reparo_obs && k === 'reparo' ? `<small>${esc(x.reparo_obs)}</small>` : ''}${k !== 'vendido' && US.r.get(x.id)?.impede ? '<small class="deve">Falta liberar para venda</small>' : ''}${margemHTML(US.r.get(x.id))}</td>
-      <td class="ac">${S.ctx.grava && k !== 'vendido' ? `<button class="link" data-a="usSit" data-id="${x.id}">${k === 'reparo' ? 'Pôr à venda' : 'Mandar para reparo'}</button>` : ''}<button class="link" data-a="usConf" data-id="${x.id}">Conferir e margem</button><button class="link" data-a="usTermo" data-id="${x.id}">Termo</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="nada">${US.d.length ? 'Nada com esse filtro.' : 'Nenhum aparelho usado comprado ainda.'}</td></tr>`}</tbody></table></div>`;
+      <td class="ac">${S.ctx.grava && k !== 'vendido' ? `<button class="link" data-a="usSit" data-id="${x.id}">${k === 'reparo' ? 'Pôr à venda' : 'Mandar para reparo'}</button>` : ''}<button class="link" data-a="usConf" data-id="${x.id}">Conferir e margem</button>${S.ctx.grava && k !== 'vendido' ? `<button class="link" data-a="usContesta" data-id="${x.id}">Contestado ou roubado</button>` : ''}<button class="link" data-a="usTermo" data-id="${x.id}">Termo</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="nada">${US.d.length ? 'Nada com esse filtro.' : 'Nenhum aparelho usado comprado ainda.'}</td></tr>`}</tbody></table></div>`;
   },
   acoes: {
     usSo(b) { US.so = b.dataset.v; desenhar(true); },
     usCompra: () => janelaCompra(),
+    usContesta(b) { janelaContestar(b.dataset.id, [], lerUS); },
     usConf(b) { janelaUsado(US.d.find((y) => y.id === b.dataset.id), US.r.get(b.dataset.id), lerUS); },
     usSit(b) { const x = US.d.find((y) => y.id === b.dataset.id), it = por('itens', x.item_id), vai = x.situacao === 'reparo' ? 'venda' : 'reparo';
       janela({ titulo: vai === 'reparo' ? 'Mandar para reparo interno' : 'Pôr à venda', botao: 'Salvar', corpo: vai === 'reparo' ? `<p>Enquanto estiver em reparo, ${esc(nomeSeminovo(x))} não sai na venda rápida.</p><label>O que vai fazer<input name="obs" maxlength="300" placeholder="Ex.: trocar a bateria"></label>`

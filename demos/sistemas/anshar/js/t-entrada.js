@@ -1,4 +1,5 @@
 // Chegou mercadoria: vários produtos de uma vez, e a conta do fornecedor já sai lançada. A mesma tela serve para contar o estoque.
+import { faltaChegar } from './operacao8-regras.js';
 import { esc, $, ico, brl, num, campoNum, r2, acha, qtdBR, hoje, maisDias, plural, toast, dataBR } from './util.js';
 import { S, por, saldo, tem, pode } from './ponte.js';
 import { feito, ir, desenhar, filtrando } from './app.js';
@@ -9,7 +10,7 @@ import { prepTela, pegaGrade, unCompra, unEntrada, trocaUnE, baseE, fatorE, busc
 
 let modo = 'compra', E = null, custos = {}, fc = { texto: '', cat: '' }, conta = {}, cega = false, falta = false;
 const zero = () => ({ frete: 0, fornecedor: '', itens: [], paga: false, venc: maisDias(hoje(), 30), parc: 1, compra: null });
-const chegouDe = (c) => ({ ...zero(), fornecedor: c.fornecedor || '', compra: c.id, paga: tem('financeiro') && pode('financeiro'), itens: c.itens.filter((i) => por('itens', i.item_id)).map((i) => ({ id: i.item_id, qtd: i.qtd, custo: i.custo })) });
+const chegouDe = (c) => ({ ...zero(), fornecedor: c.fornecedor || '', compra: c.id, paga: tem('financeiro') && pode('financeiro'), itens: (Object.keys(c.p8_recebido || {}).length ? faltaChegar(c).filter((x) => x.falta > 0).map((x) => ({ item_id: x.item_id, qtd: x.falta, custo: x.custo })) : c.itens).filter((i) => por('itens', i.item_id)).map((i) => ({ id: i.item_id, qtd: i.qtd, custo: i.custo })) });
 const listaConta = () => prod().filter((i) => (!falta || conta[i.id] == null) && (!fc.cat || i.categoria === fc.cat) && (!fc.texto || acha(fc.texto, i.nome, i.codigo, i.local))).sort((a, b) => (a.local || '~').localeCompare(b.local || '~') || a.nome.localeCompare(b.nome));
 const prod = () => S.D.itens.filter((i) => i.ativo && i.tipo === 'produto' && i.controla);
 const total = () => r2(E.itens.reduce((a, i) => a + (i.caixa?.total ?? r2(i.qtd * i.custo)), 0)), totalNota = () => r2(total() + Number(E.frete || 0));

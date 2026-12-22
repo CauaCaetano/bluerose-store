@@ -1,0 +1,16 @@
+/* geral8 */
+.g8-atraso { border: 1px solid #b7791f; background: #fff6e0; color: #4a3000; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.g8-atraso p { margin: 0 0 4px; }
+.g8-atraso.trava { border-color: #b3261e; background: #fdecea; color: #5c100c; }
+.g8-qr { max-width: 260px; margin: 0 auto 10px; }
+.g8-qr svg { width: 100%; height: auto; display: block; }
+.g8-preco { display: block; }
+.g8-preco:empty, [data-g8cli]:empty, [data-g8precos]:empty, [data-g8gar]:empty { display: none; }
+.g8-form, .g8-sec { max-width: 760px; }
+.g8-form h2 { margin-top: 12px; }
+.g8-sec summary { cursor: pointer; }
+.g8-sec summary span { margin-left: 8px; }
+.g8-tab td small { display: block; }
+@media (max-width: 700px) { main .g8-tab td[data-l] small { display: inline; margin-left: 6px; } main .g8-tab td:last-child:not([data-l]) { flex-basis: 100%; margin-left: 0; text-align: left; } }
+.t-pix-e-atraso .g8-form { display: grid; gap: 14px; } .t-pix-e-atraso .g8-form > * { margin: 0; } .t-pix-e-atraso .g8-form h2:not(:first-child) { margin-top: 10px; } .t-pix-e-atraso .g8-form .bt { justify-self: start; }
+.nf-msg { overflow-wrap: anywhere; white-space: pre-wrap; }

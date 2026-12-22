@@ -1,0 +1,56 @@
+/* Anshar · dedetização, parte 8: lotes, aviso de validade, visita, pasta para a vigilância, comprovante e o link de confirmação. */
+.d8-abas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--linha); }
+.d8-abas a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: var(--cinza); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.d8-abas a[aria-current=page] { color: var(--tinta); border-color: var(--azul); }
+.d8-lista { display: grid; gap: 12px; margin-bottom: 16px; }
+.d8-card { min-width: 0; padding: 14px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--r); display: grid; gap: 8px; }
+.d8-card.venc { border-left: 4px solid var(--verm); } .d8-card.perto { border-left: 4px solid var(--amb); }
+.d8-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+.d8-card h2 { margin: 0; font-size: 1.0625rem; overflow-wrap: anywhere; } .d8-card h2 small { font-weight: 400; color: var(--cinza); }
+.d8-card p { margin: 0; } .d8-card > .link { justify-self: start; }
+.d8-val { font-weight: 600; } .d8-card.venc .d8-val { color: var(--verm); }
+.d8-nums, .d8-onde { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.d8-onde span { padding: 2px 10px; border: 1px solid var(--linha); border-radius: 2px; }
+.d8-card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.d8-t td small { display: block; color: var(--cinza); }
+.d8-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; }
+.d8-kpi dt { font-size: .8125rem; color: var(--cinza); } .d8-kpi dd { margin: 0; font-size: 1.25rem; font-weight: 700; } .d8-kpi small { display: block; font-size: .8125rem; font-weight: 400; color: var(--cinza); }
+.d8-filtro { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; } .d8-filtro label { min-width: 150px; flex: 0 1 220px; } .d8-filtro select, .d8-filtro input { width: 100%; }
+.d8-janela { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; } .d8-janela select { width: auto; }
+.d8-ret { list-style: none; margin: 0; padding: 0; } .d8-ret small { display: block; font-weight: 400; color: var(--cinza); overflow-wrap: anywhere; }
+.d8-card .bt-pri { justify-self: start; }
+.d8-aviso-h { margin: 0 0 12px; padding: 12px 14px; background: var(--amb-c); border-left: 4px solid var(--amb); border-radius: var(--r); display: grid; gap: 8px; justify-items: start; overflow-wrap: anywhere; }
+.d8-aviso-h p, .d8-aviso-h ul { margin: 0; } .d8-aviso-h ul { padding-left: 20px; }
+.d8-vis { display: grid; gap: 8px; min-width: 0; } .d8-vis:empty { display: none; }
+.d8-prods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.d8-prods li { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.d8-prods li > span small { display: block; color: var(--cinza); } .d8-prods select { width: 100%; min-width: 0; }
+.d8-add { max-width: 320px; }
+.d8-aus { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; } .d8-aus img { width: 140px; max-width: 100%; border: 1px solid var(--linha); border-radius: var(--r); } .d8-aus p { flex: 1 1 180px; margin: 0; } .d8-aus small { display: block; color: var(--cinza); }
+.d8-caixas { border: 0; padding: 0; margin: 0; }
+
+/* documentos: pasta para a vigilância e comprovante (na tela e no papel) */
+.d8-doc { display: grid; gap: 16px; max-width: 860px; margin: 14px auto 0; padding: 28px 30px; background: #fff; color: #10182b; border: 1px solid #ccd3e0; border-top: 8px solid #12213d; overflow-wrap: anywhere; min-width: 0; }
+.d8-doc section { display: grid; gap: 10px; min-width: 0; } .d8-doc p { margin: 0; }
+.d8-doc h1 { margin: 6px 0 0; font-size: 1.5rem; color: #10182b; } .d8-doc h2 { margin: 6px 0 0; padding-bottom: 4px; font-size: 1.0625rem; color: #10182b; border-bottom: 2px solid #12213d; }
+.d8-topo { display: flex; gap: 14px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #ccd3e0; } .d8-topo img { max-height: 60px; max-width: 180px; object-fit: contain; } .d8-topo div { display: grid; } .d8-topo span { font-size: .8125rem; color: #4b5670; }
+.d8-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 0; } .d8-dados div { padding: 4px 0; border-bottom: 1px solid #e3e7ef; } .d8-dados dt { font-size: .75rem; color: #4b5670; } .d8-dados dd { margin: 0; font-weight: 600; }
+.d8-tab { width: 100%; border-collapse: collapse; font-size: .875rem; } .d8-tab th, .d8-tab td { padding: 5px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #e3e7ef; } .d8-tab th { font-size: .75rem; color: #4b5670; } .d8-tab small { display: block; color: #4b5670; }
+.d8-doc ul { margin: 0; padding-left: 20px; } .d8-doc a { color: #1f4e8c; }
+.d8-doc .d8-aviso { padding: 12px 14px; border: 2px solid #12213d; font-size: 1.0625rem; }
+.d8-conf { display: grid; gap: 12px; max-width: 520px; margin: 0 auto; padding: 20px 16px; background: #fff; color: #10182b; } .d8-conf h1 { margin: 0; font-size: 1.375rem; } .d8-conf p { margin: 0; overflow-wrap: anywhere; }
+.d8-conf form { display: grid; gap: 12px; } .d8-conf input, .d8-conf textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid #8a93a8; border-radius: 4px; } .d8-conf label { display: grid; gap: 4px; font-weight: 600; } .d8-conf label small { font-weight: 400; color: #4b5670; }
+.d8-conf .bt { min-height: 50px; font: inherit; font-weight: 700; border: 2px solid #12213d; border-radius: 4px; background: #fff; color: #12213d; cursor: pointer; } .d8-conf .bt-pri { background: #12213d; color: #fff; }
+.d8-conf .erro { color: #a11d15; font-weight: 600; } .d8-conf .d8-aviso { padding: 12px; border: 2px solid #12213d; }
+
+@media screen and (max-width: 700px) {
+  .d8-doc { padding: 16px 12px; } .d8-dados { grid-template-columns: 1fr; }
+  .d8-tab thead, .d8-t thead { display: none; }
+  .d8-tab, .d8-tab tbody, .d8-tab tr, .d8-tab td, .d8-t, .d8-t tbody, .d8-t tr, .d8-t td { display: block; width: auto; }
+  .d8-tab tr, .d8-t tr { padding: 8px 0; border-bottom: 1px solid #ccd3e0; } .d8-tab td, .d8-t td { border: 0; padding: 2px 0; text-align: left; }
+  .d8-tab td[data-l]::before, .d8-t td[data-l]::before { content: attr(data-l) ": "; font-size: .75rem; font-weight: 700; }
+}
+@media print {
+  #impresso .d8-doc { border: 0; border-top: 6px solid #12213d; margin: 0; padding: 0; max-width: none; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .d8-capa { break-after: page; } .d8-tab tr, .d8-topo, .d8-doc h2 { break-inside: avoid; } .d8-doc h2 { break-after: avoid; } .d8-tab thead { display: table-header-group; }
+}
