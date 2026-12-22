@@ -1,7 +1,8 @@
-import { loja, servidor, el, guarda } from './comum.js';
+import { loja, servidor, el, guarda, reais, proposta, soFone, foneOk } from './comum.js';
+import { PRECOS } from './exemplo.js';
 const f = document.getElementById('pedido'), passos = [...f.querySelectorAll('.passo')], etapas = [...f.querySelectorAll('[data-etapa]')];
 const enviar = document.getElementById('enviar'), retorno = document.getElementById('retorno');
-let agora = 1, mandado = '';
+let agora = 1, mandado = '', precos = null, deExemplo = false;
 
 const num = v => { const n = parseFloat(String(v).replace(/\s|m/gi, '').replace(',', '.')); return n > 0 && n <= 20 ? n : 0; };
 const br = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,20 +32,29 @@ function desenha() {
     + (n.b ? t('p', x + W / 2, y + P / 2 + 5).replace('<text', '<text class="dentro"') : '');
   const m = medida(); document.getElementById('area').textContent = m.area ? `Cerca de ${br(m.area)} m² de pedra, sem contar bordas e recortes.` : '';
 }
-const telefone = () => { let t = v('telefone').replace(/\D/g, ''); if (t.length > 11 && t.startsWith('55')) t = t.slice(2); return t; };
+const telefone = () => soFone(v('telefone'));
+const EXTRAS = { cuba: 'recorte de cuba', cooktop: 'recorte de cooktop', instalacao: 'instalação' }, tem = k => f.elements[k].checked;
+/** Faixa de preço: pedra com perda da chapa, borda na frente, recortes e instalação. */
+function estimativa() {
+  const m = medida(), m2 = precos?.[v('pedra')]; if (!m.area || !(m2 > 0)) return null;
+  const metros = m.n.a + (m.n.b || 0) + (m.n.c || 0), base = m.area * m2 + metros * (precos.borda || 0) + Object.keys(EXTRAS).reduce((t, k) => t + (tem(k) ? precos[k] || 0 : 0), 0), r = x => Math.round(x / 1000) * 1000;
+  return [r(base), r(base * 1.2)];
+}
 function falta(p) {
   if (p === 1 && !v('ambiente')) return ['Escolha um ambiente.', f.elements.ambiente[0]];
   if (p === 2 && !v('peca')) return ['Escolha um formato.', f.elements.peca[0]];
   if (p === 3 && medida().falta) return ['Preencha as medidas em metros, como 2,50, ou marque que ainda não tem.', f.elements[lados().find(k => !num(v(k)))]];
   if (p === 4 && !v('pedra')) return ['Escolha uma pedra ou peça ajuda.', f.elements.pedra[0]];
-  if (p === 5) { if (v('nome').length < 2) return ['Escreva seu nome.', f.elements.nome]; if (!/^[1-9]{2}\d{8,9}$/.test(telefone())) return ['Confira o WhatsApp: DDD e número.', f.elements.telefone]; if (v('cidade').length < 2) return ['Escreva a cidade.', f.elements.cidade]; }
+  if (p === 5) { if (v('nome').length < 2) return ['Escreva seu nome.', f.elements.nome]; if (!foneOk(v('telefone'))) return ['Confira o WhatsApp: DDD e número.', f.elements.telefone]; if (v('cidade').length < 2) return ['Escreva a cidade.', f.elements.cidade]; }
   return null;
 }
-function pedido() { const m = medida(); return { ambiente: v('ambiente'), peca: v('peca'), medidas: m.texto + (m.area ? ` (cerca de ${br(m.area)} m²)` : ''), pedra: v('pedra'), nome: v('nome'), telefone: telefone(), cidade: v('cidade'), recado: v('recado') }; }
+function pedido() { const m = medida(); return { ambiente: v('ambiente'), peca: v('peca'), medidas: m.texto + (m.area ? ` (cerca de ${br(m.area)} m²)` : ''), pedra: v('pedra'), nome: v('nome'), telefone: telefone(), cidade: v('cidade'), recado: [Object.keys(EXTRAS).filter(tem).map(k => EXTRAS[k]).join(', '), estimativa() && !deExemplo ? `estimativa do site: ${estimativa().map(reais).join(' a ')}` : '', v('recado')].filter(Boolean).join('. ') }; }
 function resumo() {
   desenha(); const p = pedido();
   document.getElementById('resumo').replaceChildren(...[['Ambiente', p.ambiente], ['Peça', p.peca], ['Medidas', p.medidas], ['Pedra', p.pedra], ['Nome', p.nome], ['WhatsApp', v('telefone')], ['Cidade', p.cidade]].map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b || '-'))));
-  const linhas = [`Olá! Quero um orçamento da ${loja.nome}.`, '', `Ambiente: ${p.ambiente}`, `Peça: ${p.peca}`, `Medidas: ${p.medidas}`, `Pedra: ${p.pedra}`, `Cidade: ${p.cidade}`, `Nome: ${p.nome}`, p.recado && `Recado: ${p.recado}`].filter(x => x !== '' && x != null && x !== false);
+  const e = estimativa(), q = document.getElementById('estimativa');
+  q.hidden = !e; if (e) q.replaceChildren(el('span', {}, deExemplo ? 'Estimativa com preço de exemplo' : 'Estimativa'), el('b', {}, `${reais(e[0]).replace(',00', '')} a ${reais(e[1]).replace(',00', '')}`), el('small', {}, 'Referência inicial. O preço final sai depois da medição no local.'));
+  const linhas = [`Olá! Quero um orçamento da ${loja.nome}.`, '', `Ambiente: ${p.ambiente}`, `Peça: ${p.peca}`, `Medidas: ${p.medidas}`, `Pedra: ${p.pedra}`, `Cidade: ${p.cidade}`, `Nome: ${p.nome}`, p.recado && `Detalhes: ${p.recado}`].filter(x => x !== '' && x != null && x !== false);
   enviar.href = `https://wa.me/${loja.zap}?text=${encodeURIComponent(linhas.join('\n'))}`;
   etapas.forEach((e, i) => { e.classList.toggle('feita', i + 1 !== agora && !falta(i + 1)); });
 }
@@ -80,3 +90,6 @@ try {
     if (r.cidade) f.elements.cidade.value = r.cidade; vai(amb ? 2 : 1, false); }
 } catch { /* dado antigo ou estragado: começa do zero */ }
 f.dataset.agora = agora; resumo();
+const vit = await servidor('sites_vitrine', { p_loja: loja.loja });
+if (vit.ok && vit.precos) precos = vit.precos; else if (proposta) { precos = PRECOS; deExemplo = true; }
+resumo();

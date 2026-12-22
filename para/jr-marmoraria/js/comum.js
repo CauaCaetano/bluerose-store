@@ -19,3 +19,9 @@ export function el(tag, props = {}, ...filhos) {
   e.append(...filhos.flat().filter(f => f != null && f !== false)); return e;
 }
 export const guarda = { ler(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, por(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* navegador sem memória: segue sem guardar */ } } };
+export const reais = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/** "1.250,50" ou "1250.5" vira 125050. Vazio ou inválido vira null. */
+export const centavos = t => { let s = String(t ?? '').replace(/[R$\s]/g, ''); if (!s) return null; s = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s; const n = Number(s); return n >= 0 && n < 1e6 ? Math.round(n * 100) : null; };
+export const proposta = document.body.hasAttribute('data-proposta');
+export const soFone = t => { t = String(t).replace(/\D/g, ''); return t.length > 11 && t.startsWith('55') ? t.slice(2) : t; };
+export const foneOk = t => /^[1-9]{2}\d{8,9}$/.test(soFone(t));
