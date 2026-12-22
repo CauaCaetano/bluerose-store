@@ -1,0 +1,16 @@
+import { loja, el, reais } from './comum.js'; import { catalogo, cartao, vazio, foto, poe, restam, sacola, salva } from './catalogo.js';
+const a = document.getElementById('peca'), c = await catalogo(), p = c.produtos.find(x => x.id === new URLSearchParams(location.search).get('p'));
+if (!p) { a.replaceChildren(el('h1', {}, 'Essa peça não está mais na loja'), el('p', { class: 'sub' }, 'Pode ter sido vendida. Veja o que tem agora.'), el('a', { class: 'bt cheio', href: '../loja/' }, 'Ver a loja')); }
+else {
+  document.title = `${p.nome} | ${loja.nome}`; let cor = p.cores[0]?.nome || '';
+  const fs = [...p.fotos, ...p.cores.map(x => x.foto).filter(Boolean)], grande = el('img', { src: foto(p.cores[0]?.foto || fs[0]), alt: p.nome }), av = el('p', { class: 'aviso-s', role: 'status' });
+  const mostra = f => { grande.src = foto(f); for (const b of min.children) b.setAttribute('aria-pressed', b.dataset.f === f); };
+  const min = el('div', { class: 'minis' }, fs.map((f, i) => el('button', { type: 'button', 'data-f': f, 'aria-label': `Foto ${i + 1}`, 'aria-pressed': String(f === (p.cores[0]?.foto || fs[0])), onclick: () => mostra(f) }, el('img', { src: foto(f, true), alt: '' }))));
+  const pres = el('input', { type: 'checkbox', checked: sacola.presente, onchange: () => { sacola.presente = pres.checked; bil.hidden = !pres.checked; salva(); } }), txt = el('textarea', { rows: 2, maxlength: 140, oninput: () => { sacola.bilhete = txt.value; salva(); } }); txt.value = sacola.bilhete; const bil = el('label', { hidden: !sacola.presente }, 'Bilhete', txt);
+  const bt = el('button', { class: 'bt cheio', type: 'button', disabled: restam(p) < 1, onclick: () => { if (poe(p, cor)) { av.replaceChildren('Está na sacola. ', el('a', { href: '../sacola/' }, 'Ver a sacola')); } if (restam(p) < 1) bt.disabled = true; } }, 'Pôr na sacola');
+  a.replaceChildren(el('nav', { class: 'migalha', 'aria-label': 'Você está em' }, el('a', { href: '../loja/' }, 'Loja'), el('a', { href: `../loja/?c=${encodeURIComponent(p.categoria)}` }, p.categoria), el('span', {}, p.nome)), el('div', { class: 'ficha' }, min, el('div', { class: 'grande' }, fs.length ? grande : 'Sem foto'), el('div', { class: 'info' }, el('h1', {}, p.nome), el('p', { class: 'preco' }, reais(p.preco_centavos)), p.descricao && el('p', {}, p.descricao),
+    p.cores.length > 0 && el('fieldset', { class: 'cores' }, el('legend', {}, 'Cor'), p.cores.map(x => el('label', {}, el('input', { type: 'radio', name: 'cor', value: x.nome, checked: x.nome === cor, onchange: () => { cor = x.nome; if (x.foto) mostra(x.foto); } }), x.tom && el('i', { style: `background:${x.tom}` }), x.nome))),
+    el('div', { class: 'embrulho' }, el('label', { class: 'marca' }, pres, `Embrulho para presente${c.embrulho ? `, mais ${reais(c.embrulho)}` : ', sem custo'}`), bil), bt, av,
+    el('dl', { class: 'dados' }, [['Estoque', p.estoque == null ? 'Sob encomenda' : p.estoque === 1 ? 'Última peça' : `${p.estoque} peças`], ['Receber', `Retire na loja ou receba pelos Correios${c.frete ? ` por ${reais(c.frete)}` : ''}`]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))), el('a', { class: 'liga', href: '../cuidados/' }, 'Como cuidar da peça'))));
+}
+const o = c.produtos.filter(x => x !== p); document.getElementById('outras').replaceChildren(...(o.length ? o.slice(0, 4).map(cartao) : [vazio(c)]));
