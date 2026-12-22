@@ -49,7 +49,7 @@ function resumo() {
   etapas.forEach((e, i) => { e.classList.toggle('feita', i + 1 !== agora && !falta(i + 1)); });
 }
 function vai(n, foco = true) {
-  agora = n; f.dataset.passo = n; passos.forEach((p, i) => { p.hidden = i + 1 !== n; });
+  agora = n; f.dataset.agora = n; passos.forEach((p, i) => { p.hidden = i + 1 !== n; });
   etapas.forEach((e, i) => i + 1 === n ? e.setAttribute('aria-current', 'step') : e.removeAttribute('aria-current'));
   resumo(); if (foco) { passos[n - 1].querySelector('legend').focus({ preventScroll: true }); const t = f.getBoundingClientRect().top; if (t < 0) scrollBy(0, t - 16); }
 }
@@ -79,4 +79,4 @@ try {
     const [a, p] = String(r.medida || '').split(/x|por/i).map(num); if (a) f.elements.a.value = br(a); if (p) f.elements.p.value = br(p);
     if (r.cidade) f.elements.cidade.value = r.cidade; vai(amb ? 2 : 1, false); }
 } catch { /* dado antigo ou estragado: começa do zero */ }
-f.dataset.passo = agora; resumo();
+f.dataset.agora = agora; resumo();
