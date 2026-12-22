@@ -272,9 +272,9 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
     await demo2(api, { ESPACO, H, em, T1, T2, sql, k, ids, cli, li }).catch((e) => console.warn('exemplo do PMOC (parte 2) não montou:', e.message));
   }
   await demo5(api, { ESPACO, H, em, T1, T2, sql }).catch((e) => console.warn('exemplo do serviço avulso (parte 5) não montou:', e.message));
-  // hoje, para testar sem internet (entre como Jonas, técnico): duas visitas com lista de conferência
-  for (const [h, titulo, c, n, lista] of [['08:30', 'Higienização de 2 splits', 'Escola Girassol', 'Limpeza de split', ['Lavar os filtros', 'Limpar bandeja e dreno', 'Aplicar bactericida', 'Medir a temperatura de saída', 'Foto do antes e do depois']], ['14:00', 'Manutenção preventiva da câmara fria', 'Mercado Bom Dia', 'Visita técnica', ['Limpar o condensador', 'Conferir a vedação da porta', 'Medir a temperatura interna', 'Conferir o degelo']]])
-    await api.rpc('salvar_pedido', { p_espaco: ESPACO, p: { titulo, tipo: 'servico', etapa: 'fila', cliente_id: C[c], responsavel: T1, agendado: em(0, h), duracao: 120, garantia_dias: 90, itens: [li(n)], lista: lista.map((t) => ({ t })) } });
+  // hoje, para testar sem internet (entre como Jonas ou Davi, técnicos): uma visita para cada um, com lista de conferência
+  for (const [h, titulo, c, n, lista] of [['17:00', 'Higienização de 2 splits', 'Escola Girassol', 'Limpeza de split', ['Lavar os filtros', 'Limpar bandeja e dreno', 'Aplicar bactericida', 'Medir a temperatura de saída', 'Foto do antes e do depois']], ['14:00', 'Manutenção preventiva da câmara fria', 'Mercado Bom Dia', 'Visita técnica', ['Limpar o condensador', 'Conferir a vedação da porta', 'Medir a temperatura interna', 'Conferir o degelo']]])
+    await api.rpc('salvar_pedido', { p_espaco: ESPACO, p: { titulo, tipo: 'servico', etapa: 'fila', cliente_id: C[c], responsavel: h === '17:00' ? T1 : T2, agendado: em(0, h), duracao: 120, garantia_dias: 90, itens: [li(n)], lista: lista.map((t) => ({ t })) } });
   await demo6(api, { ESPACO, H, em, T1, T2, sql }).catch((e) => console.warn('exemplo da parte 6 não montou:', e.message));
 }
 
