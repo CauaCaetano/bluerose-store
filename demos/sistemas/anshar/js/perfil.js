@@ -66,7 +66,7 @@ let st = null; // { passo, r, esc }
 export function talvezQuestionario() { if (pode('admin') && !P() && (!S.demo || q.get('primeira'))) abrirQuestionario(); }
 // demonstração com ?primeira=1: o questionário aparece na hora e a empresa abre por trás, já com os exemplos do ramo escolhido
 let espera = null; // { ramo(valor), pronto: Promise }
-export function questionarioNaHora(pronto) { let ramo; const r = new Promise((ok) => { ramo = ok; }); espera = { ramo, pronto: pronto(r) }; espera.pronto.catch(() => {}); abrirQuestionario({}, document.documentElement); return espera.pronto; }
+export function questionarioNaHora(pronto) { let ramo; const r = new Promise((ok) => { ramo = ok; }); espera = { ramo, pronto: pronto(r) }; espera.pronto.catch(() => {}); abrirQuestionario({}, document.documentElement); const k = q.get('ramo'); if (RAMOS[k]) { st.r = comPreset(k); st.passo = 1; pinta(); espera.ramo(k); } return espera.pronto; }
 export const questionarioAberto = () => !!document.getElementById('questionario');
 export function abrirQuestionario(antes = R0(), onde = document.body) {
   document.getElementById('questionario')?.remove();

@@ -49,6 +49,7 @@
 <script src="js/meta-pixel.js?v=2" defer></script>
 <script src="js/anshar-medida.js?v=1" defer></script>
 <script src="js/funil-anshar.js?v=2" defer></script>
+<script src="js/anshar-abertura.js?v=1" defer></script>
 <style>
 .ans .np-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:34px}.ans .np-hero-txt{max-width:760px}
 .ans .np-hero{padding-top:34px}.ans .np-hero .pp-preco-h1{margin-top:16px}.ans .pp-sec{padding-top:clamp(44px,6vw,76px)}.ans-logo{display:block;width:220px;height:auto;margin-bottom:22px}
@@ -69,6 +70,15 @@
 .ans-comp .tem{color:#17603c}.ans-comp .ico{width:18px;height:18px}
 .ans-queixa{margin:8px 0 0}.ans-queixa div{display:grid;gap:6px;padding:18px 0;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)}.ans-queixa dt{font-weight:700;font-size:1.1rem}.ans-queixa dd{margin:0;line-height:1.6}@media(min-width:800px){.ans-queixa div{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px}}
 @media (max-width:700px){.ans .np-trilha{display:none}.ans .np-hero{padding-top:18px;gap:22px}.ans-logo{width:138px;margin-bottom:12px}.ans .np-hero h1{margin-top:0}.ans .np-hero-txt{display:flex;flex-direction:column}.ans .np-hero .pp-preco-h1{order:1;margin:10px 0 0}.ans .np-cta{order:2;margin-top:16px;gap:10px}.ans .np-cta .btn{flex:1 1 100%;justify-content:center}.ans .np-nota{order:3}.ans .np-hero .sub{order:4;margin-top:16px}.ans-logo,.ans .np-hero h1{order:0}}
+.ab .sub{margin:12px 0 0}.ab-janela{position:relative;aspect-ratio:8/5;overflow:hidden;border-radius:6px;background:#edf1f8;border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.ab-cena{transform-origin:var(--p);position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s ease-out,transform .9s cubic-bezier(.16,1,.3,1)}.ab-cena.vista{opacity:1}.ab-cena.perto{transform:scale(1.24)}
+.ab-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ab-abas button{min-height:44px;padding:6px 8px;border:1px solid rgba(255,255,255,.4);border-radius:6px;background:transparent;color:#fff;font:600 .94rem/1.2 inherit;font-family:inherit;cursor:pointer}.ab-abas button[aria-pressed=true]{background:#fff;color:#0f1d3a;border-color:#fff}
+.ab-leg{margin:10px 0 0;line-height:1.5;min-height:3em}.ab-acao h2{font-size:clamp(1.5rem,2.4vw,1.9rem);line-height:1.15;margin:0 0 6px}.ab-acao>p{margin:0;line-height:1.5}
+.ab-ramos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 18px}.ab-ramos .btn{width:100%;min-height:48px;justify-content:center;text-align:center;white-space:normal;padding:8px 10px;text-transform:none;letter-spacing:0;font-size:1rem;background:#3d63b8!important;border-color:#3d63b8!important;color:#fff!important}.ab-ramos .btn:hover{background:#2f519f!important}
+.ab-acao .btn-ghost{margin-top:14px}.ab-acao .np-nota{margin-top:12px}
+@media(min-width:1000px){.ans .np-hero.ab{grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto 1fr;gap:26px 52px;align-items:start}.ab-tela{grid-column:2;grid-row:1/3}.ab-acao{grid-column:1}.ab .ans-logo{width:170px;margin-bottom:16px}.ab h1{font-size:clamp(2.4rem,3.6vw,3.3rem)}}
+@media(max-width:700px){.ans .np-hero.ab{gap:14px;padding-top:14px}.ab .ans-logo{width:112px;margin-bottom:8px}.ab .sub{margin-top:8px;font-size:1.02rem;line-height:1.45}.ab-cena{transform-origin:var(--c)}.ab-cena.perto{transform:scale(2.9)}.ab-leg{display:none}.ab-no-topo .va{visibility:hidden}.ab-acao h2{margin-bottom:2px}.ab-ramos{margin-top:10px}.ck-faixa{display:flex!important;align-items:center;gap:10px;flex-wrap:nowrap}.ck-faixa p{flex:1;margin:0;font-size:.82rem;line-height:1.35}.ck-faixa .ck-acoes-aviso{flex:none;display:flex;gap:6px;width:auto}.ck-faixa .btn{min-height:44px;padding:8px 10px;font-size:.78rem;width:auto}}
+@media(prefers-reduced-motion:reduce){.ab-cena{transition:none}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -94,16 +104,25 @@
 
 <main id="conteudo" class="np ans" style="--sis:#1d3b85">
   <nav class="np-trilha wrap" aria-label="Você está em"><a href="./">Início</a> / <a href="sistemas">Sistemas</a> / <span>Anshar</span></nav>
-  <section class="np-hero wrap">
-    <div class="np-hero-txt">
+  <section class="np-hero ab wrap">
+    <div class="ab-topo">
       <img src="demos/sistemas/anshar/logo.svg" alt="Anshar" width="220" height="62" class="ans-logo">
-      <h1>A empresa inteira num sistema só.</h1>
-      <p class="sub">O pedido que o balcão anotou, o serviço que está na rua, a peça que saiu do estoque e a conta que vence amanhã. Cada pessoa entra com a própria conta e vê só a parte dela.</p>
-      <p class="pp-preco-h1"><b>A partir de R$&nbsp;149/mês</b>, sem taxa de entrada e sem fidelidade</p>
-      <div class="np-cta"><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1">Montar para o meu ramo</a><a class="btn btn-ghost" href="#precos">Ver planos e testar</a></div>
-      <p class="np-nota">São 8 perguntas de clicar. No fim abre uma empresa de exemplo com as telas do seu ramo, sem cadastro e sem cartão. O teste de 7 dias com os seus dados pede o cartão no Mercado Pago e nada é cobrado antes do 8º dia.</p>
+      <h1>Saia do caderno e da planilha.</h1>
+      <p class="sub">Veja na hora quem te deve, o que subiu de custo e o que fazer hoje.</p>
     </div>
-    <a class="ans-tela" href="demos/sistemas/anshar/app.html?primeira=1" aria-label="Abrir a demonstração do Anshar"><img src="img/sistemas/anshar-portal.webp?v=2" width="1440" height="900" fetchpriority="high" decoding="async" alt="Portal do Anshar depois de entrar: as áreas Vendas, Serviços, Estoque, Financeiro e Administração, cada uma com os números do dia"></a>
+    <div class="ab-tela" id="ab">
+      <div class="ab-janela"><img class="ab-cena vista" style="--c:33% 73%;--p:97% 77%" src="img/sistemas/anshar-abre-custo.webp" width="1800" height="1125" fetchpriority="high" decoding="async" alt="Tela Chegou mercadoria do Anshar: o filtro de ar subiu de R$ 12,40 para R$ 17,90 e o sistema sugere vender a R$ 65,00"><img class="ab-cena" style="--c:30% 69%;--p:97% 36%" src="img/sistemas/anshar-abre-devendo.webp" width="1800" height="1125" loading="lazy" decoding="async" alt="Tela Clientes do Anshar com o filtro Devendo: 4 clientes devem R$ 2.147,00"><img class="ab-cena" style="--c:30% 43%;--p:97% 28%" src="img/sistemas/anshar-abre-dia.webp" width="1800" height="1125" loading="lazy" decoding="async" alt="Tela Hoje do Anshar: contas para cobrar, retornos para lembrar e a agenda de cada pessoa"></div>
+      <div class="ab-abas" role="group" aria-label="Ver outra tela"><button type="button" aria-pressed="true" data-leg="Chegou mercadoria mais cara? O Anshar mostra de quanto para quanto subiu e por quanto vender.">Custo subiu</button><button type="button" aria-pressed="false" data-leg="Cada cliente que levou e não pagou, com o valor e o WhatsApp do lado.">Quem deve</button><button type="button" aria-pressed="false" data-leg="O que resolver, quem cobrar e onde cada pessoa da equipe está.">O dia de hoje</button></div>
+      <p class="ab-leg">Chegou mercadoria mais cara? O Anshar mostra de quanto para quanto subiu e por quanto vender.</p>
+    </div>
+    <div class="ab-acao">
+      <h2>Qual é o seu ramo?</h2>
+      <p>Toque e veja com dados de exemplo, sem cadastro.</p>
+      <div class="ab-ramos"><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1&amp;ramo=refrigeracao">Ar-condicionado</a><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1&amp;ramo=assistencia">Oficina e assistência</a><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1&amp;ramo=loja">Loja</a><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1&amp;ramo=dedetizacao">Dedetização</a><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1&amp;ramo=atacado">Distribuidora</a><a class="btn btn-primary" href="demos/sistemas/anshar/app.html?primeira=1">Outro ramo</a></div>
+      <p class="ab-preco"><b>A partir de R$&nbsp;149/mês</b>, sem taxa de entrada e sem fidelidade.</p>
+      <a class="btn btn-ghost" href="#precos">Ver planos e testar</a>
+      <p class="np-nota">O teste de 7 dias com os seus dados pede o cartão no Mercado Pago. Nada é cobrado antes do 8º dia.</p>
+    </div>
   </section>
   <section class="pp-sec wrap" id="telas"><h2 class="sec-title">Um dia de trabalho no Anshar</h2><p class="pp-intro">As telas são da demonstração, com uma empresa de climatização de exemplo.</p>
     <div class="ans-passo"><div><h3>De manhã, quem faz o quê</h3><p>A tela Hoje mostra os serviços com hora marcada, o que atrasou, o que está pronto e ainda não saiu, e quem está devendo.</p><ul class="vs-lista"><li><svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-check"/></svg><span>O botão na linha já passa o pedido para a próxima etapa</span></li><li><svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-check"/></svg><span>Mensagem pronta no WhatsApp para confirmar horário ou cobrar</span></li><li><svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-check"/></svg><span>Tarefas do dia, com as que se repetem</span></li></ul></div><a href="demos/sistemas/anshar/app.html?primeira=1" aria-label="Abrir a demonstração"><picture><source media="(max-width: 600px)" srcset="img/sistemas/anshar-hoje-cel.webp?v=2" width="780" height="1688"><img src="img/sistemas/anshar-hoje.webp?v=2" width="1440" height="900" loading="lazy" decoding="async" alt="Tela Hoje do Anshar: a linha do tempo da equipe, os pedidos atrasados e com hora marcada, as tarefas e o que falta cobrar"></picture></a></div>
