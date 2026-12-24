@@ -1,0 +1,47 @@
+// Começar sem digitar tudo: cadastra os produtos pela nota do fornecedor (XML) e traz a lista de quem deve do caderno.
+import { esc, $, ico, brl, num, plural, qtdBR, janela, novoId, hoje, dataBR } from './util.js';
+import { S, tem, pode, carregar, lerResumo } from './ponte.js';
+import { feito, desenhar, ir } from './app.js';
+import { produtosDaNota, porUnidade, lerDevedores, achaCliente } from './trazer-regras.js';
+
+export function trazerNota() {
+  if (!pode('estoque')) throw new Error('O seu cargo não permite cadastrar produtos.'); let nf = null; const est = tem('estoque');
+  const novos = () => nf.linhas.filter((l) => !l.ja);
+  const pinta = (d) => { const r = $('[data-r]', d), n = novos(), ja = nf.linhas.length - n.length;
+    r.innerHTML = `<p><b>${esc(nf.fornecedor || 'Fornecedor')}</b>${nf.numero ? `, nota ${esc(nf.numero)}` : ''}${nf.data ? `, de ${dataBR(nf.data)}` : ''}: ${plural(n.length, 'produto novo', 'produtos novos')}${ja ? `. ${plural(ja, 'já existe e fica', 'já existem e ficam')} de fora` : ''}.</p>
+      ${n.length ? `<label>Quanto pôr em cima do custo, em %<input name="sobre" inputmode="decimal" placeholder="Ex.: 60. Deixe em branco para pôr o preço depois"></label>${est ? '<label class="tz-m"><input type="checkbox" name="entra" checked> Já pôr no estoque as quantidades da nota</label>' : ''}
+      <ul class="tz-l">${n.map((l, k) => `<li><label class="tz-m"><input type="checkbox" name="u${k}" checked> <b>${esc(l.nome)}</b></label><div class="tz-c"><label>Vêm em cada ${esc(l.unidade)}<input name="f${k}" inputmode="numeric" value="${l.caixa ? '' : 1}" ${l.caixa ? 'placeholder="quantos?"' : ''}></label><label>Preço de venda<input name="p${k}" inputmode="decimal"></label></div><small data-c="${k}"></small></li>`).join('')}</ul>` : ''}`;
+    const conta = (tudo) => { const s = num($('[name=sobre]', d)?.value); n.forEach((l, k) => { const x = porUnidade(l, num($(`[name=f${k}]`, d).value) || 1, s), p = $(`[name=p${k}]`, d); if ((tudo || !p.dataset.meu) && !p.dataset.meu) p.value = x.preco ? x.preco.toFixed(2).replace('.', ',') : ''; $(`[data-c="${k}"]`, d).textContent = `Custo ${brl(x.custo)} cada, ${qtdBR(x.qtd)} ${x.unidade} na nota${l.caixa && !$(`[name=f${k}]`, d).value ? `. Diga quantos vêm em cada ${l.unidade}` : ''}`; }); };
+    r.oninput = (e) => { if (/^p\d+$/.test(e.target.name)) { e.target.dataset.meu = '1'; return; } conta(); }; if (n.length) conta(); $('[type=submit]', d).hidden = !n.length; };
+  janela({ titulo: 'Trazer produtos da nota do fornecedor', botao: 'Cadastrar os produtos', largo: true,
+    corpo: `<p>Escolha o arquivo XML da nota de compra. Entram o nome, o código e o custo de cada produto, com frete e imposto da nota divididos. Você confere antes.</p><p class="dica">O XML vem no e-mail do fornecedor, junto com o PDF da nota. Se não achar, peça a ele ou ao contador.</p><label class="bt">${ico('chegou')}Escolher o arquivo XML<input type="file" accept=".xml,text/xml,application/xml" data-x class="so-leitor"></label><p class="deve" data-e role="alert" hidden></p><div data-r></div>`,
+    aoAbrir(d) { $('[type=submit]', d).hidden = true; $('[data-x]', d).onchange = async (e) => { const a = e.target.files[0], er = $('[data-e]', d); if (!a) return; er.hidden = true; try { if (a.size > 5e6) throw new Error('Arquivo grande demais para uma nota.'); nf = produtosDaNota(await a.text(), S.D.itens); pinta(d); } catch (x) { nf = null; $('[data-r]', d).innerHTML = ''; $('[type=submit]', d).hidden = true; er.textContent = x.message; er.hidden = false; } }; },
+    async envia(d) {
+      if (!nf) throw new Error('Escolha o arquivo da nota.');
+      const l = novos().map((x, k) => ({ x, k })).filter(({ k }) => d['u' + k]); if (!l.length) throw new Error('Marque pelo menos um produto.');
+      const sem = l.find(({ x, k }) => x.caixa && !(num(d['f' + k]) >= 1)); if (sem) throw new Error(`Diga quantos vêm em cada ${sem.x.unidade} de ${sem.x.nome}.`);
+      const g = l.map(({ x, k }) => ({ id: novoId(), nome: x.nome, codigo: x.codigo, ...porUnidade(x, num(d['f' + k]) || 1), preco: Math.max(0, num(d['p' + k])) }));
+      for (let i = 0; i < g.length; i += 300) await S.api.inserir('itens', g.slice(i, i + 300).map(({ id, nome, codigo, unidade, custo, preco }) => ({ id, nome, codigo, unidade, custo, preco, tipo: 'produto', fornecedor: nf.fornecedor })));
+      let aviso = ''; if (est && d.entra) try { for (let i = 0; i < g.length; i += 300) await S.api.rpc('entrada', { p_espaco: S.espaco, p: { tipo: 'compra', unidade_id: S.unidade, fornecedor: nf.fornecedor, motivo: nf.numero ? `Nota ${nf.numero}` : null, itens: g.slice(i, i + 300).map((x) => ({ item_id: x.id, qtd: x.qtd, custo: x.custo })) } }); } catch (x) { aviso = `. O estoque não entrou: ${x.message}`; }
+      await carregar('itens', 'saldos'); ir('#/itens'); await feito(plural(g.length, 'produto cadastrado', 'produtos cadastrados') + aviso, 'itens');
+    } });
+}
+
+export function trazerFiado() {
+  if (!pode('vender')) throw new Error('O seu cargo não permite lançar fiado.'); const refs = new Map(); let l = [];
+  janela({ titulo: 'Trazer do caderno quem te deve', botao: 'Lançar a lista', largo: true,
+    corpo: `<p>Escreva ou cole uma pessoa por linha: nome, telefone se tiver, e quanto deve.</p><label>Quem te deve<textarea name="t" rows="7" required autofocus placeholder="Maria Souza 16 99999-0000 120,00&#10;João da padaria 85"></textarea></label><div data-r aria-live="polite"></div><p class="dica">Cada linha vira o cliente e uma conta a receber com a data de hoje. No resultado do mês, o total aparece como venda de hoje, sem custo.</p>`,
+    aoAbrir(d) { $('textarea', d).oninput = (e) => { l = lerDevedores(e.target.value); const bom = l.filter((x) => !x.erro), ruim = l.filter((x) => x.erro);
+      $('[data-r]', d).innerHTML = l.length ? `<p><b>${plural(bom.length, 'pessoa', 'pessoas')}, ${brl(bom.reduce((a, x) => a + x.valor, 0))}</b></p><ul class="tz-l">${bom.map((x) => `<li class="tz-p"><span><b>${esc(x.nome)}</b><small>${esc([x.telefone, achaCliente(x, S.D.clientes) && 'já é cliente'].filter(Boolean).join(', '))}</small></span><span class="deve">${brl(x.valor)}</span></li>`).join('')}</ul>${ruim.length ? `<p class="deve">Não entendi: ${ruim.map((x) => `“${esc(x.linha.slice(0, 40))}” (${x.erro})`).join('; ')}</p>` : ''}` : ''; }; },
+    async envia(d) {
+      l = lerDevedores(d.t); const ruim = l.find((x) => x.erro); if (!l.length) throw new Error('Escreva pelo menos uma pessoa.'); if (ruim) throw new Error(`Confira “${ruim.linha.slice(0, 60)}”: ${ruim.erro}.`);
+      for (const [n, x] of l.entries()) {
+        let c = achaCliente(x, S.D.clientes); if (!c) { [c] = await S.api.inserir('clientes', { nome: x.nome, telefone: x.telefone }); S.D.clientes.push(c); }
+        const k = `${n}|${x.linha}`; if (!refs.has(k)) refs.set(k, novoId()); // se a internet cair no meio, repetir não lança em dobro
+        await S.api.rpc('vender', { p_espaco: S.espaco, p: { ref: refs.get(k), unidade_id: S.unidade, titulo: 'Fiado do caderno', cliente_id: c.id, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: 'Fiado do caderno', qtd: 1, preco: x.valor }] }, p_pagamentos: [{ valor: x.valor, forma: 'prazo', vencimento: hoje() }] });
+      }
+      await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); ir('#/clientes?f=devendo'); await feito(`${plural(l.length, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, 'clientes'); desenhar(true);
+    } });
+}
+export const blocoTrazer = () => `<section class="bloco-p largo-t"><h2>Começar sem digitar tudo</h2><p>Os produtos entram pela nota do fornecedor, e o fiado entra colando a lista do caderno.</p><div class="cab-dir" style="justify-content:flex-start">${pode('estoque') ? `<button class="bt" data-a="notaXml">${ico('chegou')}Produtos pela nota (XML)</button>` : ''}${pode('vender') ? `<button class="bt" data-a="caderno">${ico('contas')}Lista de quem me deve</button>` : ''}</div></section>`;
+export const acoesTrazer = { notaXml: trazerNota, caderno: trazerFiado };
