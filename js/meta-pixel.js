@@ -30,6 +30,7 @@
     var s = document.createElement('script');
     s.async = true; s.src = 'https://connect.facebook.net/en_US/fbevents.js';
     document.head.appendChild(s);
+    f('set', 'autoConfig', false, ID); // só os eventos daqui: a Meta não lê botões nem textos da página, que pode ter a lista de quem deve
     f('init', ID);
     f('track', 'PageView');
     f.brPronto = true;

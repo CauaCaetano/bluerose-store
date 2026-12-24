@@ -29,3 +29,5 @@ export function planilhaEmLinhas(linhas) {
   const s = lim[cab].map(semAc), i = {}; for (const k of ['data', 'telefone', 'valor', 'nome']) i[k] = s.findIndex((c, n) => COL[k].test(c) && !Object.values(i).includes(n));
   return lim.slice(cab + 1).map((l) => { const g = (k) => (i[k] >= 0 ? l[i[k]] : ''), n = String(g('nome') ?? '').trim(), v = num(g('valor')), d = dataBR(g('data')); return n && !/^total/i.test(n) && (v || d) ? [n, String(g('telefone') ?? '').trim(), d, v].filter(Boolean).join(' ') : ''; }).filter(Boolean).slice(0, 200);
 }
+// "Portão do Carlos" -> Carlos; sem nome de gente na linha, o serviço entra em "Cliente a confirmar"
+export const clienteDo = (s) => /\s(?:d[oae]s?|para(?: [oa])?)\s+(\p{Lu}[^\d]{1,60})$/u.exec(s)?.[1].trim() || 'Cliente a confirmar';
