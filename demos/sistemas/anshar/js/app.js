@@ -65,7 +65,7 @@ async function entrar(ramoDemo) {
   }
   S.api = comCampo(S.api); await carregarCampo();
   try { await abrirEmpresa(); } catch (e) { if (!e.rede || !abrirGuardado()) throw e; } // sem internet: abre a agenda e as OS guardadas neste aparelho
-  await lerPerfil();
+  await lerPerfil(); if (!S.demo) import('./lembrete.js').then((m) => m.outraPessoa()).catch(() => {});
 }
 
 const rotulo = (x) => (Array.isArray(x) ? { h: x[0], nome: x[1], ic: x[2], rec: x[3] } : { h: x, nome: R[x][0], ic: R[x][1], rec: R[x][3] });
@@ -157,7 +157,7 @@ function ligar() {
     if (s('[data-atras]')) return history.length > 1 ? history.back() : ir('#/portal'); if (s('[data-recarrega]')) return desenhar();
     if (s('[data-tudo]')) { trocaMenu(false); moldura(); desenhar(true); return toast('Agora o menu mostra tudo. Para trocar de área, use “Áreas”.'); }
     if (s('[data-menu]')) return document.body.classList.toggle('menu'); if (document.body.classList.contains('menu') && !s('.lado')) document.body.classList.remove('menu');
-    if (s('[data-sair]')) { try { await S.sb?.auth.signOut(); } catch { /* sai mesmo assim */ } sessionStorage.removeItem('veltria-conta'); localStorage.removeItem('anshar-conta'); return location.replace('../../../app/anshar/'); }
+    if (s('[data-sair]')) { try { await (await import('./lembrete.js')).cortar(); } catch { /* segue */ } try { await S.sb?.auth.signOut(); } catch { /* sai mesmo assim */ } sessionStorage.removeItem('veltria-conta'); localStorage.removeItem('anshar-conta'); return location.replace('../../../app/anshar/'); }
     if (s('[data-fila]')) { const n = await tentarFila(); if (n) await novidades(); desenhar(true); return toast(n ? plural(n, 'venda enviada', 'vendas enviadas') : 'Ainda não deu para enviar.'); }
     if (s('[data-fila-tira]')) { const r = fila().find((x) => x.motivo); if (r) janela({ titulo: 'Descartar a venda recusada?', corpo: `<p>${esc(r.a.p.titulo)}: ${esc(r.motivo)}</p><p>Ela some deste aparelho e não entra no caixa.</p>`, botao: 'Descartar venda', perigo: true, envia: () => { tirarFila(r.a.p.ref); faixa(); } }); return; }
     const b = s('#tela [data-a]'); if (!b || !atual?.acoes?.[b.dataset.a] || b.disabled) return; e.preventDefault();

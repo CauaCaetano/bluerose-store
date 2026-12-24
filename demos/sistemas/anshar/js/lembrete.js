@@ -18,3 +18,11 @@ export async function ligar() {
 export async function desligar() {
   const s = await (await registro()).pushManager.getSubscription(); if (s) { const { error } = await S.sb.rpc('nexo_push_sair', { p_endpoint: s.endpoint }); if (error) throw new Error('Não deu para desligar agora. Tente de novo.'); await s.unsubscribe(); } localStorage.removeItem(guarda());
 }
+const marcas = () => Object.keys(localStorage).filter((k) => k.startsWith('anshar-lembrete:'));
+// Ao sair da conta (ou quando outra pessoa entra neste aparelho), o aviso da conta anterior para. O corte no aparelho acontece mesmo se o servidor não responder.
+export async function cortar() {
+  if (S.demo || !marcas().length) return;
+  const corta = async () => { const r = await navigator.serviceWorker.getRegistration(), s = await r?.pushManager?.getSubscription(); if (s) { const fim = s.endpoint; await s.unsubscribe(); await S.sb.rpc('nexo_push_sair', { p_endpoint: fim }); } };
+  try { await Promise.race([corta(), new Promise((ok) => setTimeout(ok, 4000))]); } catch { /* sem internet: o aparelho já foi cortado */ } marcas().forEach((k) => localStorage.removeItem(k));
+}
+export const outraPessoa = () => (!S.demo && S.ctx?.eu && marcas().some((k) => k !== guarda()) ? cortar() : null);
