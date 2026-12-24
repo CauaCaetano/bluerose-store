@@ -168,9 +168,9 @@ function ajudaBancos() {
 }
 const botaoArq = (pri) => `<label class="bt ${pri ? 'bt-pri' : ''}">${ico('chegou')}Importar extrato<input type="file" accept=".ofx,.OFX,.csv,.txt,application/x-ofx,text/csv" data-arq class="so-leitor"></label>`;
 const extrato = {
-  entra() { EX.d = null; EX.pagina = 0; (async () => { if (EX.conta && S.ctx.grava && tem('financeiro') && pode('financeiro')) try { await S.api.rpc('extrato_recasar', { p_espaco: S.espaco, p_conta: EX.conta }); } catch { /* lê mesmo assim */ } await ler(); })(); },
+  entra() { EX.d = null; EX.pagina = 0; (async () => { if (EX.conta && S.ctx.grava && tem('extrato') && pode('financeiro')) try { await S.api.rpc('extrato_recasar', { p_espaco: S.espaco, p_conta: EX.conta }); } catch { /* lê mesmo assim */ } await ler(); })(); },
   render() {
-    if (!tem('financeiro')) return trancado('Baixe o extrato no site do banco e o Anshar confere linha por linha com as contas a pagar e a receber, dando baixa no que foi pago.', 'financeiro');
+    if (!tem('extrato')) return trancado('Baixe o extrato no site do banco e o Anshar confere linha por linha com as contas a pagar e a receber, dando baixa no que foi pago.', 'financeiro');
     if (!pode('financeiro')) return '<h1>Extrato do banco</h1><p class="vazio">Só quem é do Financeiro confere o extrato do banco.</p>';
     if (!EX.d) return `<header class="cab"><h1>Extrato do banco</h1></header><p class="vazio">${EX.erro ? esc(EX.erro) : 'Carregando…'}</p>${EX.erro ? '<button class="bt" data-a="tenta">Tentar de novo</button>' : ''}`;
     const d = EX.d, grava = S.ctx.grava;
@@ -220,7 +220,7 @@ const extrato = {
 
 // ---------------------------------------------------------------- rotas e menu (o plano é conferido dentro da tela e de novo no banco)
 export const rotas = { extrato: ['Extrato do banco', 'contas', extrato] };
-export const menu = [['extrato', 'Extrato do banco', 'baixar', 'financeiro']];
+export const menu = [['extrato', 'Extrato do banco', 'baixar', 'extrato']];
 
 // ---------------------------------------------------------------- demonstração: um extrato do Itaú dos últimos dias, com linhas que batem, sugestões, sem par e uma transferência para ignorar
 const DEMO = { ofx: '' };

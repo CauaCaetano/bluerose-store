@@ -56,7 +56,7 @@ function dividir(l) {
 const comissao = {
   entra() { CM.d = null; lerCm(); },
   render() {
-    if (!tem('financeiro')) return trancado('Comissões', 'Comissão de cada pessoa calculada sozinha, liberada quando o cliente paga, sem devolução e desconto, com extrato e botão de pagar.', 'financeiro');
+    if (!tem('comissao')) return trancado('Comissões', 'Comissão de cada pessoa calculada sozinha, liberada quando o cliente paga, sem devolução e desconto, com extrato e botão de pagar.', 'financeiro');
     if (!CM.d) return carregando('Comissões', CM.erro);
     const L = CM.d.pessoas, s = (k) => r2(L.reduce((t, p) => t + Number(p[k]), 0)), x = CM.ext?.pessoas?.[0], gestao = pode('gestao') && S.ctx.grava;
     const linhas = CM.ext?.linhas || [], pgs = CM.ext?.pagamentos || [];
@@ -308,7 +308,7 @@ export const rotas = {
   comissao: ['Comissões', 'clientes', comissao], 'quem-deve': ['Quem me deve', 'zap', quemDeve], 'metas-gasto': ['Orçamento do mês', 'resultado', orcamento],
   fechamento: ['Fechamento por pessoa', 'caixa', fechamento], 'lucro-pedido': ['Lucro por pedido', 'resultado', lucro],
 };
-export const menu = [['quem-deve', 'Quem me deve', 'zap', 'financeiro'], ['comissao', 'Comissões', 'clientes', 'financeiro'], ['metas-gasto', 'Orçamento do mês', 'resultado', 'financeiro'], ['lucro-pedido', 'Lucro por pedido', 'resultado', 'resultado'], 'fechamento'];
+export const menu = [['quem-deve', 'Quem me deve', 'zap', 'financeiro'], ['comissao', 'Comissões', 'clientes', 'comissao'], ['metas-gasto', 'Orçamento do mês', 'resultado', 'financeiro'], ['lucro-pedido', 'Lucro por pedido', 'resultado', 'resultado'], 'fechamento'];
 
 // ---------------------------------------------------------------- dados de exemplo da demonstração
 // roda como o banco de verdade: as mesmas funções, com cada pessoa da equipe fazendo a sua parte

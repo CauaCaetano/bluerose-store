@@ -11,8 +11,8 @@
    "pagina": "anshar.html",
    "ramo": "Gestão da empresa",
    "para": "Gestão geral para loja, oficina, prestador de serviço e distribuidora: pedidos, orçamento por link, agenda da equipe, estoque, caixa e contas.",
-   "mensal": "R$ 149",
-   "extra": "Equipe R$ 349 e Operação R$ 699, com teste grátis de 7 dias",
+   "mensal": "R$ 59",
+   "extra": "para até 2 pessoas; Essencial R$ 149, Equipe R$ 349 e Operação R$ 699, com teste grátis de 7 dias",
    "demo": "/demos/sistemas/anshar/app.html",
    "negocio": "Gestão da empresa"
   },
@@ -87,7 +87,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
-      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 59, R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -171,7 +171,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
-      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 59, R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -418,7 +418,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
-      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 59, R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -539,7 +539,7 @@
      "e": "explaining",
      "r": [
       "Tem, nos sistemas prontos, sem taxa de entrada e sem fidelidade. Pix ou cartão no mensal; no anual, cartão, com desconto.",
-      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
+      "Jano R$ 49 e Hersa R$ 179 por mês, com equipe sem limite. Anshar R$ 59, R$ 149, R$ 349 ou R$ 699, conforme o tamanho da equipe.",
       "Os serviços de relatório (imóvel da Caixa e Hersa por relatório) não têm mensalidade."
      ],
      "k": [
@@ -1057,7 +1057,7 @@
      "p": "Quanto custa o Anshar?",
      "e": "explaining",
      "r": [
-      "Essencial R$ 149 por mês, até 10 pessoas. Equipe R$ 349, até 50. Operação R$ 699, pessoas sem limite.",
+      "Início R$ 59 por mês, até 2 pessoas. Essencial R$ 149, até 10. Equipe R$ 349, até 50. Operação R$ 699, pessoas sem limite.",
       "No anual você paga 10 meses e usa 12. Tem teste grátis de 7 dias, sem cartão."
      ],
      "k": [

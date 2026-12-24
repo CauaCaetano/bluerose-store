@@ -121,7 +121,7 @@ async function lerPedido(P) {
     podeDividir() ? tenta('partes', () => S.api.listar('comissao_partes', { eq: { pedido_id: P.id } })) : null]);
   if (aqui('pedido/' + P.id)) desenhar(true);
 }
-const podeDividir = () => pode('gestao') && pode('financeiro') && tem('financeiro');
+const podeDividir = () => pode('gestao') && pode('financeiro') && tem('comissao');
 export function blocoG7(P) {
   if (!P?.id || P.etapa === 'cancelado' || P.etapa === 'orcamento') return '';
   if (PD[P.id]?.k !== chave(P)) lerPedido(P);

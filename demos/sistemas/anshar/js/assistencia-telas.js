@@ -88,7 +88,7 @@ export const pecas = {
 const PR = { mes: hoje().slice(0, 7), d: null };
 // parte 5: diagnóstico, reparo e retrabalho (os_producao_tipos) e a comissão do mês (Comissões), se a empresa usa e a pessoa vê o financeiro
 const lerPR = () => Promise.all([S.api.rpc('os_producao', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }), S.api.rpc('os_producao_tipos', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).catch(() => null),
-  pode('financeiro') && visivel('comissao') ? S.api.rpc('comissoes_mes', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).catch(() => null) : null]).then(([d, t, c]) => {
+  pode('financeiro') && tem('comissao') && visivel('comissao') ? S.api.rpc('comissoes_mes', { p_espaco: S.espaco, p_mes: PR.mes + '-01' }).catch(() => null) : null]).then(([d, t, c]) => {
   const tp = new Map((t?.pessoas || []).map((x) => [x.usuario, x])), cm = new Map((c?.pessoas || []).map((x) => [x.usuario, x]));
   PR.d = { ...d, pessoas: (d?.pessoas || []).map((x) => ({ ...x, ...(tp.get(x.usuario) || { reparos: 0, diagnosticos: 0, retrabalho: 0, voltaram: x.retornos }), comissao: cm.get(x.usuario)?.comissao })), comissoes: !!c?.pessoas?.some((x) => Number(x.comissao) > 0) };
   if (location.hash.startsWith('#/os-producao')) desenhar(true); });

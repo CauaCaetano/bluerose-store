@@ -27,7 +27,7 @@ import * as nRefri from './refrigeracao.js'; import { comCampo, carregarCampo, a
 const R = {
   portal: ['Áreas', 'ajustes', portal], hoje: ['Hoje', 'hoje', hojeT], pedidos: ['Pedidos', 'pedidos', pedidos], pedido: ['Pedido', 'pedidos', pedido], venda: ['Venda rápida', 'venda', venda], agenda: ['Agenda', 'agenda', agenda, 'agenda'],
   clientes: ['Clientes', 'clientes', clientes], cliente: ['Cliente', 'clientes', cliente], itens: ['Produtos e serviços', 'itens', itens], movimentos: ['Entradas e saídas', 'resultado', movimentos, 'estoque'], caixa: ['Caixa', 'caixa', caixa],
-  tarefas: ['Tarefas', 'tarefas', tarefas], entrada: ['Chegou mercadoria', 'chegou', entrada, 'estoque'], compras: ['Pedidos de compra', 'pedidos', compras, 'estoque'], fornecedores: ['Fornecedores', 'clientes', fornecedoresT, 'estoque'], ajuda: ['Ajuda', 'ajuda', ajuda], nada: ['Página não encontrada', 'ajuda', { render: () => perdida(), }],
+  tarefas: ['Tarefas', 'tarefas', tarefas], entrada: ['Chegou mercadoria', 'chegou', entrada, 'estoque'], compras: ['Pedidos de compra', 'pedidos', compras, 'compras'], fornecedores: ['Fornecedores', 'clientes', fornecedoresT, 'estoque'], ajuda: ['Ajuda', 'ajuda', ajuda], nada: ['Página não encontrada', 'ajuda', { render: () => perdida(), }],
   contas: ['Contas', 'contas', contas, 'financeiro'], resultado: ['Resultado', 'resultado', resultado, 'resultado'], ajustes: ['Administração', 'ajustes', ajustes],
 };
 // o menu de cada área: rota, ou [endereço, nome, ícone, recurso do plano]. A primeira é a tela de chegada.
