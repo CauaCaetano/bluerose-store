@@ -1,8 +1,9 @@
 // Começar sem digitar tudo: cadastra os produtos pela nota do fornecedor (XML) e traz a lista de quem deve do caderno.
+import { separar } from './prova-regras.js';
 import { esc, $, ico, brl, num, plural, qtdBR, janela, novoId, hoje, dataBR } from './util.js';
 import { S, tem, pode, carregar, lerResumo } from './ponte.js';
 import { feito, desenhar, ir } from './app.js';
-import { produtosDaNota, porUnidade, lerDevedores, achaCliente } from './trazer-regras.js';
+import { produtosDaNota, porUnidade, achaCliente } from './trazer-regras.js';
 
 export function trazerNota() {
   if (!pode('estoque')) throw new Error('O seu cargo não permite cadastrar produtos.'); let nf = null; const est = tem('estoque');
@@ -27,20 +28,25 @@ export function trazerNota() {
     } });
 }
 
-export function trazerFiado() {
+// lista colada na página de venda, guardada só neste aparelho por até 14 dias
+export const listaGuardada = () => { try { const x = JSON.parse(localStorage.getItem('anshar-lista') || 'null'); return x && Date.now() - x.em < 12096e5 && typeof x.texto === 'string' ? x.texto.slice(0, 20000) : ''; } catch { return ''; } };
+export const largaLista = () => { try { localStorage.removeItem('anshar-lista'); } catch { /* ok */ } };
+const ler = (t) => separar(t, hoje()).map((x) => (x.tipo === 'deve' ? x : { linha: x.linha, erro: x.erro || 'falta o valor' }));
+export function trazerFiado(b) {
+  const pronta = b?.dataset?.pronta ? listaGuardada() : '';
   if (!pode('vender')) throw new Error('O seu cargo não permite lançar fiado.'); const refs = new Map(); let l = [];
   janela({ titulo: 'Trazer do caderno quem te deve', botao: 'Lançar a lista', largo: true,
-    corpo: `<p>Escreva ou cole uma pessoa por linha: nome, telefone se tiver, e quanto deve.</p><label>Quem te deve<textarea name="t" rows="7" required autofocus placeholder="Maria Souza 16 99999-0000 120,00&#10;João da padaria 85"></textarea></label><div data-r aria-live="polite"></div><p class="dica">Cada linha vira o cliente e uma conta a receber com a data de hoje. No resultado do mês, o total aparece como venda de hoje, sem custo.</p>`,
-    aoAbrir(d) { $('textarea', d).oninput = (e) => { l = lerDevedores(e.target.value); const bom = l.filter((x) => !x.erro), ruim = l.filter((x) => x.erro);
-      $('[data-r]', d).innerHTML = l.length ? `<p><b>${plural(bom.length, 'pessoa', 'pessoas')}, ${brl(bom.reduce((a, x) => a + x.valor, 0))}</b></p><ul class="tz-l">${bom.map((x) => `<li class="tz-p"><span><b>${esc(x.nome)}</b><small>${esc([x.telefone, achaCliente(x, S.D.clientes) && 'já é cliente'].filter(Boolean).join(', '))}</small></span><span class="deve">${brl(x.valor)}</span></li>`).join('')}</ul>${ruim.length ? `<p class="deve">Não entendi: ${ruim.map((x) => `“${esc(x.linha.slice(0, 40))}” (${x.erro})`).join('; ')}</p>` : ''}` : ''; }; },
+    corpo: `<p>Escreva ou cole uma pessoa por linha: nome, telefone se tiver, e quanto deve.</p><label>Quem te deve<textarea name="t" rows="7" required autofocus placeholder="Maria Souza 16 99999-0000 120,00&#10;João da padaria 85 vence 10/01">${esc(pronta)}</textarea></label><div data-r aria-live="polite"></div><p class="dica">Cada linha vira o cliente e uma conta a receber. Se tiver data na linha, ela vira o vencimento; se não, fica a data de hoje. No resultado do mês, o total aparece como venda de hoje, sem custo.</p>`,
+    aoAbrir(d) { const cp = $('textarea', d); cp.oninput = () => { l = ler(cp.value); const bom = l.filter((x) => !x.erro), ruim = l.filter((x) => x.erro);
+      $('[data-r]', d).innerHTML = l.length ? `<p><b>${plural(bom.length, 'pessoa', 'pessoas')}, ${brl(bom.reduce((a, x) => a + x.valor, 0))}</b></p><ul class="tz-l">${bom.map((x) => `<li class="tz-p"><span><b>${esc(x.nome)}</b><small>${esc([x.telefone, x.data && `vence ${x.data.split('-').reverse().join('/')}`, achaCliente(x, S.D.clientes) && 'já é cliente'].filter(Boolean).join(', '))}</small></span><span class="deve">${brl(x.valor)}</span></li>`).join('')}</ul>${ruim.length ? `<p class="deve">Não entendi: ${ruim.map((x) => `“${esc(x.linha.slice(0, 40))}” (${x.erro})`).join('; ')}</p>` : ''}` : ''; }; if (pronta) cp.oninput(); },
     async envia(d) {
-      l = lerDevedores(d.t); const ruim = l.find((x) => x.erro); if (!l.length) throw new Error('Escreva pelo menos uma pessoa.'); if (ruim) throw new Error(`Confira “${ruim.linha.slice(0, 60)}”: ${ruim.erro}.`);
+      l = ler(d.t); const ruim = l.find((x) => x.erro); if (!l.length) throw new Error('Escreva pelo menos uma pessoa.'); if (ruim) throw new Error(`Confira “${ruim.linha.slice(0, 60)}”: ${ruim.erro}.`);
       for (const [n, x] of l.entries()) {
         let c = achaCliente(x, S.D.clientes); if (!c) { [c] = await S.api.inserir('clientes', { nome: x.nome, telefone: x.telefone }); S.D.clientes.push(c); }
         const k = `${n}|${x.linha}`; if (!refs.has(k)) refs.set(k, novoId()); // se a internet cair no meio, repetir não lança em dobro
-        await S.api.rpc('vender', { p_espaco: S.espaco, p: { ref: refs.get(k), unidade_id: S.unidade, titulo: 'Fiado do caderno', cliente_id: c.id, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: 'Fiado do caderno', qtd: 1, preco: x.valor }] }, p_pagamentos: [{ valor: x.valor, forma: 'prazo', vencimento: hoje() }] });
+        await S.api.rpc('vender', { p_espaco: S.espaco, p: { ref: refs.get(k), unidade_id: S.unidade, titulo: 'Fiado do caderno', cliente_id: c.id, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: 'Fiado do caderno', qtd: 1, preco: x.valor }] }, p_pagamentos: [{ valor: x.valor, forma: 'prazo', vencimento: x.data || hoje() }] });
       }
-      await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); ir('#/clientes?f=devendo'); await feito(`${plural(l.length, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, 'clientes'); desenhar(true);
+      if (pronta) largaLista(); await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); ir('#/clientes?f=devendo'); await feito(`${plural(l.length, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, 'clientes'); desenhar(true);
     } });
 }
 export const blocoTrazer = () => `<section class="bloco-p largo-t"><h2>Começar sem digitar tudo</h2><p>Os produtos entram pela nota do fornecedor, e o fiado entra colando a lista do caderno.</p><div class="cab-dir" style="justify-content:flex-start">${pode('estoque') ? `<button class="bt" data-a="notaXml">${ico('chegou')}Produtos pela nota (XML)</button>` : ''}${pode('vender') ? `<button class="bt" data-a="caderno">${ico('contas')}Lista de quem me deve</button>` : ''}</div></section>`;

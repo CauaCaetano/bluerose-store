@@ -65,7 +65,7 @@ async function entrar(ramoDemo) {
   }
   S.api = comCampo(S.api); await carregarCampo();
   try { await abrirEmpresa(); } catch (e) { if (!e.rede || !abrirGuardado()) throw e; } // sem internet: abre a agenda e as OS guardadas neste aparelho
-  await lerPerfil(); if (!S.demo) import('./lembrete.js').then((m) => m.outraPessoa()).catch(() => {});
+  await lerPerfil(); if (!S.demo) import('./lembrete.js').then((m) => m.acertar()).catch(() => {});
 }
 
 const rotulo = (x) => (Array.isArray(x) ? { h: x[0], nome: x[1], ic: x[2], rec: x[3] } : { h: x, nome: R[x][0], ic: R[x][1], rec: R[x][3] });

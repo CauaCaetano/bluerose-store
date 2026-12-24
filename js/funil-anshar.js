@@ -28,6 +28,7 @@
       setTimeout(function () { clearInterval(olha); }, 90000);
       return;
     }
+    var prova = document.getElementById('prova-t'); if (prova) prova.addEventListener('input', function () { conta('prova-usou'); });
     var ordem = ['telas', 'contas', 'reclamacoes', 'precos', 'dados'], pendente = false;
     var checar = function () {
       pendente = false;
