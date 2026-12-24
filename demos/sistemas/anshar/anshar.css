@@ -212,3 +212,6 @@ table.tab.cartao thead { display: none; } table.tab.cartao, table.tab.cartao tbo
 .acha { display: flex; gap: 8px; } .acha input { flex: 1; min-width: 0; } .acha .bt { min-height: 54px; margin: 0 0 12px; }
 .menu-curto .demo label, .menu-curto .topo .novo, .menu-curto .topo .g9-rap { display: none; }
 .lado .rp-tudo { width: calc(100% - 32px); margin: 14px 16px; } .menu-curto .lado .area b { white-space: nowrap; } .menu-curto:has(.t-dinheiro) .topo { display: none; }
+.rp-falta { background: var(--amb-c); padding: 12px 16px; margin: 0 0 18px; border-radius: 6px; }
+.menu-curto #tela:has(> .g10-hoje) { display: flex; flex-direction: column; } .menu-curto #tela > .g10-hoje { order: 2; margin-top: 18px; } .menu-curto #tela:has(> .g10-hoje) > .cab .cab-dir { display: none; }
+.rp-lembra { margin: 0 0 18px; padding: 12px 16px; background: #fff; border: 1px solid var(--linha); border-radius: 6px; } .rp-lembra .bt { margin: 8px 0 0; display: flex; }
