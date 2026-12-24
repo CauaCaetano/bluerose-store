@@ -4,7 +4,7 @@
 
 Fatos para responder sobre a empresa:
 
-- Os sistemas funcionam no navegador e no celular, com dados na nuvem, demonstração sem cadastro e pagamento no botão Pague aqui de cada sistema, no Pix ou no cartão. Anshar, Jano e Hersa têm teste grátis de 7 dias no plano mensal: pede o cartão no Mercado Pago, nada é cobrado antes do 8º dia e dá para cancelar quando quiser em Minha conta (o Blue Rose Ofixl é só app Android e ainda não foi lançado).
+- Os sistemas funcionam no navegador e no celular, com dados na nuvem, demonstração sem cadastro e pagamento no botão Pague aqui de cada sistema, no Pix ou no cartão. Anshar, Jano e Hersa têm teste grátis de 7 dias no plano mensal: no Anshar, sem cartão; no Jano e no Hersa, pede o cartão no Mercado Pago, nada é cobrado antes do 8º dia e dá para cancelar quando quiser em Minha conta (o Blue Rose Ofixl é só app Android e ainda não foi lançado).
 - Sem fidelidade em nenhum plano: o cliente cancela quando quiser.
 - Jano e Hersa: um plano só, a Assinatura: equipe sem limite (cada pessoa com o próprio login), até 10 empresas, histórico de quem fez o quê, assistente de IA, backup por e-mail e suporte por chamado dentro do sistema.
 - Anshar: três planos, pelo tamanho da equipe (até 10, até 50 e sem limite de pessoas).

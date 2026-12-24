@@ -298,3 +298,13 @@ html body .sis-botoes .btn-texto { grid-column: 1 / -1 !important; }
   .np-hero-movel.at-hero .np-hero-txt > .eyebrow { display: none; }
   .np-hero-movel.at-hero .np-hero-txt > .np-logo-largo { width: 130px; }
 }
+
+/* Anshar: falar no WhatsApp (24/12/2026) */
+.ans-zap { gap: 8px; }
+.ans-zap .ico { width: 20px; height: 20px; flex: none; }
+.ans-duvida { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line, #d8d3ca); border-radius: 12px; }
+.ans-duvida h3 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; }
+.ans-duvida p { margin: 0; max-width: 56ch; color: var(--ink-2); font-size: 16px; line-height: 1.5; }
+@media (max-width: 600px) { .ans-duvida .btn { width: 100%; justify-content: center; } }
+.ab .np-nota { color: #f3ead9; font-size: 16px; font-weight: 600; }
+@media (max-width: 600px) { .ab .btn-ghost { display: flex; width: 100%; justify-content: center; } }

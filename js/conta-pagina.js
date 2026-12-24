@@ -98,7 +98,8 @@
   });
   function cartao(a) {
     var linhas = [];
-    if (a.tipo === 'teste' && a.status === 'teste') linhas.push('Primeira cobrança de ' + reais(a.valor) + ' em ' + data(a.proxima_cobranca || a.teste_ate) + ', se você não cancelar antes.');
+    if (a.sem_cartao && a.status === 'teste') linhas.push('Sem cartão: nada é cobrado sozinho. Para continuar depois de ' + data(a.teste_ate) + ', escolha um plano.');
+    else if (a.tipo === 'teste' && a.status === 'teste') linhas.push('Primeira cobrança de ' + reais(a.valor) + ' em ' + data(a.proxima_cobranca || a.teste_ate) + ', se você não cancelar antes.');
     if (a.brinde) { /* brinde do Completo ou do Avançado: o motivo já explica */ }
     else if (a.tipo !== 'compra' && a.status === 'ativa' && !Number(a.valor)) linhas.push('Cortesia da Blue Rose: sem cobrança.');
     else if (a.forma === 'pix' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano' : ' por mês') + ' no Pix · ' + (a.pago_ate >= hojeISO ? 'pago até ' + data(a.pago_ate) + '. Sem cobrança automática: renove com um novo Pix.' : 'venceu em ' + data(a.pago_ate) + '. Pague um novo Pix para continuar usando.'));
@@ -120,6 +121,7 @@
     var pixTroca = pixAbre && a.forma !== 'pix' && (a.status === 'ativa' || a.status === 'teste');
     var pixBt = pixRenova || pixVolta ? '<button type="button" class="btn ' + (pixVolta ? 'btn-ghost' : 'btn-primary') + '" data-pix="' + esc(pixVolta ? produtoDe(a) : a.produto) + '" data-pix-nome="' + esc(nomeSis) + '">Pagar com Pix</button>'
       : pixTroca ? '<button type="button" class="conta-link" data-pix="' + esc(a.produto) + '" data-pix-nome="' + esc(nomeSis) + '" data-pix-troca>Prefere pagar por Pix?</button>' : '';
+    if (a.sem_cartao && a.status === 'teste' && a.app === 'anshar') pixBt = '<a class="btn btn-ghost" href="anshar#precos">Escolher um plano</a>';
     var mini = vid ? '<button type="button" class="conta-mini" data-tutorial="' + vid + '" data-titulo="' + esc(nomeSis) + '" aria-label="Ver o tutorial do ' + esc(nomeSis) + '"><img src="' + vid + '.webp" alt="" width="640" height="400" loading="lazy"><span class="conta-mini-play" aria-hidden="true"></span></button>' : '';
     var apagado = ['cancelada', 'expirada', 'recusada'].indexOf(a.status) >= 0 ? ' conta-item-off' : '';
     /* token de dono: pedido uma vez, quando a empresa é criada no sistema */
@@ -131,7 +133,7 @@
   function mostrarResumo(l) {
     if (!resumo) return;
     var ativos = l.filter(function (a) { return ['teste', 'ativa', 'paga'].indexOf(a.status) >= 0; });
-    var cobrancas = l.filter(function (a) { return a.tipo !== 'compra' && (a.status === 'ativa' || a.status === 'teste'); })
+    var cobrancas = l.filter(function (a) { return a.tipo !== 'compra' && !a.sem_cartao && (a.status === 'ativa' || a.status === 'teste'); })
       .map(function (a) { return { quando: a.forma === 'pix' ? '' : a.proxima_cobranca || a.teste_ate, valor: a.valor }; }).filter(function (x) { return x.quando; })
       .sort(function (x, y) { return String(x.quando).localeCompare(String(y.quando)); });
     var mensal = l.filter(function (a) { return a.tipo !== 'compra' && a.status === 'ativa'; }).reduce(function (s, a) { return s + Number(a.valor || 0) / (anual(a) ? 12 : 1); }, 0);

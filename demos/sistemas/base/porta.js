@@ -87,24 +87,26 @@ function opcoesDePlano(upgrade) {
 }
 // 21/12/2026: o Pix fica aqui mesmo (base/pagar.js): QR Code e copia e cola na porta, conferido a cada 5 s; quando entra,
 // a porta recarrega e abre o sistema sozinha. Antes, com o acesso vencido, só havia o cartão (a cliente que paga por Pix ficava presa).
-function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
+function telaPlano({ email, venceu, semTeste, motivo, upgrade, ver }) {
   return new Promise(() => {
     const opcoes = opcoesDePlano(upgrade), marcado = V.padrao ? opcoes.findIndex(([s]) => s === V.padrao) : upgrade || !PEDIU_PRO ? 0 : opcoes.findIndex(([s]) => s === '-pro');
     // sistemas sem teste grátis (V.semTeste, ex.: Peplo): paga na hora, no Pix ou no cartão
     if (V.semTeste) semTeste = true;
     const pagando = venceu || semTeste || upgrade; // sem o botão do teste: o Pix vira o botão principal
     const f = tela(`<h1>${upgrade ? `Mude para o ${esc(V.nome)} Pro` : venceu ? 'O acesso venceu' : `Comece a usar o ${esc(V.nome)}`}</h1>
-      <p class="p-sub">${upgrade ? `Tudo o que você já tem, mais ${esc(V.planos.pro.det.replace(/^tudo do Básico \+ /, ''))}. A assinatura do Básico é encerrada quando o Pro começar, sem cobrança em dobro.` : venceu ? 'Seus dados estão guardados. Pague por Pix ou cartão e volte de onde parou, aqui mesmo.' : V.semTeste ? `Pague por Pix ou cartão e o ${esc(V.nome)} fica liberado assim que o pagamento for aprovado. Sem fidelidade: cancele quando quiser.` : 'Teste 7 dias grátis com os dados da sua empresa. Cadastre o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura mensal começa no 8º dia. Cancele quando quiser em Minha conta.'}</p>
+      <p class="p-sub">${upgrade ? `Tudo o que você já tem, mais ${esc(V.planos.pro.det.replace(/^tudo do Básico \+ /, ''))}. A assinatura do Básico é encerrada quando o Pro começar, sem cobrança em dobro.` : venceu ? 'Seus dados estão guardados. Pague por Pix ou cartão e volte de onde parou, aqui mesmo.' : V.semTeste ? `Pague por Pix ou cartão e o ${esc(V.nome)} fica liberado assim que o pagamento for aprovado. Sem fidelidade: cancele quando quiser.` : V.testeSemCartao ? 'Teste 7 dias grátis com os dados da sua empresa, sem cadastrar cartão. No fim você escolhe um plano ou para de usar. Nada é cobrado sozinho.' : 'Teste 7 dias grátis com os dados da sua empresa. Cadastre o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura mensal começa no 8º dia. Cancele quando quiser em Minha conta.'}</p>
       ${motivo ? `<p class="p-aviso">${esc(motivo)}</p>` : ''}
-      ${pagando ? '' : `<button class="p-bt" data-teste>Começar os 7 dias grátis</button><p class="p-ou">o teste é no plano mensal escolhido · ou assine agora</p>`}
+      ${pagando ? '' : `<button class="p-bt" data-teste>Começar os 7 dias grátis</button>${V.testeSemCartao ? `<p class="p-google-nota">Ao começar, você confirma ter 18 anos ou mais e aceita os <a href="${RAIZ}termos.html" target="_blank" rel="noopener">Termos de Serviço</a>.</p>` : ''}<p class="p-ou">o teste é no plano mensal escolhido · ou assine agora</p>`}
       <form novalidate><fieldset class="p-planos"><legend>Plano</legend>${opcoes.map(([suf, nome, valor, det], i) => `<label><input type="radio" name="plano" value="${suf}" ${i === Math.max(0, marcado) ? 'checked' : ''}><span><b>${nome}</b><em>${reais(valor)}${suf.includes('anual') ? '/ano' : '/mês'}</em><small>${det}</small></span></label>`).join('')}</fieldset>
       <div class="p-pix"><button type="button" class="p-bt ${pagando ? '' : 'p-bt-2'}" data-pix>Pagar com Pix</button><small>Libera na hora, sem sair daqui. Sem cobrança automática: no fim do período você paga um novo Pix.</small><div data-pix-area></div></div>
       <p class="p-ou">ou no cartão, com renovação automática</p>
       <label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="${esc(email)}" required><small>A assinatura fica nessa conta do Mercado Pago, no cartão. Sem fidelidade: cancele quando quiser.</small></label>
-      <label class="p-aceite"><input type="checkbox" name="ok" required><span>Tenho 18 anos ou mais e aceito os <a href="${RAIZ}termos.html" target="_blank" rel="noopener">Termos de Serviço</a> e a cobrança automática do plano escolhido${pagando ? '' : ' (no teste grátis, só a partir do 8º dia, se eu não cancelar)'}.</span></label>
+      <label class="p-aceite"><input type="checkbox" name="ok" required><span>Tenho 18 anos ou mais e aceito os <a href="${RAIZ}termos.html" target="_blank" rel="noopener">Termos de Serviço</a> e a cobrança automática do plano escolhido${pagando || V.testeSemCartao ? '' : ' (no teste grátis, só a partir do 8º dia, se eu não cancelar)'}.</span></label>
       <p class="p-erro" role="alert"></p><button class="p-bt p-bt-2">Pagar com cartão</button></form>
+      ${ver ? '<p class="p-links"><a href="#" data-ver>Só ver e baixar os meus dados</a></p>' : ''}
       <p class="p-links">${upgrade ? `<a href="${RAIZ}demos/sistemas/${V.pasta}/${V.entrada}?conta=${V.id}">Voltar ao app</a><span>·</span>` : ''}<a href="${RAIZ}demos/sistemas/${V.pasta}/">Ver a demonstração</a><span>·</span><a href="${RAIZ}conta.html">Minha conta</a><span>·</span><a href="#" data-sair>Sair</a></p>`);
     f.querySelector('[data-sair]').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
+    f.querySelector('[data-ver]')?.addEventListener('click', (e) => { e.preventDefault(); abrirProprio(ver); }); // vencido: o sistema abre com a gravação parada
     const form = f.querySelector('form'), erro = f.querySelector('.p-erro'), volta = location.origin + location.pathname;
     // Pix: o mesmo plano marcado acima; trocar o plano com o QR Code aberto fecha o QR Code (o valor mudou)
     let pixAtual = null;
@@ -123,6 +125,16 @@ function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
     });
     const cartao = (op) => (window.BRPagar ? window.BRPagar.cartao({ chamar: pagamentos, volta, ...op }) : pagamentos({ acao: 'iniciar', produto: op.produto, teste: op.teste, email_mp: op.emailMp }).then((j) => { location.href = j.link; }));
     f.querySelector('[data-teste]')?.addEventListener('click', async (e) => {
+      if (V.testeSemCartao) { // 24/12/2026: Anshar, teste sem cartão, direto no banco
+        const bt = e.currentTarget; bt.disabled = true; bt.textContent = 'Preparando o seu teste…'; erro.textContent = '';
+        const { error } = await sb.rpc(V.testeSemCartao, { p_produto: `a-sis-${V.id}${form.plano.value.replace(/-anual$/, '')}` }).then((r) => r, (x) => ({ error: x }));
+        if (!error) { location.reload(); return; }
+        bt.disabled = false; bt.textContent = 'Começar os 7 dias grátis';
+        erro.textContent = error.code === 'P0001' || error.code === '28000' ? error.message : 'Não deu para começar o teste agora. Tente de novo em alguns minutos.';
+        erro.scrollIntoView({ block: 'center' });
+        if (error.hint === 'sem_teste') bt.remove();
+        return;
+      }
       if (!form.reportValidity()) return;   // o teste também pede o e-mail do Mercado Pago e o aceite; é sempre no plano mensal (o anual escolhido vira o mensal do mesmo plano)
       const bt = e.currentTarget; bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
       try { await cartao({ produto: `a-sis-${V.id}${form.plano.value.replace(/-anual$/, '')}`, teste: true, emailMp: form.mp.value.trim() }); }
@@ -135,6 +147,12 @@ function telaPlano({ email, venceu, semTeste, motivo, upgrade }) {
       catch (x) { bt.disabled = false; bt.textContent = 'Pagar com cartão'; erro.textContent = x.message; }
     };
   });
+}
+
+// sistemas com tabelas próprias (V.proprioBanco): guarda a empresa e abre o app
+function abrirProprio(esp, dono = true) {
+  sessionStorage.setItem('veltria-conta', JSON.stringify({ app: V.id, espaco: esp.id, empresa: esp.nome, plano: esp.plano, ate: esp.teste_ate, nivel: esp.nivel, dono, chave: V.chave }));
+  location.replace(`${RAIZ}demos/sistemas/${V.pasta}/${V.entrada}?conta=${V.id}`);
 }
 
 // ---------------------------------------------------------------- empresa
@@ -213,7 +231,7 @@ async function entrar() {
     if (!daqui.some((a) => valeAssinatura(a, h))) {
       if (espacos.length && !meus.length) { tela(`<h1>O acesso da empresa venceu</h1><p class="p-sub">A assinatura de ${esc(espacos[0].nome)} não está em dia. Peça ao dono da empresa para renovar em Minha conta.</p><p class="p-links"><a href="#" data-sair>Sair</a></p>`); $('[data-sair]').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); }; return; }
       const pend = daqui.find((a) => a.status === 'pendente');
-      return telaPlano({ email: session.user.email, venceu: daqui.length > 0 && !pend, semTeste: daqui.some((a) => a.tipo === 'teste'), motivo: pend?.motivo || (pend ? 'Estamos esperando a confirmação do Mercado Pago. Se você já pagou, atualize a página em alguns minutos.' : '') });
+      return telaPlano({ email: session.user.email, venceu: daqui.length > 0 && !pend, ver: V.testeSemCartao ? meus[0] : null, semTeste: daqui.some((a) => a.tipo === 'teste'), motivo: pend?.motivo || (pend ? 'Estamos esperando a confirmação do Mercado Pago. Se você já pagou, atualize a página em alguns minutos.' : '') });
     }
     // a assinatura voltou e o servidor já liberou as empresas: recarrega uma vez
     if (meus.length) { if (!sessionStorage.getItem('veltria-recarregou')) { sessionStorage.setItem('veltria-recarregou', '1'); location.reload(); return; } esp = meus[0]; }
@@ -225,7 +243,7 @@ async function entrar() {
   sessionStorage.removeItem('veltria-recarregou');
   try { localStorage.setItem(`nexo-espaco-${V.id}`, esp.id); } catch { /* ok */ }
   // Quíron guarda os dados em tabelas próprias (quiron_*), com RLS por espaço: não usa nexo_registros
-  if (V.proprioBanco) { sessionStorage.setItem('veltria-conta', JSON.stringify({ app: V.id, espaco: esp.id, empresa: esp.nome, plano: esp.plano, ate: esp.teste_ate, nivel: esp.nivel, dono: esp.dono === session.user.id, chave: V.chave })); location.replace(`${RAIZ}demos/sistemas/${V.pasta}/${V.entrada}?conta=${V.id}`); return; }
+  if (V.proprioBanco) { abrirProprio(esp, esp.dono === session.user.id); return; }
   carregando('Trazendo os dados da empresa…');
   const { data: reg, error: erroReg } = await sb.from('nexo_registros').select('dados,atualizado').eq('espaco', esp.id).eq('colecao', '_estado').eq('id', 'estado').maybeSingle();
   // 22/11/2026: se a leitura falhou, não dá para saber se a empresa é nova; abrir como nova apagaria a cópia deste aparelho

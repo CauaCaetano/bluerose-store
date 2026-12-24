@@ -63,7 +63,7 @@
   // Anshar (18/12/2026): gestão geral para loja, oficina, prestador de serviço e distribuidora (marca própria). Três planos pelo tamanho da equipe;
   // no anual paga 10 meses e usa 12. Dados em tabelas próprias (ans_*) com RLS. Catálogo: a-sis-anshar-essencial, -equipe, -operacao e os mesmos com -anual.
   out.anshar = { id: 'anshar', categoria: 'anshar', versao: '', nome: 'Anshar', nomeCategoria: 'Anshar', nomeVersao: '', pasta: 'anshar', entrada: 'app.html',
-    chave: 'anshar-v1', mensal: 349, proprioBanco: true, exemplo: 1, pagina: 'anshar.html', logo: 'demos/sistemas/anshar/icone.svg', padrao: '-equipe', equipe: 'Depois você cria a conta de cada pessoa em Administração.',
+    chave: 'anshar-v1', mensal: 349, proprioBanco: true, testeSemCartao: 'ans_teste_comecar', exemplo: 1, pagina: 'anshar.html', logo: 'demos/sistemas/anshar/icone.svg', padrao: '-equipe', equipe: 'Depois você cria a conta de cada pessoa em Administração.',
     opcoes: [['-essencial', 'Essencial', 149, 'até 10 pessoas: pedidos, orçamento por link, venda rápida, caixa e clientes'], ['-equipe', 'Equipe', 349, 'até 50 pessoas: mais agenda, estoque, contas e resultado do mês'], ['-operacao', 'Operação', 699, 'pessoas sem limite: mais unidades, liberação de desconto e histórico'],
       ['-essencial-anual', 'Essencial anual', 1490, 'paga 10 meses e usa 12'], ['-equipe-anual', 'Equipe anual', 3490, 'paga 10 meses e usa 12'], ['-operacao-anual', 'Operação anual', 6990, 'paga 10 meses e usa 12']] };
   window.VELTRIA_VERSOES = out;

@@ -246,6 +246,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
         var fim = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop();
         if (a.app && (['ativa', 'paga'].indexOf(a.status) >= 0 || (a.status === 'teste' && a.teste_ate >= h) || (a.status === 'cancelada' && fim && fim >= h))) {
           m[a.app] = a.status === 'teste' ? 'teste' : 'assinado';
+          if (a.sem_cartao && a.status === 'teste') { m[a.app + ':semcartao'] = true; return; } // teste sem cartão (Anshar): pode assinar qualquer plano, inclusive o mesmo
           m[a.app + ':' + a.produto] = true; // plano exato, para os sistemas de vários planos
           if (/-pro(-anual)?$/.test(a.produto || '')) m[a.app + ':pro'] = true; // plano Pro (Atria, desde 12/11/2026)
         }
@@ -260,33 +261,48 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   // produto: plano diferente do básico do sistema (data-produto, ex.: a-sis-atria-pro). Quem já tem o Básico pode mudar para o Pro.
   // sistemas com vários planos (18/12/2026): quem já tem um plano pode mudar para outro pela página do sistema
   function variosPlanos(app) { return app === 'anshar'; }
+  // 24/12/2026: no Anshar o teste de 7 dias não pede cartão (função ans_teste_comecar no banco). Nada é cobrado sozinho no fim.
+  function semCartao(app) { return app === 'anshar'; }
+  function comecarSemCartao(produto) {
+    return sb().then(function (c) { return comPrazo(Promise.resolve(c.rpc('ans_teste_comecar', { p_produto: produto })), 25000); }).then(function (r) {
+      if (!r.error) return r.data;
+      var conhecido = r.error.code === 'P0001' || r.error.code === '28000'; // mensagens escritas por nós no banco; o resto é falha técnica
+      var e = new Error(conhecido ? r.error.message : 'Não deu para começar o teste agora. Tente de novo em alguns minutos.');
+      e.dados = { sem_teste: r.error.hint === 'sem_teste' }; throw e;
+    });
+  }
   function teste(app, nome, mensal, direto, produto) {
     var pro = /-pro(-anual)?$/.test(produto || ''), anual = /-anual$/.test(produto || '');
     // guarda o pedido: quem confirma o e-mail ou entra com o Google volta para esta página e o teste abre sozinho (06/12/2026)
     try { localStorage.setItem('br-teste-pendente', JSON.stringify({ app: app, nome: nome, mensal: mensal, direto: !!direto, produto: produto || '', t: Date.now() })); } catch (x) { /* ok */ }
-    return exigirLogin((direto ? 'Para assinar o ' : 'Para começar o teste grátis do ') + nome + ', entre ou crie a sua conta.' + (direto || !mensal ? '' : ' No passo seguinte você cadastra o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia.')).then(function (s) {
+    return exigirLogin((direto ? 'Para assinar o ' : 'Para começar o teste grátis do ') + nome + ', entre ou crie a sua conta.' + (direto ? '' : semCartao(app) ? ' O teste não pede cartão.' : !mensal ? '' : ' No passo seguinte você cadastra o cartão no Mercado Pago: nada é cobrado nos 7 dias e, se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia.')).then(function (s) {
       try { localStorage.removeItem('br-teste-pendente'); } catch (x) { /* ok */ }
       return Promise.all([s, acessos(), vagas()]);
     }).then(function (sm) {
       var s = sm[0], n = sm[2];
       // os produtos com página própria conferem o acesso no banco antes de chamar esta janela: aqui nunca redirecionam (Pix vencido ainda aparece como 'ativa')
       var muda = variosPlanos(app) && !!sm[1][app] && !sm[1][app + ':' + produto];
+      var testando = !!sm[1][app + ':semcartao'];
+      if (testando && !direto) { location.href = urlApp(app); return; }
+      if (testando) muda = false; // ainda não paga nada: é a primeira assinatura, não uma troca
       if (muda) direto = true; // quem já usa não tem outro teste: muda de plano na hora
-      if (variosPlanos(app) ? sm[1][app] && !muda : sm[1][app] && !anual && !foraApp(app) && (!pro || sm[1][app + ':pro'])) { location.href = urlApp(app); return; }
+      if (variosPlanos(app) ? sm[1][app] && !muda && !testando : sm[1][app] && !anual && !foraApp(app) && (!pro || sm[1][app + ':pro'])) { location.href = urlApp(app); return; }
       var metade = Math.round(mensal * 50) / 100;
       var oferta = n > 0 ? '<li class="conta-oferta"><b>Oferta de lançamento:</b> ' + reais(metade) + '/mês nos 3 primeiros meses, depois ' + reais(mensal) + '/mês. Restam ' + n + (n === 1 ? ' vaga' : ' vagas') + '.</li>' : '';
       var d = janela('<span class="eyebrow">' + (direto ? (muda ? 'Mudar de plano' : pro && sm[1][app] ? 'Mudar para o Pro' : 'Assinatura') : 'Teste grátis de 7 dias') + '</span><h3 id="conta-t">' + esc(nome) + '</h3>' + (direto ?
-        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + (anual ? reais(mensal) + '/ano</b> no cartão, cobrada uma vez por ano, pelo Mercado Pago. Se você já tem o plano mensal, ele é cancelado quando o anual começa.' : reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.') + '</li>' + (muda ? '<li>O plano novo começa no pagamento e o atual é encerrado, sem cobrança em dobro. Os dias que faltavam do plano atual não viram desconto. Tudo o que você cadastrou continua.</li>' : '') + '<li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
+        '<ul class="conta-lista">' + oferta + '<li>Assinatura de <b>' + (anual ? reais(mensal) + '/ano</b> no cartão, cobrada uma vez por ano, pelo Mercado Pago. Se você já tem o plano mensal, ele é cancelado quando o anual começa.' : reais(n > 0 ? metade : mensal) + '/mês</b> no cartão, pelo Mercado Pago. Sem fidelidade.') + '</li>' + (testando ? '<li>O período pago conta de hoje. Se preferir, use o teste até o último dia e assine depois: tudo o que você cadastrou continua.</li>' : '') + (muda ? '<li>O plano novo começa no pagamento e o atual é encerrado, sem cobrança em dobro. Os dias que faltavam do plano atual não viram desconto. Tudo o que você cadastrou continua.</li>' : '') + '<li>O sistema fica liberado assim que o pagamento é confirmado.</li><li>Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>.</li></ul>' :
+        semCartao(app) ? '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>, sem cadastrar cartão.</li><li>No fim, você escolhe um plano, no Pix ou no cartão, ou para de usar. <b>Nada é cobrado sozinho.</b></li><li>Se parar, os seus dados ficam guardados por 90 dias. Para continuar neste plano, são ' + reais(mensal) + '/mês.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>' :
         '<ul class="conta-lista"><li>Use com os dados da sua empresa por <b>7 dias grátis</b>.</li><li>Para começar, <b>cadastre o cartão no Mercado Pago</b>. Nada é cobrado antes do 8º dia.</li><li>Se não cancelar, a assinatura de ' + reais(mensal) + '/mês começa no 8º dia, com tudo o que você cadastrou. Cancele quando quiser em <a href="' + raiz + 'conta">Minha conta</a>: cancelando no teste, nada é cobrado.</li><li>Avisamos por e-mail 2 dias antes do fim do teste.</li><li>Um teste grátis por pessoa, para quem nunca assinou este sistema.</li></ul>') +
-        '<form class="conta-form" novalidate>' + (true ? '<label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="' + esc(s.user.email) + '" required><small>' + (direto ? 'A assinatura fica na conta do Mercado Pago com este e-mail.' : 'O cartão do teste fica na conta do Mercado Pago com este e-mail. Não tem conta lá? Ela é criada na hora, de graça, no próximo passo.') + '</small></label>' : '') +
-        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? (anual ? ' e, no cartão, a cobrança anual' : ' e, no cartão, a cobrança mensal') : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
+        '<form class="conta-form" novalidate>' + (direto || !semCartao(app) ? '<label>E-mail da sua conta do Mercado Pago<input name="mp" type="email" value="' + esc(s.user.email) + '" required><small>' + (direto ? 'A assinatura fica na conta do Mercado Pago com este e-mail.' : 'O cartão do teste fica na conta do Mercado Pago com este e-mail. Não tem conta lá? Ela é criada na hora, de graça, no próximo passo.') + '</small></label>' : '') +
+        '<label class="conta-aceite"><input type="checkbox" name="ok" required> <span>Tenho 18 anos ou mais. Li e aceito os <a href="' + raiz + 'termos" target="_blank" rel="noopener">Termos de Serviço</a>' + (direto ? (anual ? ' e, no cartão, a cobrança anual' : ' e, no cartão, a cobrança mensal') : semCartao(app) ? '' : ' e a cobrança mensal depois dos 7 dias, se eu não cancelar') + '.</span></label>' +
         '<p class="conta-erro" role="alert"></p><button class="btn btn-primary" type="submit">' + (direto ? 'Assinar agora' : 'Começar o teste grátis') + '</button>' +
         (direto ? (pixDisponivel() ? '<button type="button" class="btn btn-ghost" data-pix>Pagar com Pix</button><small class="conta-pix-nota">No Pix não há cobrança automática: o acesso vale pelo período pago e você renova com um novo Pix.</small>' : '') : '<button type="button" class="conta-link conta-direto" data-direto>' + (pixDisponivel() ? 'Prefiro assinar agora, no cartão ou no Pix' : 'Prefiro assinar agora') + '</button>') + '</form>');
       var f = d.querySelector('form'), erro = d.querySelector('.conta-erro'), bt = f.querySelector('button');
       f.onsubmit = function (e) {
         e.preventDefault(); if (!f.reportValidity()) return;
-        bt.disabled = true; bt.textContent = 'Abrindo o Mercado Pago…'; erro.textContent = '';
-        (direto ? assinarDireto(app, f.mp.value.trim(), produto)
+        bt.disabled = true; bt.textContent = direto || !semCartao(app) ? 'Abrindo o Mercado Pago…' : 'Preparando o seu teste…'; erro.textContent = '';
+        (!direto && semCartao(app) ? comecarSemCartao(produto).then(function () { acessoCache = null; try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL' }); } catch (x) { /* ok */ } setTimeout(function () { location.href = urlApp(app); }, window.fbq ? 400 : 0); })
+          : direto ? assinarDireto(app, f.mp.value.trim(), produto)
           : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL', predicted_ltv: mensal * 6 }); } catch (x) { /* ok */ } setTimeout(function () { location.href = j.link; }, window.fbq ? 400 : 0); })
         ).catch(function (x) {
           bt.disabled = false; bt.textContent = direto ? 'Assinar agora' : 'Começar o teste grátis';
@@ -322,6 +338,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     acessos().then(function (m) {
       bts.forEach(function (b) {
         var app = b.getAttribute('data-assinar-app') || b.getAttribute('data-teste'); if (!m[app]) return;
+        if (m[app + ':semcartao'] && b.hasAttribute('data-assinar-app')) return; // em teste sem cartão: os botões de assinar continuam
         if (variosPlanos(app) && b.hasAttribute('data-assinar-app') && !m[app + ':' + b.getAttribute('data-produto')]) { if (!/-anual$/.test(b.getAttribute('data-produto') || '')) b.textContent = 'Mudar para este'; return; }
         if (!b.hasAttribute('data-assinar-app') && (b.tagName === 'BUTTON' || document.querySelector('[data-assinar-app="' + app + '"]'))) { (b.closest('.pl-teste') || b).style.display = 'none'; return; }
         b.removeAttribute('data-assinar-app'); b.removeAttribute('data-teste'); b.href = urlApp(app); b.textContent = 'Abrir o sistema';
