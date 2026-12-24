@@ -1,11 +1,11 @@
--- Anshar · parte 58: plano Início (R$ 59, até 2 pessoas) e agenda, estoque, contas e resultado em todos os planos (pedido do dono, 24/12/2026).
+-- Anshar · parte 58: plano Início (R$ 59, até 10 pessoas; Essencial até 30) e agenda, estoque, contas e resultado em todos os planos (pedido do dono, 24/12/2026).
 -- Só no Equipe e no Operação: comissão, pedido de compra, extrato do banco e conta que vê só o que é dela. Pode rodar de novo sem estragar nada.
 create or replace function ans_privado.plano(e uuid) returns text language sql stable security definer set search_path to '' as $f$
   select coalesce((select case when a.produto like 'a-sis-anshar-operacao%' then 'operacao' when a.produto like 'a-sis-anshar-equipe%' then 'equipe' when a.produto like 'a-sis-anshar-inicio%' then 'inicio' else 'essencial' end
     from public.nexo_espacos s join public.nexo_assinaturas a on a.usuario = s.dono and a.app = 'anshar'
     where s.id = e and a.status in ('ativa','paga','teste','cancelada') order by (a.status in ('ativa','paga','teste')) desc, a.criado desc limit 1), 'essencial') $f$;
 create or replace function ans_privado.limite(e uuid) returns integer language sql stable security definer set search_path to '' as $f$
-  select case ans_privado.plano(e) when 'operacao' then 1000000 when 'equipe' then 50 when 'inicio' then 2 else 10 end $f$;
+  select case ans_privado.plano(e) when 'operacao' then 1000000 when 'equipe' then 50 when 'inicio' then 10 else 30 end $f$;
 create or replace function ans_privado.tem(e uuid, rec text) returns boolean language sql stable security definer set search_path to '' as $f$
   select case when rec in ('estoque','financeiro','fixos','resultado','agenda') then true
               when rec in ('comissao','compras','extrato','so_meus') then ans_privado.plano(e) in ('equipe','operacao')

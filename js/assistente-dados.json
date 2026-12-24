@@ -12,7 +12,7 @@
    "ramo": "Gestão da empresa",
    "para": "Gestão geral para loja, oficina, prestador de serviço e distribuidora: pedidos, orçamento por link, agenda da equipe, estoque, caixa e contas.",
    "mensal": "R$ 59",
-   "extra": "para até 2 pessoas; Essencial R$ 149, Equipe R$ 349 e Operação R$ 699, com teste grátis de 7 dias",
+   "extra": "para até 10 pessoas; Essencial R$ 149, Equipe R$ 349 e Operação R$ 699, com teste grátis de 7 dias",
    "demo": "/demos/sistemas/anshar/app.html",
    "negocio": "Gestão da empresa"
   },
@@ -1057,7 +1057,7 @@
      "p": "Quanto custa o Anshar?",
      "e": "explaining",
      "r": [
-      "Início R$ 59 por mês, até 2 pessoas. Essencial R$ 149, até 10. Equipe R$ 349, até 50. Operação R$ 699, pessoas sem limite.",
+      "Início R$ 59 por mês, até 10 pessoas. Essencial R$ 149, até 30. Equipe R$ 349, até 50. Operação R$ 699, pessoas sem limite.",
       "No anual você paga 10 meses e usa 12. Tem teste grátis de 7 dias, sem cartão."
      ],
      "k": [
