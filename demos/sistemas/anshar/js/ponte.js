@@ -28,7 +28,8 @@ export const quemPaga = (x, id, campo = 'cliente') => { const q = x && contatoPa
 export const mensagens = (p) => { const c = por('clientes', p.cliente_id), v = { cliente: nome1(c), servico: p.titulo, numero: p.numero, valor: brl(p.total), falta: falta(p) > 0 ? `Falta acertar ${brl(falta(p))}. ${pixMensagem(S.cfg, falta(p))}` : '', link: S.demo ? '' : linkOrcamento(p), validade: dataBR(p.validade), pessoa: p.responsavel ? nomePessoa(p.responsavel).split(' ')[0] : 'A equipe',
   data: p.agendado ? `dia ${dataBR(p.agendado)} às ${new Date(p.agendado).toTimeString().slice(0, 5)}` : 'data a combinar' }; return Object.fromEntries(['orcamento', 'resposta', 'visita', 'caminho', 'pronto', 'resumo'].map((k) => [k, texto(k, { ...v, cliente: nome1(alvo(c, k)) })])); };
 export function falar(c, k, v = {}) { c = alvo(c, k); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, texto(k, { cliente: nome1(c), ...v })); }
-export const cobranca = (l) => falar(por('clientes', l.cliente_id), 'cobranca', { pix: pixMensagem(S.cfg, atualizado(l)), valor: brl(atualizado(l)), servico: l.descricao.toLowerCase(), vencimento: dataBR(l.vencimento) });
+export const cobranca = (l) => { try { localStorage.setItem('anshar-cobrou:' + S.espaco, '1'); } catch { /* sem armazenamento */ } return cobranca0(l); };
+const cobranca0 = (l) => falar(por('clientes', l.cliente_id), 'cobranca', { pix: pixMensagem(S.cfg, atualizado(l)), valor: brl(atualizado(l)), servico: l.descricao.toLowerCase(), vencimento: dataBR(l.vencimento) });
 export const opcoesForma = (sel = 'pix') => Object.entries(FORMAS).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
 
 export function receberPedido(p, depois) {

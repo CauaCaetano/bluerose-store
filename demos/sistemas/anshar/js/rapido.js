@@ -1,0 +1,130 @@
+// Meu dinheiro: a tela curta de quem está começando (entrou, saiu, ficou, falta receber), lançar por frase, cadastrar pela câmera ou colando a lista, e o menu de quatro telas.
+import { esc, $, $$, ico, brl, num, plural, qtdBR, janela, confirma, toast, novoId, hoje, MESES, iso, r2, semAcento, dataCurta } from './util.js';
+import { S, tem, pode, por, carregar, lerResumo, vender, caixaAberto, saldo, cobranca, falar, FORMAS } from './ponte.js';
+import { feito, desenhar, ir, moldura } from './app.js';
+import { trazerNota, trazerFiado } from './trazer.js';
+import { confereEAN, lerBarras, lerProdutos, lerFrase, tarefaDoDia, ehLoja } from './rapido-regras.js';
+
+const guarda = (k) => `anshar-${k}:${S.espaco}`, le = (k) => { try { return localStorage.getItem(guarda(k)); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(guarda(k), v); } catch { /* sem armazenamento */ } };
+const NOMEF = { ...FORMAS, prazo: 'Fiado' };
+
+// ---------------------------------------------------------------- menu curto
+const URLQ = new URLSearchParams(location.search); let curto = null;
+export const menuCurto = () => curto ?? (curto = S.demo ? URLQ.get('simples') === '1' : le('curto') === '1' && pode('admin'));
+export function trocaMenu(v) { curto = v; if (!S.demo) poe('curto', v ? '1' : '0'); }
+export const linksCurtos = () => [['dinheiro', 'Meu dinheiro', 'resultado'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ...(ehLoja(S.perfil?.ramo) ? [['venda', 'Vender', 'venda'], ['itens', 'Produtos', 'itens']] : [['agenda', 'Agenda', 'agenda'], ['pedidos', 'Serviços', 'pedidos']])];
+
+// ---------------------------------------------------------------- câmera: lê o código de barras da embalagem
+export const temCamera = () => !!navigator.mediaDevices?.getUserMedia;
+async function ligaCamera(video, achou) {
+  const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); const para = () => { clearTimeout(t); fim = true; s.getTracks().forEach((x) => x.stop()); }; let t = 0, fim = false;
+  if (!video.isConnected) { para(); return para; } video.srcObject = s; await video.play();
+  let nativo = null; try { if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats()).includes('ean_13')) nativo = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128'] }); } catch { nativo = null; }
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const olha = async () => {
+    if (fim || !video.isConnected) return para(); let c = null;
+    if (video.videoWidth) { if (nativo) c = (await nativo.detect(video).catch(() => []))[0]?.rawValue || null; else { const w = video.videoWidth, h = video.videoHeight, a = Math.round(h * 0.4); cv.width = w; cv.height = a; cx.drawImage(video, 0, (h - a) / 2, w, a, 0, 0, w, a); const d = cx.getImageData(0, 0, w, a).data, g = new Uint8ClampedArray(w * a); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8; c = lerBarras(g, w, a); } }
+    if (c && !fim) achou(c.length === 12 && confereEAN('0' + c) ? '0' + c : c); if (!fim) t = setTimeout(olha, 180);
+  }; olha(); return para;
+}
+const mesmoCod = (c) => S.D.itens.find((i) => i.ativo && i.codigo && (semAcento(i.codigo) === semAcento(c) || i.codigo.replace(/^0+/, '') === c.replace(/^0+/, '')));
+
+// cadastra um atrás do outro sem fechar a janela
+export function porCamera() {
+  if (!pode('estoque')) throw new Error('O seu cargo não permite cadastrar produtos.'); const est = tem('estoque'); let para = null, n = 0, ult = '', fechou = false;
+  const j = janela({ titulo: 'Cadastrar pela câmera', botao: 'Salvar e ler o próximo',
+    corpo: `<video class="rp-video" playsinline muted ${temCamera() ? '' : 'hidden'}></video><p class="dica" data-l aria-live="polite">${temCamera() ? 'Aponte para o código de barras da embalagem.' : 'Este aparelho não tem câmera. Digite o código ou use o leitor.'}</p><label>Código de barras<input name="codigo" inputmode="numeric" maxlength="60" autocomplete="off"></label><label>Nome do produto<input name="nome" required maxlength="160" autocomplete="off"></label><div class="dois"><label>Preço de venda<input name="preco" inputmode="decimal" required></label>${est ? '<label>Quantos você tem<input name="qtd" inputmode="decimal" placeholder="se souber"></label>' : ''}</div><p data-n class="pago"></p>`,
+    aoAbrir(d) {
+      const aviso = $('[data-l]', d), v = $('video', d); if (!temCamera()) return;
+      ligaCamera(v, (c) => { if (c === ult) return; ult = c; navigator.vibrate?.(60); const ja = mesmoCod(c); if (ja) { aviso.textContent = `${ja.nome} já está cadastrado. Aponte para outro.`; return; } $('[name=codigo]', d).value = c; aviso.textContent = `Li o código ${c}. Agora escreva o nome e o preço.`; $('[name=nome]', d).focus(); })
+        .then((p) => { para = p; if (fechou) p(); }).catch(() => { v.hidden = true; aviso.textContent = 'A câmera não abriu. Libere a câmera no navegador ou digite o código.'; });
+    },
+    async envia(d, f) {
+      const cod = d.codigo.trim(), nome = d.nome.trim(), preco = num(d.preco), qtd = est && d.qtd.trim() ? num(d.qtd) : 0; if (!nome) throw new Error('Escreva o nome do produto.'); if (!(preco > 0)) throw new Error('Escreva o preço de venda.'); if (cod && mesmoCod(cod)) throw new Error(`Este código já é de ${mesmoCod(cod).nome}.`); if (qtd < 0) throw new Error('Confira a quantidade.');
+      const id = novoId(); await S.api.inserir('itens', { id, nome, codigo: cod || null, preco, custo: 0, unidade: 'un', tipo: 'produto' }); let falta = '';
+      if (qtd > 0) try { await S.api.rpc('entrada', { p_espaco: S.espaco, p: { tipo: 'ajuste', unidade_id: S.unidade, itens: [{ item_id: id, qtd }] } }); } catch (e) { falta = ` A quantidade não entrou: ${e.message}`; }
+      await carregar('itens', 'saldos'); n++; f.reset(); ult = cod; $('[data-n]', f).textContent = `${plural(n, 'produto cadastrado', 'produtos cadastrados')}. Último: ${nome}.${falta}`; $('[data-l]', f).textContent = temCamera() ? 'Aponte para o próximo.' : 'Digite o próximo.'; return false;
+    } });
+  j.d.addEventListener('close', () => { fechou = true; para?.(); if (n) desenhar(true); });
+}
+// na venda: cada código lido põe um produto; devolve o que dizer na tela
+export function venderPorCamera(poeItem) {
+  let para = null, fechou = false, ult = '', quando = 0;
+  const j = janela({ titulo: 'Ler os produtos com a câmera', botao: '', corpo: '<video class="rp-video" playsinline muted></video><p data-l aria-live="polite">Aponte para o código de barras. Pode passar um atrás do outro.</p>' }), av = $('[data-l]', j.d);
+  ligaCamera($('video', j.d), (c) => { if (c === ult && Date.now() - quando < 1800) { quando = Date.now(); return; } ult = c; quando = Date.now(); const i = mesmoCod(c); navigator.vibrate?.(60); if (!i) { av.textContent = `O código ${c} não está cadastrado.`; return; } poeItem(i); av.textContent = `${i.nome}, ${brl(i.preco)}: posto na venda.`; }).then((p) => { para = p; if (fechou) p(); }).catch(() => { av.textContent = 'A câmera não abriu. Libere a câmera no navegador ou digite o código.'; });
+  j.d.addEventListener('close', () => { fechou = true; para?.(); });
+}
+
+// ---------------------------------------------------------------- lista de produtos colada
+export function trazerLista() {
+  if (!pode('estoque')) throw new Error('O seu cargo não permite cadastrar produtos.'); const est = tem('estoque'); let l = [];
+  janela({ titulo: 'Colar a lista de produtos', botao: 'Cadastrar a lista', largo: true,
+    corpo: `<p>Um produto por linha: nome e preço${est ? '. Se souber quantos tem, ponha no fim' : ''}. Pode copiar da planilha ou do WhatsApp.</p><label>Produtos<textarea name="t" rows="7" required autofocus placeholder="Refrigerante 2L 12,00 24&#10;Filtro de óleo 35,00"></textarea></label><div data-r aria-live="polite"></div>`,
+    aoAbrir(d) { $('textarea', d).oninput = (e) => { l = lerProdutos(e.target.value, S.D.itens.filter((i) => i.ativo)); const bom = l.filter((x) => !x.erro && !x.rep), ruim = l.filter((x) => x.erro), rep = l.filter((x) => x.rep && !x.erro);
+      $('[data-r]', d).innerHTML = l.length ? `<p><b>${plural(bom.length, 'produto novo', 'produtos novos')}</b>${rep.length ? `. ${plural(rep.length, 'repetido fica', 'repetidos ficam')} de fora` : ''}</p><ul class="tz-l">${bom.map((x) => `<li class="tz-p"><span><b>${esc(x.nome)}</b>${x.qtd && est ? `<small>${qtdBR(x.qtd)} no estoque</small>` : ''}</span><span>${brl(x.preco)}</span></li>`).join('')}</ul>${ruim.length ? `<p class="deve">Não entendi: ${ruim.slice(0, 5).map((x) => `“${esc(x.linha.slice(0, 40))}” (${x.erro})`).join('; ')}</p>` : ''}` : ''; }; },
+    async envia(d) {
+      l = lerProdutos(d.t, S.D.itens.filter((i) => i.ativo)); const ruim = l.find((x) => x.erro), g = l.filter((x) => !x.rep).map((x) => ({ ...x, id: novoId() })); if (ruim) throw new Error(`Confira “${ruim.linha.slice(0, 60)}”: ${ruim.erro}.`); if (!g.length) throw new Error('Nenhum produto novo na lista.');
+      for (let i = 0; i < g.length; i += 300) await S.api.inserir('itens', g.slice(i, i + 300).map(({ id, nome, preco }) => ({ id, nome, preco, custo: 0, unidade: 'un', tipo: 'produto' })));
+      const q = est ? g.filter((x) => x.qtd > 0) : []; let av = ''; try { for (let i = 0; i < q.length; i += 300) await S.api.rpc('entrada', { p_espaco: S.espaco, p: { tipo: 'ajuste', unidade_id: S.unidade, itens: q.slice(i, i + 300).map((x) => ({ item_id: x.id, qtd: x.qtd })) } }); } catch (e) { av = `. As quantidades não entraram: ${e.message}`; }
+      await feito(plural(g.length, 'produto cadastrado', 'produtos cadastrados') + av, 'itens', 'saldos');
+    } });
+}
+export function escolheProdutos() {
+  const op = [['porCamera', 'Câmera do celular', 'Lê o código de barras da embalagem.', porCamera], ['lista', 'Colar uma lista', 'Um produto por linha, com o preço.', trazerLista], ['nota', 'Nota do fornecedor', 'O arquivo XML traz nome, código e custo.', trazerNota]];
+  const j = janela({ titulo: 'Como quer cadastrar?', botao: '', corpo: `<ul class="rp-op">${op.map(([k, t, s]) => `<li><button type="button" data-op="${k}"><b>${t}</b><small>${s}</small></button></li>`).join('')}</ul>` });
+  $$('[data-op]', j.d).forEach((b) => { b.onclick = () => { j.fecha(); op.find(([k]) => k === b.dataset.op)[3](); }; });
+}
+
+// ---------------------------------------------------------------- lançar por frase
+async function garanteCaixa() {
+  if (caixaAberto()) return true; if (!pode('receber')) throw new Error('O caixa está fechado. Peça para quem cuida do caixa abrir.');
+  if (!(await confirma('O caixa está fechado', 'Para dinheiro vivo, o caixa precisa estar aberto. Abrir agora, sem troco inicial?', 'Abrir o caixa', false))) return false; await S.api.rpc('abrir_caixa', { p_unidade: S.unidade, p_fundo: 0 }); await carregar('caixas'); return true;
+}
+const diz = (r) => (r.erro != null ? (r.erro ? `<span class="deve">${esc(r.erro)}</span>` : '') : `<b>${r.tipo === 'gasto' ? 'Gasto' : r.forma === 'prazo' ? 'Venda fiado' : 'Venda'} de ${brl(r.valor)}</b>, ${NOMEF[r.forma].toLowerCase()}${r.adivinhou ? ' (escreva a forma se não for)' : ''}: ${esc(r.descricao)}${r.cliente ? `, para ${esc(r.cliente.nome)}` : ''}${r.tipo === 'gasto' ? `, em ${esc(r.categoria)}` : ''}`);
+async function lancaFrase(d, f) {
+  const r = lerFrase(d.frase, S.D.clientes); if (r.erro != null) throw new Error(r.erro || 'Escreva a venda ou o gasto.'); let cli = r.cliente;
+  if (r.tipo === 'gasto') { if (!pode('financeiro')) throw new Error('A sua conta não lança gastos.'); } else if (!pode('vender')) throw new Error('A sua conta não lança vendas.');
+  if (r.forma === 'prazo' && !cli) { if (r.descricao === 'Venda') throw new Error('Escreva quem ficou devendo. Ex.: fiado 40 Maria'); if (!(await confirma('Cliente novo?', `Não achei “${r.descricao}” nos clientes. Cadastrar e anotar ${brl(r.valor)} fiado?`, 'Cadastrar e anotar', false))) return; [cli] = await S.api.inserir('clientes', { nome: r.descricao }); S.D.clientes.push(cli); r.descricao = 'Venda'; }
+  if (r.forma === 'dinheiro' && !(await garanteCaixa())) return; let ficou = false;
+  if (r.tipo === 'gasto') await S.api.rpc('lancar', { p_espaco: S.espaco, p: { tipo: 'saida', descricao: r.descricao, categoria: r.categoria, valor: r.valor, pago: true, forma: r.forma, unidade_id: S.unidade } });
+  else ficou = (await vender({ titulo: r.descricao, cliente_id: cli?.id || null, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: r.descricao, qtd: 1, preco: r.valor }] }, [{ valor: r.valor, forma: r.forma, ...(r.forma === 'prazo' ? { vencimento: hoje() } : {}) }])).guardada;
+  poe('lancou', '1'); f.reset(); if (ficou) return void (desenhar(true), toast('Sem internet: a venda ficou guardada aqui e sobe sozinha.'));
+  await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo(), lerMes()]); await feito(`${r.tipo === 'gasto' ? 'Gasto' : 'Venda'} de ${brl(r.valor)} ${r.tipo === 'gasto' ? 'lançado' : 'lançada'}`);
+}
+
+// ---------------------------------------------------------------- próxima tarefa de quem está começando
+function feitas() {
+  const s = new Set((le('pulou') || '').split(',').filter(Boolean)), I = S.D.itens, tot = Object.values(S.resumo || {}).some((x) => Number(x.deve) > 0);
+  if (tot || S.D.pedidos.some((p) => p.titulo === 'Fiado do caderno')) s.add('fiado'); if (le('cobrou')) s.add('cobra'); if (le('lancou') || S.D.pedidos.some((p) => p.etapa === 'concluido' && p.titulo !== 'Fiado do caderno')) s.add('lanca');
+  if (I.filter((i) => i.tipo === 'produto').length >= 5) s.add('produto'); if (I.filter((i) => i.tipo === 'servico').length >= 3) s.add('servico'); if (S.D.pedidos.some((p) => p.agendado)) s.add('marca'); if (S.D.lancamentos.some((x) => x.tipo === 'saida')) s.add('custo'); if (le('viulucro')) s.add('lucro'); return s;
+}
+export const cobrou = () => poe('cobrou', '1'), viuLucro = () => poe('viulucro', '1');
+function tarefa() {
+  if (S.demo || !pode('admin') || !S.ctx.grava) return ''; const t = tarefaDoDia(S.perfil?.ramo, feitas()); if (!t.k) return '';
+  return `<section class="rp-tarefa"><h2>Próximo passo <span>${t.n} de ${t.total} feitos</span></h2><p><b>${t.titulo}</b></p><p>${t.porque}</p><div class="cab-dir">${t.vai[0] === '@' ? `<button class="bt bt-pri" data-a="${{ '@caderno': 'caderno', '@frase': 'focaFrase', '@produtos': 'produtos' }[t.vai]}">Fazer agora</button>` : `<a class="bt bt-pri" href="#/${t.vai}">Fazer agora</a>`}<button class="link" data-a="pula" data-k="${t.k}">Pular este</button></div></section>`;
+}
+
+// ---------------------------------------------------------------- a tela
+let M = null, erroM = '';
+async function lerMes() { const [a, m] = hoje().split('-').map(Number); M = pode('financeiro') && tem('resultado') ? await S.api.rpc('resultado', { p_espaco: S.espaco, p_ini: `${hoje().slice(0, 7)}-01`, p_fim: iso(new Date(a, m, 0)) }) : { fora: 1 }; }
+const devem = () => S.D.clientes.map((c) => ({ c, v: Number(S.resumo?.[c.id]?.deve || 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+const aberta = (id) => S.D.lancamentos.find((l) => l.cliente_id === id && l.tipo === 'entrada' && !l.pago_em);
+export const dinheiro = {
+  entra() { erroM = ''; Promise.all([lerMes(), lerResumo()]).catch((e) => { erroM = e.message; }).then(() => { if (location.hash.startsWith('#/dinheiro')) desenhar(true); }); },
+  render() {
+    const mes = MESES[Number(hoje().slice(5, 7)) - 1], dv = devem(), td = dv.reduce((a, x) => a + x.v, 0), f = M && !M.fora ? r2(M.entrou - M.saiu) : 0, g = M && !M.fora ? r2(M.vendido - M.custo) : 0, un = (p) => !p.unidade_id || p.unidade_id === S.unidade;
+    const ult = [...S.D.pedidos.filter((p) => un(p) && p.etapa === 'concluido' && p.concluido_em).map((p) => ({ q: p.concluido_em, t: p.titulo, v: Number(p.total), h: `pedido/${p.id}` })), ...(pode('financeiro') ? S.D.lancamentos.filter((l) => un(l) && l.tipo === 'saida' && l.pago_em && !l.estorno_de).map((l) => ({ q: l.pago_em, t: l.descricao, v: -Number(l.valor) })) : [])].sort((a, b) => (a.q < b.q ? 1 : -1)).slice(0, 5);
+    return `<header class="cab"><div><h1>Meu dinheiro em ${mes}</h1></div></header>
+    ${M && !M.fora ? `<dl class="rp-n"><div class="rp-g"><dt>Ficou com você</dt><dd class="${f < 0 ? 'deve' : 'pago'}">${brl(f)}</dd><dd class="nota">o que entrou menos o que saiu</dd></div><div><dt>Entrou</dt><dd>${brl(M.entrou)}</dd></div><div><dt>Saiu</dt><dd>${brl(M.saiu)}</dd></div><div><dt>Falta receber</dt><dd class="${td ? 'deve' : ''}">${brl(td)}</dd></div></dl>
+    <p class="rp-lucro">${M.vendido > 0 ? `Você vendeu <b>${brl(M.vendido)}</b> e ganhou <b>${brl(g)}</b> em cima do custo cadastrado. <a href="#/resultado">Ver o que deu lucro</a>` : 'Lance a primeira venda e o lucro começa a aparecer aqui.'}</p>` : erroM ? `<p class="vazio">${esc(erroM)}</p>` : M ? `<dl class="rp-n"><div><dt>Falta receber</dt><dd>${brl(td)}</dd></div></dl>` : '<p class="nada">Somando o mês…</p>'}
+    ${tarefa()}
+    ${S.ctx.grava && (pode('vender') || pode('financeiro')) ? `<form class="rp-frase" data-f="frase"><label for="rp-f">Lançar uma venda ou um gasto</label><div><input id="rp-f" name="frase" required maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="vendi 80 no pix"><button class="bt bt-pri" type="submit">Lançar</button></div><p data-diz aria-live="polite"><span class="dica">Escreva do seu jeito: “gastei 50 de gasolina”, “fiado 40 Maria”.</span></p></form>` : ''}
+    <div class="rp-dois"><section class="bloco-p"><h2>Quem te deve <span>${brl(td)}</span></h2>${dv.length ? `<ul class="rp-l">${dv.slice(0, 4).map(({ c, v }) => `<li><span><a href="#/cliente/${c.id}">${esc(c.nome)}</a><small class="deve">${brl(v)}</small></span>${c.telefone ? `<button class="bt" data-a="cobra" data-id="${c.id}">${ico('zap')}Cobrar</button>` : ''}</li>`).join('')}</ul>${dv.length > 4 ? `<a class="link" href="#/clientes?f=devendo">Ver os ${dv.length}</a>` : ''}` : '<p class="nada">Ninguém devendo.</p>'}${S.ctx.grava && pode('vender') ? `<button class="bt" data-a="caderno">${ico('mais')}Colar a lista do caderno</button>` : ''}</section>
+    <section class="bloco-p"><h2>Últimos lançamentos</h2>${ult.length ? `<ul class="rp-l">${ult.map((x) => `<li><span>${x.h ? `<a href="#/${x.h}">${esc(x.t)}</a>` : esc(x.t)}<small>${dataCurta(x.q)}</small></span><b class="${x.v < 0 ? 'deve' : 'pago'}">${x.v < 0 ? 'saiu ' : ''}${brl(Math.abs(x.v))}</b></li>`).join('')}</ul>` : '<p class="nada">Nada lançado ainda.</p>'}${S.ctx.grava && pode('estoque') ? `<button class="bt" data-a="produtos">${ico('mais')}Cadastrar produtos</button>` : ''}</section></div>
+    ${!S.demo && !menuCurto() && pode('admin') ? '<p><button class="link" data-a="curto">Usar o menu curto, só com quatro telas</button></p>' : ''}`;
+  },
+  digita(t) { if (t.id === 'rp-f') { const r = lerFrase(t.value, S.D.clientes); $('[data-diz]').innerHTML = diz(r) || '<span class="dica">Escreva do seu jeito: “gastei 50 de gasolina”, “fiado 40 Maria”.</span>'; } },
+  envia: { frase: lancaFrase },
+  acoes: { caderno: trazerFiado, produtos: escolheProdutos, focaFrase() { const i = $('#rp-f'); i.scrollIntoView({ block: 'center' }); i.focus(); }, pula(b) { poe('pulou', [...new Set([...(le('pulou') || '').split(',').filter(Boolean), b.dataset.k])].join(',')); desenhar(true); }, curto() { trocaMenu(true); moldura(); desenhar(true); },
+    cobra(b) { const l = aberta(b.dataset.id), c = por('clientes', b.dataset.id); cobrou(); if (l) cobranca(l); else falar(c, 'cobranca', { valor: brl(S.resumo[c.id].deve) }); } },
+};

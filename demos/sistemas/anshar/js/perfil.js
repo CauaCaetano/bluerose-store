@@ -7,6 +7,7 @@ import { moldura, desenhar } from './app.js';
 import { acabando } from './avisos.js';
 import { avisosDedet } from './novo-dedetizacao.js'; // dedetização: licença, documento do RT e produto vencendo
 import { avisosRefri } from './refrigeracao.js'; // refrigeração: ART ou TRT vencendo ou bloqueando o PMOC
+import { trocaMenu } from './rapido.js';
 import { PERGUNTAS, RAMOS, PRESETS, comPreset, montar, escondida, areasFora, campos, motivo, dicionario, trocar, guardaDados, inicioDe, passosDe, extrasDe, fixa, TERMOS, doRamo } from './perfil-regras.js';
 
 const q = new URLSearchParams(location.search);
@@ -121,8 +122,8 @@ async function clique(e) {
   if (a === 'pular' || a === 'usa') { b.disabled = true; const p = a === 'pular' ? { ramo: null, respostas: { pulou: true }, escondidas: [] } : { ramo: st.r.ramo, respostas: { ...PRESETS[st.r.ramo], ...st.r }, escondidas: st.esc ?? montar(st.r) };
     if (espera) { b.textContent = 'Abrindo a empresa de exemplo…'; espera.ramo(null); }
     try { if (espera) await espera.pronto; espera = null; S.perfil = await gravarNoBanco(p); } catch (x) { b.disabled = false; return toast(x.message, 'erro'); }
-    fecharQ(); aplicar(); await lerContratos(); await lerDedet(); if (S.area) moldura(); if (location.hash === '#/portal') desenhar(); else location.hash = '#/portal';
-    toast(a === 'pular' ? 'Pronto: o sistema está completo. Para montar depois, vá em Administração, Montar o sistema.' : 'Pronto: o Anshar foi montado para a sua empresa.'); }
+    fecharQ(); aplicar(); await lerContratos(); await lerDedet(); const novo = S.demo ? q.get('simples') === '1' : pode('admin') && !S.D.pedidos.length; if (novo) trocaMenu(true); if (S.area) moldura(); const vai = novo ? '#/dinheiro' : '#/portal'; if (location.hash === vai) desenhar(); else location.hash = vai;
+    toast(a === 'pular' ? 'Pronto. Para montar depois, vá em Administração, Montar o sistema.' : 'Pronto: o Anshar foi montado para a sua empresa.'); }
 }
 const lerContratos = async () => { if (ramo() && inicioDe(ramo()).numeros.includes('pmocVencendo')) try { S.perfilD.contratos = await S.api.listar('contratos', { eq: { situacao: 'ativo' }, cols: 'id,proxima,fim,titulo', limite: 1000 }); } catch { S.perfilD.contratos = []; } };
 function fecharQ() { const d = document.getElementById('questionario'); if (d) { d.close(); d.remove(); } st = null; }

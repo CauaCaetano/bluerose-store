@@ -1,0 +1,99 @@
+// Cadastrar e lançar rápido: contas puras. Sem tela e sem banco (testes/rapido.test.mjs).
+const liso = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const c2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+// "1.250,00", "12,5", "12.50", "1.200" -> número
+export const valorDe = (s) => c2(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s);
+
+// ---------------------------------------------------------------- código de barras (EAN-13, UPC-A e EAN-8)
+export const confereEAN = (c) => { if (!/^(\d{8}|\d{13})$/.test(c)) return false; const d = [...c].map(Number), v = d.pop(), s = d.reverse().reduce((a, x, i) => a + x * (i % 2 ? 1 : 3), 0); return (10 - (s % 10)) % 10 === v; };
+// larguras das 4 listras de cada algarismo, metade esquerda ímpar (L). A par (G) é a mesma ao contrário; a direita (R) tem as larguras da L.
+const LARG = ['3211', '2221', '2122', '1411', '1132', '1231', '1114', '1312', '1213', '3112'].map((x) => [...x].map(Number));
+const PARES = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+function algarismo(c, i, comG) {
+  const t = c[i] + c[i + 1] + c[i + 2] + c[i + 3]; if (!t) return null; let m = null;
+  LARG.forEach((p, n) => { for (const g of comG ? [0, 1] : [0]) { let e = 0; for (let k = 0; k < 4; k++) e += Math.abs((c[i + k] * 7) / t - (g ? p[3 - k] : p[k])); if (!m || e < m.e) m = { e, n, g }; } });
+  return m.e < 1.6 ? m : null;
+}
+const iguais = (c, i, n) => { const s = c.slice(i, i + n), a = s.reduce((x, y) => x + y, 0) / n; return s.every((x) => Math.abs(x - a) < a * 0.65); };
+// uma linha de listras já em preto e branco: larguras alternadas começando por uma clara
+function lerLarguras(c) {
+  for (let i = 1; i + 59 <= c.length; i += 2) { // EAN-13: 3 + 24 + 5 + 24 + 3 listras
+    if (!iguais(c, i, 3) || c[i - 1] < c[i] * 4 || !iguais(c, i + 27, 5) || !iguais(c, i + 56, 3)) continue;
+    let s = '', p = ''; for (let k = 0; k < 6; k++) { const a = algarismo(c, i + 3 + k * 4, true); if (!a) { s = ''; break; } s += a.n; p += a.g ? 'G' : 'L'; }
+    const pr = PARES.indexOf(p); if (s.length !== 6 || pr < 0) continue;
+    for (let k = 0; k < 6; k++) { const a = algarismo(c, i + 32 + k * 4, false); if (!a) break; s += a.n; } if (confereEAN(pr + s) && s.length === 12) return pr + s;
+  }
+  for (let i = 1; i + 43 <= c.length; i += 2) { // EAN-8: 3 + 16 + 5 + 16 + 3 listras
+    if (!iguais(c, i, 3) || c[i - 1] < c[i] * 4 || !iguais(c, i + 19, 5) || !iguais(c, i + 40, 3)) continue;
+    let s = ''; for (const b of [i + 3, i + 24]) for (let k = 0; k < 4; k++) { const a = algarismo(c, b + k * 4, false); if (a) s += a.n; } if (s.length === 8 && confereEAN(s)) return s;
+  }
+  return null;
+}
+// foto em tons de cinza (0 a 255) -> código, ou null. Lê várias linhas no meio, nos dois sentidos.
+export function lerBarras(cinza, larg, alt) {
+  const votos = new Map();
+  for (const f of [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7]) {
+    const y = Math.floor(alt * f), l = new Float32Array(larg); for (let x = 0; x < larg; x++) l[x] = cinza[y * larg + x];
+    const J = Math.max(8, Math.round(larg / 24)), som = new Float32Array(larg + 1); for (let x = 0; x < larg; x++) som[x + 1] = som[x] + l[x]; // claro ou escuro em relação à vizinhança: aguenta sombra
+    let mn = 255, mx = 0; for (const v of l) { if (v < mn) mn = v; if (v > mx) mx = v; } if (mx - mn < 40) continue;
+    const c = []; let cor = 0, ini = 0, da = 0; // a borda entre claro e escuro é achada entre dois pontos da foto, não no ponto inteiro
+    for (let x = 0; x < larg; x++) { const a = Math.max(0, x - J), b = Math.min(larg, x + J + 1), dif = l[x] - Math.min((som[b] - som[a]) / (b - a), mx - (mx - mn) * 0.25) + 2, e = dif < 0 ? 1 : 0; if (e !== cor) { const em = x - (x ? Math.abs(dif) / (Math.abs(dif) + Math.abs(da) || 1) : 0); c.push(Math.max(0.01, em - ini)); ini = em; cor = e; } da = dif; }
+    c.push(larg - ini); if (c.length % 2 === 0) c.push(0);
+    const r = lerLarguras(c) || lerLarguras([...c].reverse()); if (!r) continue;
+    const v = (votos.get(r) || 0) + 1; votos.set(r, v); if (v >= 2) return r; // duas linhas iguais: evita leitura torta
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- lista de produtos colada: "Coca 2L 12,00 24"
+// último número com vírgula é o preço; um inteiro depois dele é a quantidade. Sem vírgula, o último número é o preço.
+export function lerProdutos(texto, atuais = []) {
+  const ja = new Set(atuais.map((i) => liso(i.nome))), vi = new Set();
+  return String(texto || '').split(/\r?\n/).map((t) => t.trim()).filter(Boolean).slice(0, 500).map((linha) => {
+    const r = linha.replace(/[\t;|]+/g, ' ').replace(/R\$\s*/gi, ' ').replace(/\s+/g, ' ').trim(); let nome = r, preco = null, qtd = null;
+    const q = /^(.*\S)\s+(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+\.\d{2})\s*(?:reais)?[\s,–-]+(\d{1,5})\s*(?:un|unid|unidades|pç|pc|peças)?\.?$/i.exec(r), p = /^(.*\S)[\s:=–-]+(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais)?$/i.exec(r);
+    if (q) { nome = q[1]; preco = valorDe(q[2]); qtd = Number(q[3]); } else if (p) { nome = p[1]; preco = valorDe(p[2]); }
+    nome = nome.replace(/^[\s,:=–-]+|[\s,:=–-]+$/g, '').slice(0, 160); const k = liso(nome), rep = ja.has(k) || vi.has(k); if (k) vi.add(k);
+    return { linha, nome, preco, qtd, rep, erro: !nome || /^[\d\s.,]+$/.test(nome) ? 'falta o nome' : !(preco > 0) ? 'falta o preço' : preco > 1e6 ? 'confira o preço' : null };
+  });
+}
+
+// ---------------------------------------------------------------- uma frase vira lançamento: "vendi 80 pix corrente", "gastei 50 gasolina"
+const FORMA = [['prazo', /\b(fiado|a prazo|pendura|pendurou|depois)\b/], ['pix', /\bpix\b/], ['credito', /\bcredito\b/], ['debito', /\bdebito\b/], ['dinheiro', /\b(dinheiro|especie|vista)\b/], ['credito', /\bcartao\b/]];
+const GASTO = /\b(gastei|gasto|gastamos|paguei|pagamos|comprei|compramos|despesa|saida)\b/, VENDA = /\b(vendi|venda|vendemos|recebi|recebemos|entrou|fiz|entrada|fiado|cobrei)\b/;
+const CATEG = [['Transporte', /gasolina|combustivel|etanol|alcool|diesel|frete|uber|pedagio|estacionamento/], ['Contas da loja', /\bluz\b|energia|\bagua\b|internet|telefone|celular/], ['Aluguel', /aluguel/], ['Salários', /salario|diaria|vale|ajudante|funcionari/], ['Impostos', /imposto|\bdas\b|taxa|simples|\bmei\b/], ['Marketing', /anuncio|propaganda|panfleto/], ['Equipamentos', /ferramenta|maquina|equipamento/], ['Fornecedores', /fornecedor|mercadoria|peca|material|produto|estoque/]];
+const VAZIAS = /^(de|do|da|no|na|em|com|para|pra|por|o|a|um|uma|e|r\$|reais|real|hoje|que|foi)$/;
+export function lerFrase(frase, clientes = []) {
+  const r = String(frase || '').replace(/\s+/g, ' ').trim(), t = liso(r); if (!t) return { erro: '' };
+  const gasto = GASTO.test(t), venda = VENDA.test(t), forma = FORMA.find(([, x]) => x.test(t))?.[0] || null;
+  const ns = [...r.matchAll(/(?:^|[\s$])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?=\s|$|,\s)/g)]; if (!ns.length) return { erro: 'Escreva o valor. Ex.: vendi 80 no pix' };
+  const m = ns.find((x) => /,\d{1,2}$/.test(x[1])) || ns.find((x) => /^\s*(reais|real)\b/i.test(r.slice(x.index + x[0].length))) || (ns.length === 1 ? ns[0] : null); if (!m) return { erro: 'Achei mais de um número. Escreva o valor com vírgula: 80,00' };
+  if (!gasto && !venda) return { erro: 'Comece com “vendi” ou “gastei”.' }; if (gasto && venda) return { erro: 'Escreva uma coisa de cada vez: uma venda ou um gasto.' };
+  const valor = valorDe(m[1]); if (!(valor > 0) || valor > 1e6) return { erro: 'Confira o valor.' };
+  // o cliente é um nome já cadastrado que aparece inteiro na frase; vale o mais comprido, e nome repetido não é adivinhado
+  let cli = null; if (!gasto) { const l = clientes.filter((c) => c.ativo !== false && liso(c.nome).length > 2 && ` ${t.replace(/[.,;:]/g, ' ')} `.includes(` ${liso(c.nome)} `)).sort((a, b) => b.nome.length - a.nome.length); if (l.length && !(l[1] && liso(l[1].nome) === liso(l[0].nome))) cli = l[0]; }
+  let resto = (r.slice(0, m.index) + ' ' + r.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); if (cli) { const i = liso(resto).indexOf(liso(cli.nome)); if (i >= 0 && liso(resto).length === resto.length) resto = resto.slice(0, i) + ' ' + resto.slice(i + cli.nome.length); }
+  const pal = resto.split(' ').filter((w) => { const x = liso(w).replace(/[.,;:]/g, ''); return x && !VAZIAS.test(x) && !GASTO.test(x) && !VENDA.test(x) && !/^(pix|credito|debito|cartao|dinheiro|especie|vista|prazo|pendura|pendurou|depois)$/.test(x); }), que = pal.join(' ').replace(/^[\s,.;:]+|[\s,.;:]+$/g, '').slice(0, 120);
+  const descricao = que ? que[0].toUpperCase() + que.slice(1) : gasto ? 'Gasto' : 'Venda';
+  if (gasto) return { tipo: 'gasto', valor, forma: forma === 'prazo' ? 'pix' : forma || 'pix', descricao, categoria: CATEG.find(([, x]) => x.test(t))?.[0] || 'Outros', adivinhou: !forma || forma === 'prazo' };
+  return { tipo: 'venda', valor, forma: forma || 'pix', descricao, cliente: cli, adivinhou: !forma };
+}
+
+// ---------------------------------------------------------------- uma tarefa por dia no teste
+// [chave conferida na tela, título, por que vale a pena, endereço ou ação]
+const T = {
+  fiado: ['Cole a lista de quem te deve', 'Leva uns 2 minutos. Depois é só tocar no nome para a cobrança abrir pronta no WhatsApp.', '@caderno'],
+  cobra: ['Mande a cobrança para uma pessoa', 'A mensagem já vem escrita, com o valor. Você só confere e envia.', 'clientes?f=devendo'],
+  lanca: ['Lance uma venda ou um gasto em uma frase', 'Escreva “vendi 80 no pix” ou “gastei 50 de gasolina”.', '@frase'],
+  produto: ['Cadastre os 5 produtos que mais saem', 'Não precisa cadastrar tudo. Use a câmera, cole uma lista ou traga a nota do fornecedor.', '@produtos'],
+  servico: ['Cadastre os 3 serviços que você mais faz', 'Com nome e preço, o próximo orçamento sai em poucos toques.', 'itens'],
+  marca: ['Marque o próximo serviço na agenda', 'Com dia e hora, ele aparece na tela Hoje e ninguém esquece.', 'pedido/novo'],
+  custo: ['Lance as contas do mês', 'Aluguel, luz, fornecedor. Sem elas, o lucro aparece maior do que é.', 'contas?aba=pagar'],
+  lucro: ['Veja quanto sobrou até agora', 'O que entrou, o que saiu e o que ficou com você.', 'resultado'],
+};
+const ORDEM = { venda: ['fiado', 'cobra', 'lanca', 'produto', 'custo', 'lucro'], servico: ['fiado', 'cobra', 'lanca', 'servico', 'marca', 'custo', 'lucro'] };
+export const ehLoja = (ramo) => ['loja', 'roupas', 'construcao', 'atacado', 'alimentacao'].includes(ramo);
+// a primeira tarefa que ainda falta. feitas: conjunto de chaves; pode(endereço): a conta abre essa tela?
+export function tarefaDoDia(ramo, feitas, pode = () => true) {
+  const l = ORDEM[ehLoja(ramo) ? 'venda' : 'servico'].filter((k) => pode(T[k][2])), k = l.find((x) => !feitas.has(x)); return { k: k || null, n: l.filter((x) => feitas.has(x)).length, total: l.length, ...(k ? { titulo: T[k][0], porque: T[k][1], vai: T[k][2] } : {}) };
+}
