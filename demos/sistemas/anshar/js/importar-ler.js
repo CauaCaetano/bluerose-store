@@ -21,7 +21,9 @@ const limpa = (ls) => ls.map((x) => x.map((y) => String(y ?? '').trim())).filter
 const u16 = (b, i) => b[i] | (b[i + 1] << 8), u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
 // texto de um XML na codificação que ele mesmo declara
 export const textoXML = (b) => new TextDecoder(/encoding=["'](iso-8859-1|windows-1252)/i.test(new TextDecoder().decode(b.subarray(0, 120))) ? 'windows-1252' : 'utf-8').decode(b);
-export async function abreZip(bytes, erro) {
+// total: quantos bytes abertos cabem no arquivo todo. Conta o que sai de verdade, não o tamanho que o arquivo declara
+export async function abreZip(bytes, erro, total = 3e8) {
+  let resta = total; const grande = () => new Error('Esse arquivo é grande demais depois de aberto.');
   const b = new Uint8Array(bytes); let fim = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (u32(b, i) === 0x06054b50) { fim = i; break; }
   if (fim < 0) throw new Error(erro || 'Esse arquivo não é uma planilha do Excel (.xlsx) válida.');
@@ -30,12 +32,14 @@ export async function abreZip(bytes, erro) {
     const metodo = u16(b, p + 10), tam = u32(b, p + 20), cheio = u32(b, p + 24), nn = u16(b, p + 28), ne = u16(b, p + 30), nc = u16(b, p + 32), off = u32(b, p + 42);
     const nome = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nn)); arqs[nome] = { metodo, tam, cheio, off }; p += 46 + nn + ne + nc;
   }
-  const ler = async (nome) => {
+  const ler = async (nome, max = total) => {
     const a = arqs[nome]; if (!a) return null; const ini = a.off + 30 + u16(b, a.off + 26) + u16(b, a.off + 28), dados = b.subarray(ini, ini + a.tam);
-    if (a.metodo === 0) return textoXML(dados);
+    if (a.metodo === 0) { if (dados.length > max || dados.length > resta) throw grande(); resta -= dados.length; return textoXML(dados); }
     if (a.metodo !== 8 || typeof DecompressionStream === 'undefined') throw new Error(erro || 'Não consegui abrir esse .xlsx aqui. No Excel: Arquivo, Salvar como, CSV.');
     const s = new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return textoXML(new Uint8Array(await new Response(s).arrayBuffer()));
+    const r = s.getReader(), ps = []; let n = 0;
+    for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max || n > resta) { r.cancel().catch(() => {}); throw grande(); } ps.push(value); }
+    resta -= n; const t = new Uint8Array(n); let k = 0; for (const x of ps) { t.set(x, k); k += x.length; } return textoXML(t);
   };
   return { arqs, ler };
 }

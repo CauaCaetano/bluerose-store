@@ -12,7 +12,7 @@ async function lerArquivos(arqs) {
     if (a.size > 60e6) throw new Error('O arquivo passa de 60 MB. Traga um mês de cada vez.');
     const b = new Uint8Array(await a.arrayBuffer());
     if (/\.(rar|7z)$/i.test(a.name)) throw new Error('Esse arquivo está em .rar ou .7z. Abra no computador e escolha os arquivos .xml de dentro, ou peça em .zip.');
-    if (b[0] === 0x50 && b[1] === 0x4b) { const z = await abreZip(b, 'Não consegui abrir esse .zip.'); for (const [nome, x] of Object.entries(z.arqs)) if (/\.xml$/i.test(nome) && !/(^|\/)(\.|__MACOSX)/.test(nome)) { if (x.cheio > 5e6) continue; um(await z.ler(nome)); } }
+    if (b[0] === 0x50 && b[1] === 0x4b) { const z = await abreZip(b, 'Não consegui abrir esse .zip.'); for (const [nome, x] of Object.entries(z.arqs)) if (/\.xml$/i.test(nome) && !/(^|\/)(\.|__MACOSX)/.test(nome)) { if (x.cheio > 5e6) throw new Error('Tem um arquivo grande demais aí dentro. Escolha só as notas.'); um(await z.ler(nome, 5e6)); } }
     else if (/\.xml$/i.test(a.name)) um(textoXML(b));
   }
   if (!lidas.length) throw new Error('Não achei nenhuma nota aí dentro. Os arquivos das notas terminam em .xml.');
