@@ -1,5 +1,5 @@
 // Anshar · "Faça com os seus dados": a pessoa cola a lista (ou escolhe a planilha) e vê a conta na hora, sem conta e sem enviar nada. Tudo acontece neste aparelho.
-import { separar, planilhaEmLinhas, contar } from '../demos/sistemas/anshar/js/prova-regras.js';
+import { separar, planilhaEmLinhas, contar } from '../demos/sistemas/anshar/js/prova-regras.js?v=2';
 const cx = document.getElementById('prova');
 if (cx) {
   const t = cx.querySelector('textarea'), r = cx.querySelector('[data-r]'), arq = cx.querySelector('input[type=file]'), erro = cx.querySelector('[data-erro]'), brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -22,16 +22,20 @@ if (cx) {
 }
 
 // "Quanto sobra no seu mês?": quatro números aproximados e a conta na hora, sem enviar nada
-import { contaMes } from '../demos/sistemas/anshar/js/prova-regras.js';
+import { contaMes, ficaDe } from '../demos/sistemas/anshar/js/prova-regras.js?v=2';
 const cm = document.getElementById('conta');
 if (cm) {
   const v = (id) => { const s = cm.querySelector('#cn-' + id).value.replace(/[^\d,.]/g, ''); return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s) || 0; };
   const r = cm.querySelector('[data-sobra]'), vazio = r.innerHTML, el = (n, txt, cl) => { const e = document.createElement(n); if (txt != null) e.textContent = txt; if (cl) e.className = cl; return e; }, brl = (x) => x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  const mostra = () => { const c = contaMes({ dia: v('dia'), dias: v('dias'), fica: v('fica'), fixo: v('fixo') }); if (c.falta) { r.innerHTML = vazio; return; } r.replaceChildren(); if (c.erro) { r.append(el('p', c.erro)); return; }
+  const mostra = () => { const branco = !cm.querySelector('#cn-custa').value.trim(), f = ficaDe(v('vende'), branco ? null : v('custa'));
+    if (f.erro) { r.replaceChildren(el('p', f.erro)); return; }
+    // Não sabe o gasto: em vez de inventar uma margem, mostra quanto precisa ficar para pagar as contas
+    if (branco && v('dia') > 0 && v('dias') > 0 && v('dias') <= 31 && v('fixo') > 0) { const vende = v('dia') * v('dias'), p = Math.ceil(v('fixo') / vende * 100); r.replaceChildren(el('p', `Você vende ${brl(vende)} por mês e paga ${brl(v('fixo'))} de contas.`), el('p', p > 100 ? 'As contas passam do que você vende. Mesmo sem gastar com mercadoria, falta dinheiro no mês.' : `Para não ficar no vermelho, de cada R$ 100 vendidos precisam ficar ${brl(p)} depois da mercadoria.`), el('p', 'Para saber quanto sobra, ponha o preço e o gasto de um produto que você vende muito. Olhe na última nota de compra.')); return; }
+    const fica = f.fica || 0, c = contaMes({ dia: v('dia'), dias: v('dias'), fica, fixo: v('fixo') }); if (c.falta) { r.innerHTML = vazio; return; } r.replaceChildren(); if (c.erro) { r.append(el('p', c.erro)); return; }
     const g = el('dl', null, 'conta-g'), d = el('div'); d.append(el('dt', c.sobra < 0 ? 'Falta por mês' : 'Sobra por mês, mais ou menos'), el('dd', brl(Math.abs(c.sobra)), c.sobra < 0 ? 'mal' : 'bom')); g.append(d); r.append(g);
     const ul = el('ul'), li = (a, b) => { const l = el('li'), s = el('span'); s.append(el('b', a)); l.append(s, el('strong', b)); ul.append(l); }; li('Você vende no mês', brl(c.vende)); li('Fica depois da mercadoria', brl(c.bruto)); if (c.fixo > 0) li('Contas do mês', brl(c.fixo)); if (c.fixo > 0) li('Para não ficar no vermelho, venda por dia', brl(c.empate)); if (c.subiu > 0) li('Se a mercadoria subir 10% e você não mexer no preço, perde por mês', brl(c.subiu)); r.append(ul);
     r.append(el('p', 'Isso é com números de cabeça. No Anshar a conta sai do que você vendeu e gastou de verdade, e mostra o que dá lucro e o que não dá.'));
-    const b = el('div', null, 'conta-b'), a = el('a', 'Testar 30 dias com a minha empresa', 'btn btn-primary'), z = el('button', 'Mandar para quem decide comigo', 'btn btn-ghost'); a.href = '#precos'; a.addEventListener('click', () => { try { localStorage.setItem('anshar-margem', String(v('fica'))); } catch { /* sem armazenamento */ } }); z.type = 'button';
+    const b = el('div', null, 'conta-b'), a = el('a', 'Testar 30 dias com a minha empresa', 'btn btn-primary'), z = el('button', 'Mandar para quem decide comigo', 'btn btn-ghost'); a.href = '#precos'; a.addEventListener('click', () => { try { localStorage.setItem('anshar-margem', String(Math.round(fica))); } catch { /* sem armazenamento */ } }); z.type = 'button';
     z.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(`Fiz uma conta aproximada da empresa: vende ${brl(c.vende)} por mês e ${c.sobra < 0 ? 'faltam' : 'sobram'} ${brl(Math.abs(c.sobra))}. ${c.fixo > 0 ? `Para não ficar no vermelho precisa vender ${brl(c.empate)} por dia. ` : ''}Achei este sistema que mostra isso com o valor de verdade: https://bluerose-store.com/anshar`)}`, '_blank', 'noopener')); b.append(a, z); r.append(b); };
   let espera; cm.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(mostra, 250); });
 }
