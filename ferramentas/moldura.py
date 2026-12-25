@@ -68,12 +68,23 @@ def aqui(f):
 def link(h, t, u):
     return '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == u else '', t)
 
+# imagem que aparece quando o link é mandado no WhatsApp: a tela real da seção (ferramentas/imagem-social.mjs)
+FOTO = {'piso-frete-antt/': 'piso', 'guias-seller/': 'guias', 'radar-recuperacao-judicial/': 'radar', 'leilao/': 'leilao-lista', 'auditor-margem/': 'auditor', 'calculadora-taxas-marketplace/': 'taxas', 'frete-mercado-livre/': 'frete-ml', 'conferir-nota-fiscal/': 'nota', 'ferramentas/': 'ferramentas', 'certificado-limpeza-caixa-dagua/': 'caixa-dagua', 'cartaz-dedetizacao/': 'cartaz-dedetizacao'}
+def foto(f, s):
+    q = next((v for p, v in FOTO.items() if f.startswith(p)), None)
+    if not q or 'property="og:title"' not in s: return s
+    s = re.sub(r'<meta (property="og:image[^>]*|name="twitter:card"[^>]*)>\n?', '', s)
+    m = '<meta property="og:image" content="https://bluerose-store.com/img/og/%s.jpg?v=1">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n' % q
+    return re.sub(r'(<meta property="og:title"[^>]*>\n?)', lambda k: k[1].rstrip('\n') + '\n' + m, s, count=1)
+
 n = 0
 for f in sorted(glob.glob('**/*.html', recursive=True)):
     f = f.replace('\\', '/')
     if f.startswith(PULA) or f.split('.')[0] in SO: continue
-    s = o = open(f, encoding='utf-8', newline='').read()
-    if '<header class="nav"' not in s or '<footer class="rodape-site' not in s: continue
+    o = open(f, encoding='utf-8', newline='').read(); s = foto(f, o)
+    if '<header class="nav"' not in s or '<footer class="rodape-site' not in s:
+        if s != o: open(f, 'w', encoding='utf-8', newline='').write(s); n += 1
+        continue
     u = aqui(f)
     menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="nav-conta" href="/conta">Entrar</a>', '<a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>'])
     cab = CABECA % menu
