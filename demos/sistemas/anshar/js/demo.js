@@ -2,6 +2,7 @@
 import { PGlite } from '../vendor/pglite/index.js';
 import { amigavel, COLS, TABELA, PLANOS, vista } from './dados.js';
 import { hoje, maisDias } from './util.js';
+import { base, copia, nomeCopia } from './adianta.js';
 
 const id = (p, n) => `${p}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const ESPACO = id(1, 1);
@@ -13,11 +14,10 @@ let banco = null; export const copiar = async () => { await banco.exec('vacuum f
 const COPIAS = { refrigeracao: 1, assistencia: 1, dedetizacao: 1 };
 async function daCopia(plano, ramo) {
   const q = new URLSearchParams(location.search); if (q.get('copia') === '0') return null;
-  const nome = plano === 'operacao' && COPIAS[ramo] ? `operacao-${ramo}` : plano === 'equipe' && !COPIAS[ramo] ? 'equipe-geral' : null; if (!nome) return null;
+  const nome = nomeCopia(plano, ramo); if (!nome) return null;
   try {
-    const u = (f) => new URL('../banco/copias/' + f, import.meta.url), i = await (await fetch(u('indice.json'), { cache: 'no-cache' })).json(); if (!i.copias?.[nome]) return null;
-    const r = await fetch(u(`${nome}.tgz?v=${i.copias[nome]}`)); if (!r.ok) return null;
-    const db = await PGlite.create({ loadDataDir: new Blob([await r.arrayBuffer()], { type: 'application/x-gzip' }) }); await paraHoje(db, i.dia); return db;
+    const [c, b] = await Promise.all([copia(nome), base()]); if (!c) return null;
+    const db = await PGlite.create({ loadDataDir: c.tar, ...b }); await paraHoje(db, c.dia); return db;
   } catch (e) { console.warn('cópia pronta não abriu, montando do zero:', e.message); return null; }
 }
 // a cópia foi feita num dia; as datas andam juntas até hoje. Coluna que só guarda dia 1º é mês: anda em meses.

@@ -227,3 +227,13 @@ table.tab.cartao thead { display: none; } table.tab.cartao td[data-l] { margin-l
 .demo-ir a { white-space: nowrap; }
 .rp-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; } .rp-dl label { margin: 0; }
 .rp-cola { margin-top: 12px; } @media screen and (max-width: 560px) { .rp-cola { width: 100%; } } [data-cz]:not([hidden]) { display: grid; gap: 14px; } [data-cz] label, [data-cz] .dois { margin: 0; } .cz-par:not([hidden]) { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; } .cz-par input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; } .cz-ler { min-height: 1.45em; } .janela textarea[name=msg] { min-height: 116px; }
+
+/* tela de espera: fundo da marca, para o logo branco aparecer, e barra com o que falta de verdade */
+body:has(> main.abre) { min-height: 100vh; min-height: 100dvh; margin: 0; background: var(--marinho); }
+main.abre { margin-top: 0; padding-top: 14vh; color: #fff; font-size: 17px; background: none; }
+main.abre progress { display: block; width: 100%; height: 8px; margin-top: 20px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #2b3b61; }
+main.abre progress::-webkit-progress-bar { background: #2b3b61; }
+main.abre progress::-webkit-progress-value { background: #6f97f5; transition: width .2s ease-out; }
+main.abre progress::-moz-progress-bar { background: #6f97f5; }
+main.abre output { display: block; margin-top: 10px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { main.abre progress::-webkit-progress-value { transition: none; } }
