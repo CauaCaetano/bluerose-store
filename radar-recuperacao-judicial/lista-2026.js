@@ -12,10 +12,10 @@
   })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) {
-      if (!Array.isArray(j) || !j.length) return;
+      j = window.RADAR_FILTRO.confirmadas(j); if (!j.length) return;
       var rj = 0, fal = 0, ufs = {}, ultima = '';
       j.forEach(function (r) {
-        if (String(r.tipo_evento).indexOf('falencia') === 0) fal++; else rj++;
+        if (r.situacao_nome === 'falencia') fal++; else rj++;
         if (r.uf) ufs[r.uf] = 1;
         if (r.data && r.data > ultima) ultima = r.data;
       });

@@ -3,14 +3,6 @@
   var BASE = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/';
   var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave publica (anon); a service_role nunca vai ao front
   var UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
-  var ROTULOS = {
-    falencia_decretada: 'Falência decretada',
-    rj_processamento_deferido: 'RJ: processamento deferido',
-    rj_pedido_ou_deferimento: 'RJ: pedido ou deferimento',
-    rj_andamento: 'RJ: andamento',
-    falencia_andamento: 'Falência: andamento',
-    rj_convolada_falencia: 'Recuperação convolada em falência'
-  };
   var $ = function (id) { return document.getElementById(id); };
   var dados = [];
   var UF_FIXA = (document.body.getAttribute('data-uf') || '').toUpperCase();
@@ -29,12 +21,25 @@
   }
   function td(txt, cls) { var e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; }
 
+  var LIMITE = 25;
+  // no celular a tabela inteira virava uma rolagem sem fim: abre com 25 linhas
+  function maisLinhas(total) {
+    var b = $('mais-linhas');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'mais-linhas'; b.className = 'btn mais-linhas';
+      b.addEventListener('click', function () { LIMITE = 500; desenhar(); });
+      var cx = $('corpo').closest('.tabela-box'); cx.parentNode.insertBefore(b, cx.nextSibling);
+    }
+    b.hidden = total <= LIMITE; b.textContent = 'Mostrar as ' + total + ' empresas';
+  }
   function desenhar() {
     var uf = $('f-uf').value, tipo = $('f-tipo').value;
     var q = norm($('f-q').value), qd = $('f-q').value.replace(/\D/g, '');
     var lista = dados.filter(function (r) {
       if (uf && r.uf !== uf) return false;
-      if (tipo && r.tipo_evento !== tipo) return false;
+      // quem só foi citado aparece apenas para quem procura pelo nome, CNPJ ou processo
+      if (!r.situacao_nome && !(q || qd)) return false;
+      if (tipo && (r.situacao_nome || r.processo_de) !== tipo) return false;
       if (q || qd) {
         var bruto = $('f-q').value.trim().toLowerCase();
         var porNome = q && norm(r.empresa).indexOf(q) >= 0;
@@ -46,42 +51,44 @@
     });
     var corpo = $('corpo');
     corpo.textContent = '';
-    lista.forEach(function (r) {
+    lista.slice(0, LIMITE).forEach(function (r) {
       var tr = document.createElement('tr');
       tr.appendChild(td(fmtData(r.data), 'nw'));
       tr.appendChild(td(r.uf || '', 'nw'));
       var te = document.createElement('td'), tag = document.createElement('span');
-      tag.className = 'tag' + (/^falencia|convolada/.test(String(r.tipo_evento)) ? ' fal' : '');
-      tag.textContent = ROTULOS[r.tipo_evento] || r.tipo_evento || '';
+      tag.className = 'tag' + (!r.situacao_nome ? ' cit' : r.situacao_nome === 'falencia' ? ' fal' : '');
+      tag.textContent = window.RADAR_FILTRO.rotulo(r);
       te.appendChild(tag);
       if (r.novo) { var nv = document.createElement('span'); nv.className = 'tag novo'; nv.textContent = 'novo'; te.appendChild(nv); }
       tr.appendChild(te);
       tr.appendChild(td(String(r.empresa || '').toLocaleUpperCase('pt-BR')));
-      tr.appendChild(td(fmtCnpj(r.cnpj) || 'não informado em texto', 'nw'));
+      tr.appendChild(td(fmtCnpj(r.cnpj) || 'veja no processo', 'nw'));
       tr.appendChild(td(r.processo || '', 'nw'));
       corpo.appendChild(tr);
     });
+    maisLinhas(lista.length);
     var s = $('status');
     s.className = 'status';
     var datas = dados.map(function (r) { return r.data; }).filter(Boolean).sort();
     var periodo = datas.length ? ' Publicadas de ' + fmtData(datas[0]) + ' a ' + fmtData(datas[datas.length - 1]) + '.' : '';
-    s.textContent = lista.length ? lista.length + ' publicações encontradas.' + periodo : (SETOR ? 'Nenhuma publicação deste setor com esse filtro entre as últimas publicações.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro entre as últimas publicações.' : 'Nenhuma publicação com esse filtro entre as últimas publicações.');
+    s.textContent = lista.length ? lista.length + (lista.length === 1 ? ' empresa encontrada.' : ' empresas encontradas.') + periodo : (SETOR ? 'Nenhuma publicação deste setor com esse filtro entre as últimas publicações.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro entre as últimas publicações.' : 'Nenhuma publicação com esse filtro entre as últimas publicações.');
   }
 
   // total carregado e data da última publicação, calculados dos dados que vieram
   function resumo(todos) {
     var el = $('radar-resumo'); if (!el) return;
+    todos = todos.filter(function (r) { return r.situacao_nome; });
     var datas = todos.map(function (r) { return r.data; }).filter(Boolean).sort();
     var semCnpj = todos.filter(function (r) { return String(r.cnpj || '').replace(/\D/g, '').length !== 14; }).length;
     el.textContent = todos.length
-      ? todos.length.toLocaleString('pt-BR') + ' publicações carregadas' + (datas.length ? ', a mais recente de ' + fmtData(datas[datas.length - 1]) : '') + '. ' + semCnpj.toLocaleString('pt-BR') + ' delas saíram sem CNPJ no texto.'
+      ? todos.length.toLocaleString('pt-BR') + ' empresas com a situação confirmada no nome' + (datas.length ? ', a mais recente de ' + fmtData(datas[datas.length - 1]) : '') + '. ' + semCnpj.toLocaleString('pt-BR') + ' delas saíram sem CNPJ na publicação.'
       : 'Nenhuma publicação carregada agora.';
   }
 
   function carregar() {
     fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { dados = Array.isArray(j) ? j : [];
+      .then(function (j) { dados = window.RADAR_FILTRO.limpar(j);
         resumo(dados);
         if (SETOR && window.RADAR_SETOR) dados = dados.filter(function (r) { return window.RADAR_SETOR.classify(r).indexOf(SETOR) >= 0; });
         desenhar(); })

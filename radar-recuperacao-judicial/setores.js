@@ -12,7 +12,7 @@
     .then(function (j) {
       var c = {}, k;
       for (k in window.RADAR_SETOR.SETORES) c[k] = 0;
-      (Array.isArray(j) ? j : []).forEach(function (r) { window.RADAR_SETOR.classify(r).forEach(function (s) { c[s]++; }); });
+      window.RADAR_FILTRO.confirmadas(j).forEach(function (r) { window.RADAR_SETOR.classify(r).forEach(function (s) { c[s]++; }); });
       for (k in c) set(k, String(c[k]));
     })
     .catch(function () {

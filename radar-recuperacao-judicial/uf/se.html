@@ -15,8 +15,9 @@
 <meta property="og:description" content="Veja quem entrou em recuperação judicial ou faliu em Sergipe e receba alerta quando um cliente seu aparecer.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/uf/se.html">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="../radar.css?v=1">
-<script src="../radar.js?v=2" defer></script>
+<link rel="stylesheet" href="../radar.css?v=3">
+<script src="../filtro.js?v=1" defer></script>
+<script src="../radar.js?v=4" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Empresas em recuperação judicial e falência em Sergipe", "url": "https://bluerose-store.com/radar-recuperacao-judicial/uf/se.html", "inLanguage": "pt-BR", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Como saber se uma empresa de Sergipe entrou em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Consulte o processo no TJSE ou acompanhe o Diário da Justiça Eletrônico. O Radar RJ lê as publicações dos tribunais e avisa por e-mail quando um CNPJ da sua carteira aparece."}}, {"@type": "Question", "name": "A lista é oficial?", "acceptedAnswer": {"@type": "Answer", "text": "Não. É um serviço informativo com dados públicos do DJEN/CNJ. Pode haver atraso de dias e a conferência no processo é sempre necessária."}}, {"@type": "Question", "name": "Qual o prazo para habilitar o crédito?", "acceptedAnswer": {"@type": "Answer", "text": "O prazo conta a partir da publicação do edital do administrador judicial. Quem perde o prazo precisa pedir habilitação retardatária; confirme com seu advogado."}}]}</script>
 </head>
@@ -37,24 +38,22 @@
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
     </label>
-    <label>Tipo de evento
+    <label>Situação
       <select id="f-tipo">
-        <option value="">Todos</option>
-        <option value="falencia_decretada">Falência decretada</option>
-        <option value="rj_processamento_deferido">RJ: processamento deferido</option>
-        <option value="rj_pedido_ou_deferimento">RJ: pedido ou deferimento</option>
-        <option value="rj_andamento">RJ: andamento</option>
-        <option value="falencia_andamento">Falência: andamento</option>
+        <option value="">Todas</option>
+        <option value="recuperacao">Em recuperação judicial</option>
+        <option value="falencia">Em falência</option>
       </select>
     </label>
     <label>Buscar empresa ou CNPJ
       <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
     </label>
   </div>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
   <p id="status" class="status" role="status">Carregando publicações…</p>
   <div class="tabela-box">
     <table>
-      <thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
+      <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo"></tbody>
     </table>
   </div>

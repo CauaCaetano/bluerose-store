@@ -111,3 +111,11 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .print{margin:16px 0;max-width:560px}
 .print img{width:100%;height:auto;border:1px solid #d9d4c4;border-radius:6px;display:block}
 .print figcaption{font-size:.85rem;color:#4a4f5c;margin-top:6px}
+.mais-linhas{display:block;margin:12px 0}
+.mais-linhas[hidden]{display:none}
+@media (max-width:640px){
+  .tab-casos,.tab-casos tbody,.tab-casos tr,.tab-casos td{display:block;width:auto;min-width:0}
+  .tab-casos thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tab-casos tr{padding:12px 14px;border-bottom:1px solid #d9d4c6}
+  .tab-casos td{padding:2px 0;border:0;white-space:normal}
+}

@@ -15,9 +15,10 @@
 <meta property="og:description" content="Agropecuárias, cooperativas, revendas de insumos e agroindústrias com publicação recente de recuperação judicial ou falência. Alerta grátis por 14 dias.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/setor/agronegocio">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="../radar.css?v=2">
+<link rel="stylesheet" href="../radar.css?v=3">
 <script src="../setor-class.js?v=1" defer></script>
-<script src="../radar.js?v=3" defer></script>
+<script src="../filtro.js?v=1" defer></script>
+<script src="../radar.js?v=4" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Empresas do agronegócio em recuperação judicial: lista das últimas publicações", "url": "https://bluerose-store.com/radar-recuperacao-judicial/setor/agronegocio", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fornecedor de insumo agrícola entra na fila da recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Em regra, o crédito de venda a prazo feita antes do pedido entra na recuperação e fica suspenso. Se há garantia real, como alienação fiduciária, a situação muda. Confira o contrato e o edital com um advogado."}}, {"@type": "Question", "name": "Produtor rural pessoa física pode entrar em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Pode, desde que comprove o exercício da atividade rural pelo prazo exigido na Lei 11.101/2005. O processo corre no foro do principal estabelecimento."}}, {"@type": "Question", "name": "Como saber se a lista cobre todo o agronegócio?", "acceptedAnswer": {"@type": "Answer", "text": "Não cobre. O setor é inferido pelo nome da empresa publicada, então empresas com nome neutro ficam de fora. Por isso vale cadastrar os CNPJs da sua carteira no alerta."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Setores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/"}, {"@type": "ListItem", "position": 4, "name": "Agronegócio", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/agronegocio"}]}]</script>
 </head>
 <body data-setor="agronegocio">
@@ -43,24 +44,22 @@
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
     </label>
-    <label>Tipo de evento
+    <label>Situação
       <select id="f-tipo">
-        <option value="">Todos</option>
-        <option value="falencia_decretada">Falência decretada</option>
-        <option value="rj_processamento_deferido">RJ: processamento deferido</option>
-        <option value="rj_pedido_ou_deferimento">RJ: pedido ou deferimento</option>
-        <option value="rj_andamento">RJ: andamento</option>
-        <option value="falencia_andamento">Falência: andamento</option>
+        <option value="">Todas</option>
+        <option value="recuperacao">Em recuperação judicial</option>
+        <option value="falencia">Em falência</option>
       </select>
     </label>
     <label>Buscar empresa ou CNPJ
       <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
     </label>
   </div>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
   <p id="status" class="status" role="status">Carregando publicações…</p>
   <div class="tabela-box">
     <table>
-      <thead><tr><th>Data</th><th>UF</th><th>Evento</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
+      <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo"></tbody>
     </table>
   </div>
