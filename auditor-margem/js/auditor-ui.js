@@ -42,6 +42,7 @@
   var ocupado = false;
   function verCompleto() {
     if (ocupado) return;
+    passo('assinar');
     if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
     ocupado = true; $('assinar').disabled = true; msg('Abrindo a sua conta…');
     window.BR_CONTA.exigirLogin('Para ver a versão completa do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
@@ -57,6 +58,7 @@
   // plano anual (R$ 399/ano): sem teste grátis, a assinatura começa no pagamento. Quem já tem o mensal também pode trocar.
   function verAnual() {
     if (ocupado) return;
+    passo('assinar-anual');
     if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
     ocupado = true; $('assinar-anual').disabled = true; msg('Abrindo a sua conta…');
     window.BR_CONTA.exigirLogin('Para assinar o plano anual do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
@@ -93,6 +95,14 @@
   }
 
   // ---------------------------------------------------------------- entrada
+  // conta o passo, uma vez por visita: só o nome do passo sai daqui, nada da planilha nem de quem usa
+  var contados = {};
+  function passo(n) {
+    if (contados[n] || navigator.webdriver) return; contados[n] = 1;
+    try { fetch('https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/rpc/contar_pagina', { method: 'POST', keepalive: true,
+      headers: { apikey: 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5', Authorization: 'Bearer sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_pagina: '/auditor-margem/passo-' + n, p_origem: '' }) }).catch(function () {}); } catch (e) { /* sem rede: segue */ }
+  }
   var ultimos = [];
   async function processar(arquivos) {
     var status = $('status'); status.className = 'am-status'; status.textContent = 'Lendo no seu navegador…';
@@ -107,7 +117,7 @@
       status.className = 'am-status erro'; status.textContent = res.erros.join(' ') || 'Nenhum arquivo lido.';
       $('resultado').hidden = true; return;
     }
-    A.finalizar(res); estado.res = res; estado.custos = {};
+    A.finalizar(res); estado.res = res; estado.custos = {}; passo(/^exemplo-/.test(arquivos[0].name) ? 'exemplo' : 'planilha');
     var linhas = res.arquivos.reduce(function (s, a) { return s + a.linhas; }, 0);
     status.textContent = res.arquivos.length + ' arquivo(s) lido(s), ' + linhas.toLocaleString('pt-BR') + ' linhas.' + (res.erros.length ? ' Atenção: ' + res.erros.join(' ') : '');
     if (res.erros.length) status.className = 'am-status aviso';
