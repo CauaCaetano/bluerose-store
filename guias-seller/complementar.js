@@ -30,7 +30,7 @@
     var ul = document.createElement('ul'); r.appendChild(ul);
     [['Valor do produto', c.produto], ['Valor do frete', c.frete], ['Outras despesas', c.juros]].forEach(function (l) { p(l[0] + ': ' + R(l[1]), 'li', ul); });
     p('Quantidade: 0, para o estoque não baixar duas vezes', 'li', ul);
-    p(E.regime.value === 'n' ? 'Fora do Simples, IBS e CBS ficam dentro desse valor. O emissor precisa separar os dois, e o total da nota tem de fechar em ' + R(c.falta) + '.' : 'No Simples e no MEI, vai a diferença direta, sem separar imposto. O total tem de dar ' + R(c.falta) + ', sem arredondar.');
+    p(E.regime.value === 'n' ? 'O total da complementar tem de dar ' + R(c.falta) + '. Até 28 de fevereiro de 2027, IBS e CBS aparecem na nota e não somam. A partir de 1º de março eles somam, então o emissor precisa tirar os dois de dentro desse valor.' : 'No Simples e no MEI, vai a diferença direta, sem separar imposto. O total tem de dar ' + R(c.falta) + ', sem arredondar.');
     var mot = [c.produto && 'preço do produto', c.frete && 'frete', c.juros && 'acréscimo do parcelamento'].filter(Boolean), v = function (n, vazio) { return E[n].value.trim() || vazio; };
     p('Texto para as informações complementares:');
     var t = document.createElement('textarea'); t.rows = 6; t.readOnly = true; t.setAttribute('aria-label', 'Texto para as informações complementares'); r.appendChild(t);
