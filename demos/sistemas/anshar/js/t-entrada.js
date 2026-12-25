@@ -17,7 +17,7 @@ const listaConta = () => prod().filter((i) => (!topo || V20.has(i.id)) && (!falt
 const prod = () => S.D.itens.filter((i) => i.ativo && i.tipo === 'produto' && i.controla);
 const total = () => r2(E.itens.reduce((a, i) => a + (i.caixa?.total ?? r2(i.qtd * i.custo)), 0)), totalNota = () => r2(total() + Number(E.frete || 0));
 export const fornecedores = () => [...new Set([...S.D.itens.map((i) => i.fornecedor), ...S.D.lancamentos.map((l) => l.favorecido)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
-export const categorias = () => [...new Set(S.D.itens.map((i) => i.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+export const categorias = (arquivados = false) => [...new Set(S.D.itens.filter((i) => (arquivados ? !i.ativo : i.ativo)).map((i) => i.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const poe = (i, n = 1, un) => { if (pegaGrade(i, (l) => l.forEach((x) => poe(x.item, x.qtd)), { titulo: 'Quantas chegaram', botao: 'Pôr na entrada', entrada: true })) return; const j = E.itens.find((x) => x.id === i.id && (un === undefined || (x.un || '') === un)); if (j) j.qtd += n; else { const l = { id: i.id, qtd: n, custo: custos[i.id] || 0, ...unCompra(i.id, custos[i.id]) }; if (un !== undefined) trocaUnE(l, un); E.itens.push(l); } };
 const pinta = () => { $('[data-t]').textContent = brl(totalNota()); E.itens.forEach((i, n) => { const x = $(`[data-mg="${n}"]`); if (x) x.innerHTML = avisoMargem(baseE(i), E, custos[i.id]); }); guardaR('entrada', E.itens.length ? E : null); };
 export default {

@@ -240,3 +240,5 @@ main.abre output { display: block; margin-top: 10px; font-variant-numeric: tabul
 @media (prefers-reduced-motion: reduce) { main.abre progress::-webkit-progress-value { transition: none; } }
 
 @media (max-width: 360px) { .desc-2 { flex-wrap: wrap; justify-content: flex-end; } }
+
+@media (max-width: 760px) { main .tab .link, main td .link { min-height: 36px; padding-top: 6px; padding-bottom: 6px; } }
