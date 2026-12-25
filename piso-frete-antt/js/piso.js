@@ -39,7 +39,7 @@
     var carga = $('carga').value, tab = $('tabela').value, eixos = Number($('eixos').value);
     var km = lerNum($('km').value);
     var rv = $('rv').checked, kmRet = $('km-ret').value.trim() === '' ? km : lerNum($('km-ret').value);
-    $('res').hidden = true; $('copiar').disabled = true; msg('');
+    $('res').hidden = true; $('copiar').disabled = true; $('bloco-copiar').hidden = true; msg('');
     if (!(km > 0) || km > 20000) { msg('Digite a distância em km (de 1 a 20.000).'); return; }
     if (rv && !(kmRet > 0 && kmRet <= 20000)) { msg('Digite a distância de retorno em km.'); return; }
     var chave = String(eixoTabela(eixos));
@@ -84,8 +84,10 @@
     // usado pelo Piso Pro (historico e PDF): so os numeros e as linhas da conta
     window.PISO_ULTIMO = { carga: carga, nomeCarga: nomeCarga, tabela: tab, eixos: eixos, km: km, rv: rv, kmRet: rv ? kmRet : null, total: total, linhas: linhas, texto: ultimoTexto };
     $('nota-eixo').hidden = eixos !== 8;
-    $('res').hidden = false; $('copiar').disabled = false;
+    $('res').hidden = false; $('copiar').disabled = false; $('bloco-copiar').hidden = false;
+    $('zap-res').href = 'https://wa.me/?text=' + encodeURIComponent(ultimoTexto);
     $('copiar-st').textContent = '';
+    if ($('res').getBoundingClientRect().top > window.innerHeight * 0.55) $('res').scrollIntoView();
   }
 
   // oferta x piso (Lei 13.703/2018, art. 5, par. 4, na redacao da Lei 15.485/2026: ate 2 vezes o piso)
@@ -100,6 +102,7 @@
       p.classList.add('pf-abaixo');
       p.appendChild(el('strong', 'Abaixo do piso: faltam ' + brl.format(falta) + '.'));
       p.appendChild(el('span', 'Ofereceram ' + brl.format(of) + ' e o piso é ' + brl.format(total) + ', sem pedágio. Quem contrata abaixo do piso pode ter de indenizar o transportador em até 2 vezes o piso da viagem, além da multa.'));
+      var lk = el('a', 'Já fez essa viagem? Veja como cobrar'); lk.href = 'guias/multa-pagar-abaixo-piso-frete-antt#piso=' + total.toFixed(2) + '&pago=' + of.toFixed(2); p.appendChild(lk);
       texto.push('Oferta: ' + brl.format(of) + '. Faltam ' + brl.format(falta) + ' para o piso (Lei 13.703/2018, art. 5º, § 4º).');
     } else {
       p.classList.add('pf-acima');

@@ -133,3 +133,26 @@
 .pf-txt ol { list-style: decimal; }
 .pf-ciot li { margin: .35em 0; line-height: 1.5; }
 .pf-ciot .btn-ghost { background: #fff; }
+.pf-ciot textarea { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.5; padding: 10px 12px; border: 1px solid var(--pf-tinta); border-radius: 8px; background: #fff; color: var(--pf-tinta); resize: vertical; }
+.pf-rot { display: block; font-weight: 600; margin: 16px 0 6px; }
+.pf-bt { align-self: end; }
+.pf-tw + p, .pf-ciot table + p { margin-top: 1em; }
+.pf-largo { grid-column: 1 / -1; }
+#folha-contrato { display: none; }
+@media print { .so-folha body > *:not(#folha-contrato) { display: none !important; } .so-folha #folha-contrato { display: block !important; white-space: pre-wrap; font: 12pt/1.6 Georgia, serif; color: #000; margin: 0; } .so-folha body { background: #fff !important; } }
+#form-contrato { grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); }
+@media print { html.so-folha, .so-folha body { background: #fff none !important; } .so-folha body::before, .so-folha body::after { display: none !important; } }
+.pf-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pf-curto + .pf-sec { padding-top: 0; }
+.pf-oferta a { display: inline-block; margin-top: 8px; font-weight: 600; color: inherit; }
+.pf-lista2 { max-width: none; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); margin: 12px 0 32px; }
+.pf-lista2 li { display: grid; }
+.pf-lista2 a, .pf-lista2 a:hover { text-decoration: none; }
+.pf-lista2 a:hover { border-color: var(--pf-tinta); }
+.pf-lista2 b { display: block; margin-bottom: 4px; }
+.pf-lista2 span { display: block; font-weight: 400; font-size: .94rem; line-height: 1.5; }
+@media (max-width: 600px) { .pf-hero { padding-block: 24px 18px; } }
+body.pf .pf-lista.pf-lista2 li > a, body.pf .pf-lista.pf-lista2 li > a:hover { text-decoration: none !important; }
+.pf-form label.pf-check { grid-template-columns: 24px 1fr; column-gap: 12px; }
+@media (min-width: 900px) { #form-calc { grid-template-columns: repeat(3, 1fr); } #form-calc label { align-content: space-between; } #form-calc label.pf-check { align-content: start; } }
+#res, #res-abaixo { scroll-margin-top: 90px; }

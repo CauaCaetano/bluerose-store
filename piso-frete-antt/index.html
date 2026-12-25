@@ -23,8 +23,8 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=17">
-<link rel="stylesheet" href="css/piso.css?v=25125">
-<script src="js/piso.js?v=25122" defer></script>
+<link rel="stylesheet" href="css/piso.css?v=25131">
+<script src="js/piso.js?v=25126" defer></script>
 <script src="js/alerta.js?v=1" defer></script>
 <script src="../js/conta.js?v=28" defer></script>
 <script src="js/piso-pro.js?v=1" defer></script>
@@ -58,16 +58,13 @@
 <nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/piso-frete-antt/" aria-current="page">Calculadora do piso</a><a href="/piso-frete-antt/tabelas/">Tabelas por carga</a><a href="/piso-frete-antt/guias/ciot-o-que-e-quando-obrigatorio">Quem emite o CIOT</a><a href="/piso-frete-antt/tempo-de-espera/">Tempo de espera</a><a href="/piso-frete-antt/carta-cobranca-estadia/">Carta de cobrança</a><a href="/piso-frete-antt/guias/">Guias do frete</a></div></nav>
 
 <main id="conteudo">
-  <section class="wrap pf-hero">
-    <span class="eyebrow">Ferramenta grátis · Transporte rodoviário de cargas</span>
+  <section class="wrap pf-hero pf-curto">
     <h1>Calculadora piso mínimo de frete ANTT 2026</h1>
-    <p class="pf-sub">Digite quanto ofereceram, a carga, os eixos e a distância. Você vê o piso da viagem, a conta aberta e quanto falta. É grátis e não pede cadastro.</p>
-    <p class="pf-data">Coeficientes da Portaria SUROC 22/2026, em vigor desde <span id="data-vig">30 de setembro de 2026</span>. Conferido em 8 de dezembro de 2026.</p>
-    <p class="pf-aviso"><b>Confira antes de fechar o frete.</b> A conta foi testada contra a <a href="https://calculadorafrete.antt.gov.br/" rel="noopener">calculadora oficial da ANTT</a>, mas a norma é a da ANTT. O piso não inclui pedágio, que deve ser somado. Nada do que você digita no cálculo sai do seu navegador.</p>
+    <p class="pf-sub">Carga, eixos e distância. Sai o mínimo da viagem e quanto falta na oferta que fizeram para você.</p>
   </section>
 
   <section class="wrap pf-sec" aria-labelledby="t-form">
-    <h2 id="t-form">1. A operação de transporte</h2>
+    <h2 id="t-form" class="pf-so-leitor">A viagem</h2>
     <form id="form-calc" class="pf-form" novalidate autocomplete="off">
       <label for="carga">Tipo de carga<select id="carga"></select></label>
       <label for="tabela">Tabela<small>Veículo e implemento do transportador: A. Só o veículo automotor: B. C e D: alto desempenho.</small><select id="tabela"></select></label>
@@ -81,16 +78,20 @@
     <p class="pf-msg" id="aviso-form" role="status" aria-live="polite"></p>
 
     <div class="pf-res" id="res" hidden>
-      <h2>2. O piso mínimo</h2>
+      <h2>O piso desta viagem</h2>
       <p class="pf-oferta" id="oferta-res" hidden></p>
       <div class="pf-tw"><table id="tab-res"></table></div>
       <p id="nota-eixo" hidden>A tabela da ANTT não tem 8 eixos. A regra oficial manda usar a quantidade imediatamente inferior, que é 7.</p>
       <p>Pedágio não está nesse valor: some por fora, pago na forma da Lei 10.209/2001. Tributos, lucro e despesas entram por negociação.</p>
     </div>
-    <div class="pf-copiar-bloco">
+    <div class="pf-copiar-bloco" id="bloco-copiar" hidden>
       <button type="button" class="btn btn-primary pf-copiar" id="copiar" disabled>Copiar resultado</button>
+      <a class="btn btn-ghost" id="zap-res" href="https://wa.me/" target="_blank" rel="noopener">Mandar no WhatsApp</a>
       <span class="pf-copiar-st" id="copiar-st" role="status" aria-live="polite"></span>
     </div>
+
+    <p class="pf-data">Coeficientes da Portaria SUROC 22/2026, em vigor desde <span id="data-vig">30 de setembro de 2026</span>. Conferido em 25 de dezembro de 2026.</p>
+    <p class="pf-aviso"><b>Confira antes de fechar o frete.</b> A conta foi testada contra a <a href="https://calculadorafrete.antt.gov.br/" rel="noopener">calculadora oficial da ANTT</a>, mas a norma é a da ANTT. O piso não inclui pedágio, que deve ser somado. Nada do que você digita no cálculo sai do seu navegador.</p>
 
     <aside class="pf-cta" aria-label="Piso Pro">
       <p><strong>Cansou de digitar o km?</strong> Piso Pro R$ 29/mês: km pelo CEP, histórico na conta e PDF. 7 dias grátis.</p>
@@ -118,7 +119,7 @@
       <div id="pro-aberto" hidden>
         <p class="pf-pro-nota">Assinatura ativa. O km que sair daqui vai para o campo Distância lá em cima e o piso já é calculado.</p>
         <form id="form-cep" class="pf-cep" novalidate autocomplete="off">
-          <label for="cep-o">CEP de origem<input id="cep-o" type="text" inputmode="numeric" maxlength="9" placeholder="14620-000"></label>
+          <label for="cep-o">CEP de origem<input id="cep-o" type="text" inputmode="numeric" maxlength="9" placeholder="20040-002"></label>
           <label for="cep-d">CEP de destino<input id="cep-d" type="text" inputmode="numeric" maxlength="9" placeholder="01001-000"></label>
           <div><button type="submit" class="btn btn-primary" id="cep-ir">Calcular o km</button></div>
         </form>
