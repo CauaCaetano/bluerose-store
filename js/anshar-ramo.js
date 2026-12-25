@@ -29,6 +29,8 @@
     sobra: ['Quanto entrou, quanto saiu e quanto ficou.', 'Escreva “vendi 80 no pix” ou “gastei 50 de gasolina”. A conta do mês se faz sozinha, já tirando o custo do que você vendeu.', 'anshar-abre-dinheiro', '#/dinheiro', 'Loja de móveis e eletro'],
     custo: ['Chegou mais caro? Você sabe na hora e vê por quanto vender.', 'A nota do fornecedor entra e o Anshar mostra o que subiu, de quanto para quanto, e o preço que mantém o seu lucro.', 'anshar-abre-custo', '#/entrada', 'Autopeças']
   };
+  // problemas que o caderno sem conta já resolve com os dados da própria pessoa
+  var MEU = { prazo: 'servico', fiado: 'fiado', sobra: 'venda' }, meu = document.getElementById('ab-meu');
   var foto = document.querySelector('#ab-foto img'), resp = document.getElementById('ab-resp'), bt = document.querySelector('.ab-cola'), qual = document.getElementById('ab-qual'), bs = document.querySelectorAll('.ab-dor button'), dor = '';
   function link(nome) { var r = null; document.querySelectorAll('.ab-ramos a').forEach(function (a) { if (a.textContent.trim() === nome) r = a.getAttribute('href'); }); return r; }
   function troca() {
@@ -37,6 +39,7 @@
     // o problema escolhe a tela; o ramo escolhe a empresa de exemplo
     var l = so ? '#prova' : link(t ? t[3] : d[4]); if (!so && d && !(sel.value === 'restaurante' && dor === 'prazo')) l = l.replace(/#.*$/, d[3]);
     bt.setAttribute('href', l); bt.textContent = so ? t[2] : t ? t[2] : 'Abrir essa tela e mexer';
+    meu.hidden = so || !MEU[dor]; if (MEU[dor]) meu.setAttribute('href', 'anshar-caderno?ex=' + MEU[dor]);
     var arq = so ? 'anshar-abre-devendo' : t && !d ? 'ramos/' + sel.value : d[2]; foto.src = 'img/sistemas/' + arq + '.webp'; foto.alt = 'Tela do Anshar com uma empresa de exemplo: ' + titulo[0];
   }
   bs.forEach(function (b) { b.addEventListener('click', function () { dor = b.dataset.dor; bs.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); if (sel.value === 'sistema') sel.value = ''; troca(); if (innerWidth < 1000) resp.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
