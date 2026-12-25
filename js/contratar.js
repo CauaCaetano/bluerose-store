@@ -219,7 +219,7 @@
       $('ct-titulo').textContent = b.getAttribute('data-nome');
       $('ct-valor').innerHTML = '<b>' + v[0] + '</b><small>' + v[1] + '</small>';
       $('ct-meios').textContent = meios(plano, assinatura);
-      $('ct-fidelidade').textContent = assinatura ? (/^a-sis-/.test(plano) ? ' (sistemas da Veltria: sem fidelidade)' : ' (sem fidelidade)') : '';
+      $('ct-fidelidade').textContent = assinatura ? (/^a-sis-/.test(plano) ? ' (sem fidelidade)' : ' (sem fidelidade)') : '';
       // sistemas prontos: ficam prontos na hora, com vídeos tutoriais (sites e automações seguem com implantação feita por nós)
       var passos = dlg.querySelector('.contratar-passos');
       if (passos) {

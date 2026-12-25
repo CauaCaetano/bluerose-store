@@ -68,6 +68,15 @@ def aqui(f):
 def link(h, t, u):
     return '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == u else '', t)
 
+# o botão do menu leva ao produto da página, e não sempre ao Anshar
+BOTAO = [(r'jano|.*agenda|calculadora-prejuizo-horarios|mensagem-confirmacao-horario|reduzir-faltas', ('/jano#precos', 'Testar grátis')),
+         (r'hersa|.*(drone|pulveriza|receituario|calda)', ('/hersa#preco', 'Testar grátis')),
+         (r'radar-recuperacao-judicial/', ('/radar-recuperacao-judicial/#teste', 'Testar grátis')),
+         (r'piso-frete-antt/', ('/piso-frete-antt/#form-calc', 'Calcular o piso')),
+         (r'auditor-margem/', ('/auditor-margem/#drop', 'Analisar planilha')),
+         (r'(guias-seller|calculadora-taxas-marketplace|frete-mercado-livre|conferir-nota-fiscal)/', ('/auditor-margem/', 'Analisar planilha'))]
+def botao(f): return next((b for p, b in BOTAO if re.match(p, f)), ('/anshar#precos', 'Testar grátis'))
+
 # imagem que aparece quando o link é mandado no WhatsApp: a tela real da seção (ferramentas/imagem-social.mjs)
 FOTO = {'piso-frete-antt/': 'piso', 'guias-seller/': 'guias', 'radar-recuperacao-judicial/': 'radar', 'leilao/': 'leilao-lista', 'auditor-margem/': 'auditor', 'calculadora-taxas-marketplace/': 'taxas', 'frete-mercado-livre/': 'frete-ml', 'conferir-nota-fiscal/': 'nota', 'ferramentas/': 'ferramentas', 'certificado-limpeza-caixa-dagua/': 'caixa-dagua', 'cartaz-dedetizacao/': 'cartaz-dedetizacao'}
 def foto(f, s):
@@ -86,7 +95,7 @@ for f in sorted(glob.glob('**/*.html', recursive=True)):
         if s != o: open(f, 'w', encoding='utf-8', newline='').write(s); n += 1
         continue
     u = aqui(f)
-    menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="nav-conta" href="/conta">Entrar</a>', '<a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>'])
+    menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="nav-conta" href="/conta">Entrar</a>', '<a class="btn btn-primary" href="%s">%s</a>' % botao(f)])
     cab = CABECA % menu
     for p, l in SUB.items():
         if f.startswith(p): cab += '\n<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap">' + ''.join(link(h, t, u) for h, t in l) + '</div></nav>'
