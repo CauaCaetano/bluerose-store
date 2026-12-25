@@ -84,3 +84,4 @@
 .casa .cs-quem { padding-left: 0; }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
+.casa .sg-sec { padding-block: clamp(20px, 3vw, 34px); } .casa .cs-quem h2 { font-size: 1.4rem; margin: 0; }
