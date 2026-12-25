@@ -36,7 +36,25 @@
     var falta = cent(TETO - vendido);
     return { falta: falta, media: cent(TETO / 12), passaNoRitmo: mes * 12 >= TETO, pedidos: PEDIDOS - pedidos };
   }
-  var API = { num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  /* adicional do CPF: regressivo abaixo de R$ 12, como nos exemplos oficiais (item de R$ 10: taxa por item de 6,50) */
+  function extraCpf(p) { return p >= 12 ? 3 : p >= 10 ? cent(2 + (p - 10) / 2) : cent(Math.min(2, p / 4)); }
+  function taxas(p, cpf) { var t = taxa(p), e = cpf ? extraCpf(p) : 0, c = cent(p * (p < 80 ? 0.2 : 0.14)); return { comissao: c, item: cent(t - c + e), total: cent(t + e), pct: (t + e) / p * 100 }; }
+  function tarifaML(p, min, max, frete) { var a = cent(p * min / 100), b = cent(p * max / 100); return { min: a, max: b, totMin: cent(a + frete), totMax: cent(b + frete), sobraMin: cent(p - b - frete), sobraMax: cent(p - a - frete) }; }
+  var PAUSA = {
+    estoque: ['Reponha o estoque', 'O anúncio volta sozinho, a não ser que você mesmo tenha pausado. Se usa sistema integrado, veja se ele não mandou estoque zero.'],
+    preco: ['Confira o preço e reative', 'Mudança grande de preço faz o anúncio parar. Veja se não foi erro de digitação antes de reativar.'],
+    foto: ['Troque a foto de capa', 'Use uma foto nítida, com fundo limpo, sem texto nem logotipo. Envie o arquivo em vez do link.'],
+    contato: ['Tire telefone, site e rede social', 'Procure no título, na descrição e dentro das fotos. Salve e só depois reative.'],
+    categoria: ['Mude para a categoria certa', 'Escolha a categoria do produto e salve. Confira a comissão, porque ela pode mudar.'],
+    repetido: ['Junte tudo em um anúncio só', 'Deixe um anúncio com variações de cor e tamanho e encerre os repetidos.'],
+    parado: ['Reative se ainda vende', 'Anúncio sem venda nem visita é pausado. Se o produto saiu de linha, exclua.'],
+    marca: ['Responda à denúncia no prazo', 'Envie a nota fiscal de compra ou a autorização de revenda. Sem resposta no prazo, o anúncio é removido.'],
+    naosei: ['Abra o anúncio e leia o aviso', 'O motivo e a correção estão no aviso e no seu e-mail. Corrija só o que foi apontado.']
+  };
+  function cancelado(quem, coletado, cobrado) {
+    return { conta: quem !== 'comprador', pacote: coletado ? 'foi' : 'tirar', cobrar: cobrado > 0 };
+  }
+  var API = { extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -102,10 +120,70 @@
     p('Quer saber se já precisa de CNPJ para a nota fiscal de 2027?');
     var l = document.createElement('a'); l.className = 'btn btn-primary'; l.href = '/conferir-nota-fiscal/'; l.textContent = 'Fazer o teste'; r.appendChild(l);
   }
+  function texto(t) {
+    p('Texto pronto para enviar', 'h3');
+    var a = document.createElement('textarea'), b = document.createElement('button'); a.value = t; a.rows = 7; a.setAttribute('aria-label', 'Texto pronto para enviar'); r.appendChild(a); a.style.height = (a.scrollHeight + 4) + 'px';
+    b.type = 'button'; b.className = 'btn btn-primary'; b.textContent = 'Copiar o texto'; r.appendChild(b);
+    b.addEventListener('click', function () {
+      function ok() { b.textContent = 'Copiado'; }
+      function mao() { a.focus(); a.select(); b.textContent = 'Selecionado: agora copie'; }
+      if (navigator.clipboard) navigator.clipboard.writeText(a.value).then(ok, mao); else mao();
+    });
+  }
+  function opc(c) { return c.value.trim() ? num(c.value) : 0; }
+  function tax() {
+    var a = num(E.preco.value), q = opc(E.cobrado);
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço do item. Exemplo: 59,90');
+    if (!(q >= 0)) return erro(E.cobrado, 'Escreva quanto a Shopee descontou, ou deixe vazio.');
+    var x = taxas(a, E.conta.value === 'cpf'), d = cent(q - x.total);
+    p('A Shopee fica com ' + R(x.total) + ', ou ' + P(x.pct) + ' do preço', 'h3');
+    p('São ' + R(x.comissao) + ' de comissão e ' + R(x.item) + ' de taxa por item. Sobram ' + R(cent(a - x.total)) + ' antes do produto, da embalagem e do imposto.');
+    if (a >= 80 && a < 87.78) p('A R$\u00a079,99 sobrariam ' + R(cent(79.99 - taxas(79.99, E.conta.value === 'cpf').total)) + '. Baixe um pouco o preço.');
+    if (!q) return auditor('Quer saber se descontaram certo em todas as vendas? O Auditor lê a planilha e mostra pedido por pedido.');
+    if (Math.abs(d) < 0.02) return auditor('O desconto bate com a tabela. Quer conferir as outras vendas do mês? O Auditor lê a planilha inteira.');
+    if (d < 0) return auditor('Descontaram menos do que a tabela. Veja se o preço usado foi o do item, sem frete. O Auditor confere a planilha inteira.');
+    var cp = cent(taxas(a, true).total - taxas(a, false).total);
+    if (E.conta.value !== 'cpf' && Math.abs(d - cp) < 0.02) return auditor('Os ' + R(d) + ' a mais são o adicional de vendedor CPF que já passou de 450 pedidos em 90 dias. Ele só sai com a mudança para CNPJ.');
+    p('Descontaram ' + R(d) + ' a mais do que a tabela.');
+    texto('Olá. No pedido [número], um item de ' + R(a) + ', o desconto foi de ' + R(q) + '. Pela política de comissão, seriam ' + R(x.total) + ': ' + R(x.comissao) + ' de comissão e ' + R(x.item) + ' de taxa por item. Peço a revisão e a devolução de ' + R(d) + '.');
+    auditor('Pode ter acontecido em outras vendas. O Auditor confere a planilha do mês inteiro.');
+  }
+  function tml() {
+    var a = num(E.preco.value), k = num(E.peso.value), F = root.FRETE_ML, c = E.categoria.value.split('/')[E.tipo.value === 'premium' ? 1 : 0].split('-');
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço do produto. Exemplo: 59,90');
+    if (!(k > 0 && k <= 1000)) return erro(E.peso, 'Escreva o peso do pacote fechado, em kg. Exemplo: 0,5');
+    if (!F) return p('Não consegui carregar a tabela de frete. Recarregue a página.');
+    var fr = F.custo(a, k, E.rep.value), x = tarifaML(a, Number(c[0]), Number(c[1]), fr), um = x.min === x.max;
+    p('Saem ' + (um ? R(x.totMin) : 'de ' + R(x.totMin) + ' a ' + R(x.totMax)) + ' desta venda', 'h3');
+    p('Comissão: ' + (um ? R(x.min) : R(x.min) + ' a ' + R(x.max)) + ' (' + (um ? c[0] : c[0] + '% a ' + c[1]) + '%). Envio: ' + R(fr) + ', pela faixa ' + F.rotulo(F.linha(k)) + '.');
+    p('Sobram ' + (um ? R(x.sobraMin) : 'de ' + R(x.sobraMin) + ' a ' + R(x.sobraMax)) + ' antes do produto, da embalagem e do imposto.');
+    if (!um) p('O percentual exato da sua categoria aparece na hora de publicar.');
+    p('Envio pelo Full, pela coleta ou pelas agências. Caixa grande e leve pode pagar pelo tamanho.');
+    auditor('Quer saber se a tarifa cobrada foi essa em todas as vendas? O Auditor lê a planilha e mostra venda por venda.');
+  }
+  function pausado() {
+    var s = E.situacao.value, m = PAUSA[E.motivo.value], v = opc(E.vendas), l = opc(E.sobra);
+    if (!(v >= 0)) return erro(E.vendas, 'Escreva quantas vendas ele fazia por semana, ou deixe vazio.');
+    if (!(l >= 0)) return erro(E.sobra, 'Escreva quanto sobra em cada venda, ou deixe vazio.');
+    if (s === 'inativo') { p('Este não volta: publique outro', 'h3'); p('Inativo quer dizer cancelado. Antes de publicar de novo, resolva o motivo: ' + m[1]); }
+    else { p(m[0], 'h3'); p(m[1]); p(s === 'revisar' ? 'Salve a correção e volte no dia seguinte para ver se ele segue ativo.' : 'Depois use Reativar no menu de três pontos do anúncio.'); }
+    if (v > 0 && l > 0) p('Parado, ele deixa de render cerca de ' + R(cent(v * l)) + ' por semana.');
+    if (E.motivo.value === 'marca') texto('Olá. Respondo à denúncia do anúncio [número]. O produto é original e foi comprado de [fornecedor], conforme a nota fiscal [número], de [data], em anexo. Peço a análise do documento e a reativação do anúncio.');
+    else if (s !== 'inativo') texto('Olá. O anúncio [número] parou em [data]. Já fiz a correção pedida no aviso: [o que você mudou]. Ele continua parado. Peço a revisão e, se faltar algo, que me digam exatamente qual ponto corrigir.');
+  }
+  function canc() {
+    var q = opc(E.cobrado), w = E.quem.value, col = E.coletado.value === 's', x = cancelado(w, col, q);
+    if (!(q >= 0)) return erro(E.cobrado, 'Escreva quanto a Shopee descontou, ou deixe vazio.');
+    p(x.cobrar ? 'Peça ' + R(q) + ' de volta' : 'Pedido cancelado não paga tarifa', 'h3');
+    p(x.conta ? 'Este cancelamento entra na Taxa de Não Envio da loja.' : 'Cancelamento feito pelo comprador não está na lista da Taxa de Não Envio.');
+    p(!col ? 'Tire o pacote da pilha antes da coleta. Se ele for levado mesmo cancelado, não há retorno pela logística da Shopee.' : w === 'comprador' ? 'O pacote já saiu: quando o comprador recusa na porta, o produto volta para você.' : 'Pacote enviado depois do cancelamento é prejuízo seu, inclusive a perda do produto. Fale com a Shopee hoje.');
+    if (x.cobrar) texto('Olá. O pedido [número] foi cancelado em [data] e mesmo assim descontaram ' + R(q) + ' da minha carteira. A cláusula 18.3 dos Termos de Serviço cobra a tarifa só de pedidos concluídos. Peço a devolução do valor. Segue o print com o status Cancelado.');
+    auditor('Descontaram em outros cancelados do mês? O Auditor lê a planilha e mostra pedido por pedido.');
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
