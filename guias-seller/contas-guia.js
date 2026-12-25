@@ -26,6 +26,9 @@
   function P(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
   function p(t, tag) { var e = document.createElement(tag || 'p'); e.textContent = t; r.appendChild(e); }
   function erro(c, t) { p(t); c.setAttribute('aria-invalid', 'true'); c.focus(); }
+  function auditor(t) {
+    p(t); var a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = '/auditor-margem/'; a.textContent = 'Conferir a minha planilha'; r.appendChild(a);
+  }
   function reput() {
     var v = num(E.vendas.value), t = {}, ruim;
     if (!(v >= 1) || v % 1) return erro(E.vendas, 'Escreva quantas vendas o painel mostra no período. Exemplo: 200');
@@ -50,6 +53,7 @@
     p('Sem cupom ' + (x.sem < 0 ? 'você já perde ' + R(-x.sem) : 'sobram ' + R(x.sem)) + '. A taxa da Shopee é de ' + R(x.taxa) + ' e o cupom tira mais ' + R(x.cupom) + '.');
     if (x.vezes) p('Para ganhar o mesmo dinheiro de 10 vendas sem cupom, você precisa de ' + x.vezes + ' vendas com cupom.');
     p('Conta antes do imposto, com a taxa sobre o preço cheio. O adicional de vendedor CPF com mais de 450 pedidos em 90 dias não está incluído.');
+    auditor('Quer ver a sobra real de cada venda do mês? O Auditor lê a planilha da Shopee e mostra pedido por pedido.');
   }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;

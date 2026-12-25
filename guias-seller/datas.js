@@ -36,6 +36,9 @@
     });
     r.appendChild(b);
   }
+  function auditor(t) {
+    p(t); var a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = '/auditor-margem/'; a.textContent = 'Conferir a minha planilha'; r.appendChild(a);
+  }
   var hoje = new Date(); E.dia.value = iso(new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())));
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
@@ -64,6 +67,7 @@
       p('Se o pacote chegou em ' + D(d) + ' e voltou errado, abra ' + (sh ? 'a disputa pela Central até ' + D(mais(d, 3)) + '. Pelo chat, a Shopee aceita até ' + D(mais(d, 7)) + '.' : 'a reclamação em Pós-venda até ' + D(mais(d, 3)) + '.') + ' Não deixe para o último dia.');
       texto('Recebi a devolução do pedido [número] em ' + D(d).split(', ')[1] + ' e o produto não voltou como foi enviado. Problema encontrado: [produto trocado, danificado, incompleto ou caixa vazia]. Envio o vídeo da abertura do pacote com a etiqueta de rastreio aparecendo, as fotos do que chegou e as fotos de antes do envio. Peço a revisão da devolução e o pagamento do valor da venda.');
     }
+    auditor(tipo.indexOf('dev') === 0 ? 'A plataforma descontou certo nas outras devoluções do mês? O Auditor lê a planilha de vendas e mostra pedido por pedido.' : 'Caiu menos do que você esperava? O Auditor lê a planilha de vendas e mostra o que foi cobrado em cada pedido.');
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
