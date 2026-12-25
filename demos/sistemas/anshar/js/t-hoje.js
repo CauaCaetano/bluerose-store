@@ -1,7 +1,7 @@
 // Hoje: a primeira tela do dia. O que está atrasado, o que tem hora, o que espera alguém.
 import { esc, ico, brl, hoje, maisDias, diaDe, horaBR, dataCurta, diaSemana, MESES, janela, plural, zap, num } from './util.js';
 import { S, por, pode, tem, nomePessoa, saldo, caixaAberto, falta, ETAPAS, cobranca, avatar } from './ponte.js';
-import { feito } from './app.js';
+import { feito } from './app.js'; import { marcaRapido, digitaMarca, marcaFrase, sobrouHoje, ouve } from './rapido.js';
 import { editarTarefa, concluir } from './t-tarefas.js';
 import { falar, mensagens, alvo } from './ponte.js';
 import { aniversarios } from './avisos.js';
@@ -52,7 +52,7 @@ export default {
     return `<header class="cab"><div><h1>Hoje, ${diaSemana(h)}, ${d.getDate()} de ${MESES[d.getMonth()]}</h1><p>${hora.length || ate.length || tarde.length ? [tarde.length && plural(tarde.length, 'atrasado', 'atrasados'), hora.length && `${hora.length} com hora marcada`, ate.length && `${ate.length} para entregar hoje`].filter(Boolean).join(', ') : 'Nada marcado para hoje.'}${fora.length ? ` Fora hoje: ${fora.map((x) => `${esc(nomePessoa(x.usuario))} (${esc(x.motivo.toLowerCase())})`).join(', ')}.` : ''}</p></div>
       <div class="cab-dir">${S.ctx.cargo === 'tecnico' ? '' : `<div class="troca" role="group" aria-label="De quem"><button data-a="todos" aria-pressed="${!meu}">Equipe toda</button><button data-a="meus" aria-pressed="${meu}">Só o meu</button></div>`}${pode('receber') ? (cx ? `<a class="bt" href="#/caixa">Caixa aberto às ${horaBR(cx.aberto_em)}</a>` : `<a class="bt bt-aviso" href="#/caixa">Abrir o caixa</a>`) : ''}</div></header>
     ${novo && pode('gestao') ? `<section class="comeco"><h2>Para começar</h2><ol>${[[S.D.itens.length, '#/itens', 'Cadastre o que você vende', 'Um por um ou importando a sua planilha.'], [S.D.clientes.length, '#/clientes', 'Cadastre ou importe os clientes', 'Também dá para cadastrar na hora do pedido.'], [S.D.pedidos.length, '#/pedido/novo', 'Faça o primeiro pedido', 'Mande o orçamento pelo WhatsApp e o cliente aprova no link.'], [S.ctx.equipe.length > 1, '#/ajustes?aba=equipe', 'Crie as contas da equipe', 'Cada pessoa entra só na área que você liberar.']].map(([ok, l, t, s]) => `<li class="${ok ? 'feito' : ''}"><a href="${l}"><b>${t}</b><small>${s}</small></a></li>`).join('')}</ol></section>` : ''}
-    ${g10}<div class="dia"><div>${hora.length ? regua(hora, d) : ''}
+    ${sobrouHoje()}${marcaRapido()}${g10}<div class="dia"><div>${hora.length ? regua(hora, d) : ''}
       ${trava.length || tarde.length || hora.length || ate.length || pronto.length || solto.length || (resp.length && pode('vender') && !serv) ? `<section class="afazer"><table class="lista"><caption class="so-leitor">O que fazer</caption><thead><tr><th>Nº</th><th>Quando</th><th>Pedido</th><th>Quem faz</th><th>Situação</th><th class="d">Valor</th><th><span class="so-leitor">Próximo passo</span></th></tr></thead>
       ${grupo('Esperando a sua liberação', trava.map((p) => linha(p, dataCurta(p.criado), { det: `Desconto de ${brl(p.desconto)}, pedido por ${esc(nomePessoa(p.criado_por))}${S.D.unidades.length > 1 ? `, ${esc(por('unidades', p.unidade_id)?.nome || '')}` : ''}`, situ: '<span class="etq e-cancelado">Parado</span>', acao: `<button class="bt bt-mini" data-a="libera" data-id="${p.id}">Liberar</button>` })), 'urge')}
       ${grupo('Atrasados', tarde.map((p) => linha(p, `<time>${dataCurta(dia(p))}</time>`, { cls: 'tarde' })), 'urge')}
@@ -74,8 +74,9 @@ export default {
     </aside></div>`;
   },
   depois() { gerarVisitas(); cargaHoje(); },
+  digita: digitaMarca, envia: { marca: marcaFrase },
   acoes: {
-    ...acoesHoje, ...acoes10,
+    ...acoesHoje, ...acoes10, ouve,
     todos() { meu = false; return feito(); }, meus() { meu = true; return feito(); },
     async move(b) { await S.api.rpc('mover_pedido', { p_pedido: b.dataset.id, p_etapa: b.dataset.e }); await feito(`Pedido em “${ETAPAS[b.dataset.e]}”`, 'pedidos'); },
     async libera(b) { await S.api.rpc('liberar', { p_pedido: b.dataset.id }); await feito('Desconto liberado', 'pedidos'); },

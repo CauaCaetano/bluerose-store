@@ -1,10 +1,10 @@
 // Meu dinheiro: a tela curta de quem está começando (entrou, saiu, ficou, falta receber), lançar por frase, cadastrar pela câmera ou colando a lista, e o menu de quatro telas.
-import { esc, $, $$, ico, brl, num, plural, qtdBR, janela, confirma, toast, novoId, hoje, MESES, iso, r2, semAcento, dataCurta } from './util.js';
+import { esc, $, $$, ico, brl, num, plural, qtdBR, janela, confirma, toast, novoId, hoje, MESES, iso, r2, semAcento, dataCurta, diaSemana } from './util.js';
 import { S, tem, pode, por, carregar, lerResumo, vender, caixaAberto, saldo, cobranca, falar, FORMAS } from './ponte.js';
 import { acabando } from './avisos.js'; import { daParaLembrar, iphoneSemIcone, ligado, ligar, desligar } from './lembrete.js';
 import { feito, desenhar, ir, moldura } from './app.js';
 import { trazerNota, trazerFiado, listaGuardada, largaLista } from './trazer.js';
-import { confereEAN, lerBarras, lerProdutos, lerFrase, tarefaDoDia, ehLoja } from './rapido-regras.js';
+import { confereEAN, lerBarras, lerProdutos, lerFrase, lerServico, porAlgarismo, tarefaDoDia, ehLoja } from './rapido-regras.js';
 
 const guarda = (k) => `anshar-${k}:${S.espaco}`, le = (k) => { try { return localStorage.getItem(guarda(k)); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(guarda(k), v); } catch { /* sem armazenamento */ } };
 const NOMEF = { ...FORMAS, prazo: 'Fiado' };
@@ -13,7 +13,7 @@ const NOMEF = { ...FORMAS, prazo: 'Fiado' };
 const URLQ = new URLSearchParams(location.search); let curto = null;
 export const menuCurto = () => curto ?? (curto = S.demo ? URLQ.get('simples') === '1' : le('curto') === '1' && pode('admin'));
 export function trocaMenu(v) { curto = v; if (!S.demo) poe('curto', v ? '1' : '0'); }
-export const linksCurtos = () => ehLoja(S.perfil?.ramo) ? [['dinheiro', 'Meu dinheiro', 'resultado'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ['venda', 'Vender', 'venda'], ['itens', 'Produtos', 'itens']] : [['hoje', 'Hoje', 'hoje'], ['pedidos', 'Serviços', 'pedidos'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ['dinheiro', 'Meu dinheiro', 'resultado']];
+export const linksCurtos = () => S.perfil?.ramo === 'alimentacao' ? [['comandas', 'Mesas', 'pedidos'], ['dinheiro', 'Meu dinheiro', 'resultado'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ['itens', 'Cardápio', 'itens']] : S.perfil?.ramo === 'petshop' ? [['hoje', 'Hoje', 'hoje'], ['pedidos', 'Serviços', 'pedidos'], ['clientes', 'Clientes e animais', 'clientes'], ['dinheiro', 'Meu dinheiro', 'resultado']] : ehLoja(S.perfil?.ramo) ? [['dinheiro', 'Meu dinheiro', 'resultado'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ['venda', 'Vender', 'venda'], ['itens', 'Produtos', 'itens']] : [['hoje', 'Hoje', 'hoje'], ['pedidos', 'Serviços', 'pedidos'], ['clientes?f=devendo', 'Quem me deve', 'contas'], ['dinheiro', 'Meu dinheiro', 'resultado']];
 
 // ---------------------------------------------------------------- câmera: lê o código de barras da embalagem
 export const temCamera = () => !!navigator.mediaDevices?.getUserMedia;
@@ -28,6 +28,34 @@ async function ligaCamera(video, achou) {
     if (c && !fim) achou(c.length === 12 && confereEAN('0' + c) ? '0' + c : c); if (!fim) t = setTimeout(olha, 180);
   }; olha(); return para;
 }
+// ---------------------------------------------------------------- falar em vez de digitar: quem escuta é o navegador; o texto cai no campo e a pessoa confere antes de lançar
+const Escuta = window.SpeechRecognition || window.webkitSpeechRecognition; let ouvindo = null;
+export const botaoFala = (campo, cls = 'bt') => (Escuta ? `<button type="button" class="${cls} rp-mic" data-a="ouve" data-para="${campo}" aria-label="Falar em vez de escrever">${ico('mic')}<span>Falar</span></button>` : '');
+export function ouve(b) {
+  if (ouvindo) { ouvindo.stop(); return; } const i = document.getElementById(b.dataset.para), t = $('span', b), r = new Escuta(); r.lang = 'pt-BR'; r.interimResults = true; r.maxAlternatives = 1; let veio = '';
+  const poeTexto = (x) => { i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, solta = () => { ouvindo = null; b.classList.remove('ouvindo'); t.textContent = 'Falar'; };
+  r.onresult = (e) => { veio = [...e.results].map((x) => x[0].transcript).join(' ').trim(); poeTexto(porAlgarismo(veio)); };
+  r.onerror = (e) => { solta(); if (e.error !== 'aborted') toast(e.error === 'not-allowed' ? 'Libere o microfone no navegador para falar.' : e.error === 'no-speech' ? 'Não ouvi nada. Toque e fale de novo.' : 'Não deu para ouvir agora. Escreva, ou use o microfone do teclado.', 'erro'); };
+  r.onend = () => { solta(); if (veio) i.focus(); }; ouvindo = r; b.classList.add('ouvindo'); t.textContent = 'Ouvindo'; try { r.start(); } catch { solta(); }
+}
+// ---------------------------------------------------------------- marcar um serviço em uma frase, na tela Hoje do menu curto
+const animais = () => (S.perfil?.ramo === 'petshop' ? S.D.equipamentos.map((x) => ({ nome: x.nome.split(',')[0], cliente_id: x.cliente_id })) : []), lerS = (t) => lerServico(t, hoje(), S.D.clientes, animais());
+const quando = (r) => (r.semDia ? 'hoje' : r.dia === hoje() ? 'hoje' : `${diaSemana(r.dia)}, ${dataCurta(r.dia)}`) + (r.hora ? ` às ${r.hora}` : ', sem hora');
+const EXS = { petshop: 'banho do Thor amanhã às 9h', dedetizacao: 'baratas na Padaria Sol sexta às 8h', refrigeracao: 'limpeza no Mercado Sol sexta às 8h' };
+let refS = null;
+export const marcaRapido = () => { if (!menuCurto() || !S.ctx.grava || !pode('vender') || S.ctx.cargo === 'tecnico') return ''; const ex = EXS[S.perfil?.ramo] || 'troca de óleo do João quinta às 14h';
+  return `<form class="rp-frase rp-marca" data-f="marca"><label for="rp-s">Marcar um serviço</label><div><input id="rp-s" name="frase" required maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="${ex}">${botaoFala('rp-s')}<button class="bt bt-pri" type="submit">Marcar</button></div><p data-dizs aria-live="polite"><span class="dica">${Escuta ? 'Fale ou escreva' : 'Escreva'} do seu jeito: o que é, de quem, o dia e a hora.</span></p></form>`; };
+export const digitaMarca = (t) => { if (t.id !== 'rp-s') return; const r = lerS(t.value), p = $('[data-dizs]'); p.innerHTML = r.erro != null ? (r.erro ? `<span class="deve">${esc(r.erro)}</span>` : '') : `<b>${esc(r.texto)}</b>, ${quando(r)}${r.cliente ? `, ${esc(r.cliente.nome)}` : r.nome ? `, ${esc(r.nome)} (cliente novo)` : '. Se quiser, diga de quem é: “do João”'}`; };
+export async function marcaFrase(d, f) {
+  const r = lerS(d.frase); if (r.erro != null) throw new Error(r.erro || 'Diga o que é para fazer.'); refS ||= { t: d.frase, id: novoId() }; if (refS.t !== d.frase) refS = { t: d.frase, id: novoId() };
+  await S.api.rpc('g9_rapido', { p_espaco: S.espaco, p: { ref: refS.id, cliente_id: r.cliente?.id || null, nome: r.cliente ? '' : r.nome || 'Cliente a confirmar', telefone: r.telefone, item_id: null, texto: r.texto, dia: r.dia, hora: r.hora, responsavel: S.ctx.eu, unidade_id: S.unidade } });
+  refS = null; f.reset(); await feito(`${r.texto}: marcado para ${quando(r)}`, 'clientes', 'pedidos');
+}
+// o que sobrou no mês, em uma linha, para quem abre em Hoje
+export function sobrouHoje() { if (!menuCurto() || !pode('financeiro')) return ''; if (!M) { M = { fora: 1 }; lerMes().then(() => { if (location.hash.startsWith('#/hoje') && M && !M.fora) desenhar(true); }).catch(() => { M = null; }); } if (M.fora) return ''; const f = r2(M.entrou - M.saiu); return `<p class="rp-mes"><span>Ficou com você em ${MESES[Number(hoje().slice(5, 7)) - 1]}</span> <b class="${f < 0 ? 'deve' : 'pago'}">${brl(f)}</b> <a href="#/dinheiro">Ver a conta</a></p>`; }
+
+// o nome que a embalagem tem na base pública Open Food Facts. Só o número do código sai daqui; sem resposta em 4 segundos, a pessoa escreve
+export async function nomePeloCodigo(c) { if (!/^\d{8,14}$/.test(c)) return ''; try { const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name_pt,product_name,brands,quantity`, { signal: AbortSignal.timeout(4000), credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) return ''; const p = (await r.json()).product || {}, n = String(p.product_name_pt || p.product_name || '').trim(), m = String(p.brands || '').split(',')[0].trim(), q = String(p.quantity || '').trim(); if (!n) return ''; return [n, m && !semAcento(n).includes(semAcento(m)) ? m : '', q && !semAcento(n).replace(/ /g, '').includes(semAcento(q).replace(/ /g, '')) ? q : ''].filter(Boolean).join(' ').slice(0, 160); } catch { return ''; } }
 const mesmoCod = (c) => S.D.itens.find((i) => i.ativo && i.codigo && (semAcento(i.codigo) === semAcento(c) || i.codigo.replace(/^0+/, '') === c.replace(/^0+/, '')));
 
 // cadastra um atrás do outro sem fechar a janela
@@ -37,7 +65,8 @@ export function porCamera() {
     corpo: `<video class="rp-video" playsinline muted ${temCamera() ? '' : 'hidden'}></video><p class="dica" data-l aria-live="polite">${temCamera() ? 'Aponte para o código de barras da embalagem.' : 'Este aparelho não tem câmera. Digite o código ou use o leitor.'}</p><label>Código de barras<input name="codigo" inputmode="numeric" maxlength="60" autocomplete="off"></label><label>Nome do produto<input name="nome" required maxlength="160" autocomplete="off"></label><div class="dois"><label>Preço de venda<input name="preco" inputmode="decimal" required></label>${est ? '<label>Quantos você tem<input name="qtd" inputmode="decimal" placeholder="se souber"></label>' : ''}</div><p data-n class="pago"></p>`,
     aoAbrir(d) {
       const aviso = $('[data-l]', d), v = $('video', d); if (!temCamera()) return;
-      ligaCamera(v, (c) => { if (c === ult) return; ult = c; navigator.vibrate?.(60); const ja = mesmoCod(c); if (ja) { aviso.textContent = `${ja.nome} já está cadastrado. Aponte para outro.`; return; } $('[name=codigo]', d).value = c; aviso.textContent = `Li o código ${c}. Agora escreva o nome e o preço.`; $('[name=nome]', d).focus(); })
+      ligaCamera(v, (c) => { if (c === ult) return; ult = c; navigator.vibrate?.(60); const ja = mesmoCod(c); if (ja) { aviso.textContent = `${ja.nome} já está cadastrado. Aponte para outro.`; return; } $('[name=codigo]', d).value = c; const nm = $('[name=nome]', d); nm.value = ''; aviso.textContent = `Li o código ${c}. Procurando o nome…`; nm.focus();
+        nomePeloCodigo(c).then((n) => { if (fechou || ult !== c) return; if (n && !nm.value.trim()) { nm.value = n; aviso.textContent = 'Achei o nome na base Open Food Facts. Confira e ponha o preço.'; $('[name=preco]', d).focus(); } else if (!n) aviso.textContent = `Li o código ${c}. Escreva o nome e o preço.`; }); })
         .then((p) => { para = p; if (fechou) p(); }).catch(() => { v.hidden = true; aviso.textContent = 'A câmera não abriu. Libere a câmera no navegador ou digite o código.'; });
     },
     async envia(d, f) {
@@ -122,13 +151,13 @@ export const dinheiro = {
     ${M && !M.fora ? `<dl class="rp-n"><div class="rp-g"><dt>Ficou com você</dt><dd class="${f < 0 ? 'deve' : 'pago'}">${brl(f)}</dd><dd class="nota">o que entrou menos o que saiu</dd></div><div><dt>Entrou</dt><dd>${brl(M.entrou)}</dd></div><div><dt>Saiu</dt><dd>${brl(M.saiu)}</dd></div><div><dt>Falta receber</dt><dd class="${td ? 'deve' : ''}">${brl(td)}</dd></div></dl>
     <p class="rp-lucro">${M.vendido > 0 ? `Você vendeu <b>${brl(M.vendido)}</b> e ganhou <b>${brl(g)}</b> em cima do custo cadastrado. <a href="#/resultado">Ver o que deu lucro</a>` : 'Lance a primeira venda e o lucro começa a aparecer aqui.'}</p>` : erroM ? `<p class="vazio">${esc(erroM)}</p>` : M ? `<dl class="rp-n"><div><dt>Falta receber</dt><dd>${brl(td)}</dd></div></dl>` : '<p class="nada">Somando o mês…</p>'}
     ${guardada()}${tarefa()}${lembrete()}
-    ${S.ctx.grava && (pode('vender') || pode('financeiro')) ? `<form class="rp-frase" data-f="frase"><label for="rp-f">Lançar uma venda ou um gasto</label><div><input id="rp-f" name="frase" required maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="vendi 80 no pix"><button class="bt bt-pri" type="submit">Lançar</button></div><p data-diz aria-live="polite"><span class="dica">Escreva do seu jeito: “gastei 50 de gasolina”, “fiado 40 Maria”. Vende muito? Lance só o total: “vendi 850 hoje”.</span></p></form>` : ''}
+    ${S.ctx.grava && (pode('vender') || pode('financeiro')) ? `<form class="rp-frase" data-f="frase"><label for="rp-f">Lançar uma venda ou um gasto</label><div><input id="rp-f" name="frase" required maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="vendi 80 no pix">${botaoFala('rp-f')}<button class="bt bt-pri" type="submit">Lançar</button></div><p data-diz aria-live="polite"><span class="dica">Escreva do seu jeito: “gastei 50 de gasolina”, “fiado 40 Maria”. Vende muito? Lance só o total: “vendi 850 hoje”.</span></p></form>` : ''}
     ${falta()}<div class="rp-dois"><section class="bloco-p"><h2>Quem te deve <span>${brl(td)}</span></h2>${dv.length ? `<ul class="rp-l">${dv.slice(0, 4).map(({ c, v }) => `<li><span><a href="#/cliente/${c.id}">${esc(c.nome)}</a><small class="deve">${brl(v)}</small></span>${c.telefone ? `<button class="bt" data-a="cobra" data-id="${c.id}">${ico('zap')}Cobrar</button>` : ''}</li>`).join('')}</ul>${dv.length > 4 ? `<a class="link" href="#/clientes?f=devendo">Ver os ${dv.length}</a>` : ''}` : '<p class="nada">Ninguém devendo.</p>'}${S.ctx.grava && pode('vender') ? `<button class="bt" data-a="caderno">${ico('mais')}Colar a lista do caderno</button>` : ''}</section>
     <section class="bloco-p"><h2>Últimos lançamentos</h2>${ult.length ? `<ul class="rp-l">${ult.map((x) => `<li><span>${x.h ? `<a href="#/${x.h}">${esc(x.t)}</a>` : esc(x.t)}<small>${dataCurta(x.q)}</small></span><b class="${x.v < 0 ? 'deve' : 'pago'}">${x.v < 0 ? 'saiu ' : ''}${brl(Math.abs(x.v))}</b></li>`).join('')}</ul>` : '<p class="nada">Nada lançado ainda.</p>'}${S.ctx.grava && pode('estoque') ? `<button class="bt" data-a="produtos">${ico('mais')}Cadastrar produtos</button>` : ''}</section></div>
     ${!S.demo && !menuCurto() && pode('admin') ? '<p><button class="link" data-a="curto">Usar o menu curto, só com quatro telas</button></p>' : ''}`;
   },
   digita(t) { if (t.id === 'rp-f') { const r = lerFrase(t.value, S.D.clientes); $('[data-diz]').innerHTML = diz(r) || '<span class="dica">Escreva do seu jeito: “gastei 50 de gasolina”, “fiado 40 Maria”.</span>'; } },
   envia: { frase: lancaFrase },
-  acoes: { async lembrete() { await ligar(); desenhar(true); toast('Lembrete ligado: às 18h, neste aparelho.'); }, async semLembrete() { await desligar(); desenhar(true); toast('Lembrete desligado.'); }, caderno: trazerFiado, largaLista() { largaLista(); desenhar(true); }, produtos: escolheProdutos, focaFrase() { const i = $('#rp-f'); i.scrollIntoView({ block: 'center' }); i.focus(); }, pula(b) { poe('pulou', [...new Set([...(le('pulou') || '').split(',').filter(Boolean), b.dataset.k])].join(',')); desenhar(true); }, curto() { trocaMenu(true); moldura(); desenhar(true); },
+  acoes: { ouve, async lembrete() { await ligar(); desenhar(true); toast('Lembrete ligado: às 18h, neste aparelho.'); }, async semLembrete() { await desligar(); desenhar(true); toast('Lembrete desligado.'); }, caderno: trazerFiado, largaLista() { largaLista(); desenhar(true); }, produtos: escolheProdutos, focaFrase() { const i = $('#rp-f'); i.scrollIntoView({ block: 'center' }); i.focus(); }, pula(b) { poe('pulou', [...new Set([...(le('pulou') || '').split(',').filter(Boolean), b.dataset.k])].join(',')); desenhar(true); }, curto() { trocaMenu(true); moldura(); desenhar(true); },
     cobra(b) { const l = aberta(b.dataset.id), c = por('clientes', b.dataset.id); cobrou(); if (l) cobranca(l); else falar(c, 'cobranca', { valor: brl(S.resumo[c.id].deve) }); } },
 };

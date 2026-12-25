@@ -4,7 +4,7 @@
  * Categorias:
  *   necessários  sempre ligados: lembrar a escolha de cookies, idioma, login e o link de indicação.
  *   estatística  só com aceite: medição própria das visitas (páginas e cliques), gravada no nosso banco.
- *                Sem Google Analytics, sem terceiros e sem IP: um identificador aleatório do navegador.
+ *                Sem Google Analytics e sem IP: um identificador aleatório do navegador.
  *   marketing    só com aceite: de onde a pessoa veio (Instagram, Google, campanha), por 90 dias,
  *                para saber quais divulgações trazem clientes.
  *
@@ -17,23 +17,23 @@
   if (window.__brCookies) return;
   window.__brCookies = true;
 
-  var VERSAO = '2026-10-14';
+  var VERSAO = '2026-12-24';
   var BANCO = { url: (window.BR_LEADS && window.BR_LEADS.url) || (/(^|\.)bluerose-store\.com$/.test(location.hostname) ? 'https://yihnfzwtkqdfnwziutqa.supabase.co' : 'https://banco-desligado-no-teste.invalid'), chave: (window.BR_LEADS && window.BR_LEADS.chave) || 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5' };
   var EN = (document.documentElement.lang || '').indexOf('en') === 0;
   var raiz = /\/sites\/[^/]+\//.test(location.pathname) ? '../../' : '/';
   var T = EN ? {
-    titulo: 'Cookies and privacy', texto: 'We use necessary cookies to run the site. With your permission, we also measure visits (in our own database, no third parties) and which campaigns bring visitors.',
+    titulo: 'Cookies and privacy', texto: 'We use necessary cookies to run the site. With your permission, we also measure visits (in our own database) and which campaigns bring visitors, which includes the Meta pixel on the Anshar and Hersa pages.',
     aceitar: 'Accept all', so: 'Only necessary', pers: 'Customize', salvar: 'Save choices', fechar: 'Close', mais: 'Privacy policy',
     nec: ['Necessary', 'Always on. Your cookie choice, language, login and the referral link you used.'],
     est: ['Statistics', 'Pages visited and clicks, with a random browser ID. No IP, no third parties. Kept for up to 13 months.'],
-    mkt: ['Marketing', 'Where you came from (Instagram, Google, campaign), kept for 90 days to measure our campaigns.'],
+    mkt: ['Marketing', 'Where you came from (Instagram, Google, campaign), kept for 90 days to measure our campaigns. On the Anshar and Hersa pages it also turns on the Meta pixel.'],
     pref: 'Cookie preferences', ok: 'Preferences saved', curto: ['We use cookies', ' to measure visits'], saiba: 'Learn more', aceitar1: 'Accept', recusar: 'Decline',
   } : {
-    titulo: 'Cookies e privacidade', texto: 'Usamos cookies necessários para o site funcionar. Com a sua permissão, também medimos as visitas (no nosso próprio banco, sem terceiros) e quais divulgações trazem visitantes.',
+    titulo: 'Cookies e privacidade', texto: 'Usamos cookies necessários para o site funcionar. Com a sua permissão, também medimos as visitas (no nosso próprio banco) e quais divulgações trazem visitantes, o que inclui o pixel da Meta nas páginas do Anshar e do Hersa.',
     aceitar: 'Aceitar todos', so: 'Só necessários', pers: 'Personalizar', salvar: 'Salvar escolhas', fechar: 'Fechar', mais: 'Política de privacidade',
     nec: ['Necessários', 'Sempre ligados. Sua escolha de cookies, o idioma, o login e o link de indicação que você usou.'],
     est: ['Estatística', 'Páginas visitadas e cliques, com um identificador aleatório do navegador. Sem IP e sem terceiros. Guardado por até 13 meses.'],
-    mkt: ['Marketing', 'De onde você veio (Instagram, Google, campanha), guardado por 90 dias para medir as nossas divulgações.'],
+    mkt: ['Marketing', 'De onde você veio (Instagram, Google, campanha), guardado por 90 dias para medir as nossas divulgações. Nas páginas do Anshar e do Hersa, liga também o pixel da Meta.'],
     pref: 'Preferências de cookies', ok: 'Preferências salvas', curto: ['Usamos cookies', ' para medir as visitas'], saiba: 'Saiba mais', aceitar1: 'Aceitar', recusar: 'Recusar',
   };
 

@@ -9,7 +9,8 @@ export const PERGUNTAS = [
     ['solar', 'Energia solar', 'Projeto, instalação e manutenção'], ['dedetizacao', 'Dedetização e controle de pragas', 'Aplicação, certificado e retorno'], ['campo', 'Limpeza, jardinagem e serviço no local', 'Serviço feito no local do cliente'],
     ['predial', 'Manutenção predial, portões, serralheria', 'Obras pequenas e consertos'], ['loja', 'Loja ou varejo de balcão', 'Vende no balcão para quem entra'],
     ['atacado', 'Atacado ou distribuidora', 'Vende para outras empresas, com entrega'], ['roupas', 'Roupas e calçados', 'Tamanho, cor, troca'],
-    ['construcao', 'Material de construção', 'Balcão, entrega e orçamento de obra'], ['alimentacao', 'Alimentação ou restaurante', 'Comanda, balcão e entrega'],
+    ['construcao', 'Material de construção', 'Balcão, entrega e orçamento de obra'], ['alimentacao', 'Alimentação ou restaurante', 'Mesa, comanda, balcão e entrega'],
+    ['petshop', 'Pet shop, banho e tosa', 'Ficha do animal, agenda e retorno'],
     ['escritorio', 'Escritório ou assessoria', 'Contabilidade, consultoria, agência'], ['outro', 'Outro ramo', 'Começa com tudo e você ajusta'] ] },
   { id: 'faz', varias: true, titulo: 'O que a empresa faz no dia a dia?', dica: 'Marque tudo o que acontece aí.', opcoes: [
     ['balcao', 'Vende produto no balcão', 'O cliente leva na hora'], ['entrega', 'Vende com pedido e entrega', 'Separa e leva até o cliente'],
@@ -37,6 +38,7 @@ export const PRESETS = {
   roupas: { faz: ['balcao'], estoque: 'sim', nota: ['produto'], cobra: ['na_hora', 'prazo'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   construcao: { faz: ['balcao', 'entrega'], estoque: 'sim', nota: ['produto'], cobra: ['na_hora', 'prazo', 'boleto'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   alimentacao: { faz: ['balcao', 'entrega'], estoque: 'sim', nota: ['produto'], cobra: ['na_hora'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
+  petshop: { faz: ['balcao', 'oficina'], estoque: 'sim', nota: ['produto'], cobra: ['na_hora', 'prazo'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   escritorio: { faz: ['contrato'], estoque: 'nao', nota: ['servico'], cobra: ['mensal', 'boleto'], unidades: 'uma', campo: 'nao', pessoas: 'ate5' },
   outro: { faz: ['balcao', 'entrega', 'campo', 'oficina', 'contrato'], estoque: 'sim', nota: ['produto', 'servico'], cobra: ['na_hora', 'prazo', 'boleto', 'mensal'], unidades: 'uma', campo: 'sim', pessoas: 'ate5' },
 };
@@ -71,7 +73,7 @@ export const REGRAS = [
   [(r) => tem(r, 'pessoas=ate5'), ['permissoes'], 'equipe pequena'],
 ];
 // telas que o ramo sempre quer, mesmo que outra resposta esconda
-export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos', 'dedet-rota', 'dedet-produtos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], construcao: ['venda', 'entrada'] };
+export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos', 'dedet-rota', 'dedet-produtos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], petshop: ['venda', 'agenda', 'clientes?f=revisao'], construcao: ['venda', 'entrada'] };
 // telas de um ramo só: fora dele não aparecem no menu nem no portal (continuam abrindo pelo endereço)
 export const DO_RAMO = { aplicacoes: 'dedetizacao', 'dedet-retornos': 'dedetizacao', 'dedet-rota': 'dedetizacao', 'dedet-produtos': 'dedetizacao', pmoc: 'refrigeracao' };
 Object.assign(DO_RAMO, { bancada: 'assistencia', 'os-pecas': 'assistencia', 'os-producao': 'assistencia' }); // assistência parte 2 (22-assistencia2.sql)
@@ -129,7 +131,8 @@ export const TERMOS = {
   roupas: [['Produtos e serviços', 'Peças e produtos'], ['Novo pedido', 'Nova venda'], ['Pedidos', 'Vendas e encomendas']],
   atacado: [['Produtos e serviços', 'Produtos'], ['Clientes para retomar', 'Clientes sem comprar']],
   construcao: [['Produtos e serviços', 'Materiais'], ['Orçamentos', 'Orçamentos de obra']],
-  alimentacao: [['Produtos e serviços', 'Cardápio e insumos'], ['Novo pedido', 'Novo pedido de entrega']],
+  alimentacao: [['Produtos e serviços', 'Cardápio e insumos'], ['Novo pedido', 'Novo pedido de entrega'], ['Comandas', 'Mesas e comandas']],
+  petshop: [...ATENDE, ['Equipamentos dos clientes', 'Animais dos clientes'], ['Equipamentos', 'Animais'], ['equipamentos', 'animais'], ['Equipamento', 'Animal'], ['equipamento', 'animal'], ['Revisões chegando', 'Banhos e vacinas chegando'], ['Revisão chegando', 'Banho ou vacina chegando'], ['Agenda', 'Agenda da semana']],
   escritorio: [['Pedidos', 'Trabalhos'], ['pedidos', 'trabalhos'], ['Pedido', 'Trabalho'], ['pedido', 'trabalho'], ['Novo pedido', 'Novo trabalho'], ['Produtos e serviços', 'Serviços']],
   outro: [],
 };
@@ -195,6 +198,7 @@ export const passosDe = (ramo) => PASSOS[{ refrigeracao: 'refrigeracao', assiste
 // ---------------------------------------------------------------- campos extras do aparelho / equipamento do cliente
 // [chave, rótulo, tipo ('texto' | 'data' | lista de opções)]
 export const EXTRAS = {
+  petshop: [['especie', 'Espécie', ['', 'Cachorro', 'Gato', 'Ave', 'Coelho ou roedor', 'Outro']], ['porte', 'Porte', ['', 'Pequeno', 'Médio', 'Grande', 'Gigante']], ['peso', 'Peso (kg)', 'texto'], ['vacina', 'Próxima vacina', 'data'], ['cuidado', 'Alergia ou cuidado', 'texto']],
   refrigeracao: [['etiqueta', 'Identificação ou etiqueta', 'texto'], ['modelo', 'Modelo do aparelho', 'texto'], ['btu', 'Capacidade (BTU)', ['', '7.500', '9.000', '12.000', '18.000', '22.000', '24.000', '30.000', '36.000', '48.000', '60.000']], ['tipo', 'Tipo', ['', 'Split hi-wall', 'Piso-teto', 'Cassete', 'Janela', 'Multi-split', 'VRF', 'Câmara fria', 'Geladeira ou freezer']], ['gas', 'Gás', ['', 'R-410A', 'R-32', 'R-22', 'R-134a', 'R-404A']], ['tensao', 'Tensão', ['', '127 V', '220 V', '380 V (trifásico)']], ['local', 'Onde está instalado', 'texto'], ['higienizado', 'Última higienização', 'data']],
   assistencia: [['defeito', 'Defeito que o cliente relatou', 'texto'], ['acessorios', 'Acessórios entregues', 'texto'], ['estado', 'Estado ao receber', 'texto']],
   dedetizacao: [['tipo_local', 'Tipo do local', ['', 'Casa', 'Apartamento', 'Restaurante', 'Padaria ou lanchonete', 'Mercado', 'Empresa ou escritório', 'Condomínio', 'Escola', 'Clínica ou hospital', 'Indústria ou galpão']], ['area', 'Área (m²)', 'texto'], ['pragas', 'Pragas-alvo', 'texto']],

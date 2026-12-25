@@ -97,3 +97,44 @@ export const ehLoja = (ramo) => ['loja', 'roupas', 'construcao', 'atacado', 'ali
 export function tarefaDoDia(ramo, feitas, pode = () => true) {
   const l = ORDEM[ehLoja(ramo) ? 'venda' : 'servico'].filter((k) => pode(T[k][2])), k = l.find((x) => !feitas.has(x)); return { k: k || null, n: l.filter((x) => feitas.has(x)).length, total: l.length, ...(k ? { titulo: T[k][0], porque: T[k][1], vai: T[k][2] } : {}) };
 }
+
+// ---------------------------------------------------------------- "troca de óleo do João quinta às 14h" vira serviço marcado (escrito ou falado)
+const achata = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SEM = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+const dd = (n) => String(n).padStart(2, '0'), isoD = (d) => `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
+export function lerServico(frase, H, clientes = [], animais = []) {
+  let r = ` ${String(frase || '').normalize('NFC').replace(/[,;.!](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()} `; if (r.trim().length < 3) return { erro: '' };
+  const tira = (re) => { const m = re.exec(achata(r)); if (m) r = `${r.slice(0, m.index)} ${r.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').replace(/^(?=\S)|(?<=\S)$/g, ' '); return m; };
+  tira(/^\s*(?:marca|marcar|marque|agenda|agendar|anota|anotar|lanca|lancar)(?= )/);
+  const fone = tira(/ (?:(?:o |no )?(?:telefone|whatsapp|zap|celular) )?(\(?\d{2}\)? ?9?\d{4}[- ]?\d{4})(?= )/)?.[1]?.trim() || '';
+  let hora = '', m;
+  if (tira(/ (?:ao |as |a )?meio[- ]dia(?: e meia)?(?= )/)) hora = '12:00';
+  else if ((m = tira(/ (?:as |a |pelas )?(\d{1,2}) ?(?:h(?:oras?|rs?)?|:) ?(?:e )?(\d{2}|meia)?(?: ?min\w*)?(?: (?:da|de) (manha|tarde|noite))?(?= )/) || tira(/ (?:as|pelas) (\d{1,2})(?: e (meia|\d{2}))?(?: (?:da|de) (manha|tarde|noite))?(?= )/))) {
+    let h = Number(m[1]); const mi = m[2] === 'meia' ? 30 : Number(m[2] || 0); if (h < 12 && (m[3] === 'tarde' || m[3] === 'noite' || (!m[3] && h > 0 && h < 7))) h += 12; if (h > 23 || mi > 59) return { erro: 'Confira a hora.' }; hora = `${dd(h)}:${dd(mi)}`;
+  }
+  const [A, M, D] = H.split('-').map(Number), mais = (n) => isoD(new Date(A, M - 1, D + n)); let dia = H, disse = true;
+  if (tira(/ depois de amanha(?= )/)) dia = mais(2); else if (tira(/ (?:para |pra )?amanha(?= )/)) dia = mais(1); else if (tira(/ (?:para |pra )?hoje(?= )/)) dia = H;
+  else if ((m = tira(/ (?:n[ao] |para |pra |ness[ae] |est[ae] )?(?:proxim[ao] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: que vem)?(?= )/))) { const n = (SEM.indexOf(m[1]) - new Date(A, M - 1, D).getDay() + 7) % 7; dia = mais(n || 7); }
+  else if ((m = tira(/ (?:no |para |pra )?(?:o )?(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?= )/) || tira(/ (?:no |para |pra )?(?:o )?dia (\d{1,2})(?= )/))) {
+    const mes = m[2] ? Number(m[2]) : M, ano = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : A; let d = new Date(ano, mes - 1, Number(m[1])); if (!m[2] && isoD(d) < H) d = new Date(ano, mes, Number(m[1])); else if (m[2] && !m[3] && isoD(d) < H) d = new Date(ano + 1, mes - 1, Number(m[1]));
+    if (d.getDate() !== Number(m[1]) || mes < 1 || mes > 12) return { erro: 'Confira a data.' }; dia = isoD(d);
+  } else disse = false;
+  // cliente: um nome já cadastrado que aparece inteiro (o mais comprido), um animal cadastrado, ou "do João" no fim da frase
+  const plano = achata(r), tem = (n) => n && achata(n).length > 2 && plano.includes(` ${achata(n.normalize('NFC'))} `), um = (l) => { const x = l.filter((y) => tem(y.nome)).sort((a, b) => b.nome.length - a.nome.length); return x.length && !(x[1] && achata(x[1].nome) === achata(x[0].nome)) ? x[0] : null; };
+  let cliente = um(clientes.filter((c) => c.ativo !== false)), nome = ''; const bicho = cliente ? null : um(animais);
+  if (cliente) tira(new RegExp(`(?: (?:d[aeo]|para(?: [ao])?|pr[ao]|com(?: [ao])?|n[ao]))? ${achata(cliente.nome.normalize('NFC')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?= )`)); else if (bicho) cliente = clientes.find((c) => c.id === bicho.cliente_id) || null;
+  if (!cliente) { const x = / (?:d[aeo]|para(?: [ao])?|pr[ao]|com(?: [ao])?|n[ao]) ((?:Dona |Seu |dona |seu )?\p{Lu}[\p{L}'’]+(?: (?:d[aeo]s? )?\p{Lu}[\p{L}'’]+){0,4}) $/u.exec(r); if (x) { nome = x[1]; r = r.slice(0, x.index) + ' '; } }
+  let texto = r.trim().replace(/ (?:d[aeo]|para|pra|pro|com|as|a|no|na|e)$/i, '').slice(0, 160); if (texto.length < 2) return { erro: 'Diga o que é para fazer. Ex.: troca de óleo do João quinta às 14h' }; texto = texto[0].toUpperCase() + texto.slice(1);
+  return { texto, dia, hora, cliente, nome: cliente ? '' : nome, telefone: cliente ? '' : fone, semDia: !disse };
+}
+// o ditado às vezes escreve o número por extenso: "vendi oitenta e cinco reais" -> "vendi 85 reais"
+const UNID = Object.fromEntries('zero um dois tres quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove'.split(' ').map((x, i) => [x, i])), DEZ = Object.fromEntries('vinte trinta quarenta cinquenta sessenta setenta oitenta noventa'.split(' ').map((x, i) => [x, (i + 2) * 10]));
+const CEN = { cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 }, VALE = { ...UNID, catorze: 14, ...DEZ, ...CEN };
+export function porAlgarismo(frase) {
+  const p = String(frase || '').split(/\s+/), k = (i) => achata(p[i] || ''), out = [];
+  for (let i = 0; i < p.length; i++) {
+    if (!(k(i) in VALE) && !(k(i) === 'mil')) { out.push(p[i]); continue; }
+    let v = 0, tot = 0, j = i, n = 0; for (;;) { if (k(j) in VALE) { v += VALE[k(j)]; j++; n++; } else if (k(j) === 'mil') { tot += (v || 1) * 1000; v = 0; j++; n++; } else break; if (k(j) === 'e' && (k(j + 1) in VALE)) j++; else if (!(k(j) === 'mil') && !(tot && !v && k(j) in VALE)) break; }
+    if (n === 1 && k(i) === 'um') { out.push(p[i]); continue; } out.push(String(tot + v)); i = j - 1;
+  }
+  return out.join(' ');
+}

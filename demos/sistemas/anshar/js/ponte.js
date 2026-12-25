@@ -19,7 +19,7 @@ export const TEXTOS = {
   retorno: ['Procurar o cliente de novo', 'Olá, {cliente}! Aqui é da {empresa}. Deu tudo certo com o último serviço? Se precisar de algo, é só responder aqui.'],
   revisao: ['Lembrar da revisão', 'Olá, {cliente}! Aqui é da {empresa}. Está na hora da revisão: {servico}. Qual dia fica bom para você?'],
   niver: ['Dar parabéns', 'Olá, {cliente}! A {empresa} deseja um feliz aniversário.'] };
-export const texto = (k, v) => { let m = (S.cfg.mensagens?.[k] || '').trim() || TEXTOS[k][1]; const d = { empresa: S.cfg.nome, pix: S.cfg.pix ? `Chave Pix: ${S.cfg.pix}.` : '', horario: S.cfg.horario || '', ...v }; if (!d.cliente) m = m.replace(/,? \{cliente\}/g, '');
+export const texto = (k, v) => { let m = (S.cfg.mensagens?.[k] || '').trim() || (k === 'revisao' && S.perfil?.ramo === 'petshop' ? 'Olá, {cliente}! Aqui é da {empresa}. Está na hora de trazer {servico}. Qual dia fica bom para você?' : TEXTOS[k][1]); const d = { empresa: S.cfg.nome, pix: S.cfg.pix ? `Chave Pix: ${S.cfg.pix}.` : '', horario: S.cfg.horario || '', ...v }; if (!d.cliente) m = m.replace(/,? \{cliente\}/g, '');
   return m.replace(/\{(\w+)\}/g, (_, x) => d[x] ?? '').replace(/\n +/g, '\n').replace(/ {2,}/g, ' ').replace(/ +([.,!?])/g, '$1').trim(); };
 const nome1 = (c) => c?.nome.split(' ')[0] || '';
 // quem recebe a mensagem k deste cliente (sem contato marcado, é o próprio cliente); quemPaga faz o mesmo com as linhas das telas de cobrança
