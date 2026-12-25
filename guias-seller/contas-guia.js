@@ -69,7 +69,15 @@
     var o = [['Full', cent(frete + armazem)], ['Coleta ou agência', cent(frete + embalar)], ['Flex', cent((entregador + km) / entregas + embalar)]];
     return { l: o, melhor: o.slice().sort(function (a, b) { return a[1] - b[1]; })[0], minFlex: frete > 0 ? Math.ceil((entregador + km) / frete - 1e-9) : null };
   }
-  var API = { compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function ads(p, gastos, gasto, vendas) {
+    var s = cent(p - gastos), m = p ? s / p * 100 : 0, por = vendas > 0 ? cent(gasto / vendas) : null;
+    return { sobra: s, acosMax: Math.floor(m * 10 + 1e-6) / 10, porVenda: por, acos: por === null ? null : Math.round(por / p * 1000) / 10, fica: por === null ? cent(-gasto) : cent(s - por), total: cent(vendas * s - gasto) };
+  }
+  function tiktok(p, frete, criador, custo) {
+    var a = p < 50, c = cent(p * (a ? 0.10 : 0.06)), i = a ? 4 : 6, fr = frete ? Math.min(50, cent(p * 0.06)) : 0, cr = cent(p * criador / 100), t = cent(c + i + fr + cr);
+    return { comissao: c, item: i, frete: fr, criador: cr, total: t, sobra: cent(p - t - custo) };
+  }
+  var API = { ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -245,10 +253,38 @@
     p('Conta com reputação verde. Full e Coleta usam a mesma tabela de envio.');
     auditor('Quer saber se o envio foi cobrado certo? O Auditor lê a planilha e mostra venda por venda.');
   }
+  function pct(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
+  function anu() {
+    var a = num(E.preco.value), c = num(E.gastos.value), g = opc(E.gasto), v = opc(E.vendas);
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço de venda. Exemplo: 100,00');
+    if (!(c >= 0)) return erro(E.gastos, 'Some produto, embalagem, comissão, envio e imposto. Exemplo: 82,00');
+    if (!(g >= 0)) return erro(E.gasto, 'Escreva quanto gastou no anúncio, ou deixe vazio.');
+    if (!(v >= 0) || v % 1) return erro(E.vendas, 'Escreva quantas vendas vieram do anúncio, ou deixe vazio.');
+    var x = ads(a, c, g, v);
+    if (x.sobra <= 0) { p('Não anuncie este produto ainda', 'h3'); p('Sem anúncio nenhum ele já ' + (x.sobra < 0 ? 'perde ' + R(-x.sobra) + ' por venda' : 'fica no zero a zero') + '. Suba o preço ou baixe o custo antes.'); }
+    else {
+      p('Gaste até ' + R(x.sobra) + ' de anúncio por venda', 'h3'); p('Isso é um ACOS de ' + pct(x.acosMax) + '. Ponha no painel um número menor que esse para sobrar alguma coisa.');
+      if (g > 0 && !v) p('Você gastou ' + R(g) + ' e nenhuma venda veio do anúncio. Com esse dinheiro era preciso vender ' + Math.ceil(g / x.sobra - 1e-9) + ' para empatar.');
+      else if (g > 0) p('O seu ACOS está em ' + pct(x.acos) + '. Cada venda custou ' + R(x.porVenda) + ' de anúncio e ' + (x.fica < 0 ? 'deu prejuízo de ' + R(-x.fica) : 'deixou ' + R(x.fica)) + '. No total, o anúncio ' + (x.total < 0 ? 'tirou ' + R(-x.total) : 'deixou ' + R(x.total)) + '.');
+    }
+    auditor('Não sabe quanto pagou de comissão e envio? O Auditor lê a planilha e mostra venda por venda.');
+  }
+  function tik() {
+    var a = num(E.preco.value), k = opc(E.custo), cr = opc(E.criador);
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço do produto. Exemplo: 49,90');
+    if (!(k >= 0)) return erro(E.custo, 'Escreva quanto o produto custa, ou deixe vazio.');
+    if (!(cr >= 0 && cr <= 80)) return erro(E.criador, 'Escreva a comissão do criador, de 0 a 80, ou deixe vazio.');
+    var x = tiktok(a, E.frete.value === 'sim', cr, k), s = taxas(a, false).total;
+    p('O TikTok Shop fica com ' + R(cent(x.total - x.criador)), 'h3');
+    p('São ' + R(x.comissao) + ' de comissão, ' + R(x.item) + ' por item' + (x.frete ? ' e ' + R(x.frete) + ' do programa de frete' : '') + '.' + (x.criador ? ' O criador leva mais ' + R(x.criador) + '.' : ''));
+    if (k) p(x.sobra < 0 ? 'Com o custo do produto, você perde ' + R(-x.sobra) + ' por venda.' : 'Tirando o produto, sobram ' + R(x.sobra) + ' por venda, antes do imposto.');
+    p('Na Shopee, a taxa do mesmo preço seria ' + R(s) + '.');
+    var l = document.createElement('a'), q = document.createElement('p'); l.className = 'btn btn-primary'; l.href = '/calculadora-taxas-marketplace/'; l.textContent = 'Calcular por quanto anunciar'; q.appendChild(l); r.appendChild(q);
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

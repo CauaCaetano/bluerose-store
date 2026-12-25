@@ -62,3 +62,52 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 
 - Qual sistema serve para um salão, barbearia ou estética? O Jano (R$ 49/mês), com link para o cliente marcar sozinho, sinal no PIX e confirmação por WhatsApp.
 - Existe sistema de gestão barato e sem fidelidade para pequena empresa? Sim: todos os sistemas da Blue Rose são por assinatura mensal, sem fidelidade, com plano anual 20% mais barato e demonstração sem cadastro.
+
+## Ferramentas grátis (abrem no navegador, sem cadastro)
+
+- [Conferir a nota fiscal](https://bluerose-store.com/conferir-nota-fiscal/): Veja se a nota bate com o que o comprador pagou. Lê os XML que você já emitiu.
+- [Auditor de Margem](https://bluerose-store.com/auditor-margem/): Lê a planilha de vendas e aponta taxa cobrada errado, venda por venda, com o texto para pedir o estorno.
+- [Calculadora de taxas](https://bluerose-store.com/calculadora-taxas-marketplace/): Diz por quanto anunciar no Mercado Livre, na Shopee e no TikTok Shop, com comissão, taxa fixa, frete, imposto e anúncio já descontados.
+- [Frete do Mercado Livre](https://bluerose-store.com/frete-mercado-livre/): Digite o frete de uma venda e veja por qual peso ele foi cobrado. Sai com o texto para pedir nova medição.
+- [Peso cobrado na Shopee](https://bluerose-store.com/guias-seller/shopee-cobranca-adicional-de-frete-peso-como-contestar): Compare o pacote com o anúncio, veja se o desconto na carteira procede e copie o texto para contestar.
+- [Preciso de CNPJ em 2027?](https://bluerose-store.com/guias-seller/imposto-vendedor-marketplace-cpf-o-que-receita-diz#teste-cnpj): Quanto você vende e se já tem empresa. Diz se dá para seguir no CPF, abrir MEI ou precisa de mais.
+- [Quando o dinheiro cai](https://bluerose-store.com/guias-seller/shopee-quando-o-dinheiro-cai-garantia-carteira-saque): Coloque o dia da entrega e veja a data em que a Shopee ou o Mercado Livre libera o valor. Conta fim de semana e feriado na Shopee.
+- [Devolução: quem paga e até quando contestar](https://bluerose-store.com/guias-seller/devolucao-shopee-vendedor-reembolso-disputa-prazos): Diz quem paga o frete, a data-limite para reclamar e o texto pronto para enviar.
+- [Folga na reputação](https://bluerose-store.com/guias-seller/reputacao-mercado-livre-reclamacoes-cancelamentos-limites): Coloque vendas, reclamações e cancelamentos e veja quantas ainda cabem no verde do Mercado Livre.
+- [Sobra com cupom na Shopee](https://bluerose-store.com/guias-seller/cupom-do-vendedor-shopee-tipos-requisitos-moedas-quem-paga): Preço, custo e desconto viram a sobra por venda, já com a taxa da Shopee.
+- [Guias do vendedor](https://bluerose-store.com/guias-seller/): Tarifa, devolução, reputação, repasse e imposto, com número, fonte e data.
+- [MEI em 2027](https://bluerose-store.com/guias-seller/mei-2027-novo-limite-das-quem-passou-de-81-mil): Digite quanto vendeu em 2026 e veja se você continua no MEI ou se precisa pedir em janeiro.
+- [Margem na Shopee](https://bluerose-store.com/guias-seller/margem-de-lucro-shopee-como-calcular): Preço, custo e imposto. Sai quanto sobra e o preço mínimo para a sua margem.
+- [Limite de CPF na Shopee](https://bluerose-store.com/guias-seller/limites-vendedor-cpf-shopee-mercado-livre): Digite suas vendas e veja quanto falta para precisar de CNPJ.
+- [Taxa da Shopee](https://bluerose-store.com/guias-seller/taxas-shopee-2026-vendedor-cpf-cnpj): Digite o preço e o que descontaram. Mostra se cobraram a mais e dá o texto para reclamar.
+- [Anúncio pausado](https://bluerose-store.com/guias-seller/anuncio-pausado-inativo-mercado-livre-motivos-como-reativar): Marque o que diz o aviso e veja o que corrigir para o anúncio voltar no Mercado Livre.
+- [Pedido cancelado na Shopee](https://bluerose-store.com/guias-seller/cancelamento-pedido-shopee-comprador-tarifa-vendedor): Mostra se conta contra a loja e como pedir a tarifa de volta.
+- [Mercado Livre ou Shopee](https://bluerose-store.com/guias-seller/mercado-livre-ou-shopee-onde-sobra-mais-por-venda): O mesmo produto nos dois. Mostra onde sobra mais por venda.
+- [Full, Flex ou Coleta](https://bluerose-store.com/guias-seller/full-flex-coleta-mercado-livre-custo-real-qual-compensa): Custo por pedido em cada um, e quantas entregas o Flex precisa ter por dia.
+- [Pontos de penalidade](https://bluerose-store.com/guias-seller/pontos-de-penalidade-shopee-quanto-custa): Quanto a Shopee desconta, em que dia, e até quando dá para recorrer.
+- [Limite do anúncio pago](https://bluerose-store.com/guias-seller/product-ads-mercado-livre-quanto-custa-acos-quando-compensa): Preço e custos. Mostra até quanto gastar por venda e se a campanha deu lucro.
+- [Taxa do TikTok Shop](https://bluerose-store.com/guias-seller/taxas-tiktok-shop-brasil-vendedor-quanto-cobra): Quanto o TikTok cobra, com a comissão do criador, e quanto seria na Shopee.
+- [Extrato do banco](https://bluerose-store.com/anshar-extrato): Abra o arquivo do banco e veja quanto sobrou no mês.
+- [Planilha de serviços](https://bluerose-store.com/anshar-planilha): Mostra quem está na hora de chamar de novo, quem deve e quanto sobrou.
+- [Caderno](https://bluerose-store.com/anshar-caderno): Anote venda, gasto, fiado e serviço marcado do seu jeito. A soma sai na hora.
+- [Certificado de dedetização](https://bluerose-store.com/anshar-certificado): Preencha, confira e salve em PDF.
+- [Piso de frete ANTT](https://bluerose-store.com/piso-frete-antt/): Carga, eixos e distância. Sai o valor mínimo e a conta aberta.
+- [Tabela de frete de 2027](https://bluerose-store.com/piso-frete-antt/guias/tabela-frete-antt-2027-quando-muda): Sai até 20 de janeiro. Ponha o preço do diesel e veja quanto o piso da sua viagem pode mudar.
+- [Quem emite o CIOT](https://bluerose-store.com/piso-frete-antt/guias/ciot-o-que-e-quando-obrigatorio): Três perguntas sobre a viagem. Mostra quem tem de emitir, o tipo de carga e se o piso é conferido.
+- [Frete pago abaixo do piso](https://bluerose-store.com/piso-frete-antt/guias/multa-pagar-abaixo-piso-frete-antt): Piso e valor recebido. Sai quanto falta, o teto da indenização e a mensagem de cobrança.
+- [Pedágio que saiu do seu bolso](https://bluerose-store.com/piso-frete-antt/guias/vale-pedagio-obrigatorio-quem-paga): Frete, pedágio e dia da viagem. Sai a indenização que a lei prevê, o prazo e a mensagem pronta.
+- [Contrato de frete](https://bluerose-store.com/piso-frete-antt/guias/contrato-frete-caminhoneiro-autonomo-o-que-precisa-constar): Preencha a viagem e o contrato sai pronto para copiar, imprimir ou mandar no WhatsApp.
+- [Tempo de espera](https://bluerose-store.com/piso-frete-antt/tempo-de-espera/): Quanto cobrar pelo caminhão parado na carga ou na descarga.
+- [Carta de cobrança de estadia](https://bluerose-store.com/piso-frete-antt/carta-cobranca-estadia/): A carta sai pronta com a conta e a lei, para mandar a quem contratou o frete.
+- [MEI caminhoneiro 2027](https://bluerose-store.com/piso-frete-antt/guias/mei-caminhoneiro-2027-limite-valor-boleto): Digite quanto recebe de frete por mês e veja se cabe no limite e quanto fica o boleto.
+- [Frete por km](https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km): Distância, eixos e o valor que ofereceram. Mostra se dá o piso e quanto falta.
+- [Código do tipo de carga](https://bluerose-store.com/piso-frete-antt/guias/codigo-tipo-de-carga-ciot-mdfe-1-a-12): Diga como a carga viaja e veja o número que vai no CIOT e no MDF-e.
+- [Cliente em recuperação judicial?](https://bluerose-store.com/radar-recuperacao-judicial/): Procure pelo nome ou CNPJ nas publicações dos tribunais dos últimos 30 dias.
+- [Prazo para cobrar na recuperação](https://bluerose-store.com/radar-recuperacao-judicial/calculadora-prazos/): Digite as datas do edital. Sai o último dia para habilitar o crédito, impugnar a lista e contestar o plano.
+- [Cliente em recuperação ou falência](https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor): Marque o processo e quando vendeu. Mostra se a sua venda entra no plano e qual é o prazo.
+- [Dá para pedir a falência?](https://bluerose-store.com/radar-recuperacao-judicial/guias/pedir-falencia-cliente-que-nao-paga-art-94-protesto-40-salarios-minimos): Digite a dívida. Mostra se ela chega nos 40 salários mínimos ou quanto falta.
+- [A empresa está em recuperação?](https://bluerose-store.com/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia): Procure por nome ou CNPJ nas publicações recentes dos tribunais.
+- [Horários vagos](https://bluerose-store.com/calculadora-prejuizo-horarios-vagos): Quanto você perde por mês com cliente que falta.
+- [Mensagens de confirmação](https://bluerose-store.com/mensagem-confirmacao-horario-whatsapp): Doze textos prontos para copiar e mandar no WhatsApp.
+- [Preço por hectare](https://bluerose-store.com/hersa/calculadora/): Custo, preço mínimo e preço com margem da pulverização com drone.
+- [Preço por hectare do drone](https://bluerose-store.com/hersa/guia/quanto-cobrar-hectare-pulverizacao-drone): Área, custo do dia e distância. Sai quanto cobrar pelo serviço.
