@@ -16,6 +16,12 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   var raiz = (document.querySelector('script[src*="js/conta.js"]').getAttribute('src').split('js/conta.js')[0]) || '';
   var cliente = null;
 
+  // contagem anônima dos passos da compra (só +1 por dia, sem cookie, sem identificador): mostra onde as pessoas param
+  var contados = {};
+  function passo(n) {
+    if (contados[n] || navigator.webdriver || !/(^|\.)bluerose-store\.com$/.test(location.hostname)) return; contados[n] = 1;
+    try { fetch('https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/rpc/contar_pagina', { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5', Authorization: 'Bearer sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_pagina: '/compra/' + n, p_origem: '' }) }).catch(function () {}); } catch (e) { /* sem rede: segue */ }
+  }
   function sessaoGuardada() { try { var s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); return s && s.user ? s : null; } catch (e) { return null; } }
   function carregar(src) { return new Promise(function (ok, falha) { if (document.querySelector('script[src="' + src + '"]')) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = falha; document.head.appendChild(s); }); }
   // pico de acessos ou banco fora do ar: nada fica girando para sempre; a pessoa recebe um aviso claro e pode tentar de novo
@@ -142,6 +148,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
           if (r.error) throw r.error;
           // e-mail já cadastrado: com a confirmação ligada, o servidor não dá erro e devolve um usuário sem identidades (06/12)
           if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) { var ja = new Error('already registered'); throw ja; }
+          passo('conta-2-criou');
           try { window.brMedir && window.brMedir('conta'); } catch (x) { /* ok */ } 
           if (r.data.session) { marcarMenu(); dlg.close(); return resolver(r.data.session); }
           janela('<span class="eyebrow">Quase lá</span><h3 id="conta-t">Confirme o seu e-mail</h3><p class="conta-sub">Enviamos um link para <b>' + esc(v.email) + '</b>. Abra o link <b>neste mesmo aparelho</b> e você volta para cá, já com a conta ativa' + (localStorage.getItem('br-teste-pendente') ? ' e o teste continua de onde parou' : '') + '.</p><p class="conta-sub">Não chegou? Veja a caixa de spam ou promoções.</p><p class="conta-sub"><button type="button" class="btn btn-ghost" data-reenviar>Reenviar o link</button></p>');
@@ -170,6 +177,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   function exigirLogin(motivo) {
     return sb().then(function (c) { return c.auth.getSession(); }).then(function (r) {
       if (r.data.session) return registrarIndicacao(r.data.session);
+      passo('conta-1-janela');
       return new Promise(function (ok) { telaLogin('criar', motivo || 'Para continuar, entre ou crie a sua conta. É grátis e leva menos de um minuto.', ok); }).then(registrarIndicacao);
     });
   }
@@ -183,7 +191,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
   function pagar(produto, op) {
     op = op || {};
     return exigirLogin().then(function () { return chamar({ acao: 'iniciar', produto: produto, teste: !!op.teste, email_mp: op.emailMp || '' }); })
-      .then(function (j) { location.href = j.link; return j; });
+      .then(function (j) { passo(String(produto).replace(/^a-(sis-)?/, '') + '-3-pagamento'); location.href = j.link; return j; });
   }
 
   // ------------------------------------------------ Pix do Mercado Pago: QR Code na tela e liberação assim que o pagamento entra
@@ -255,7 +263,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     }).catch(function () { acessoCache = null; return {}; });
     return acessoCache;
   }
-  function assinarDireto(app, emailMp, produto) { return chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, email_mp: emailMp || '' }).then(function (j) { location.href = j.link; }); }
+  function assinarDireto(app, emailMp, produto) { return chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, email_mp: emailMp || '' }).then(function (j) { passo(app + '-3-pagamento'); location.href = j.link; }); }
   // a oferta de lançamento (50% nos 3 primeiros meses) foi encerrada em 17/10/2026
   function vagas() { return Promise.resolve(0); }
   // produto: plano diferente do básico do sistema (data-produto, ex.: a-sis-atria-pro). Quem já tem o Básico pode mudar para o Pro.
@@ -272,6 +280,7 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
     });
   }
   function teste(app, nome, mensal, direto, produto) {
+    passo(app + '-1-clicou-' + (direto ? 'assinar' : 'testar'));
     var pro = /-pro(-anual)?$/.test(produto || ''), anual = /-anual$/.test(produto || '');
     // guarda o pedido: quem confirma o e-mail ou entra com o Google volta para esta página e o teste abre sozinho (06/12/2026)
     try { localStorage.setItem('br-teste-pendente', JSON.stringify({ app: app, nome: nome, mensal: mensal, direto: !!direto, produto: produto || '', t: Date.now() })); } catch (x) { /* ok */ }
@@ -301,9 +310,9 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
       f.onsubmit = function (e) {
         e.preventDefault(); if (!f.reportValidity()) return;
         bt.disabled = true; bt.textContent = direto || !semCartao(app) ? 'Abrindo o Mercado Pago…' : 'Preparando o seu teste…'; erro.textContent = '';
-        (!direto && semCartao(app) ? comecarSemCartao(produto).then(function () { acessoCache = null; try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL' }); } catch (x) { /* ok */ } setTimeout(function () { location.href = urlApp(app); }, window.fbq ? 400 : 0); })
+        (!direto && semCartao(app) ? comecarSemCartao(produto).then(function () { acessoCache = null; passo(app + '-3-teste-comecou'); try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL' }); } catch (x) { /* ok */ } setTimeout(function () { location.href = urlApp(app); }, window.fbq ? 400 : 0); })
           : direto ? assinarDireto(app, f.mp.value.trim(), produto)
-          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL', predicted_ltv: mensal * 6 }); } catch (x) { /* ok */ } setTimeout(function () { location.href = j.link; }, window.fbq ? 400 : 0); })
+          : chamar({ acao: 'iniciar', produto: produto || 'a-sis-' + app, teste: true, email_mp: f.mp.value.trim() }).then(function (j) { passo(app + '-3-teste-cartao'); try { window.brMedir && window.brMedir('cartao'); } catch (x) { /* ok */ } try { window.brPixel && window.brPixel('StartTrial', { content_name: nome, value: mensal, currency: 'BRL', predicted_ltv: mensal * 6 }); } catch (x) { /* ok */ } setTimeout(function () { location.href = j.link; }, window.fbq ? 400 : 0); })
         ).catch(function (x) {
           bt.disabled = false; bt.textContent = direto ? 'Assinar agora' : 'Começar o teste grátis';
           if (x.dados && x.dados.sem_teste) {
