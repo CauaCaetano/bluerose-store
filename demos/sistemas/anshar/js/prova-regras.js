@@ -11,7 +11,7 @@ export function tirarData(linha, hoje) {
   return { resto: (linha.slice(0, m.index) + ' ' + linha.slice(m.index + m[0].length)).replace(/\b(vence|venceu|vencimento|para|até|dia|em)\s*$/i, ' ').replace(/\s+/g, ' ').trim(), data: `${a}-${dois(me)}-${dois(d)}` };
 }
 export function separar(texto, hoje) {
-  return String(texto || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200).map((linha) => {
+  return String(texto || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 1000).map((linha) => {
     const { resto, data } = tirarData(linha, hoje), [x] = lerDevedores(resto); if (x && !x.erro) return { tipo: 'deve', linha, nome: x.nome, telefone: x.telefone, valor: x.valor, data };
     return data && x?.nome && !/^\d+$/.test(x.nome) && !(x.valor > 0) ? { tipo: 'prazo', linha, nome: x.nome, data } : { tipo: 'ruim', linha, erro: x?.erro || 'falta o nome' };
   });
@@ -25,9 +25,9 @@ const COL = { valor: /\b(valor|deve|devendo|saldo|debito|total|aberto|preco)\b/,
 export function planilhaEmLinhas(linhas) {
   const lim = (linhas || []).filter((l) => l.some((c) => String(c ?? '').trim())), cab = lim.slice(0, 5).findIndex((l) => { const s = l.map(semAc); return s.some((c) => COL.nome.test(c)) && s.some((c) => COL.valor.test(c) || COL.data.test(c)); });
   const dataBR = (v) => { const d = dataISO(v); return /^\d{4}-\d\d-\d\d$/.test(d) ? d.split('-').reverse().join('/') : ''; }, num = (v) => { const s = String(v ?? '').replace(/R\$\s*/i, '').trim(); if (!s) return ''; const n = Number(/,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s); return n > 0 ? n.toFixed(2).replace('.', ',') : ''; };
-  if (cab < 0) return lim.slice(0, 200).map((l) => l.map((c) => String(c ?? '').trim()).filter(Boolean).join(' '));
+  if (cab < 0) return lim.slice(0, 1000).map((l) => l.map((c) => String(c ?? '').trim()).filter(Boolean).join(' '));
   const s = lim[cab].map(semAc), i = {}; for (const k of ['data', 'telefone', 'valor', 'nome']) i[k] = s.findIndex((c, n) => COL[k].test(c) && !Object.values(i).includes(n));
-  return lim.slice(cab + 1).map((l) => { const g = (k) => (i[k] >= 0 ? l[i[k]] : ''), n = String(g('nome') ?? '').trim(), v = num(g('valor')), d = dataBR(g('data')); return n && !/^total/i.test(n) && (v || d) ? [n, String(g('telefone') ?? '').trim(), d, v].filter(Boolean).join(' ') : ''; }).filter(Boolean).slice(0, 200);
+  return lim.slice(cab + 1).map((l) => { const g = (k) => (i[k] >= 0 ? l[i[k]] : ''), n = String(g('nome') ?? '').trim(), v = num(g('valor')), d = dataBR(g('data')); return n && !/^total/i.test(n) && (v || d) ? [n, String(g('telefone') ?? '').trim(), d, v].filter(Boolean).join(' ') : ''; }).filter(Boolean).slice(0, 1000);
 }
 // "Portão do Carlos" -> Carlos; sem nome de gente na linha, o serviço entra em "Cliente a confirmar"
 export const clienteDo = (s) => /\s(?:d[oae]s?|para(?: [oa])?)\s+(\p{Lu}[^\d]{1,60})$/u.exec(s)?.[1].trim() || 'Cliente a confirmar';

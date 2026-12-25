@@ -4,9 +4,9 @@
 // E fora delas: "Emitir nota" na venda rápida e no pedido. Na demonstração a emissão é simulada (sem rede), sempre em homologação.
 // NFS-e (nota de serviço, 12b e 12c): padrão nacional (/v2/nfsen) ou sistema próprio da prefeitura (/v2/nfse); o modo da empresa escolhe a rota. "Emitir nota de serviço" no pedido pronto/entregue e na mensalidade do contrato (Contas a receber),
 // tela Dados fiscais dos serviços, tela Notas de serviço do mês (lote das mensalidades dos contratos) e a parte de serviço na tela do emissor.
-import { esc, $$, ico, brl, dataBR, horaBR, hoje, plural, janela, confirma, toast, baixarCSV } from './util.js';
+import { esc, $$, ico, brl, dataBR, horaBR, hoje, plural, janela, confirma, toast, baixarCSV, qtdBR } from './util.js';
 import { S, por, pode, fila } from './dados.js';
-import { desenhar } from './app.js';
+import { desenhar, feito } from './app.js';
 import { executar, PROVEDORES, NATUREZA_NFSE, REGIME_ESPECIAL, lerNotaCompra, stDaCompra, CEST_OK, fmtCest } from './fiscal-nucleo.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo-fiscal.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'novo-fiscal.css'; document.head.append(l); }
@@ -244,12 +244,22 @@ export function blocoNota(P) {
   const lp = l.filter((x) => x.tipo !== 'nfse'), ls = l.filter((x) => x.tipo === 'nfse'), its = P.itens || [], tipoDe = (t) => its.some((i) => por('itens', i.item_id)?.tipo === t);
   return `${tipoDe('produto') || lp.length || !its.length ? blocoProduto(P, lp) : ''}${tipoDe('servico') || ls.length ? blocoServico(P, ls) : ''}`;
 }
+// nota de serviço grátis no emissor nacional do governo (gov.br/nfse): o Anshar deixa cada campo pronto para copiar
+const GOV = 'https://www.nfse.gov.br/EmissorNacional';
+export function notaGov(P) {
+  const c = por('clientes', P.cliente_id), serv = (P.itens || []).filter((i) => por('itens', i.item_id)?.tipo === 'servico' || !i.item_id), so = serv.length === (P.itens || []).length, v = so ? Number(P.total) : serv.reduce((a, i) => a + Number(i.qtd) * Number(i.preco), 0);
+  const L = [['CPF ou CNPJ do cliente', c?.documento], ['Nome do cliente', c?.nome], ['E-mail do cliente', c?.email], ['Data do serviço', dataBR(P.concluido_em || P.pronto_em || hoje())], ['O que foi feito', serv.map((i) => `${Number(i.qtd) === 1 ? '' : `${qtdBR(i.qtd)} x `}${i.descricao}`).join('; ')], ['Valor do serviço', brl(v).replace(/[^\d.,]/g, '')]];
+  janela({ titulo: 'Nota de serviço pelo site do governo', botao: 'Guardar o número', corpo: `<p>Emitir lá é de graça. Entre com a conta gov.br, copie cada campo daqui e emita.</p><p><a class="bt bt-cheio" href="${GOV}" target="_blank" rel="noopener">Abrir o site do governo</a></p>
+    <ul class="tz-l">${L.map(([t, x], k) => `<li class="tz-p"><span><small>${t}</small>${x ? esc(x) : '<span class="tarde">Falta no cadastro</span>'}</span>${x ? `<button type="button" class="bt" data-copia="${k}">Copiar</button>` : ''}</li>`).join('')}</ul>${so ? '' : '<p class="dica">Só os serviços entram nesta nota. Produto sai em nota de produto.</p>'}<label>Número da nota que saiu<input name="n" inputmode="numeric" maxlength="20" required></label><p class="dica">O número fica nos recados deste serviço. O código do serviço e o imposto são os que o seu contador passou.</p>`,
+    aoAbrir(d) { d.addEventListener('click', async (e) => { const b = e.target.closest('[data-copia]'); if (!b) return; try { await navigator.clipboard.writeText(String(L[b.dataset.copia][1])); b.textContent = 'Copiado'; } catch { b.textContent = 'Copie à mão'; } }); },
+    async envia(d) { const n = d.n.trim(); if (!n) throw new Error('Digite o número da nota.'); await S.api.inserir('notas', { pedido_id: P.id, texto: `Nota de serviço nº ${n}, emitida no site do governo.` }); await feito('Número da nota guardado nos recados'); } });
+}
 function blocoServico(P, l) {
   const viva = l.find((x) => x.situacao === 'autorizada') || l.find((x) => x.situacao === 'pendente'), ult = viva || l[0], pronto = ['pronto', 'concluido'].includes(P.etapa);
   return `<section class="bloco nf-bloco ${P.etapa === 'cancelado' && viva?.situacao === 'autorizada' ? 'urge' : ''}"><h2>Nota de serviço (NFS-e)</h2>
     ${ult ? `<p>NFS-e${ult.numero ? ` nº ${ult.numero}` : ''} ${etq(ult.situacao)}${ult.ambiente === 'homologacao' ? ' <span class="etq nf-teste">Teste</span>' : ''}</p>${ult.situacao === 'rejeitada' && ult.motivo ? `<p class="dica tarde">${esc(ult.motivo)}</p>` : ''}` : `<p class="nada">${pronto || P.etapa === 'cancelado' ? 'Este pedido ainda não tem nota de serviço.' : 'A nota de serviço sai quando o serviço estiver pronto ou entregue.'}</p>`}
     ${P.etapa === 'cancelado' && viva?.situacao === 'autorizada' ? '<p class="tarde">O pedido foi cancelado, mas a nota de serviço continua autorizada. Cancele a nota também.</p>' : ''}
-    <div class="pilha">${ult ? `<button class="bt" data-a="nfVer" data-id="${ult.id}">Ver a nota</button>` : ''}${!viva && pronto && podeEmitir() ? `<button class="bt ${ult ? '' : 'bt-pri'}" data-a="nfsEmitir">${ico('pedidos')}${ult ? 'Emitir de novo' : 'Emitir nota de serviço'}</button>` : ''}</div></section>`;
+    <div class="pilha">${ult ? `<button class="bt" data-a="nfVer" data-id="${ult.id}">Ver a nota</button>` : ''}${!viva && pronto && podeEmitir() ? `<button class="bt ${ult ? '' : 'bt-pri'}" data-a="nfsEmitir">${ico('pedidos')}${ult ? 'Emitir de novo' : 'Emitir nota de serviço'}</button><button class="bt" data-a="nfsGov">Emitir de graça no site do governo</button>` : ''}</div></section>`;
 }
 function blocoProduto(P, l) {
   const viva = l.find((x) => x.situacao === 'autorizada') || l.find((x) => x.situacao === 'pendente'), ult = viva || l[0];
@@ -261,6 +271,7 @@ function blocoProduto(P, l) {
 export const acoesNota = (P) => ({
   nfEmitir: () => emitirNota(P().id, () => { mudou(P().id); desenhar(true); }),
   nfsEmitir: () => emitirNfse({ pedidoId: P().id }, () => { mudou(P().id); desenhar(true); }),
+  nfsGov: () => notaGov(P()),
   nfVer: (b) => verNota(b.dataset.id, () => { mudou(P().id); desenhar(true); }),
 });
 

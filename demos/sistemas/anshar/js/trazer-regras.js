@@ -1,4 +1,5 @@
 // Começar sem digitar tudo: contas puras de "produtos da nota do fornecedor" e "lista de quem deve". Sem tela e sem banco (testes/trazer.test.mjs).
+import { mesmoFone } from './conversa-regras.js';
 import { lerNotaCompra } from './fiscal-nucleo.js';
 const liso = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const so = (s) => String(s || '').replace(/\D/g, '');
@@ -26,7 +27,7 @@ export function porUnidade(l, dentro = 1, sobre = 0) {
 
 // "Maria 120", "João Silva 16 99999-0000 85,50", "Ana; 1.250,00": o valor é o último número da linha, o telefone é o número com 10 ou 11 algarismos.
 export function lerDevedores(texto) {
-  return String(texto || '').split(/\r?\n/).map((t) => t.trim()).filter(Boolean).slice(0, 200).map((linha) => {
+  return String(texto || '').split(/\r?\n/).map((t) => t.trim()).filter(Boolean).slice(0, 1000).map((linha) => {
     let r = linha.replace(/[\t;|]+/g, ' ').replace(/R\$\s*/gi, ' ').replace(/\s+/g, ' ').trim(), valor = null, telefone = null;
     const v = /(?:^|[\s:=–-])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais)?$/i.exec(r);
     if (v && !/^\d{8,}$/.test(v[1]) && !/\d{4,5}[-\s]\d{4}$/.test(r)) { const s = v[1]; valor = c2(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s); r = r.slice(0, v.index).trim(); }
@@ -36,4 +37,5 @@ export function lerDevedores(texto) {
   });
 }
 // o mesmo cliente já existe? Pelo telefone (8 últimos algarismos) ou pelo nome igual
-export const achaCliente = (l, clientes) => { const t = so(l.telefone).slice(-8), n = liso(l.nome); return (t.length === 8 && clientes.find((c) => so(c.telefone).slice(-8) === t)) || clientes.find((c) => c.ativo !== false && liso(c.nome) === n) || null; };
+// telefone com o mesmo DDD manda; pelo nome, só se o telefone não for de outra pessoa
+export const achaCliente = (l, clientes) => { const n = liso(l.nome), vivos = clientes.filter((c) => c.ativo !== false); return clientes.find((c) => mesmoFone(c.telefone, l.telefone) === 'sim') || vivos.find((c) => liso(c.nome) === n && (!l.telefone || !c.telefone || mesmoFone(c.telefone, l.telefone))) || null; };
