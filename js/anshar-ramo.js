@@ -17,7 +17,7 @@
     distribuidora: ['Quem comprou e não pagou, o que acabou e quanto sobrou.', 'Cada cliente com o que levou, o que deve e quando vence. A cobrança já vai escrita para o WhatsApp.', 'Ver a distribuidora de exemplo', 'Distribuidora'],
     loja: ['Entregas do dia, quem te deve e quanto sobrou.', 'Venda, prazo de entrega e parcela de cada cliente no mesmo lugar, com o estoque baixando sozinho.', 'Ver a loja de exemplo', 'Loja de móveis e eletro'],
     petshop: ['Banhos do dia, vacina que vence e quem te deve.', 'Cada animal com ficha, próximo banho e próxima vacina. O lembrete ao dono já vai escrito para o WhatsApp.', 'Ver o pet shop de exemplo', 'Pet shop'],
-    salao: ['Quanto sobrou no mês, quem te deve e o que comprar.', 'Lance o que entrou e o que saiu escrevendo ou falando. O produto que está acabando aparece na lista.', 'Ver o salão de exemplo', 'Salão'],
+    salao: ['A agenda de cada profissional e quanto sobrou no mês.', 'Marque o horário escrevendo ou falando, e a confirmação já sai escrita para o WhatsApp. O dinheiro e o produto que está acabando ficam no mesmo lugar.', 'Ver o salão de exemplo', 'Salão'],
     sistema: ['Já tem sistema? Fique com ele e veja aqui o lucro e quem te deve.', 'Escolha o arquivo das notas que ele já gera, o mesmo do contador. Cada nota vira uma venda aqui, sem lançar de novo. A partir de R$ 29 por mês.', 'Somar quem me deve agora']
   };
   var raiz = document.querySelector('.ab-topo'), h1 = raiz.querySelector('h1'), sub = raiz.querySelector('.sub'), bt = raiz.querySelector('.ab-cola'), ab = document.getElementById('ab'), foto = document.getElementById('ab-foto'), img = foto.querySelector('img');
