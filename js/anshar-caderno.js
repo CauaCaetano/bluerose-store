@@ -40,6 +40,7 @@ $('#cd-limpar').addEventListener('click', () => troca([], 'Caderno vazio.'));
 // deixa a lista esperando neste aparelho; o sistema pede para conferir antes de trazer. O que já entrou (ok) não vai de novo.
 $('#cd-levar').addEventListener('click', () => { const n = l.filter((x) => !x.ok), t = linhasLista(n), mov = n.filter((x) => x.t === 'venda' || x.t === 'gasto'); try {
   if (t.length) localStorage.setItem('anshar-lista', JSON.stringify({ em: Date.now(), texto: t.join('\n'), ids: n.filter((x) => x.t === 'deve' || x.t === 'serv').map((x) => x.id) })); else localStorage.removeItem('anshar-lista');
-  if (mov.length) localStorage.setItem('anshar-mov', JSON.stringify({ em: Date.now(), mov })); else localStorage.removeItem('anshar-mov'); } catch { /* sem armazenamento */ } });
+  const t = JSON.parse(localStorage.getItem('anshar-mov') || 'null'), banco = (t && Array.isArray(t.mov) ? t.mov : []).filter((m) => m.k).map((m) => ({ ...m, dono: m.dono || t.dono, fila: m.fila || t.em })), fila = [...banco, ...mov.map((m) => ({ ...m, fila: Date.now() }))]; // o que veio do extrato continua esperando
+  if (fila.length) localStorage.setItem('anshar-mov', JSON.stringify({ em: Date.now(), mov: fila })); else localStorage.removeItem('anshar-mov'); } catch { /* sem armazenamento */ } });
 window.addEventListener('storage', (e) => { if (e.key === K) { l = ler(); pinta(); } });
 pinta();

@@ -18,7 +18,7 @@ export const grupoDe = (desc) => { const d = liso(desc); return G.find((g) => g[
 export const ehGiro = (desc) => GIRO.test(liso(desc));
 // linhas do banco -> cada uma com chave própria (repetir o arquivo dá a mesma chave), grupo e se conta ou não
 export function prepara(linhas) {
-  const n = new Map(); return linhas.map((x) => { const b = `${x.data}|${x.valor}|${liso(x.descricao).slice(0, 80)}`, k = (n.get(b) || 0) + 1; n.set(b, k); const g = grupoDe(x.descricao); return { k: `${b}|${k}`, dia: x.data, valor: c2(x.valor), texto: String(x.descricao || '').slice(0, 120), grupo: g[0], categoria: g[1], fora: ehGiro(x.descricao) }; });
+  const n = new Map(); return linhas.map((x) => { const b = `${x.conta || ''}|${x.data}|${x.valor}|${liso(x.descricao).slice(0, 80)}`, k = (n.get(b) || 0) + 1; n.set(b, k); const g = grupoDe(x.descricao); return { k: `${b}|${k}`, dia: x.data, valor: c2(x.valor), texto: String(x.descricao || '').slice(0, 120), grupo: g[0], categoria: g[1], fora: ehGiro(x.descricao) }; });
 }
 export const mesesDe = (l) => [...new Set(l.map((x) => x.dia.slice(0, 7)))].sort().reverse();
 export function doMes(l, mes) {
