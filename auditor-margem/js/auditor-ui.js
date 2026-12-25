@@ -74,7 +74,7 @@
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
   }
   function parametros() {
-    return { tetoML: Number($('teto-ml').value) || A.PADRAO.tetoML, tetoShopee: Number($('teto-sp').value) || A.PADRAO.tetoShopee };
+    return { tetoML: Number($('teto-ml').value) || A.PADRAO.tetoML, extraShopee: Number($('teto-sp').value) || 0 };
   }
 
   // ---------------------------------------------------------------- entrada
@@ -102,10 +102,10 @@
   // ---------------------------------------------------------------- desenho
   function desenhar() {
     var res = estado.res; $('resultado').hidden = false;
-    $('r-total').textContent = A.brl(res.total);
+    $('r-total').textContent = A.brl(res.totalAlta); $('r-conferir').textContent = A.brl(res.totalConferir);
     $('r-sub').textContent = res.achados.length
-      ? A.brl(res.totalAlta) + ' com alta confiança e ' + A.brl(res.totalConferir) + ' para conferir, em ' + res.achados.length + ' ocorrência(s).'
-      : 'Nenhuma cobrança fora do padrão nas regras aplicadas a esta planilha. Se for o relatório de vendas, experimente também o de faturamento.';
+      ? res.achados.length + (res.achados.length === 1 ? ' cobrança apontada.' : ' cobranças apontadas.') + ' O primeiro valor a própria planilha comprova. O segundo depende de você conferir o motivo antes de reclamar.'
+      : 'Nenhuma cobrança errada nas regras aplicadas a esta planilha. Se for o relatório de vendas, experimente também o de faturamento.';
     var ul = $('r-regras'); ul.textContent = '';
     Object.keys(res.porRegra).sort(function (a, b) { return res.porRegra[b].valor - res.porRegra[a].valor; }).forEach(function (k) {
       var r = res.porRegra[k];
@@ -150,7 +150,7 @@
   function desenharGratis() {
     var alvo = $('gratis-casos'), sec = $('sec-casos'); if (!alvo) return;
     alvo.textContent = '';
-    var top = estado.res.achados.slice().sort(function (a, b) { return b.valor - a.valor; }).slice(0, 2);
+    var top = estado.res.achados.slice(0, 2); // já vêm com prova primeiro, do maior para o menor
     sec.hidden = !top.length;
     top.forEach(function (a, i) {
       var pre = el('pre', { text: A.textoReclamacao(a) });
@@ -160,7 +160,7 @@
       });
       alvo.appendChild(el('article', { class: 'am-caso' }, [
         el('h3', { text: 'Caso ' + (i + 1) + ': ' + a.rotulo + ', ' + A.brl(a.valor) }),
-        el('p', { text: (a.plat === 'ml' ? 'Mercado Livre' : 'Shopee') + ', venda #' + a.venda + '. Confiança: ' + (a.conf === 'alta' ? 'alta' : 'conferir') + '. ' + a.detalhe }),
+        el('p', { text: (a.plat === 'ml' ? 'Mercado Livre' : 'Shopee') + ', venda #' + a.venda + '. Confiança: ' + (a.conf === 'alta' ? 'comprovada na planilha' : 'conferir antes de reclamar') + '. ' + a.detalhe }),
         el('p', { class: 'am-nota', text: 'Texto para o chamado:' }), pre, cp]));
     });
   }
@@ -193,7 +193,7 @@
       });
       det.appendChild(cp);
       tb.appendChild(el('tr', {}, [el('td', { text: (a.plat === 'ml' ? 'ML ' : 'Shopee ') + '#' + a.venda }), el('td', {}, [el('span', { text: a.rotulo }), el('small', { text: a.detalhe }), det]),
-        el('td', { class: 'n', text: A.brl(a.valor) }), el('td', { text: a.conf === 'alta' ? 'Alta' : 'Conferir' })]));
+        el('td', { class: 'n', text: A.brl(a.valor) }), el('td', { text: a.conf === 'alta' ? 'Comprovada' : 'Conferir' })]));
     });
     if (!res.achados.length) tb.appendChild(el('tr', {}, el('td', { colspan: '4', text: 'Nada para listar.' })));
     aberto.appendChild(el('div', { class: 'am-tab-rolagem' }, el('table', { class: 'am-tab' }, [

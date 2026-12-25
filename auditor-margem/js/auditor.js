@@ -8,7 +8,8 @@
   'use strict';
 
   var TOL = 0.5; // R$ de tolerância por arredondamento
-  var PADRAO = { tetoML: 23, tetoShopee: 30, margemAlvo: 20 };
+  // tetoML: o maior percentual das tabelas de 2026 (Premium). extraShopee: programas com taxa a mais em que a loja entrou.
+  var PADRAO = { tetoML: 19, extraShopee: 0, margemAlvo: 20 };
 
   // ---------------------------------------------------------------- utilidades
   function chave(s) {
@@ -188,21 +189,46 @@
   function txt(r, ix) { return ix == null || r[ix] == null ? '' : String(r[ix]).trim(); }
   function nm(r, ix) { return ix == null ? null : num(r[ix]); }
 
+  // ---------------------------------------------------------------- tabelas (as mesmas de /calculadora-taxas-marketplace/dados/tarifas.json)
+  // Custo fixo do Mercado Livre por unidade vendida abaixo de R$ 79 (o maior valor da faixa, para não acusar à toa).
+  function fixoML(unit) { return unit >= 79 ? 0 : unit >= 49 ? 8.75 : unit >= 19 ? 7.45 : Math.min(6.25, unit / 2); }
+  // Taxa da Shopee por unidade: percentual + taxa fixa da faixa de preço. Vale para pedido de março de 2026 em diante; antes disso devolve null.
+  function taxaShopee(unit, data) {
+    if (data != null && data < Date.UTC(2026, 2, 1)) return null;
+    if (unit >= 200) return unit * 0.14 + 26;
+    if (unit >= 100) return unit * 0.14 + 20;
+    if (unit >= 80) return unit * 0.14 + 16;
+    var fixa = data != null && data < Date.UTC(2026, 9, 1) ? 4 : 4.5;
+    return unit * 0.2 + Math.min(fixa, unit / 2);
+  }
+
   // ---------------------------------------------------------------- regras
   var ROTULOS = {
     cancelada_cobrada: 'Venda cancelada com cobrança sem estorno',
     devolucao_saldo: 'Devolução com saldo negativo para conferir',
-    tarifa_alta: 'Tarifa acima do teto que você definiu',
+    tarifa_alta: 'Tarifa acima do percentual do Mercado Livre',
+    tarifa_fora: 'Tarifa maior que a das outras vendas do mesmo anúncio',
     frete_fora: 'Frete bem acima do padrão do mesmo anúncio',
     cobranca_duplicada: 'Mesma cobrança lançada mais de uma vez',
     sem_venda: 'Cobrança sem venda associada',
     diferenca_medidas: 'Custo por diferença de medidas ou peso',
     tarifa_devolucao: 'Tarifa de devolução para conferir',
     shopee_cancelado: 'Pedido cancelado com taxas cobradas',
-    shopee_taxa_alta: 'Taxas acima do teto que você definiu'
+    shopee_taxa_alta: 'Taxa acima da tabela da Shopee'
   };
   function achado(o) { o.rotulo = ROTULOS[o.regra]; o.valor = arred(o.valor); return o; }
 
+  // compara a tarifa de cada venda com as outras do MESMO anúncio: é assim que aparece um Clássico de 14% cobrado a 19% numa venda só
+  function tarifasFora(lista, saida) {
+    if (lista.length < 4) return;
+    var med = mediana(lista.map(function (t) { return t.p; }));
+    lista.forEach(function (t) {
+      var dif = (t.p - med) * t.base;
+      if (t.alto || t.p - med < 0.015 || dif <= TOL) return;
+      saida.achados.push(achado(Object.assign({ regra: 'tarifa_fora', conf: 'conferir', valor: dif,
+        detalhe: 'Tarifa de ' + pct(t.p) + ' nesta venda (sem o custo fixo); nas outras vendas do mesmo anúncio o normal é ' + pct(med) + '. Diferença de ' + brl(dif) + '.' }, t.ctx)));
+    });
+  }
   function mediana(v) { var s = v.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 
   function analisarMLVendas(rows, rec, par, saida) {
@@ -220,15 +246,17 @@
         detalhe: 'Venda cancelada com saldo de ' + brl(total) + ' (tarifa de venda ' + brl(tar) + ', envio ' + brl(tarEnv) + ', reembolsos ' + brl(canc) + ').' }, ctx)));
       else if (devolvida && !cancelada && total < -TOL) saida.achados.push(achado(Object.assign({ regra: 'devolucao_saldo', conf: 'conferir', valor: Math.min(-total, Math.abs(tar) || -total),
         detalhe: 'Venda com devolução e saldo de ' + brl(total) + '. A tarifa de venda (' + brl(tar) + ') deveria voltar se a culpa não foi sua.' }, ctx)));
-      if (!cancelada && receita >= 79 && tar < 0) {
-        var esp = receita * par.tetoML / 100;
-        if (-tar - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: -tar - esp,
-          detalhe: 'Tarifa e impostos de ' + brl(-tar) + ' sobre receita de ' + brl(receita) + ' (' + pct(-tar / receita) + '), acima do teto de ' + String(par.tetoML).replace('.', ',') + '%.' }, ctx)));
+      var unid = nm(r, m.un) || 1, fixo = fixoML(receita / unid) * unid, alto = false;
+      if (!cancelada && !devolvida && receita > 0 && tar < 0) {
+        var esp = receita * par.tetoML / 100 + fixo; alto = -tar - esp > TOL;
+        if (alto) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: -tar - esp,
+          detalhe: 'Tarifa e impostos de ' + brl(-tar) + ' sobre receita de ' + brl(receita) + ' (' + pct(-tar / receita) + '). Com ' + String(par.tetoML).replace('.', ',') + '%' + (fixo ? ' mais o custo fixo' : '') + ', seriam no máximo ' + brl(esp) + '.' }, ctx)));
       }
       if (!cancelada) {
-        var k = anuncio || sku || titulo || '(sem anúncio)', g = porAnuncio[k] || (porAnuncio[k] = { chave: k, plat: 'ml', anuncio: anuncio, sku: sku, titulo: titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, fretes: [] });
+        var k = anuncio || sku || titulo || '(sem anúncio)', g = porAnuncio[k] || (porAnuncio[k] = { chave: k, plat: 'ml', anuncio: anuncio, sku: sku, titulo: titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, fretes: [], tars: [] });
         var un = nm(r, m.un) || 1;
         g.un += un; g.receita += receita; g.tarifas += -tar; g.frete += -tarEnv - recEnv; g.liquido += total; g.vendas++;
+        if (!devolvida && receita > 0 && tar < 0) g.tars.push({ p: (-tar - fixo) / receita, base: receita, ctx: ctx, alto: alto });
         if (tarEnv < 0) g.fretes.push({ v: -tarEnv, ctx: ctx, un: un });
       }
     });
@@ -242,12 +270,12 @@
             detalhe: 'Frete de ' + brl(f.v) + ' nesta venda; nas outras vendas do mesmo anúncio o valor típico é ' + brl(med * f.un) + '. Diferença de ' + brl((por - med) * f.un) + '.' }, f.ctx)));
         });
       }
-      delete g.fretes;
+      tarifasFora(g.tars, saida); delete g.tars; delete g.fretes;
     });
   }
 
   function analisarMLFat(rows, rec, par, saida) {
-    var m = rec.mapa, linhas = [], estornados = {}, porVenda = {}, porAnuncio = {};
+    var m = rec.mapa, linhas = [], estornados = {}, porVenda = {}, porAnuncio = {}, tars = {};
     rows.forEach(function (r) {
       var v = nm(r, m.valor); if (v == null) return;
       var det = txt(r, m.detalhe), dk = chave(det), ref = txt(r, m.estornada);
@@ -268,9 +296,10 @@
       else if (/devolu/.test(o.dk))
         saida.achados.push(achado(Object.assign({ regra: 'tarifa_devolucao', conf: 'conferir', valor: o.valor, detalhe: o.detalhe + ' de ' + brl(o.valor) + '. Contestável quando a devolução não foi culpa sua.' }, ctx)));
       if (/tarifa de venda/.test(o.dk) && o.preco) {
-        var base = o.preco * (o.qtd || 1), esp = base * par.tetoML / 100;
-        if (base >= 79 && o.valor - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: o.valor - esp,
-          detalhe: 'Tarifa de venda de ' + brl(o.valor) + ' sobre ' + brl(base) + ' (' + pct(o.valor / base) + '), acima do teto de ' + String(par.tetoML).replace('.', ',') + '%.' }, ctx)));
+        var base = o.preco * (o.qtd || 1), fixo = fixoML(o.preco) * (o.qtd || 1), esp = base * par.tetoML / 100 + fixo, alto = o.valor - esp > TOL;
+        if (alto) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: o.valor - esp,
+          detalhe: 'Tarifa de venda de ' + brl(o.valor) + ' sobre ' + brl(base) + ' (' + pct(o.valor / base) + '). Com ' + String(par.tetoML).replace('.', ',') + '%' + (fixo ? ' mais o custo fixo' : '') + ', seriam no máximo ' + brl(esp) + '.' }, ctx)));
+        (tars[o.anuncio || o.titulo] = tars[o.anuncio || o.titulo] || []).push({ p: (o.valor - fixo) / base, base: base, ctx: ctx, alto: alto });
       }
       if (o.venda && o.num) { var k = [o.venda, o.anuncio, o.dk, o.valor.toFixed(2)].join('|'); (dups[k] = dups[k] || []).push(o); }
       var ak = o.anuncio || o.titulo || '(sem anúncio)', g = porAnuncio[ak] || (porAnuncio[ak] = { chave: ak, plat: 'ml', anuncio: o.anuncio, sku: '', titulo: o.titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, _v: {} });
@@ -278,6 +307,7 @@
       g.tarifas += ehFrete ? 0 : o.valor; g.frete += ehFrete ? o.valor : 0;
       if (o.venda && !g._v[o.venda]) { g._v[o.venda] = 1; g.vendas++; g.un += o.qtd || 1; g.receita += (o.preco || 0) * (o.qtd || 1); }
     });
+    Object.keys(tars).forEach(function (k) { if (k) tarifasFora(tars[k], saida); });
     Object.keys(dups).forEach(function (k) {
       var l = dups[k]; if (l.length < 2) return;
       var o = l[0], unica = (o.qtd || 1) <= 1;
@@ -307,10 +337,14 @@
       saida.vendas.push({ id: id, data: o.data, receita: cancelado ? 0 : rc, cancelada: cancelado });
       if (cancelado && o.taxa > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_cancelado', conf: 'alta', valor: o.taxa,
         detalhe: 'Pedido cancelado com ' + brl(o.taxa) + ' em taxas (comissão, serviço e transação).' }, ctx)));
-      else if (!cancelado && rc >= 20 && o.taxa > 0) {
-        var esp = rc * par.tetoShopee / 100;
-        if (o.taxa - esp > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_taxa_alta', conf: 'conferir', valor: o.taxa - esp,
-          detalhe: 'Taxas de ' + brl(o.taxa) + ' sobre ' + brl(rc) + ' (' + pct(o.taxa / rc) + '), acima do teto de ' + String(par.tetoShopee).replace('.', ',') + '%.' }, ctx)));
+      else if (!cancelado && rc > 0 && o.taxa > 0) {
+        var un = 0, esp = o.itens.reduce(function (t, i) { var x = i.receita > 0 ? taxaShopee(i.receita / i.qtd, o.data) : 0; un += i.qtd; return t == null || x == null ? null : t + x * i.qtd; }, 0);
+        if (esp != null) {
+          esp += rc * (par.extraShopee || 0) / 100;
+          var folga = 3 * un; // vendedor CPF com mais de 450 pedidos em 90 dias paga R$ 3 a mais por item: isso não é erro
+          if (o.taxa - esp - folga > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_taxa_alta', conf: 'conferir', valor: o.taxa - esp - folga,
+            detalhe: 'Taxas de ' + brl(o.taxa) + ' sobre ' + brl(rc) + '. Pela tabela da faixa de preço seriam ' + brl(esp) + ', ou ' + brl(esp + folga) + ' para CPF com mais de 450 pedidos em 90 dias.' }, ctx)));
+        }
       }
       if (!cancelado) o.itens.forEach(function (i) {
         var k = i.sku || i.produto || '(sem identificação)', g = porItem[k] || (porItem[k] = { chave: k, plat: 'shopee', anuncio: '', sku: i.sku, titulo: i.produto, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0 });
@@ -376,6 +410,7 @@
     cancelada_cobrada: 'A venda foi cancelada e ficou uma cobrança sem estorno. Peço o estorno do valor de {v}.',
     devolucao_saldo: 'Houve devolução e a tarifa de venda não voltou por inteiro. Se a devolução não foi por culpa minha, peço a revisão e o estorno de {v}.',
     tarifa_alta: 'A tarifa cobrada ficou acima do percentual esperado para a categoria e o tipo de anúncio. Peço a conferência e o estorno da diferença de {v}.',
+    tarifa_fora: 'A tarifa desta venda saiu com percentual maior que o das outras vendas do mesmo anúncio. Peço a conferência e o estorno da diferença de {v}.',
     frete_fora: 'O frete desta venda saiu bem acima do valor das outras vendas do mesmo anúncio, com a mesma embalagem. Peço nova medição e o estorno da diferença de {v}.',
     cobranca_duplicada: 'A mesma cobrança foi lançada mais de uma vez para esta venda. Peço o estorno do valor duplicado, {v}.',
     sem_venda: 'Há uma cobrança sem número de venda associado. Peço que informem a origem ou estornem o valor de {v}.',
@@ -409,7 +444,7 @@
   }
 
   var API = { chave: chave, num: num, dat: dat, brl: brl, pct: pct, lerCSV: lerCSV, lerXLSX: lerXLSX, lerArquivo: lerArquivo, reconhecer: reconhecer,
-    novoResultado: novoResultado, analisarPlanilhas: analisarPlanilhas, finalizar: finalizar, margem: margem, precoNovo: precoNovo, textoReclamacao: textoReclamacao,
+    novoResultado: novoResultado, analisarPlanilhas: analisarPlanilhas, finalizar: finalizar, margem: margem, precoNovo: precoNovo, taxaShopee: taxaShopee, fixoML: fixoML, textoReclamacao: textoReclamacao,
     csvAchados: csvAchados, csvPrecos: csvPrecos, PADRAO: PADRAO, ROTULOS: ROTULOS };
   root.AuditorMargem = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

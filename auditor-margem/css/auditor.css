@@ -38,6 +38,7 @@
 .am-total { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: start; background: var(--am-tinta); color: #fff; border-radius: 12px; padding: 28px; }
 .am-rot { display: block; font-size: var(--fs-label); letter-spacing: var(--ls-rotulo); text-transform: uppercase; color: #dfe6f5; }
 .am-grande { display: block; font-family: var(--font-dado); font-size: clamp(2rem, 1.4rem + 3vw, 3.4rem); line-height: 1.1; margin: 8px 0; color: #fff; font-variant-numeric: tabular-nums; }
+.am-medio { display: block; font-family: var(--font-dado); font-size: clamp(1.35rem, 1.1rem + 1vw, 1.8rem); line-height: 1.2; margin: 4px 0 14px; color: #fff; font-variant-numeric: tabular-nums; }
 .am-total p { margin: 0; color: #f1ece1; line-height: 1.5; }
 .am-regras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .am-regras li { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; border-bottom: 1px solid rgba(255,255,255,.28); padding-bottom: 10px; color: #fff; }
