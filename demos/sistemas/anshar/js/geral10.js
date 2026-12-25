@@ -1,5 +1,6 @@
 // Anshar · geral, parte 10 (53-geral10.sql): Hoje em uma tela, fila de mensagens, passar o dia, taxa do cartão,
 // retirada do dono, devolução de compra paga do bolso, lista de compra e vale com o fornecedor.
+import { fechaDia, abertos, podeFechar } from './fecha-dia.js';
 import { esc, ico, brl, hoje, maisDias, dataCurta, horaBR, janela, toast, plural, zap, num, qtdBR } from './util.js';
 import { S, por, pode, tem, carregar, saldo, nomePessoa, falar, cobranca, mensagens, alvo } from './ponte.js';
 import { pixMensagem } from './geral8-regras.js';
@@ -32,8 +33,8 @@ export function hoje10() {
     + lin(mat.length, `<b>${mat.length}</b> ${mat.length === 1 ? 'material faltando' : 'materiais faltando'} para hoje e amanhã`, bt('g10material', 'Ver o que falta'))
     + lin(v.n, `<b>${brl(v.total)}</b> para devolver à equipe`, bt('g10devolver', 'Devolver'))
     + lin(d.entrou, `<b>${brl(d.entrou)}</b> entrou hoje`, vai('contas', 'Ver contas'));
-  const extra = (pode('vender') || pode('gestao')) && S.ctx.grava && S.ctx.equipe.length > 1 ? '<button class="link" data-a="g10passar">Alguém faltou? Passar o dia para outra pessoa</button>' : '';
-  return l || extra ? `<section class="bloco g10-hoje"><h2>Para resolver hoje</h2>${l ? `<ul class="g10-linhas">${l}</ul>` : '<p class="nada">Nada pendente por aqui.</p>'}${extra}</section>` : '';
+  const extra = (pode('vender') || pode('gestao')) && S.ctx.grava && S.ctx.equipe.length > 1 ? '<button class="link" data-a="g10passar">Alguém faltou? Passar o dia para outra pessoa</button>' : '', fecha = podeFechar() ? lin(abertos().length, `<b>${abertos().length}</b> ${abertos().length === 1 ? 'serviço em aberto' : 'serviços em aberto'} até hoje`, bt('fechaDia', 'Fechar o dia')) : '';
+  return l || extra || fecha ? `<section class="bloco g10-hoje"><h2>Para resolver hoje</h2>${l || fecha ? `<ul class="g10-linhas">${fecha}${l}</ul>` : '<p class="nada">Nada pendente por aqui.</p>'}${extra}</section>` : '';
 }
 function semTec() {
   const l = H.d?.sem_tecnico || [];
@@ -167,7 +168,7 @@ async function valeForn() {
 export const botaoLista = () => (pode('estoque') && S.ctx.grava ? '<button class="bt" data-a="g10lista">Lista para o fornecedor</button>' : '');
 export const botaoVale = () => ((pode('estoque') || pode('financeiro')) && S.ctx.grava ? '<button class="bt" data-a="g10vale">Vale com fornecedor</button>' : '');
 
-export const acoes10 = { g10semTec: semTec, g10material: material, g10devolver: () => devolver(), g10passar: passarDia, g10taxas: taxas, g10retirada: retirada, g10lista: () => listaFornecedor(), g10vale: () => valeForn() };
+export const acoes10 = { g10semTec: semTec, g10material: material, g10devolver: () => devolver(), g10passar: passarDia, fechaDia, g10taxas: taxas, g10retirada: retirada, g10lista: () => listaFornecedor(), g10vale: () => valeForn() };
 
 // ================================================================ rotas, menu e exemplo
 export const rotas = { fila: ['Fila de mensagens', 'zap', telaFila] };
