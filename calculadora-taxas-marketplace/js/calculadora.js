@@ -56,7 +56,8 @@
     var f = faixaDe(v, preco);
     var comissao = preco * f.pct;
     var fixo = f.metade ? Math.min(f.fixo, preco / 2) : f.fixo;
-    fixo += (f.extra || 0) * Math.min(1, preco / 12); /* o adicional do CPF e regressivo abaixo de R$ 12 */
+    /* adicional do CPF e regressivo abaixo de R$ 12; exemplos oficiais: item de R$ 10 paga 6,50 no total e de R$ 8 paga 6,00 */
+    if (f.extra) fixo += preco >= 12 ? f.extra : preco >= 10 ? 2 + (preco - 10) / 2 : Math.min(2, preco / 4);
     var frete = f.freteOn ? p.frete : 0;
     var imposto = preco * p.imposto / 100;
     var ads = preco * p.ads / 100;
