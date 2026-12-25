@@ -29,6 +29,13 @@ export const mensagens = (p) => { const c = por('clientes', p.cliente_id), v = {
   data: p.agendado ? `dia ${dataBR(p.agendado)} às ${new Date(p.agendado).toTimeString().slice(0, 5)}` : 'data a combinar' }; return Object.fromEntries(['orcamento', 'resposta', 'visita', 'caminho', 'pronto', 'resumo'].map((k) => [k, texto(k, { ...v, cliente: nome1(alvo(c, k)) })])); };
 export function falar(c, k, v = {}) { c = alvo(c, k); if (!c?.telefone) throw new Error('Cadastre o WhatsApp do cliente primeiro.'); zap(c.telefone, texto(k, { cliente: nome1(c), ...v })); }
 export const cobranca = (l) => { try { localStorage.setItem('anshar-cobrou:' + S.espaco, '1'); } catch { /* sem armazenamento */ } return cobranca0(l); };
+// tudo o que o cliente deve numa mensagem só: com mais de uma conta aberta, soma todas e cita a mais antiga
+export function cobraTudo(c) {
+  const deve = Number(S.resumo?.[c.id]?.deve || 0), l = S.D.lancamentos.filter((x) => x.cliente_id === c.id && x.tipo === 'entrada' && !x.pago_em && !x.estorno_de).sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1)), base = l.reduce((a, x) => a + Number(x.valor), 0);
+  if (l.length === 1 && Math.abs(base - deve) < 0.01) return cobranca(l[0]); const v = l.length && Math.abs(base - deve) < 0.01 ? l.reduce((a, x) => a + atualizado(x), 0) : deve;
+  try { localStorage.setItem('anshar-cobrou:' + S.espaco, '1'); } catch { /* sem armazenamento */ }
+  return falar(c, 'cobranca', { pix: pixMensagem(S.cfg, v), valor: brl(v), servico: l.length > 1 ? `${l.length} contas em aberto` : l[0] ? l[0].descricao.toLowerCase() : 'conta em aberto', vencimento: l.length > 1 ? `${dataBR(l[0].vencimento)} na mais antiga` : dataBR(l[0]?.vencimento || hoje()) });
+}
 const cobranca0 = (l) => falar(por('clientes', l.cliente_id), 'cobranca', { pix: pixMensagem(S.cfg, atualizado(l)), valor: brl(atualizado(l)), servico: l.descricao.toLowerCase(), vencimento: dataBR(l.vencimento) });
 export const opcoesForma = (sel = 'pix') => Object.entries(FORMAS).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
 
