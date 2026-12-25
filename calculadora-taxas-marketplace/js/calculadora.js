@@ -167,6 +167,16 @@
       $('tit-lucro').textContent = 'Lucro real no preço de ' + brl.format(p.precoAtual);
       txt.push('');
     }
+    // sem frete digitado, o preco do Mercado Livre a partir de R$ 79 sai baixo demais
+    var ml79 = p.frete === 0 && vs.some(function (v) {
+      if (v.canal !== 'ml') return false;
+      var r = temAlvo ? precoAlvo(v, p) : null;
+      return (r && r.preco >= T.ml.frete_vendedor_a_partir_de) || (temPreco && p.precoAtual >= T.ml.frete_vendedor_a_partir_de);
+    });
+    if (ml79) {
+      aviso.textContent = 'Falta o frete. No Mercado Livre, a partir de R$ 79 o envio sai do seu bolso e a conta está com frete R$ 0. Veja no seu anúncio quanto ele custa e digite acima.';
+      txt.push('Atenção: conta feita com frete R$ 0. No Mercado Livre, a partir de R$ 79 o frete é do vendedor.');
+    }
     txt.push('Confira os valores no painel do seu marketplace antes de fechar o preço. Calculadora: https://bluerose-store.com/calculadora-taxas-marketplace/');
     ultimoTexto = txt.join('\n');
     $('copiar').disabled = false;

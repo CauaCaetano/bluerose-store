@@ -118,3 +118,13 @@
 .pf header.nav { height: auto; min-height: 68px; }
 .pf header.nav .pf-topo { height: auto; min-height: 68px; }
 @media (max-width: 600px) { .pf .pf-links { gap: 6px 16px; font-size: 14px; } .pf .pf-topo { padding-block: 10px 12px; } }
+
+/* 25/12/2026: oferta x piso e carta de estadia */
+.pf-oferta { border-radius: 10px; padding: 14px 18px; margin: 0 0 16px; line-height: 1.55; border: 2px solid #101b36; background: #fff; color: #101b36; }
+.pf-oferta strong { display: block; font-size: 1.25rem; } .pf-oferta span { display: block; margin-top: 4px; }
+.pf-abaixo { border-color: #a3261b; } .pf-abaixo strong { color: #a3261b; } .pf-acima { border-color: #1d5b3c; } .pf-acima strong { color: #1d5b3c; }
+.ct-folha { white-space: pre-wrap; background: #fff; color: #101b36; border: 1px solid #cbbfa8; border-radius: 10px; padding: 26px 28px; line-height: 1.6; max-width: 760px; box-sizing: border-box; font: inherit; overflow-wrap: anywhere; }
+.ct-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; align-items: center; }
+@media print { body.ct > *:not(main), body.ct main > *:not(.ct-res), .ct-res > *:not(.ct-folha) { display: none !important; } body.ct, body.ct main { background: #fff !important; } .ct-folha { border: 0; padding: 0; max-width: none; } }
+#form-carta { align-items: end; } @media (min-width: 900px) { #form-carta { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 600px) { #tab-res { min-width: 0; width: 100%; font-size: .875rem; } #tab-res th, #tab-res td { padding: 9px 8px; } #tab-res .pf-total th, #tab-res .pf-total td { font-size: .95rem; } #tab-res .pf-n { white-space: nowrap; } }

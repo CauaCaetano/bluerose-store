@@ -23,8 +23,8 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=17">
-<link rel="stylesheet" href="css/piso.css?v=21122">
-<script src="js/piso.js?v=3" defer></script>
+<link rel="stylesheet" href="css/piso.css?v=25121">
+<script src="js/piso.js?v=25122" defer></script>
 <script src="js/alerta.js?v=1" defer></script>
 <script src="../js/conta.js?v=28" defer></script>
 <script src="js/piso-pro.js?v=1" defer></script>
@@ -32,7 +32,7 @@
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora do piso mínimo de frete ANTT 2026","url":"https://bluerose-store.com/piso-frete-antt/","applicationCategory":"BusinessApplication","operatingSystem":"Navegador","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"dateModified":"2026-12-08","publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Piso mínimo de frete ANTT","item":"https://bluerose-store.com/piso-frete-antt/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Como calcular o piso mínimo de frete da ANTT?","acceptedAnswer":{"@type":"Answer","text":"Piso = (distância em km × CCD) + CC. O CCD é o coeficiente de deslocamento, em reais por km, e o CC é o coeficiente de carga e descarga, em reais por viagem. Os dois vêm da tabela do Anexo II da Resolução ANTT 5.867/2020, conforme o tipo de carga e o número de eixos, e estão reajustados pela Portaria SUROC 22/2026. O pedágio não entra no piso: é somado por fora."}},{"@type":"Question","name":"Qual a diferença entre as tabelas A, B, C e D?","acceptedAnswer":{"@type":"Answer","text":"A: o transportador entra com o veículo e o implemento (carreta, baú), ou é caminhão simples. B: contrata-se só o veículo automotor, e o implemento é do contratante. C e D são as mesmas situações, mas para operações de alto desempenho. A maior parte dos fretes de carga lotação usa a tabela A."}},{"@type":"Question","name":"O retorno vazio sempre entra no piso?","acceptedAnswer":{"@type":"Answer","text":"Não. O retorno vazio é obrigatório só no transporte de contêineres e para frotas dedicadas ou fidelizadas por razão sanitária ou certificação que limite o produto transportado. Nesse caso soma-se ao piso de ida 0,92 × distância de retorno × CCD. Se houver nova carga na volta, ela é outra operação, com piso próprio, e não se cobra retorno vazio na primeira."}},{"@type":"Question","name":"O que acontece se eu pagar abaixo do piso?","acceptedAnswer":{"@type":"Answer","text":"Segundo a ANTT, quem responde é o contratante ou subcontratante: pode ser autuado e ter de indenizar o transportador, além de outras penalidades da Lei 13.703/2018. O caminhoneiro autônomo (TAC) não é multado por aceitar frete abaixo do piso. O valor pago e o contratado precisam bater com o que está no CIOT e nos documentos fiscais."}},{"@type":"Question","name":"Quando a ANTT atualiza o piso mínimo?","acceptedAnswer":{"@type":"Answer","text":"Ordinariamente até 20 de janeiro e 20 de julho de cada ano, e fora desse calendário sempre que o diesel oscilar mais de 5%. A Portaria SUROC 22/2026, em vigor desde 30/09/2026, usou o diesel S10 a R$ 7,33 por litro. Esta calculadora usa essa tabela e mostra a data de conferência."}},{"@type":"Question","name":"O resultado da calculadora vale como cálculo oficial?","acceptedAnswer":{"@type":"Answer","text":"É uma conta conferida com a calculadora oficial da ANTT (calculadorafrete.antt.gov.br) em 3 casos, mas não substitui a norma. Confira o valor final na calculadora da ANTT antes de fechar o frete ou emitir o CIOT, e use a distância e a configuração de eixos da operação real."}}]}]</script>
 <link rel="stylesheet" href="../css/veja-tambem.css?v=1">
 <script src="/js/site.js?v=28" defer></script>
-<link rel="stylesheet" href="/css/moldura.css?v=1">
+<link rel="stylesheet" href="/css/moldura.css?v=2">
 </head>
 <body class="pf">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -50,17 +50,18 @@
       <a href="/ferramentas/">Ferramentas</a>
       <a href="/#precos">Preços</a>
       <a href="/sobre">Quem somos</a>
+      <a class="nav-conta" href="/conta">Entrar</a>
       <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/piso-frete-antt/" aria-current="page">Calculadora do piso</a><a href="/piso-frete-antt/tabelas/">Tabelas por carga</a><a href="/piso-frete-antt/tempo-de-espera/">Tempo de espera</a><a href="/piso-frete-antt/guias/">Guias do frete</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/piso-frete-antt/" aria-current="page">Calculadora do piso</a><a href="/piso-frete-antt/tabelas/">Tabelas por carga</a><a href="/piso-frete-antt/tempo-de-espera/">Tempo de espera</a><a href="/piso-frete-antt/carta-cobranca-estadia/">Carta de cobrança</a><a href="/piso-frete-antt/guias/">Guias do frete</a></div></nav>
 
 <main id="conteudo">
   <section class="wrap pf-hero">
     <span class="eyebrow">Ferramenta grátis · Transporte rodoviário de cargas</span>
     <h1>Calculadora piso mínimo de frete ANTT 2026</h1>
-    <p class="pf-sub">O embarcador ofereceu um valor e você não sabe se está abaixo do piso. Escolha o tipo de carga, os eixos, a distância e a tabela (A, B, C ou D). A conta sai aberta: distância × CCD + CC, com o retorno vazio quando ele é obrigatório. Dá para copiar o resultado e colar no contrato ou na mensagem ao motorista. É grátis e não pede cadastro.</p>
+    <p class="pf-sub">Digite quanto ofereceram, a carga, os eixos e a distância. Você vê o piso da viagem, a conta aberta e quanto falta. É grátis e não pede cadastro.</p>
     <p class="pf-data">Coeficientes da Portaria SUROC 22/2026, em vigor desde <span id="data-vig">30 de setembro de 2026</span>. Conferido em 8 de dezembro de 2026.</p>
     <p class="pf-aviso"><b>Confira antes de fechar o frete.</b> A conta foi testada contra a <a href="https://calculadorafrete.antt.gov.br/" rel="noopener">calculadora oficial da ANTT</a>, mas a norma é a da ANTT. O piso não inclui pedágio, que deve ser somado. Nada do que você digita no cálculo sai do seu navegador.</p>
   </section>
@@ -74,12 +75,14 @@
       <label for="km">Distância (km)<small>A distância da viagem contratada.</small><input id="km" type="text" inputmode="decimal" placeholder="ex.: 500"></label>
       <label class="pf-check" for="rv"><input id="rv" type="checkbox">Retorno vazio obrigatório<small>Só contêiner e frotas dedicadas por razão sanitária ou certificação. Se há carga na volta, é outra operação.</small></label>
       <label for="km-ret" id="bloco-ret" hidden>Distância do retorno (km)<small>Em branco, usa a mesma da ida.</small><input id="km-ret" type="text" inputmode="decimal" placeholder="igual à ida"></label>
+      <label for="oferta">Quanto ofereceram (R$)<small>Opcional. O valor do frete, sem o pedágio.</small><input id="oferta" type="text" inputmode="decimal" placeholder="ex.: 2800"></label>
       <div><button type="submit" class="btn btn-primary">Calcular o piso</button></div>
     </form>
     <p class="pf-msg" id="aviso-form" role="status" aria-live="polite"></p>
 
     <div class="pf-res" id="res" hidden>
       <h2>2. O piso mínimo</h2>
+      <p class="pf-oferta" id="oferta-res" hidden></p>
       <div class="pf-tw"><table id="tab-res"></table></div>
       <p id="nota-eixo" hidden>A tabela da ANTT não tem 8 eixos. A regra oficial manda usar a quantidade imediatamente inferior, que é 7.</p>
       <p>Pedágio não está nesse valor: some por fora, pago na forma da Lei 10.209/2001. Tributos, lucro e despesas entram por negociação.</p>
@@ -132,7 +135,7 @@
 
     <aside class="pf-ciot" aria-labelledby="t-ciot">
       <h2 id="t-ciot">CIOT e multa: o que muda se o frete ficar abaixo do piso</h2>
-      <p>O contratante é quem responde por pagar abaixo do piso: pode ser autuado e ter de indenizar o transportador. O motorista autônomo não é multado por aceitar. O CIOT, o MDF-e, o CT-e e o contrato precisam mostrar o mesmo valor, e o CIOT sem vínculo com o MDF-e também gera penalidade. Valores e prazos de multa estão na Lei 13.703/2018 e na regulamentação da ANTT: confira lá antes de contratar.</p>
+      <p>O contratante é quem responde por pagar abaixo do piso: pode ser autuado e ter de indenizar o transportador em até 2 vezes o piso da viagem (<a href="https://www.planalto.gov.br/ccivil_03/_Ato2015-2018/2018/Lei/L13703.htm" rel="noopener">Lei 13.703/2018, art. 5º, § 4º</a>, com o texto da Lei 15.485/2026). O motorista autônomo não é multado por aceitar. O CIOT, o MDF-e, o CT-e e o contrato precisam mostrar o mesmo valor, e o CIOT sem vínculo com o MDF-e também gera penalidade. Valores e prazos de multa estão na Lei 13.703/2018 e na regulamentação da ANTT: confira lá antes de contratar.</p>
     </aside>
 
 <aside class="pf-cta" id="alerta">

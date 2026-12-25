@@ -1,6 +1,6 @@
 """Põe o mesmo menu e o mesmo rodapé em todas as páginas públicas. Uso: python -X utf8 ferramentas/moldura.py"""
 import glob, re
-V = '1'
+V = '2'
 PULA = ('demos/', 'node_modules/', 'anshur/', 'app/', 'anshar/', 'portfolio/', 'test-results/', 'testes/', 'supabase/', 'i18n/', 'reportpdf/', 'c/', 'sair/', 'agendar/', 'cardapio/', 'baixar/', 'video/', 'radar-recuperacao-judicial/', 'parceiros/')
 SO = ('privacy-en', 'terms-en', 'lab-en')
 CABECA = '''<header class="nav">
@@ -53,7 +53,7 @@ RODAPE = '''<footer class="rodape-site rd">
   </div>
 </footer>'''
 SUB = {
-  'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/guias/', 'Guias do frete')],
+  'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/carta-cobranca-estadia/', 'Carta de cobrança'), ('/piso-frete-antt/guias/', 'Guias do frete')],
   'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
 }
 SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/guias-seller/', 'Guias do vendedor')]
@@ -72,7 +72,7 @@ for f in sorted(glob.glob('**/*.html', recursive=True)):
     s = o = open(f, encoding='utf-8', newline='').read()
     if '<header class="nav"' not in s or '<footer class="rodape-site' not in s: continue
     u = aqui(f)
-    menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>'])
+    menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="nav-conta" href="/conta">Entrar</a>', '<a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>'])
     cab = CABECA % menu
     for p, l in SUB.items():
         if f.startswith(p): cab += '\n<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap">' + ''.join(link(h, t, u) for h, t in l) + '</div></nav>'

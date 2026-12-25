@@ -17,6 +17,7 @@
     s = String(s == null ? '' : s).trim().replace(/\s/g, '');
     if (!s) return NaN;
     if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 2.800 = dois mil e oitocentos
     return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
   }
   function arred(v) { return Math.round(v * 100 + 1e-7) / 100; }
@@ -76,6 +77,7 @@
       texto.push('Retorno vazio: 0,92 x ' + kmf.format(kmRet) + ' x ' + n4.format(ccd) + ' = ' + brl.format(vol));
       texto.push('Piso total: ' + brl.format(total));
     }
+    comparar(total, texto);
     texto.push('Sem pedágio, que deve ser somado. Calculadora Blue Rose, confira em calculadorafrete.antt.gov.br');
     tb.appendChild(corpo);
     ultimoTexto = texto.join('\n');
@@ -84,6 +86,27 @@
     $('nota-eixo').hidden = eixos !== 8;
     $('res').hidden = false; $('copiar').disabled = false;
     $('copiar-st').textContent = '';
+  }
+
+  // oferta x piso (Lei 13.703/2018, art. 5, par. 4, na redacao da Lei 15.485/2026: ate 2 vezes o piso)
+  function comparar(total, texto) {
+    var p = $('oferta-res'); if (!p) return;
+    var v = $('oferta').value.trim(), of = lerNum(v.replace(/R\$/i, ''));
+    p.hidden = v === ''; p.className = 'pf-oferta'; p.textContent = '';
+    if (v === '') return;
+    if (!(of > 0)) { p.appendChild(el('strong', 'Confira o valor oferecido.')); return; }
+    var falta = arred(total - of);
+    if (falta > 0) {
+      p.classList.add('pf-abaixo');
+      p.appendChild(el('strong', 'Abaixo do piso: faltam ' + brl.format(falta) + '.'));
+      p.appendChild(el('span', 'Ofereceram ' + brl.format(of) + ' e o piso é ' + brl.format(total) + ', sem pedágio. Quem contrata abaixo do piso pode ter de indenizar o transportador em até 2 vezes o piso da viagem, além da multa.'));
+      texto.push('Oferta: ' + brl.format(of) + '. Faltam ' + brl.format(falta) + ' para o piso (Lei 13.703/2018, art. 5º, § 4º).');
+    } else {
+      p.classList.add('pf-acima');
+      p.appendChild(el('strong', falta === 0 ? 'A oferta é igual ao piso.' : 'A oferta passa do piso em ' + brl.format(-falta) + '.'));
+      p.appendChild(el('span', 'Confira se o pedágio está por fora. Se ele estiver dentro da oferta, tire o pedágio e calcule de novo.'));
+      texto.push('Oferta: ' + brl.format(of) + ', igual ou acima do piso.');
+    }
   }
 
   function copiar() {
