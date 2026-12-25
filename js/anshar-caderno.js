@@ -1,6 +1,7 @@
 // Anshar · caderno sem conta: a pessoa anota venda, gasto, fiado e serviço com os dados dela. Tudo fica neste aparelho (localStorage); nada é enviado.
 import { lerNota, somar, linhasLista, planilha } from '../demos/sistemas/anshar/js/caderno-regras.js?v=1';
 import { porAlgarismo } from '../demos/sistemas/anshar/js/rapido-regras.js';
+import { lembrar, daTempo } from './lembrete-ics.js?v=1';
 const K = 'anshar-caderno', $ = (s) => document.querySelector(s), brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }), data = (d) => d.split('-').reverse().slice(0, 2).join('/');
 const el = (n, txt, cl) => { const e = document.createElement(n); if (txt != null) e.textContent = txt; if (cl) e.className = cl; return e; };
@@ -23,7 +24,7 @@ function pinta() {
   const dl = el('dl'), n = (a, v, cl) => { const d = el('div'); d.append(el('dt', a), el('dd', brl(v), cl)); dl.append(d); };
   n(c.ficou < 0 ? 'Faltou neste mês' : 'Ficou com você neste mês', Math.abs(c.ficou), c.ficou < 0 ? 'mal' : 'bom'); n('Entrou', c.entrou); n('Saiu', c.saiu); n('Falta receber', c.falta); r.append(dl);
   const tira = (x) => bt('Apagar', () => troca(l.filter((y) => y.id !== x.id), 'Apagado.')), levado = (x) => (x.ok ? ', já está no Anshar' : '');
-  if (c.servs.length) r.append(bloco('Serviços para fazer', c.servs.map((x) => linha(x.texto, (x.dia < h ? `era para ${data(x.dia)}` : x.dia === h ? 'é para hoje' : `para ${data(x.dia)}`) + (x.hora ? ` às ${x.hora}` : '') + levado(x), '', x.dia < h, [bt('Já fiz', () => troca(l.filter((y) => y.id !== x.id), 'Serviço feito. Se recebeu, anote: vendi 80.')), tira(x)]))));
+  if (c.servs.length) r.append(bloco('Serviços para fazer', c.servs.map((x) => linha(x.texto, (x.dia < h ? `era para ${data(x.dia)}` : x.dia === h ? 'é para hoje' : `para ${data(x.dia)}`) + (x.hora ? ` às ${x.hora}` : '') + levado(x), '', x.dia < h, [bt('Já fiz', () => troca(l.filter((y) => y.id !== x.id), 'Serviço feito. Se recebeu, anote: vendi 80.')), ...(daTempo(x) ? [bt('Me lembrar no celular', () => lembrar(x))] : []), tira(x)]))));
   if (c.devem.length) r.append(bloco('Quem te deve', c.devem.map((x) => linha(x.nome, (x.vence ? (x.vence < h ? `venceu em ${data(x.vence)}` : `vence em ${data(x.vence)}`) : `desde ${data(x.dia)}`) + levado(x), brl(x.valor), x.vence && x.vence < h, [bt('Cobrar', () => cobrar(x)), bt('Pagou', () => troca([...l.filter((y) => y.id !== x.id), ...(x.ok ? [] : [{ id: novo(), em: Date.now(), t: 'venda', texto: `${x.nome} pagou`, valor: x.valor, dia: h }])], x.ok ? 'Tirado do caderno. Dê baixa no Anshar também.' : `${x.nome} pagou ${brl(x.valor)}.`)), tira(x)]))));
   if (c.movs.length) { r.append(bloco('O que entrou e saiu', c.movs.slice(0, 15).map((x) => linha(x.texto, `${x.t === 'venda' ? 'Entrou' : 'Saiu'} ${x.dia === h ? 'hoje' : 'em ' + data(x.dia)}${levado(x)}`, brl(x.valor), false, [tira(x)])))); if (c.movs.length > 15) r.append(el('p', `E mais ${c.movs.length - 15}. Tudo está na planilha.`)); }
 }
