@@ -969,7 +969,7 @@ document.addEventListener('click', (e) => {
   const rd = el.closest('[data-res-dia]'); if (rd) { res = { ...res, modo: 'dia', d: Number(rd.dataset.resDia) }; return; }
   const d = el.closest('[data-dia]'); if (d) { dia = Number(d.dataset.dia); mostra(); return; }
   const nv = el.closest('[data-novo-dia]'); if (nv) { rasc = { ...RASC(), dia: Number(nv.dataset.novoDia) }; location.hash = '#novo'; return; }
-  const mc = el.closest('[data-marca-cli]'); if (mc) { const c = db.clientes.find((x) => x.id === mc.dataset.marcaCli); rasc = { ...RASC(), cli: c.nome, tel: c.tel || '', serv: db.servicos.some((s) => s.id === c.serv) ? c.serv : RASC().serv }; location.hash = '#novo'; return; }
+  const mc = el.closest('[data-marca-cli]'); if (mc) { const c = db.clientes.find((x) => x.id === mc.dataset.marcaCli); if (!c) return; rasc = { ...RASC(), cli: c.nome, tel: c.tel || '', serv: db.servicos.some((s) => s.id === c.serv) ? c.serv : RASC().serv }; location.hash = '#novo'; return; }
   const ec = el.closest('[data-edita-cli]'); if (ec) { ACOES['edita-cli'](ec.dataset.editaCli); return; }
   const fi = el.closest('[data-ficha]'); if (fi) { abreFicha(fi.dataset.ficha); return; }
   const mid = el.closest('[data-ver-mid]'); if (mid) { verMidia(mid.dataset.verMid); return; }

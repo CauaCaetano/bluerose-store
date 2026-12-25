@@ -102,8 +102,8 @@ function ligarMarca(d) {
   $('[data-pdf-exemplo]').addEventListener('click', async (e) => {
     const a = (d.aplicacoes || []).find((x) => x.status === 'concluida' && x.lacre) || (d.aplicacoes || []).find((x) => x.status === 'concluida');
     if (!a) { toast('Encerre uma aplicação para ver o PDF de exemplo.', true); return; }
-    e.currentTarget.disabled = true;
-    try { const r = await pdfRelatorio(d, a, {}); await entregar(r.blob, r.nome, {}); } catch (x) { toast('Não consegui gerar o PDF.', true); } finally { e.currentTarget.disabled = false; }
+    const b = e.currentTarget; b.disabled = true;
+    try { const r = await pdfRelatorio(d, a, {}); await entregar(r.blob, r.nome, {}); } catch (x) { toast('Não consegui gerar o PDF.', true); } finally { b.disabled = false; }
   });
 }
 // exportação: trajetos guardados fora do documento e anexos vêm da fila (armazém do aparelho), quando houver

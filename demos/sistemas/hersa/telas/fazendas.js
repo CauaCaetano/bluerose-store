@@ -95,7 +95,7 @@ const depoisFazenda = (id) => {
   }
   const busca = $('#busca-lugar');
   if (busca) busca.addEventListener('submit', async (e) => {
-    e.preventDefault(); const q = busca.q.value.trim(); if (!q) return;
+    e.preventDefault(); const q = busca.q.value.trim(); if (!q) { busca.q.focus(); return; }
     const bt = busca.querySelector('button'); bt.disabled = true;
     const r = await buscarLugar(`${q}, Brasil`); bt.disabled = false;
     if (r) irPara(r); else toast('Não achei esse lugar. Tente o nome da cidade ou do povoado.', true);
