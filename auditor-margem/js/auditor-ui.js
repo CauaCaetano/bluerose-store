@@ -20,7 +20,7 @@
   function msg(t, erro) { var m = $('pago-msg'); if (!m) return; m.textContent = t; m.classList.toggle('erro', !!erro); }
   // pergunta ao banco se a conta logada tem assinatura (ou teste) valendo; falha de rede nunca libera
   function consultarAcesso() {
-    return window.BR_CONTA.sb().then(function (c) { return c.rpc('auditor_margem_acesso'); }).then(function (r) {
+    return window.BR_CONTA.sb().then(ouvirConta).then(function (c) { return c.rpc('auditor_margem_acesso'); }).then(function (r) {
       if (r.error) throw r.error;
       acesso = r.data && r.data.ativo === true ? { ativo: true, status: r.data.status, ate: r.data.ate } : { ativo: false };
       return acesso;
@@ -29,10 +29,15 @@
   function trocarDono() {
     var s = window.BR_CONTA && window.BR_CONTA.sessao(), d = s && s.user && s.user.id;
     if (!d && assinaturaAtiva() && !acesso.ativo) d = 'teste-local';
-    d = d || null; if (d === dono) return;
-    dono = d; AC.usar(d); lista = AC.lerLista(); estado.custos = {};
+    d = d || null; if (d === dono) return false;
+    // havia uma conta aberta e ela mudou: some com tudo da tela e recarrega zerado, sem nada da pessoa anterior na memória
+    if (dono) { dono = null; lista = []; estado.res = null; estado.custos = {}; ultimos = []; acesso = { ativo: false }; campo.value = ''; $('resultado').hidden = true; $('sec-acompanha').hidden = true; location.reload(); return true; }
+    dono = d; AC.usar(d); lista = AC.lerLista(); estado.custos = {}; return false;
   }
-  function liberarSePago() { trocarDono(); if (estado.res) { carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); } desenharLista(); }
+  var ouvindo = false;
+  // entrar ou sair nesta mesma aba também troca o dono (fora do retorno do Supabase, que não aceita chamada dentro dele)
+  function ouvirConta(c) { if (!ouvindo) { ouvindo = true; c.auth.onAuthStateChange(function () { setTimeout(function () { if (!trocarDono()) desenharLista(); }, 0); }); } return c; }
+  function liberarSePago() { if (trocarDono()) return; if (estado.res) { carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); } desenharLista(); }
   // botão "ver versão completa": exige login, confere a assinatura; sem assinatura abre o teste grátis de 7 dias
   var ocupado = false;
   function verCompleto() {
@@ -40,7 +45,7 @@
     if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
     ocupado = true; $('assinar').disabled = true; msg('Abrindo a sua conta…');
     window.BR_CONTA.exigirLogin('Para ver a versão completa do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
-      .then(function () { msg('Conferindo a sua assinatura…'); return consultarAcesso(); })
+      .then(function () { trocarDono(); msg('Conferindo a sua assinatura…'); return consultarAcesso(); })
       .then(function (a) {
         if (a.ativo) { msg(''); liberarSePago(); return; }
         msg('Sem assinatura ativa nesta conta. Escolha abaixo como começar: 7 dias grátis ou assinar agora.');
@@ -55,7 +60,7 @@
     if (!window.BR_CONTA) { msg('Não consegui carregar a sua conta agora. Recarregue a página e tente de novo.', true); return; }
     ocupado = true; $('assinar-anual').disabled = true; msg('Abrindo a sua conta…');
     window.BR_CONTA.exigirLogin('Para assinar o plano anual do Auditor de Margem, entre ou crie a sua conta. A sua planilha não é enviada.')
-      .then(function () { msg(''); return window.BR_CONTA.teste(APP, 'Auditor de Margem (anual)', PRECO_ANUAL, true, PRODUTO_ANUAL); })
+      .then(function () { trocarDono(); msg(''); return window.BR_CONTA.teste(APP, 'Auditor de Margem (anual)', PRECO_ANUAL, true, PRODUTO_ANUAL); })
       .catch(function (e) { msg((e && e.message) || 'Não consegui abrir a assinatura agora. Tente de novo em instantes.', true); })
       .then(function () { ocupado = false; var b = $('assinar-anual'); if (b) b.disabled = false; });
   }
@@ -121,12 +126,14 @@
       var r = res.porRegra[k];
       ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
     });
-    trocarDono(); carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
+    if (trocarDono()) return;
+    carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
     if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
   }
 
   // ---------------------------------------------------------------- acompanhamento (só no navegador da pessoa)
   function salvarLista(nova) {
+    if (trocarDono()) return;
     lista = nova;
     if (!AC.gravarLista(lista)) aviso('Este navegador não deixou guardar a lista. Baixe em CSV antes de fechar a aba.');
     desenharLista();
@@ -151,12 +158,14 @@
     });
   }
   $('ac-csv').addEventListener('click', function () {
+    if (trocarDono()) return;
     var v = function (n) { return Number(n || 0).toFixed(2).replace('.', ','); }, q = function (t) { t = String(t == null ? '' : t); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     baixar('reclamacoes.csv', '\ufeff' + ['Plataforma;Venda;Anúncio;Motivo;Valor (R$);Situação;Voltou (R$);Reclamado em;Resolvido em'].concat(lista.map(function (r) {
       return [r.plat === 'ml' ? 'Mercado Livre' : 'Shopee', r.venda, r.anuncio, r.rotulo, v(r.valor), { esperando: 'Esperando', voltou: 'Voltou', negado: 'Negado' }[r.estado], v(r.voltou), dataBR(r.desde), dataBR(r.em)].map(q).join(';');
     })).join('\r\n'), 'text/csv;charset=utf-8');
   });
   $('ac-apagar').addEventListener('click', function () {
+    if (trocarDono()) return;
     if (!window.confirm('Apagar as ' + lista.length + ' reclamações guardadas neste navegador? Não dá para desfazer.')) return;
     AC.apagarLista(); lista = []; desenharLista(); if (estado.res) desenharPago();
   });
@@ -172,11 +181,12 @@
     if (c && assinaturaAtiva()) Object.keys(c).forEach(function (k) { if (estado.custos[k] == null && c[k] > 0) estado.custos[k] = c[k]; });
   }
   function salvarCustos() {
+    if (trocarDono()) return;
     if (!$('guardar-custos').checked) return;
     var c = AC.lerCustos() || {}; Object.keys(estado.custos).forEach(function (k) { if (estado.custos[k] > 0) c[k] = estado.custos[k]; else delete c[k]; });
     AC.gravarCustos(c);
   }
-  $('guardar-custos').addEventListener('change', function () { if (this.checked) { AC.gravarCustos({}); salvarCustos(); } else AC.apagarCustos(); });
+  $('guardar-custos').addEventListener('change', function () { if (trocarDono()) return; if (this.checked) { AC.gravarCustos({}); salvarCustos(); } else AC.apagarCustos(); });
 
   function chaveGrupo(g) { return g.plat + '|' + g.chave; }
   function nomeGrupo(g) {
@@ -315,7 +325,8 @@
   $('assinar-anual').addEventListener('click', verAnual);
   window.addEventListener('load', function () { trocarDono(); desenharLista(); conferirSessaoGuardada(); });
   // saiu da conta ou entrou com outra em outra aba: a tela acompanha
-  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('am-') === 0) return; var antes = dono; trocarDono(); if (dono !== antes) { acesso = { ativo: false }; desenharLista(); if (estado.res) { desenharMargem(); desenharPago(); } conferirSessaoGuardada(); } });
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('am-') === 0) return; var antes = dono; if (trocarDono()) return; if (dono !== antes) { desenharLista(); conferirSessaoGuardada(); } });
+  window.addEventListener('focus', function () { trocarDono(); });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); });
 })();

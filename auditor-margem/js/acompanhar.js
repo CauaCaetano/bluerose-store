@@ -4,6 +4,8 @@
  */
 (function (raiz, fab) { if (typeof module === 'object' && module.exports) module.exports = fab(); else raiz.AuditorAcompanhar = fab(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  // as gavetas sem dono, da primeira versão, são apagadas: não dá para saber de quem eram
+  try { localStorage.removeItem('am-reclamacoes-1'); localStorage.removeItem('am-custos-1'); } catch (e) { /* sem armazenamento */ }
   // uma gaveta por conta: em computador dividido, quem entra com outra conta não vê a lista da primeira
   var CHAVE = '', CUSTOS = '', LIMITE = 2000;
   function usar(dono) { var d = String(dono || '').replace(/[^\w-]/g, ''); CHAVE = d ? 'am-reclamacoes-1:' + d : ''; CUSTOS = d ? 'am-custos-1:' + d : ''; }
