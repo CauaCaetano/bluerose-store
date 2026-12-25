@@ -17,22 +17,20 @@
 
   /* Monta as faixas de preco de cada variante. Cada faixa: de, ate, pct (comissao+extras, fracao), fixo, metade, freteOn. */
   function variantes(p) {
-    var alto = p.fixoAlto;
-    var out = [];
-    var ml = T.ml;
+    var out = [], F = window.FRETE_ML, li = F.linha(p.peso);
     [['Mercado Livre Clássico', p.mlClassico], ['Mercado Livre Premium', p.mlPremium]].forEach(function (v) {
       out.push({
         nome: v[0], canal: 'ml',
-        faixas: ml.faixas_custo_fixo.map(function (f) {
-          return { de: f.de, ate: f.ate === null ? Infinity : f.ate, pct: v[1] / 100,
-                   fixo: alto ? f.fixo_max : f.fixo_min, metade: !!f.limite_metade_do_preco,
-                   freteOn: f.de >= ml.frete_vendedor_a_partir_de };
+        /* no Mercado Livre o "fixo" e o custo de envio: muda com o peso, a reputacao e a faixa de preco */
+        faixas: F.PRECOS.map(function (ate, c) {
+          return { de: c ? Math.round(F.PRECOS[c - 1] * 100 + 1) / 100 : 0.01, ate: ate, pct: v[1] / 100,
+                   fixo: F.celula(li, c, p.rep), metade: c === 0, freteOn: false };
         })
       });
     });
     var sp = T.shopee;
-    [['Shopee CNPJ (ou CPF até 450 pedidos em 90 dias)', 0],
-     ['Shopee CPF acima de 450 pedidos em 90 dias', sp.cpf_acima_450_pedidos_90_dias_extra_por_item]
+    [['Shopee CNPJ (ou CPF que nunca passou de 450 pedidos em 90 dias)', 0],
+     ['Shopee CPF que já passou de 450 pedidos em 90 dias', sp.cpf_acima_450_pedidos_90_dias_extra_por_item]
     ].forEach(function (v) {
       out.push({
         nome: v[0], canal: 'shopee',
@@ -58,7 +56,7 @@
     var f = faixaDe(v, preco);
     var comissao = preco * f.pct;
     var fixo = f.metade ? Math.min(f.fixo, preco / 2) : f.fixo;
-    fixo += f.extra || 0;
+    fixo += (f.extra || 0) * Math.min(1, preco / 12); /* o adicional do CPF e regressivo abaixo de R$ 12 */
     var frete = f.freteOn ? p.frete : 0;
     var imposto = preco * p.imposto / 100;
     var ads = preco * p.ads / 100;
@@ -95,7 +93,7 @@
       custo: num('custo'), frete: num0('frete'), imposto: num0('imposto'), ads: num0('ads'),
       margem: num('margem'), precoAtual: num('preco-atual'),
       mlClassico: num('com-classico'), mlPremium: num('com-premium'),
-      fixoAlto: $('fixo-alto').value === 'alto'
+      peso: Math.max(num0('peso'), 0.01), rep: $('rep').value
     };
   }
 
@@ -136,7 +134,7 @@
     }
     var vs = variantes(p);
     var txt = ['Calculadora de taxas Mercado Livre e Shopee 2026 (Blue Rose), tarifas de ' + T.atualizado_texto + ', valores estimados',
-               'Custo ' + brl.format(p.custo || 0) + ' | frete ' + brl.format(p.frete) + ' | imposto ' + p.imposto + '% | ADS ' + p.ads + '% | margem desejada ' + (isNaN(p.margem) ? '-' : p.margem + '%'), ''];
+               'Custo ' + brl.format(p.custo || 0) + ' | pacote de ' + String(p.peso).replace('.', ',') + ' kg' + ' | imposto ' + p.imposto + '% | ADS ' + p.ads + '% | margem desejada ' + (isNaN(p.margem) ? '-' : p.margem + '%'), ''];
     if (temAlvo) {
       var linhas = [];
       txt.push('PREÇO DE VENDA PARA A MARGEM DESEJADA');
@@ -150,7 +148,7 @@
           txt.push(v.nome + ': vender a ' + brl.format(r.preco) + ' | taxas ' + brl.format(r.taxas) + ' | lucro ' + brl.format(r.lucro) + ' (' + pct1(r.margem) + ')');
         }
       });
-      tabela($('tab-preco'), ['Canal', 'Preço de venda', 'Comissão + taxa fixa', 'Lucro por venda', 'Margem'], linhas);
+      tabela($('tab-preco'), ['Canal', 'Preço de venda', 'Comissão e envio ou taxa', 'Lucro por venda', 'Margem'], linhas);
       txt.push('');
     }
     if (temPreco && !isNaN(p.custo)) {
@@ -161,19 +159,9 @@
         l2.push([{ t: v.nome }, { t: brl.format(r.taxas) }, { t: brl.format(r.lucro), cls: r.lucro < 0 ? 'cx-neg cx-forte' : 'cx-forte' }, { t: pct1(r.margem), cls: r.lucro < 0 ? 'cx-neg' : '' }]);
         txt.push(v.nome + ': taxas ' + brl.format(r.taxas) + ' | lucro ' + brl.format(r.lucro) + ' (' + pct1(r.margem) + ')');
       });
-      tabela($('tab-lucro'), ['Canal', 'Comissão + taxa fixa', 'Lucro por venda', 'Margem'], l2);
+      tabela($('tab-lucro'), ['Canal', 'Comissão e envio ou taxa', 'Lucro por venda', 'Margem'], l2);
       $('tit-lucro').textContent = 'Lucro real no preço de ' + brl.format(p.precoAtual);
       txt.push('');
-    }
-    // sem frete digitado, o preco do Mercado Livre a partir de R$ 79 sai baixo demais
-    var ml79 = p.frete === 0 && vs.some(function (v) {
-      if (v.canal !== 'ml') return false;
-      var r = temAlvo ? precoAlvo(v, p) : null;
-      return (r && r.preco >= T.ml.frete_vendedor_a_partir_de) || (temPreco && p.precoAtual >= T.ml.frete_vendedor_a_partir_de);
-    });
-    if (ml79) {
-      aviso.textContent = 'Falta o frete. No Mercado Livre, a partir de R$ 79 o envio sai do seu bolso e a conta está com frete R$ 0. Veja no seu anúncio quanto ele custa e digite acima.';
-      txt.push('Atenção: conta feita com frete R$ 0. No Mercado Livre, a partir de R$ 79 o frete é do vendedor.');
     }
     txt.push('Confira os valores no painel do seu marketplace antes de fechar o preço. Calculadora: https://bluerose-store.com/calculadora-taxas-marketplace/');
     ultimoTexto = txt.join('\n');
@@ -216,7 +204,7 @@
     document.getElementById('form-calc').addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
     document.getElementById('form-calc').addEventListener('input', calcular);
     document.getElementById('form-calc').addEventListener('change', calcular);
-    fetch('dados/tarifas.json?v=2', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetch('dados/tarifas.json?v=3', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
         T = j;
         $('data-atualizacao').textContent = T.atualizado_texto;

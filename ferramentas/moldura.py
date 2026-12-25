@@ -32,6 +32,7 @@ RODAPE = '''<footer class="rodape-site rd">
       </nav>
       <nav aria-label="Ferramentas"><b>Ferramentas</b>
         <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/frete-mercado-livre/">Frete do Mercado Livre</a>
         <a href="/auditor-margem/">Auditor de Margem</a>
         <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
         <a href="/piso-frete-antt/">Piso de frete ANTT</a>
@@ -54,9 +55,9 @@ RODAPE = '''<footer class="rodape-site rd">
 </footer>'''
 SUB = {
   'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/carta-cobranca-estadia/', 'Carta de cobrança'), ('/piso-frete-antt/guias/', 'Guias do frete')],
-  'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
+  'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
 }
-SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/guias-seller/', 'Guias do vendedor')]
+SUB['frete-mercado-livre/'] = SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/guias-seller/', 'Guias do vendedor')]
 
 def aqui(f):
     u = '/' + re.sub(r'(index)?\.html$', '', f)

@@ -191,8 +191,11 @@
   function nm(r, ix) { return ix == null ? null : num(r[ix]); }
 
   // ---------------------------------------------------------------- tabelas (as mesmas de /calculadora-taxas-marketplace/dados/tarifas.json)
-  // Custo fixo do Mercado Livre por unidade vendida abaixo de R$ 79 (o maior valor da faixa, para não acusar à toa).
+  var FR = root.FRETE_ML || (typeof require === 'function' ? require('../../js/frete-ml.js') : null);
+  // Custo fixo por unidade abaixo de R$ 79. Desde 02/03/2026 só existe no Flex e no envio próprio; fica no teto (o maior valor da faixa) para não acusar à toa.
   function fixoML(unit) { return unit >= 79 ? 0 : unit >= 49 ? 8.75 : unit >= 19 ? 7.45 : Math.min(6.25, unit / 2); }
+  // A planilha não diz se a venda pagou custo fixo. Se a tarifa inteira já cabe no teto da comissão, não pagou.
+  function pctTarifa(tar, base, fixo, teto) { return tar / base <= teto / 100 + 0.005 ? tar / base : (tar - fixo) / base; }
   // Taxa da Shopee por unidade: percentual + taxa fixa da faixa de preço. Vale para pedido de março de 2026 em diante; antes disso devolve null.
   function taxaShopee(unit, data) {
     if (data != null && data < Date.UTC(2026, 2, 1)) return null;
@@ -209,6 +212,7 @@
     devolucao_saldo: 'Devolução com saldo negativo para conferir',
     tarifa_alta: 'Tarifa acima do percentual do Mercado Livre',
     tarifa_fora: 'Tarifa maior que a das outras vendas do mesmo anúncio',
+    peso_maior: 'Frete cobrado por uma faixa de peso maior',
     frete_fora: 'Frete bem acima do padrão do mesmo anúncio',
     cobranca_duplicada: 'Mesma cobrança lançada mais de uma vez',
     sem_venda: 'Cobrança sem venda associada',
@@ -231,6 +235,44 @@
     });
   }
   function mediana(v) { var s = v.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+  // Acha na tabela do Mercado Livre a faixa de peso que explica cada frete cobrado. Só venda de 1 unidade, a partir de R$ 19.
+  function conferirFretes(porAnuncio, saida) {
+    var todos = [], melhor = null;
+    Object.keys(porAnuncio).forEach(function (k) { (porAnuncio[k].fretes || []).forEach(function (f) { if (f.un === 1 && f.preco >= 19 && !f.comprador) todos.push(f); }); });
+    if (FR) ['verde', 'amarela', 'vermelha'].forEach(function (rep) {
+      var n = todos.filter(function (f) { return FR.pesosDe(f.preco, f.v, rep).length; }).length;
+      if (n && (!melhor || n > melhor.n)) melhor = { rep: rep, n: n };
+    });
+    if (melhor && melhor.n < todos.length * 0.5) melhor = null; // planilha antiga ou outro envio: a tabela não serve
+    Object.keys(porAnuncio).forEach(function (k) {
+      var g = porAnuncio[k], cont = {}, usual = null, l = g.fretes || [], colunas = {};
+      l.forEach(function (f) {
+        f.faixas = melhor && todos.indexOf(f) >= 0 ? FR.pesosDe(f.preco, f.v, melhor.rep) : [];
+        if (f.faixas.length) { var c = cont[f.faixas[0]] = cont[f.faixas[0]] || { n: 0, faixas: f.faixas }; c.n++; if (!usual || c.n > usual.n) usual = c; }
+      });
+      if (usual) { g.pesoCobrado = FR.rotuloFaixas(usual.faixas); g.reputacaoFrete = melhor.rep; }
+      l.forEach(function (f) {
+        if (f.faixas.length) {
+          var dif = f.v - FR.celula(usual.faixas[0], FR.coluna(f.preco), melhor.rep);
+          if (usual.n >= 3 && f.faixas[0] > usual.faixas[usual.faixas.length - 1] && dif > TOL) saida.achados.push(achado(Object.assign({ regra: 'peso_maior', conf: 'conferir', valor: dif,
+            detalhe: 'Frete de ' + brl(f.v) + ', valor da faixa ' + FR.rotuloFaixas(f.faixas) + '. Na maioria das vendas do mesmo anúncio a faixa é ' + g.pesoCobrado + ', que neste preço custa ' + brl(f.v - dif) + '.' }, f.ctx)));
+          return;
+        }
+        var c = f.preco > 0 && FR ? FR.coluna(f.preco) : 0; (colunas[c] = colunas[c] || []).push(f);
+      });
+      // o que não está na tabela se compara com vendas da mesma faixa de preço, porque o frete salta de uma faixa para outra
+      Object.keys(colunas).forEach(function (c) {
+        if (colunas[c].length < 4) return;
+        var med = mediana(colunas[c].map(function (f) { return f.v / f.un; }));
+        colunas[c].forEach(function (f) {
+          var por = f.v / f.un;
+          if (med > 0 && por > med * 1.4 && por - med >= 5) saida.achados.push(achado(Object.assign({ regra: 'frete_fora', conf: 'conferir', valor: (por - med) * f.un,
+            detalhe: 'Frete de ' + brl(f.v) + ' nesta venda; nas outras vendas do mesmo anúncio o valor típico é ' + brl(med * f.un) + '. Diferença de ' + brl((por - med) * f.un) + '.' }, f.ctx)));
+        });
+      });
+    });
+  }
 
   function analisarMLVendas(rows, rec, par, saida) {
     var m = rec.mapa, porAnuncio = {};
@@ -257,20 +299,13 @@
         var k = anuncio || sku || titulo || '(sem anúncio)', g = porAnuncio[k] || (porAnuncio[k] = { chave: k, plat: 'ml', anuncio: anuncio, sku: sku, titulo: titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, fretes: [], tars: [] });
         var un = nm(r, m.un) || 1;
         g.un += un; g.receita += receita; g.tarifas += -tar; g.frete += -tarEnv - recEnv; g.liquido += total; g.vendas++;
-        if (!devolvida && receita > 0 && tar < 0) g.tars.push({ p: (-tar - fixo) / receita, base: receita, ctx: ctx, alto: alto });
-        if (tarEnv < 0) g.fretes.push({ v: -tarEnv, ctx: ctx, un: un });
+        if (!devolvida && receita > 0 && tar < 0) g.tars.push({ p: pctTarifa(-tar, receita, fixo, par.tetoML), base: receita, ctx: ctx, alto: alto });
+        if (tarEnv < 0) g.fretes.push({ v: -tarEnv, ctx: ctx, un: un, preco: receita / un, comprador: recEnv });
       }
     });
+    conferirFretes(porAnuncio, saida);
     Object.keys(porAnuncio).forEach(function (k) {
       var g = porAnuncio[k]; saida.grupos.push(g);
-      if (g.fretes.length >= 4) {
-        var med = mediana(g.fretes.map(function (f) { return f.v / f.un; }));
-        g.fretes.forEach(function (f) {
-          var por = f.v / f.un;
-          if (med > 0 && por > med * 1.4 && por - med >= 5) saida.achados.push(achado(Object.assign({ regra: 'frete_fora', conf: 'conferir', valor: (por - med) * f.un,
-            detalhe: 'Frete de ' + brl(f.v) + ' nesta venda; nas outras vendas do mesmo anúncio o valor típico é ' + brl(med * f.un) + '. Diferença de ' + brl((por - med) * f.un) + '.' }, f.ctx)));
-        });
-      }
       tarifasFora(g.tars, saida); delete g.tars; delete g.fretes;
     });
   }
@@ -300,12 +335,13 @@
         var base = o.preco * (o.qtd || 1), fixo = fixoML(o.preco) * (o.qtd || 1), esp = base * par.tetoML / 100 + fixo, alto = o.valor - esp > TOL;
         if (alto) saida.achados.push(achado(Object.assign({ regra: 'tarifa_alta', conf: 'conferir', valor: o.valor - esp,
           detalhe: 'Tarifa de venda de ' + brl(o.valor) + ' sobre ' + brl(base) + ' (' + pct(o.valor / base) + '). Com ' + String(par.tetoML).replace('.', ',') + '%' + (fixo ? ' mais o custo fixo' : '') + ', seriam no máximo ' + brl(esp) + '.' }, ctx)));
-        (tars[o.anuncio || o.titulo] = tars[o.anuncio || o.titulo] || []).push({ p: (o.valor - fixo) / base, base: base, ctx: ctx, alto: alto });
+        (tars[o.anuncio || o.titulo] = tars[o.anuncio || o.titulo] || []).push({ p: pctTarifa(o.valor, base, fixo, par.tetoML), base: base, ctx: ctx, alto: alto });
       }
       if (o.venda && o.num) { var k = [o.venda, o.anuncio, o.dk, o.valor.toFixed(2)].join('|'); (dups[k] = dups[k] || []).push(o); }
-      var ak = o.anuncio || o.titulo || '(sem anúncio)', g = porAnuncio[ak] || (porAnuncio[ak] = { chave: ak, plat: 'ml', anuncio: o.anuncio, sku: '', titulo: o.titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, _v: {} });
+      var ak = o.anuncio || o.titulo || '(sem anúncio)', g = porAnuncio[ak] || (porAnuncio[ak] = { chave: ak, plat: 'ml', anuncio: o.anuncio, sku: '', titulo: o.titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, _v: {}, fretes: [] });
       var ehFrete = /envio|frete/.test(o.dk);
       g.tarifas += ehFrete ? 0 : o.valor; g.frete += ehFrete ? o.valor : 0;
+      if (ehFrete && o.venda && o.preco > 0 && !/devolu|diferen|full|coleta de|armazen/.test(o.dk)) g.fretes.push({ v: o.valor, ctx: ctx, un: o.qtd || 1, preco: o.preco, comprador: 0 });
       if (o.venda && !g._v[o.venda]) { g._v[o.venda] = 1; g.vendas++; g.un += o.qtd || 1; g.receita += (o.preco || 0) * (o.qtd || 1); }
     });
     Object.keys(tars).forEach(function (k) { if (k) tarifasFora(tars[k], saida); });
@@ -315,7 +351,8 @@
       saida.achados.push(achado({ plat: 'ml', venda: o.venda, anuncio: o.anuncio, titulo: o.titulo, data: o.data, regra: 'cobranca_duplicada', conf: unica ? 'alta' : 'conferir', valor: o.valor * (l.length - 1),
         detalhe: o.detalhe + ' de ' + brl(o.valor) + ' lançada ' + l.length + ' vezes para a mesma venda e o mesmo anúncio (tarifas ' + l.map(function (x) { return x.num; }).join(', ') + '). Excedente: ' + brl(o.valor * (l.length - 1)) + '.' }));
     });
-    Object.keys(porAnuncio).forEach(function (k) { var g = porAnuncio[k]; g.liquido = g.receita - g.tarifas - g.frete; delete g._v; saida.grupos.push(g); });
+    conferirFretes(porAnuncio, saida);
+    Object.keys(porAnuncio).forEach(function (k) { var g = porAnuncio[k]; g.liquido = g.receita - g.tarifas - g.frete; delete g._v; delete g.fretes; saida.grupos.push(g); });
   }
 
   function analisarShopee(rows, rec, par, saida) {
@@ -412,6 +449,7 @@
     devolucao_saldo: 'Houve devolução e a tarifa de venda não voltou por inteiro. Se a devolução não foi por culpa minha, peço a revisão e o estorno de {v}.',
     tarifa_alta: 'A tarifa cobrada ficou acima do percentual esperado para a categoria e o tipo de anúncio. Peço a conferência e o estorno da diferença de {v}.',
     tarifa_fora: 'A tarifa desta venda saiu com percentual maior que o das outras vendas do mesmo anúncio. Peço a conferência e o estorno da diferença de {v}.',
+    peso_maior: 'O frete desta venda foi cobrado numa faixa de peso maior do que a das outras vendas do mesmo anúncio, com a mesma embalagem. Peço nova medição do pacote e o estorno da diferença de {v}.',
     frete_fora: 'O frete desta venda saiu bem acima do valor das outras vendas do mesmo anúncio, com a mesma embalagem. Peço nova medição e o estorno da diferença de {v}.',
     cobranca_duplicada: 'A mesma cobrança foi lançada mais de uma vez para esta venda. Peço o estorno do valor duplicado, {v}.',
     sem_venda: 'Há uma cobrança sem número de venda associado. Peço que informem a origem ou estornem o valor de {v}.',

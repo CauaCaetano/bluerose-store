@@ -208,7 +208,7 @@
       var v = Number(String(inp.value).replace(',', '.')); estado.custos[chaveGrupo(g)] = v > 0 ? v : undefined; salvarCustos();
       var c = celulaMargem(g); val.textContent = c.txt; rot.textContent = c.rot; td.classList.toggle('neg', c.neg);
     });
-    return el('tr', {}, [el('th', { scope: 'row' }, nomeGrupo(g)), el('td', { class: 'n', text: Math.round(g.un).toLocaleString('pt-BR') }), el('td', { class: 'n', text: A.brl(g.receita) }),
+    return el('tr', {}, [el('th', { scope: 'row' }, nomeGrupo(g).concat(g.pesoCobrado ? el('small', { class: 'am-peso', text: 'Frete cobrado como pacote ' + g.pesoCobrado }) : null)), el('td', { class: 'n', text: Math.round(g.un).toLocaleString('pt-BR') }), el('td', { class: 'n', text: A.brl(g.receita) }),
       el('td', { class: 'n', text: A.brl(g.tarifas + g.frete) }), el('td', { class: 'n' }, inp), td]);
   }
   function desenharMargem() {
