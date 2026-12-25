@@ -367,7 +367,7 @@ export function limparMapas() {
   while (aoSairLista.length) { try { aoSairLista.pop()(); } catch (e) { /* segue */ } }
   while (mapas.length) { try { const m = mapas.pop(); m.stop(); m.off(); m.remove(); } catch (e) { /* já removido */ } } }
 export function topo(tit, sub, extra) {
-  return `<header class="topo"><div class="topo-tit"><h1>${tit}</h1>${sub ? `<span class="topo-sub">${sub}</span>` : ''}</div>
+  return `<header class="topo"><div class="topo-tit"><h1>${tit}</h1>${sub ? `<span class="topo-sub">${String(sub).replace(/^\s*·\s*/, '')}</span>` : ''}</div>
   <div class="topo-dir">${extra || ''}<span class="relogio">${ic('relogio')}<b>agora ${agoraHM()}</b></span><button type="button" class="bt-aa" data-letra aria-label="Tamanho da letra" title="Tamanho da letra">Aa</button></div></header>`;
 }
 export function aplicarLetra() { document.documentElement.style.setProperty('--letra', String(db.cfg.letra || 1)); }

@@ -21,7 +21,7 @@
 .fin-meses12 li.fin-neg .fin-saldo { color: var(--verm); }
 .fin-mcab { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .fin-saldo { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
-.fin-tag { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1F4E78; }
+.fin-tag { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1F4E78; }
 .fin-barra { height: 10px; background: #ECE8DE; border-radius: 5px; margin-top: 6px; overflow: hidden; }
 .fin-barra i { display: block; height: 100%; border-radius: 5px; }
 .fin-b-ent { background: var(--verde-3); } .fin-b-sai { background: var(--laranja-2, #B4500A); }

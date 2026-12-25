@@ -49,7 +49,7 @@ h2 { font: 600 .82rem var(--romana); letter-spacing: .1em; text-transform: upper
 
 /* faixa dos dias: tábuas de pedra gravadas */
 .dias button { background: var(--pedra-2) var(--grao); border: 1px solid var(--pedra-esc); border-radius: 8px; box-shadow: inset 0 1px 0 var(--trav-2), inset 0 -2px 0 rgba(34, 29, 26, .08); color: var(--tinta); padding: 7px 0 6px; }
-.dias button small { color: var(--tx-2); font: 600 .66rem var(--romana); letter-spacing: .08em; text-transform: uppercase; }
+.dias button small { color: var(--tx-2); font: 600 .75rem var(--romana); letter-spacing: .08em; text-transform: uppercase; }
 .dias button b { font: 600 1.18rem var(--romana); }
 .dias button i { background: var(--noite); }
 .dias button[aria-pressed="true"] { background: var(--noite); border-color: var(--noite-2); color: var(--trav); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
@@ -68,7 +68,7 @@ h2 { font: 600 .82rem var(--romana); letter-spacing: .1em; text-transform: upper
 .relogio .rl-gnomon { fill: var(--bronze); stroke: var(--rose-esc); stroke-width: .8; }
 .relogio .rl-gnomon-c { fill: var(--bronze); stroke: var(--trav-2); stroke-width: 1.5; }
 .relogio .arco { stroke: var(--trav-2); }
-.relogio .centro small { color: var(--tx-2); font: 600 .66rem var(--romana); letter-spacing: .12em; text-transform: uppercase; }
+.relogio .centro small { color: var(--tx-2); font: 600 .75rem var(--romana); letter-spacing: .12em; text-transform: uppercase; }
 .relogio .centro b { font: 600 1.35rem var(--romana); color: var(--tinta); }
 .relogio .centro span { color: var(--tx-2); }
 .legenda-c { color: var(--tx-2); }
@@ -134,8 +134,8 @@ h2 { font: 600 .82rem var(--romana); letter-spacing: .1em; text-transform: upper
 .pilula a[aria-current="page"] { background: var(--noite); color: var(--trav-2); }
 .pilula .mais-um { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9c08f 0, var(--bronze) 55%, #6f5733 100%); color: var(--trav-2); font: 600 1.7rem/1 var(--romana); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25), inset 0 0 0 4px rgba(111, 87, 51, .45), 0 4px 10px -4px rgba(34, 29, 26, .6); text-shadow: 0 1px 0 rgba(34, 29, 26, .5); }
 .pilula .mais-um[aria-current="page"] { background: radial-gradient(circle at 35% 30%, #d9c08f 0, var(--bronze) 55%, #6f5733 100%); }
-.pilula.seis a { font-size: .7rem; letter-spacing: .03em; padding: 10px 6px; }
-@media (max-width: 360px) { .pilula a { letter-spacing: .02em; font-size: .72rem; padding: 10px 9px; } .pilula.seis a { font-size: .64rem; padding: 10px 4px; } }
+.pilula.seis a { font-size: .75rem; letter-spacing: .03em; padding: 10px 6px; }
+@media (max-width: 360px) { .pilula a { letter-spacing: .02em; font-size: .75rem; padding: 10px 9px; } .pilula.seis a { font-size: .75rem; padding: 10px 4px; } }
 
 /* computador (Ver na web) */
 @media (min-width: 900px) { html.web .relogio { width: min(400px, 86vw); } }
@@ -145,7 +145,7 @@ h2 { font: 600 .82rem var(--romana); letter-spacing: .1em; text-transform: upper
 .bt-ia img { width: 100%; height: 100%; display: block; }
 .bt svg, .vt-tit svg, h2 svg, .agora-prox svg, .aviso-linha svg, .ficha-niver svg { width: 18px; height: 18px; flex: none; }
 h2 svg { vertical-align: -3px; margin-right: 6px; color: var(--noite); }
-h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transform: none; color: var(--tx-3); }
+h2 small { font: 500 .75rem 'Outfit', sans-serif; letter-spacing: 0; text-transform: none; color: var(--tx-3); }
 .vk-instalar { display: none !important; } /* o Jano instala só no celular: o botão fica em Configurações */
 
 /* AGORA: atendimento em andamento (anel que esvazia) e contagem para o próximo */
@@ -162,7 +162,7 @@ h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transf
 .an-fundo { fill: var(--pedra-2); stroke: var(--pedra); stroke-width: 7; }
 .an-prog { fill: none; stroke: var(--patina); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
 .agora-anel > span { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
-.agora-anel > span small { font: 600 .58rem var(--romana); letter-spacing: .1em; text-transform: uppercase; color: var(--tx-2); }
+.agora-anel > span small { font: 600 .75rem var(--romana); letter-spacing: .1em; text-transform: uppercase; color: var(--tx-2); }
 .agora-anel > span b { font: 600 1.6rem var(--romana); margin: 2px 0; }
 .agora-bts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .agora-bts .bt { padding: 0 6px; font-size: .8rem; gap: 4px; min-height: 40px; }
@@ -212,7 +212,7 @@ h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transf
 .vt-foto { position: relative; display: block; padding: 0; border: 0; background: var(--pedra-2); aspect-ratio: 3 / 4; cursor: pointer; overflow: hidden; }
 .vt-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vt-foto.vazio { cursor: default; background: repeating-linear-gradient(45deg, var(--pedra-2) 0 8px, var(--trav-2) 8px 16px); }
-.vt-foto i { position: absolute; left: 0; right: 0; bottom: 0; font: 600 .62rem var(--romana); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--trav-2); padding: 4px 0; text-align: center; }
+.vt-foto i { position: absolute; left: 0; right: 0; bottom: 0; font: 600 .75rem var(--romana); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--trav-2); padding: 4px 0; text-align: center; }
 .r-antes { background: rgba(162, 64, 46, .92); } .r-depois { background: rgba(92, 122, 110, .95); }
 .vt-videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 .vt-videos > p { grid-column: 1 / -1; }
@@ -220,7 +220,7 @@ h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transf
 .vt-vid img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .9; }
 .vt-play { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; border-radius: 50%; background: rgba(34, 29, 26, .55); box-shadow: inset 0 0 0 2px rgba(246, 240, 228, .8); }
 .vt-play::after { content: ""; position: absolute; left: 15px; top: 11px; border-left: 12px solid var(--trav-2); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
-.vt-vid i { position: absolute; right: 6px; bottom: 6px; font-style: normal; font: 600 .74rem 'Outfit', sans-serif; color: #fff; background: rgba(34, 29, 26, .7); padding: 1px 6px; border-radius: 6px; }
+.vt-vid i { position: absolute; right: 6px; bottom: 6px; font-style: normal; font: 600 .75rem 'Outfit', sans-serif; color: #fff; background: rgba(34, 29, 26, .7); padding: 1px 6px; border-radius: 6px; }
 .vt-postar { margin-top: 6px; min-height: 52px; font-size: 1rem; }
 .vt-redes { display: flex; justify-content: center; gap: 14px; margin: 10px 0 2px; }
 .vt-redes button { width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--bronze-cl); background: var(--trav-2); color: var(--noite); display: grid; place-items: center; cursor: pointer; }
@@ -235,9 +235,9 @@ h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transf
 
 /* barra de baixo nova: 5 abas fixas */
 .pilula { gap: 0; padding: 5px; left: 12px; right: 12px; translate: none; justify-content: space-between; max-width: 460px; margin: 0 auto; }
-.pilula a { flex: 1; text-align: center; padding: 11px 4px; font-size: .74rem; letter-spacing: .05em; }
+.pilula a { flex: 1; text-align: center; padding: 11px 4px; font-size: .75rem; letter-spacing: .05em; }
 .pilula .mais-um { flex: none; width: 52px; height: 52px; margin: -14px 4px 0; font-size: 1.9rem; }
-@media (max-width: 360px) { .pilula a { font-size: .66rem; letter-spacing: .02em; padding: 11px 2px; } .pilula .mais-um { width: 48px; height: 48px; } }
+@media (max-width: 360px) { .pilula a { font-size: .75rem; letter-spacing: .02em; padding: 11px 2px; } .pilula .mais-um { width: 48px; height: 48px; } }
 
 /* ===== animações: só transform e opacity, curtas, desligadas para quem pede menos movimento ===== */
 @keyframes j-entra-frente { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
@@ -278,7 +278,7 @@ h2 small { font: 500 .74rem 'Outfit', sans-serif; letter-spacing: 0; text-transf
 html, body { overflow-x: clip; } /* app de celular: nada arrasta a tela para o lado (a faixa dos dias rola dentro dela) */
 .agora-anel { width: 104px; height: 104px; }
 .agora-anel > span { inset: 16px; }
-.agora-anel > span small { font-size: .5rem; letter-spacing: .08em; }
+.agora-anel > span small { font-size: .75rem; letter-spacing: .08em; }
 .agora-anel > span b { font-size: 1.45rem; margin: 1px 0; }
 .agora-corpo { grid-template-columns: minmax(0, 1fr) 104px; }
 .vt-url { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
@@ -334,7 +334,7 @@ html[data-tema]:not([data-tema="rose"]) .pilula .mais-um { color: #fff; text-sha
 @media (max-width: 600px) {
   .dias { overflow-x: visible; padding-right: 18px; -webkit-mask-image: none; mask-image: none; gap: 5px; }
   .dias button { flex: 1 1 0; width: auto; min-width: 0; padding-left: 0; padding-right: 0; }
-  .dias button small { font-size: .6rem; letter-spacing: .04em; }
+  .dias button small { font-size: .75rem; letter-spacing: .04em; }
   .dias button b { font-size: 1.05rem; }
 }
 

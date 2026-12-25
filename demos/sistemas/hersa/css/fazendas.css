@@ -1,7 +1,7 @@
 /* Hersa · Fazendas (P10): áreas sensíveis com faixa da empresa e vento previsto. */
 .faz-vento { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--azul-claro); color: #1F4E78; font-size: .92rem; }
 .faz-vento small { color: #3A5F80; }
-.lista-s li b .chip { margin-left: 4px; font-size: .72rem; vertical-align: 1px; }
+.lista-s li b .chip { margin-left: 4px; font-size: .8rem; vertical-align: 1px; }
 .faz-s-vento { grid-column: 1; font-size: .86rem; }
 .faz-s-vento:empty { display: none; }
 .faz-s-vento b { display: inline-flex; gap: 4px; align-items: center; }

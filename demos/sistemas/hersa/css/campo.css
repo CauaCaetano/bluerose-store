@@ -70,7 +70,7 @@ body.cp-mapa-aberto { overflow: hidden; }
 .cp-num { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .cp-num > svg { width: 24px; height: 24px; color: var(--verde); flex: none; margin-top: 2px; }
 .cp-num div { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.cp-num small { font-size: .78rem; font-weight: 700; color: var(--suave); }
+.cp-num small { font-size: .8rem; font-weight: 700; color: var(--suave); }
 .cp-num div > small:first-child { text-transform: uppercase; letter-spacing: .02em; }
 .cp-num b { font-size: 1.15rem; font-weight: 800; color: var(--texto); }
 .cp-sinal { display: flex; gap: 6px; align-items: center; color: #7A2218; font-weight: 600; font-size: .92rem; margin: 4px 0; } .cp-sinal svg { width: 18px; height: 18px; flex: none; }
@@ -84,13 +84,13 @@ body.cp-mapa-aberto { overflow: hidden; }
 .cp-clima { border-top: 1px solid var(--linha); margin-top: 6px; padding-top: 8px; }
 .cp-cl-fonte { font-size: .9rem; color: var(--texto); margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .cp-cl-fonte.cp-sem { font-weight: 700; color: #4A2F04; }
-.cp-selo { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 800; background: #ECE8DE; color: #3F3F38; border: 1px solid #CFC8B6; }
+.cp-selo { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: .8rem; font-weight: 800; background: #ECE8DE; color: #3F3F38; border: 1px solid #CFC8B6; }
 .cp-selo-medido { background: var(--verde); color: #fff; border-color: var(--verde); }
 .cp-cl-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .cp-cx { border: 1.5px solid var(--linha); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; min-width: 0; background: #FAF7EF; }
-.cp-cx small { font-size: .78rem; font-weight: 700; color: #3F4A41; }
+.cp-cx small { font-size: .8rem; font-weight: 700; color: #3F4A41; }
 .cp-cx b { font-size: 1.05rem; font-weight: 800; color: var(--texto); line-height: 1.2; white-space: nowrap; }
-.cp-cx span, .cp-cx em { font-size: .76rem; color: #3F4A41; font-style: normal; }
+.cp-cx span, .cp-cx em { font-size: .8rem; color: #3F4A41; font-style: normal; }
 .cp-cx.ok { background: #EEF5E6; border-color: #9DBF7A; } .cp-cx.ok b { color: var(--verde); }
 .cp-cx.ruim { background: var(--verm-claro); border-color: var(--verm); } .cp-cx.ruim b, .cp-cx.ruim span { color: #A32D20; font-weight: 700; }
 .cp-cl-ok, .cp-cl-ruim { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; font-weight: 700; font-size: .92rem; }

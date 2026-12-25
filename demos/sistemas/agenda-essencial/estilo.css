@@ -33,7 +33,7 @@ h2 { font: 600 .92rem var(--sans); margin: 22px 0 8px; color: var(--noite-2); }
 /* faixa de dias */
 .dias { display: flex; gap: 6px; overflow-x: auto; margin: 0 -18px; padding: 14px 18px 4px; scrollbar-width: none; }
 .dias button { flex: none; width: 52px; border: 1px solid var(--nude); background: var(--porc-2); border-radius: 16px; padding: 6px 0; cursor: pointer; display: grid; justify-items: center; line-height: 1.15; }
-.dias button small { font-size: .7rem; color: var(--tx-3); text-transform: lowercase; } .dias button b { font: 400 1.2rem var(--serif); }
+.dias button small { font-size: .75rem; color: var(--tx-3); text-transform: lowercase; } .dias button b { font: 400 1.2rem var(--serif); }
 .dias button i { width: 5px; height: 5px; border-radius: 50%; background: var(--rose); margin-top: 3px; }
 .dias button[aria-pressed="true"] { background: var(--noite); border-color: var(--noite); color: var(--porc); } .dias button[aria-pressed="true"] small { color: var(--azul); }
 
@@ -43,7 +43,7 @@ h2 { font: 600 .92rem var(--sans); margin: 22px 0 8px; color: var(--noite-2); }
 .relogio .arco { cursor: pointer; transition: opacity .2s; }
 .relogio .arco:hover { opacity: .8; }
 .relogio .centro { position: absolute; inset: 24%; border-radius: 50%; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.relogio .centro small { color: var(--tx-3); font-size: .74rem; } .relogio .centro b { font: 400 1.25rem var(--serif); display: block; } .relogio .centro span { font-size: .84rem; color: var(--tx-2); }
+.relogio .centro small { color: var(--tx-3); font-size: .75rem; } .relogio .centro b { font: 400 1.25rem var(--serif); display: block; } .relogio .centro span { font-size: .84rem; color: var(--tx-2); }
 .legenda-c { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: .76rem; color: var(--tx-3); margin-bottom: 6px; }
 .legenda-c span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; background: var(--c); }
 
@@ -52,7 +52,7 @@ h2 { font: 600 .92rem var(--sans); margin: 22px 0 8px; color: var(--noite-2); }
 .hora:last-child { border-bottom: 0; }
 .hora .h { font: 400 1.05rem var(--serif); } .hora small { display: block; color: var(--tx-3); font-size: .8rem; }
 .hora .barra { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); position: absolute; }
-.selo { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #ece2d8; color: var(--tx-2); white-space: nowrap; }
+.selo { display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #ece2d8; color: var(--tx-2); white-space: nowrap; }
 .selo.ok { background: #dde9e2; color: #3b6853; } .selo.at { background: #f1e3cf; color: #7a5a24; } .selo.ru { background: #f3dcda; color: #8e3f3a; } .selo.rs { background: #f1dfdd; color: var(--rose-esc); }
 .livre { color: var(--tx-3); font-style: italic; }
 
@@ -144,14 +144,14 @@ h2 { font: 600 .92rem var(--sans); margin: 22px 0 8px; color: var(--noite-2); }
 .barras { display: flex; align-items: stretch; gap: 3px; height: 140px; padding: 8px 0 18px; }
 .barras span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; position: relative; min-width: 0; }
 .barras i { display: block; background: var(--rose, #c69c9a); border-radius: 4px 4px 0 0; min-height: 2px; }
-.barras small { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font-size: .66rem; color: #8a8d99; white-space: nowrap; }
+.barras small { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font-size: .75rem; color: #8a8d99; white-space: nowrap; }
 /* cabeçalho baixo no celular: nome e frase numa linha cada (o resto vira reticências), logo e botões menores */
 .topo { padding: 8px 14px; gap: 10px; }
 .topo .v-logo { height: 38px; width: auto; flex: none; }
 .quem { flex: 1; gap: 10px; }
 .quem > div { min-width: 0; }
 .quem b, .quem small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.quem b { font-size: 1.02rem; line-height: 1.25; } .quem small { font-size: .74rem; line-height: 1.3; }
+.quem b { font-size: 1.02rem; line-height: 1.25; } .quem small { font-size: .75rem; line-height: 1.3; }
 .ini { width: 36px; height: 36px; font-size: .9rem; }
 .bt-ia { width: 40px; height: 40px; }
 /* o botão ••• da camada cobria o fim das telas: as mesmas opções (importar, exportar, procurar, instalar) ficam no Mais */
@@ -194,7 +194,7 @@ html[data-tema="grafite"] { --noite: #27292e; --noite-2: #393c43; --noite-3: #1b
 .temas button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border: 1px solid var(--nude); border-radius: 14px; background: #fff; cursor: pointer; text-align: left; font-size: .9rem; }
 .temas button i { width: 26px; height: 26px; border-radius: 50%; flex: none; background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
 .temas button[aria-pressed="true"] { border-color: var(--noite); box-shadow: 0 0 0 1px var(--noite); font-weight: 600; }
-.creditos { margin: 18px 0 0; text-align: center; color: var(--tx-3); font-size: .74rem; }
+.creditos { margin: 18px 0 0; text-align: center; color: var(--tx-3); font-size: .75rem; }
 .novidades { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
 .novidades li { display: grid; gap: 2px; padding-left: 16px; border-left: 3px solid var(--rose); }
 .novidades li span { color: var(--tx-2); font-size: .9rem; }
