@@ -3,12 +3,14 @@
   var BASE = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/';
   var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave publica (anon), a mesma de lista-2026.js
   function set(k, t) { var e = document.getElementById('n-' + k); if (e) e.textContent = t; }
-  fetch(BASE + 'rpc/radar_rj_publico', {
+  var aoVivo = fetch(BASE + 'rpc/radar_rj_publico', {
     method: 'POST',
     headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_limite: 500 })
-  })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  var arquivo = fetch('/radar-recuperacao-judicial/confirmadas.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  Promise.all([aoVivo, arquivo])
+    .then(function (p) { return p[0].concat(p[1]); })
     .then(function (j) {
       var c = {}, k;
       for (k in window.RADAR_SETOR.SETORES) c[k] = 0;

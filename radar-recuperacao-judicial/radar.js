@@ -86,13 +86,18 @@
   }
 
   function carregar() {
-    fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { dados = window.RADAR_FILTRO.limpar(j);
+    var aoVivo = fetch(BASE + 'rpc/radar_rj_publico', { method: 'POST', headers: hdr(), body: JSON.stringify(UF_FIXA ? { p_uf: UF_FIXA, p_limite: 500 } : { p_limite: 500 }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    // a consulta do país traz só as 500 mais recentes; o arquivo soma as confirmadas de cada estado
+    var arquivo = UF_FIXA ? Promise.resolve([]) : fetch('/radar-recuperacao-judicial/confirmadas.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+    Promise.all([aoVivo, arquivo])
+      .then(function (p) {
+        dados = window.RADAR_FILTRO.limpar(p[0].concat(p[1]));
+        if (p[1].length) dados.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
         resumo(dados);
         if (SETOR && window.RADAR_SETOR) dados = dados.filter(function (r) { return window.RADAR_SETOR.classify(r).indexOf(SETOR) >= 0; });
         desenhar(); })
-      .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui carregar a lista agora. Tente de novo em alguns minutos.'; });
+      .catch(function () { var s = $('status'); s.className = 'status erro'; s.textContent = 'Não consegui atualizar a lista agora. Tente de novo em alguns minutos.'; });
   }
 
   function validaCnpj(c) {

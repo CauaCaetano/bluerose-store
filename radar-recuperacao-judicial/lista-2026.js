@@ -5,12 +5,14 @@
   var $ = function (id) { return document.getElementById(id); };
   function fmtData(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
   function set(id, t) { var e = $(id); if (e) e.textContent = t; }
-  fetch(BASE + 'rpc/radar_rj_publico', {
+  var aoVivo = fetch(BASE + 'rpc/radar_rj_publico', {
     method: 'POST',
     headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_limite: 500 })
-  })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  var arquivo = fetch('/radar-recuperacao-judicial/confirmadas.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  Promise.all([aoVivo, arquivo])
+    .then(function (p) { return p[0].concat(p[1]); })
     .then(function (j) {
       j = window.RADAR_FILTRO.confirmadas(j); if (!j.length) return;
       var rj = 0, fal = 0, ufs = {}, ultima = '';
