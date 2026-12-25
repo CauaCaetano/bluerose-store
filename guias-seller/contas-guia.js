@@ -122,7 +122,21 @@
     var c = cent(v.preco * v.comissao / 100), i = cent(v.preco * v.imposto / 100), a = cent(v.preco * v.anuncio / 100), s = cent(v.preco - v.custo - c - v.envio - i - v.embalagem), livre = 1 - (v.comissao + v.imposto) / 100;
     return { comissao: c, imposto: i, anuncio: a, antes: s, depois: cent(s - a), pctAntes: s / v.preco * 100, pct: cent(s - a) / v.preco * 100, piso: livre > 0 ? Math.ceil((v.custo + v.envio + v.embalagem) / livre * 100 - 1e-6) / 100 : 0 };
   }
-  var API = { comissao: comissao, sobra: sobra, catalogo: catalogo, cide: cide, kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  /* o que mexer primeiro: v = { canal, preco, custo, imposto, anuncio, comissao, envio } */
+  function mexer(v) {
+    var sh = v.canal === 'shopee';
+    function s(q, c, ads, un) { return cent(q - (sh ? taxa(q) : cent(q * v.comissao / 100) + v.envio) - cent(q * v.imposto / 100) - c * (un || 1) - (ads ? cent(q * v.anuncio / 100) : 0)); }
+    var hoje = s(v.preco, v.custo, true), o = { hoje: hoje, l: [] }, up = cent(v.preco * 1.05), k = cent(v.preco * 2 * 0.94);
+    if (v.anuncio > 0) o.l.push({ k: 'anuncio', v: s(v.preco, v.custo, false) });
+    o.l.push({ k: 'custo', v: s(v.preco, v.custo * 0.95, true) });
+    o.l.push({ k: 'preco', p: up, v: s(up, v.custo, true) });
+    if (sh) { if (v.preco * 2 >= 79.9 && k > 79.9 && s(79.9, v.custo, true, 2) > s(k, v.custo, true, 2)) k = 79.9; var kv = s(k, v.custo, true, 2); o.l.push({ k: 'kit', p: k, v: cent(kv / 2), kit: kv }); }
+    o.l.sort(function (a, b) { return b.v - a.v; });
+    var d = 1 - ((sh ? 0 : v.comissao) + v.imposto + v.anuncio + 10) / 100;
+    o.alvo = sh ? precoPara(v.custo, v.imposto + v.anuncio, 10) : d > 0 ? Math.ceil((v.custo + v.envio) / d * 100 - 1e-6) / 100 : null;
+    return o;
+  }
+  var API = { mexer: mexer, comissao: comissao, sobra: sobra, catalogo: catalogo, cide: cide, kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -463,10 +477,31 @@
     p('Sem anúncio, o menor preço que não dá prejuízo fica perto de ' + R(x.piso) + '.' + (v.envio > 0 ? ' O envio muda com o preço: confira de novo antes de trocar.' : ''));
     auditor('Essa é a conta de um produto. O Auditor lê a planilha e mostra a sobra de cada anúncio do mês.');
   }
+  function mex() {
+    var v = { canal: E.canal.value }, C = [['preco', 'Escreva o preço de venda. Exemplo: 39,90'], ['custo', 'Escreva quanto custam o produto e a embalagem. Exemplo: 24,00']], i;
+    for (i = 0; i < 2; i++) { v[C[i][0]] = E[C[i][0]].value.trim() ? num(E[C[i][0]].value) : NaN; if (!(v[C[i][0]] > 0)) return erro(E[C[i][0]], C[i][1]); }
+    if (v.canal === 'ml') {
+      v.comissao = E.comissao.value.trim() ? num(E.comissao.value) : NaN; if (!(v.comissao > 0 && v.comissao <= 40)) return erro(E.comissao, 'Escreva a comissão, em %. Exemplo: 14');
+      v.envio = E.envio.value.trim() ? num(E.envio.value) : NaN; if (!(v.envio >= 0)) return erro(E.envio, 'Escreva quanto paga de envio. Se não paga, ponha 0.');
+    }
+    v.imposto = opc(E.imposto); v.anuncio = opc(E.anuncio);
+    if (!(v.imposto >= 0 && v.imposto < 50)) return erro(E.imposto, 'Escreva o imposto em %, de 0 a 49, ou deixe vazio.');
+    if (!(v.anuncio >= 0 && v.anuncio < 100)) return erro(E.anuncio, 'Escreva quanto do preço vai em anúncio, em %, ou deixe vazio.');
+    var x = mexer(v), a = x.l[0], N = { anuncio: 'Desligar o anúncio', custo: 'Pagar 5% a menos no produto', preco: 'Subir o preço 5%', kit: 'Vender um kit com 2' }, ol = document.createElement('ol');
+    p(x.hoje > 0 ? 'Hoje sobram ' + R(x.hoje) + ' por venda' : x.hoje < 0 ? 'Hoje você perde ' + R(-x.hoje) + ' em cada venda' : 'Hoje não sobra nada na venda', 'h3');
+    p(a.v > x.hoje ? 'Comece por aqui: ' + N[a.k].charAt(0).toLowerCase() + N[a.k].slice(1) + (a.p ? ', por ' + R(a.p) : '') + '. ' + (a.v > 0 ? 'Passariam a sobrar ' + R(a.v) + (a.k === 'kit' ? ' por peça.' : '.') : 'Ainda assim a venda fecha em ' + R(a.v) + '.') : 'Nenhuma destas mudanças melhora a conta sozinha.');
+    p('Cada mudança, uma de cada vez:');
+    x.l.forEach(function (o) { var li = document.createElement('li'); li.textContent = N[o.k] + (o.p ? ', por ' + R(o.p) : '') + ': ' + (o.v >= 0 ? 'sobram ' : 'fecha em ') + R(o.v) + (o.k === 'kit' ? ' por peça, ou ' + R(o.kit) + ' no kit' : ''); ol.appendChild(li); });
+    r.appendChild(ol);
+    if (x.l.every(function (o) { return o.v <= 0; })) p('Nenhuma delas sozinha tira a venda do prejuízo. Junte duas ou pense em tirar o anúncio do ar.');
+    p(x.hoje >= v.preco * 0.1 ? 'Este produto já deixa ' + pct(x.hoje / v.preco * 100) + ' do preço. Se mesmo assim falta dinheiro no mês, olhe os outros produtos e as devoluções.' : x.alvo ? 'Para sobrar 10% do preço ' + (v.anuncio > 0 ? 'com o anúncio ligado' : 'sem mexer em mais nada') + ', venda por ' + R(x.alvo) + '.' + (v.canal === 'ml' ? ' O envio muda com o preço: confira o novo valor antes de trocar.' : '') : 'Com esses percentuais, não existe preço que deixe 10% de sobra.');
+    auditor('Isto é um produto só. O Auditor lê a planilha do mês e mostra quais anúncios dão prejuízo.');
+  }
+  if (tipo === 'mexer') { var troca = function () { var m = E.canal.value !== 'ml'; E.comissao.parentNode.hidden = m; E.envio.parentNode.hidden = m; }; E.canal.addEventListener('change', troca); troca(); }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ comissao: comi, sobra: sob, reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits, catalogo: cata, cide: imp })[tipo]();
+    ({ mexer: mex, comissao: comi, sobra: sob, reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits, catalogo: cata, cide: imp })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
