@@ -54,7 +54,7 @@ RODAPE = '''<footer class="rodape-site rd">
   </div>
 </footer>'''
 SUB = {
-  'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/carta-cobranca-estadia/', 'Carta de cobrança'), ('/piso-frete-antt/guias/', 'Guias do frete')],
+  'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/guias/ciot-o-que-e-quando-obrigatorio', 'Quem emite o CIOT'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/carta-cobranca-estadia/', 'Carta de cobrança'), ('/piso-frete-antt/guias/', 'Guias do frete')],
   'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
 }
 SUB['frete-mercado-livre/'] = SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/guias-seller/', 'Guias do vendedor')]

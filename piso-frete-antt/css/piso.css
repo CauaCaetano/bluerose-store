@@ -128,3 +128,8 @@
 @media print { body.ct > *:not(main), body.ct main > *:not(.ct-res), .ct-res > *:not(.ct-folha) { display: none !important; } body.ct, body.ct main { background: #fff !important; } .ct-folha { border: 0; padding: 0; max-width: none; } }
 #form-carta { align-items: end; } @media (min-width: 900px) { #form-carta { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 600px) { #tab-res { min-width: 0; width: 100%; font-size: .875rem; } #tab-res th, #tab-res td { padding: 9px 8px; } #tab-res .pf-total th, #tab-res .pf-total td { font-size: .95rem; } #tab-res .pf-n { white-space: nowrap; } }
+.pf-txt > p { margin: 0 0 .9em; }
+.pf-txt ul:not(.pf-lista), .pf-txt ol, .pf-ciot ul { list-style: disc; margin: .4em 0 1em; padding-left: 1.25em; }
+.pf-txt ol { list-style: decimal; }
+.pf-ciot li { margin: .35em 0; line-height: 1.5; }
+.pf-ciot .btn-ghost { background: #fff; }
