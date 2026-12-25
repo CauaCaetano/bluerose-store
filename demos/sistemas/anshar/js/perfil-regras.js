@@ -71,6 +71,7 @@ export const REGRAS = [
   [(r) => tem(r, 'unidades=uma'), ['ajustes?aba=unidades', 'est-transf'], 'uma unidade só'],
   [(r) => tem(r, 'pessoas=so_eu'), ['comissao', 'permissoes', 'fechamento', 'pedidos?tipo=solto'], 'só você usa'],
   [(r) => tem(r, 'pessoas=ate5'), ['permissoes'], 'equipe pequena'],
+  [(r) => !algum(r, 'pessoas=so_eu', 'pessoas=ate5'), ['nota-mes'], 'MEI tem no máximo um empregado'],
 ];
 // telas que o ramo sempre quer, mesmo que outra resposta esconda
 export const MANTER = { refrigeracao: ['contratos', 'pmoc', 'clientes?f=revisao', 'agenda'], assistencia: ['retornos', 'prazos', 'pedidos?tipo=orcamento'], solar: ['contratos', 'locais'], campo: ['contratos', 'locais', 'agenda'], dedetizacao: ['contratos', 'locais', 'agenda', 'aplicacoes', 'dedet-retornos', 'dedet-rota', 'dedet-produtos'], predial: ['contratos', 'locais'], loja: ['venda'], roupas: ['venda', 'trocas'], alimentacao: ['venda', 'comandas'], petshop: ['venda', 'agenda', 'clientes?f=revisao'], construcao: ['venda', 'entrada'] };

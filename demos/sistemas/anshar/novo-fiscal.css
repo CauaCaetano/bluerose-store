@@ -64,3 +64,5 @@
 .nf-xml-i > div:first-child { flex: 1 1 260px; min-width: 0; } .nf-xml-i small { display: block; color: var(--cinza); overflow-wrap: anywhere; } .nf-xml-i small.tarde { color: var(--verm); }
 .nf-xml-fora { opacity: .85; } .nf-xml-c { display: flex; flex-direction: column; gap: 6px; } .nf-xml-c label { margin: 0; font-size: .875rem; } .nf-xml-c input[type=checkbox] { width: auto; min-height: 0; }
 @media (max-width: 700px) { .nf-ptab .nf-cest { width: 100%; } }
+.nm-t .filtros { margin: 14px 0; } .nm-t .tz-p { align-items: flex-start; } .nm-t .tz-p .bt { flex: none; align-self: flex-start; } .nm-t .nf-grade { margin-top: 14px; }
+.nm-v { margin: 4px 0 0; font-size: 1.75rem; font-weight: 650; }

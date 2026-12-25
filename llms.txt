@@ -96,10 +96,11 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Planilha de serviços](https://bluerose-store.com/anshar-planilha): Mostra quem está na hora de chamar de novo, quem deve e quanto sobrou.
 - [Caderno](https://bluerose-store.com/anshar-caderno): Anote venda, gasto, fiado e serviço marcado do seu jeito. A soma sai na hora.
 - [Certificado de dedetização](https://bluerose-store.com/anshar-certificado): Preencha, confira e salve em PDF.
-- [Imóvel da Caixa: quanto ter](https://bluerose-store.com/leilao/guia/quanto-preciso-ter-alem-da-entrada-leilao-caixa): Soma entrada, ITBI, leiloeiro, cartório e dívidas antes do lance.
+- [Imóvel da Caixa: quanto ter](https://bluerose-store.com/leilao/guia/quanto-preciso-ter-alem-da-entrada-leilao-caixa.html): Soma entrada, ITBI, leiloeiro, cartório e dívidas antes do lance.
 - [Cliente não buscou o aparelho](https://bluerose-store.com/aparelho-nao-retirado/): Há quantos dias venceu, se dá para cobrar a guarda e a mensagem pronta.
 - [Diária do carro parado na oficina](https://bluerose-store.com/carro-parado-na-oficina/): Quantos dias dá para cobrar, o total e o aviso por escrito para o cliente.
 - [Quanto do sinal devolver](https://bluerose-store.com/cliente-desistiu-sinal/): O cliente desistiu? Veja quanto devolver, com quanto ficar e a mensagem pronta.
+- [Preciso emitir nota em 2027?](https://bluerose-store.com/preciso-emitir-nota/): MEI, Simples ou sem CNPJ: três perguntas e a resposta, com o texto da nota única do mês.
 - [Piso de frete ANTT](https://bluerose-store.com/piso-frete-antt/): Carga, eixos e distância. Sai o valor mínimo e a conta aberta.
 - [Tabela de frete de 2027](https://bluerose-store.com/piso-frete-antt/guias/tabela-frete-antt-2027-quando-muda): Sai até 20 de janeiro. Ponha o preço do diesel e veja quanto o piso da sua viagem pode mudar.
 - [Quem emite o CIOT](https://bluerose-store.com/piso-frete-antt/guias/ciot-o-que-e-quando-obrigatorio): Três perguntas sobre a viagem. Mostra quem tem de emitir, o tipo de carga e se o piso é conferido.
@@ -113,11 +114,11 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Código do tipo de carga](https://bluerose-store.com/piso-frete-antt/guias/codigo-tipo-de-carga-ciot-mdfe-1-a-12): Diga como a carga viaja e veja o número que vai no CIOT e no MDF-e.
 - [Cliente em recuperação judicial?](https://bluerose-store.com/radar-recuperacao-judicial/): Procure pelo nome ou CNPJ nas publicações dos tribunais dos últimos 30 dias.
 - [Prazo para cobrar na recuperação](https://bluerose-store.com/radar-recuperacao-judicial/calculadora-prazos/): Digite as datas do edital. Sai o último dia para habilitar o crédito, impugnar a lista e contestar o plano.
-- [Cliente em recuperação ou falência](https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor): Marque o processo e quando vendeu. Mostra se a sua venda entra no plano e qual é o prazo.
-- [Dá para pedir a falência?](https://bluerose-store.com/radar-recuperacao-judicial/guias/pedir-falencia-cliente-que-nao-paga-art-94-protesto-40-salarios-minimos): Digite a dívida. Mostra se ela chega nos 40 salários mínimos ou quanto falta.
-- [A empresa está em recuperação?](https://bluerose-store.com/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia): Procure por nome ou CNPJ nas publicações recentes dos tribunais.
-- [Habilitação de crédito](https://bluerose-store.com/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos): O pedido ao administrador judicial sai pronto, com o último dia para mandar.
-- [Quanto vale o plano de recuperação](https://bluerose-store.com/radar-recuperacao-judicial/guias/plano-recuperacao-judicial-voto-classes-credor-prazo-desconto): Desconto, carência e parcelas viram um valor em dinheiro de hoje.
+- [Cliente em recuperação ou falência](https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html): Marque o processo e quando vendeu. Mostra se a sua venda entra no plano e qual é o prazo.
+- [Dá para pedir a falência?](https://bluerose-store.com/radar-recuperacao-judicial/guias/pedir-falencia-cliente-que-nao-paga-art-94-protesto-40-salarios-minimos.html): Digite a dívida. Mostra se ela chega nos 40 salários mínimos ou quanto falta.
+- [A empresa está em recuperação?](https://bluerose-store.com/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia.html): Procure por nome ou CNPJ nas publicações recentes dos tribunais.
+- [Habilitação de crédito](https://bluerose-store.com/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos.html): O pedido ao administrador judicial sai pronto, com o último dia para mandar.
+- [Quanto vale o plano de recuperação](https://bluerose-store.com/radar-recuperacao-judicial/guias/plano-recuperacao-judicial-voto-classes-credor-prazo-desconto.html): Desconto, carência e parcelas viram um valor em dinheiro de hoje.
 - [Horários vagos](https://bluerose-store.com/calculadora-prejuizo-horarios-vagos): Quanto você perde por mês com cliente que falta.
 - [Mensagens de confirmação](https://bluerose-store.com/mensagem-confirmacao-horario-whatsapp): Doze textos prontos para copiar e mandar no WhatsApp.
 - [Preço por hectare](https://bluerose-store.com/hersa/calculadora/): Custo, preço mínimo e preço com margem da pulverização com drone.
