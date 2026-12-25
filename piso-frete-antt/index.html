@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=17">
 <link rel="stylesheet" href="css/piso.css?v=25132">
-<script src="js/piso.js?v=25126" defer></script>
+<script src="js/piso.js?v=25127" defer></script>
 <script src="js/alerta.js?v=1" defer></script>
 <script src="../js/conta.js?v=28" defer></script>
 <script src="js/piso-pro.js?v=1" defer></script>
@@ -67,8 +67,8 @@
     <h2 id="t-form" class="pf-so-leitor">A viagem</h2>
     <form id="form-calc" class="pf-form" novalidate autocomplete="off">
       <label for="carga">Tipo de carga<select id="carga"></select></label>
-      <label for="tabela">Tabela<small>Veículo e implemento do transportador: A. Só o veículo automotor: B. C e D: alto desempenho.</small><select id="tabela"></select></label>
-      <label for="eixos">Eixos carregados da composição<small>Soma dos eixos do veículo e do implemento.</small><select id="eixos"></select></label>
+      <label for="tabela">A carreta é de quem?<small>Caminhão sem carreta: deixe a primeira opção. Alto desempenho: frota dedicada, com carga e descarga rápida no contrato.</small><select id="tabela"></select></label>
+      <label for="eixos">Eixos do conjunto<small>Some os do cavalo e os da carreta.</small><select id="eixos"></select></label>
       <label for="km">Distância (km)<small>A distância da viagem contratada.</small><input id="km" type="text" inputmode="decimal" placeholder="ex.: 500"></label>
       <label class="pf-check" for="rv"><input id="rv" type="checkbox">Retorno vazio obrigatório<small>Só contêiner e frotas dedicadas por razão sanitária ou certificação. Se há carga na volta, é outra operação.</small></label>
       <label for="km-ret" id="bloco-ret" hidden>Distância do retorno (km)<small>Em branco, usa a mesma da ida.</small><input id="km-ret" type="text" inputmode="decimal" placeholder="igual à ida"></label>
@@ -90,7 +90,7 @@
       <span class="pf-copiar-st" id="copiar-st" role="status" aria-live="polite"></span>
     </div>
 
-    <p class="pf-data">Coeficientes da Portaria SUROC 22/2026, em vigor desde <span id="data-vig">30 de setembro de 2026</span>. Conferido em 25 de dezembro de 2026.</p>
+    <p class="pf-data">Coeficientes da Portaria SUROC 22/2026, em vigor desde <span id="data-vig">30 de setembro de 2026</span>. Conferido em 25 de dezembro de 2026. A tabela muda até 20 de janeiro: <a href="guias/tabela-frete-antt-2027-quando-muda">veja quanto pode mudar</a>.</p>
     <p class="pf-aviso"><b>Confira antes de fechar o frete.</b> A conta foi testada contra a <a href="https://calculadorafrete.antt.gov.br/" rel="noopener">calculadora oficial da ANTT</a>, mas a norma é a da ANTT. O piso não inclui pedágio, que deve ser somado. Nada do que você digita no cálculo sai do seu navegador.</p>
 
     <aside class="pf-cta" aria-label="Piso Pro">

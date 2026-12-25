@@ -129,7 +129,7 @@
   function iniciar() {
     var sc = $('carga'), st = $('tabela'), se = $('eixos');
     D.cargas.forEach(function (c) { var o = el('option', c.nome); o.value = c.id; sc.appendChild(o); });
-    Object.keys(D.tabelas).forEach(function (k) { var o = el('option', 'Tabela ' + k + ': ' + D.tabelas[k].nome); o.value = k; st.appendChild(o); });
+    Object.keys(D.tabelas).forEach(function (k) { var o = el('option', { A: 'De quem transporta', B: 'De quem contrata', C: 'De quem transporta, em alto desempenho', D: 'De quem contrata, em alto desempenho' }[k] + ' (Tabela ' + k + ')'); o.value = k; st.appendChild(o); });
     [2, 3, 4, 5, 6, 7, 8, 9].forEach(function (e) { var o = el('option', e === 8 ? '8 (usa a faixa de 7)' : String(e)); o.value = String(e); se.appendChild(o); });
     sc.value = 'carga_geral'; st.value = 'A'; se.value = '5';
     $('data-vig').textContent = '30 de setembro de 2026';
