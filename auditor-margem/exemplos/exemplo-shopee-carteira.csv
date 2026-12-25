@@ -1,0 +1,12 @@
+﻿Informações da conta;;;;;;;;
+Nome de usuário (vendedor);;;loja_exemplo;;;;;
+De;;;2026-11-01;;;;;
+Para;;;2026-11-30;;;;;
+Detalhes da transação;;;;;;;;
+Data;Tipo de transação;Descrição;ID do pedido;Direção do dinheiro;Valor;Status;Balança após as transações;Valor a Ser Ajustado
+2026-11-28 10:00:54;Renda do pedido;Renda do pedido #2611240023SH;2611240023SH;Entrada;57,01;Transação completa;812,40;0
+2026-11-27 09:12:20;Ajuste;Ajuste de frete por divergência de peso;2610080077SH;Saída;-14,30;Transação completa;755,39;0
+2026-11-26 09:12:31;Ajuste;Ajuste de frete por divergência de peso;2610050031SH;Saída;-8,90;Transação completa;769,69;0
+2026-11-25 14:40:02;Ajuste;Devolução de ajuste de frete;2610050031SH;Entrada;8,90;Transação completa;778,59;0
+2026-11-21 16:20:10;Ajuste;Ajuste do pedido;2610190052SH;Saída;-22,50;Transação completa;769,69;0
+2026-11-20 08:01:44;Saques;Saque;-;Saída;-500,00;Transação completa;792,19;0

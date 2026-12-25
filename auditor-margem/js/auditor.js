@@ -166,6 +166,10 @@
       unit: ['preco acordado', 'preco unitario acordado', 'preco negociado', 'deal price', 'original product price', 'preco original do produto', 'preco original', 'original price'],
       totalPedido: ['total global', 'valor total do pedido', 'valor total', 'total amount'],
       qtd: ['quantidade', 'quantity'], sku: ['numero de referencia sku', 'numero de referencia do sku', 'sku reference no', 'sku'], produto: ['nome do produto', 'product name']
+    },
+    // my_balance_transaction_report (Finanças, Saldo da Carteira, Exportar). Colunas conferidas num arquivo de outubro de 2026.
+    carteira: {
+      data: ['data'], tipo: ['tipo de transacao'], desc: ['descricao'], pedido: ['id do pedido'], direcao: ['direcao do dinheiro', 'fluxo do dinheiro'], valor: ['valor', 'quantia'], status: ['status']
     }
   };
   function mapear(cab, tipo) {
@@ -180,6 +184,8 @@
     for (var i = 0; i < Math.min(rows.length, 40); i++) {
       var cab = rows[i], k = cab.map(chave);
       if (k.indexOf('valor da tarifa') >= 0 && k.indexOf('detalhe') >= 0) return { tipo: 'mlFat', plat: 'ml', cab: i, mapa: mapear(cab, 'mlFat') };
+      var ct = mapear(cab, 'carteira');
+      if (ct.tipo != null && ct.direcao != null && ct.valor != null) return { tipo: 'carteira', plat: 'shopee', cab: i, mapa: ct };
       var mv = mapear(cab, 'mlVendas');
       if (mv.venda != null && mv.tarifa != null && mv.receita != null) return { tipo: 'mlVendas', plat: 'ml', cab: i, mapa: mv };
       var sp = mapear(cab, 'shopee');
@@ -219,7 +225,9 @@
     diferenca_medidas: 'Custo por diferença de medidas ou peso',
     tarifa_devolucao: 'Tarifa de devolução para conferir',
     shopee_cancelado: 'Pedido cancelado com taxas cobradas',
-    shopee_taxa_alta: 'Taxa acima da tabela da Shopee'
+    shopee_taxa_alta: 'Taxa acima da tabela da Shopee',
+    shopee_peso: 'Frete a mais por peso ou tamanho, descontado da carteira',
+    shopee_ajuste: 'Ajuste descontado da carteira'
   };
   function achado(o) { o.rotulo = ROTULOS[o.regra]; o.valor = arred(o.valor); return o; }
 
@@ -393,11 +401,31 @@
     Object.keys(porItem).forEach(function (k) { saida.grupos.push(porItem[k]); });
   }
 
+  // Carteira da Shopee: junta por pedido os ajustes que saíram, menos os que voltaram pelo mesmo motivo. Imposto, anúncio e empréstimo ficam fora.
+  function analisarCarteira(rows, rec, par, saida) {
+    var m = rec.mapa, soma = {}, ordem = [];
+    rows.forEach(function (r, i) {
+      var desc = txt(r, m.desc), d = chave(desc), v = Math.abs(nm(r, m.valor) || 0);
+      if (!/^ajuste/.test(chave(txt(r, m.tipo))) || !v || /falh|cancel|recus/.test(chave(txt(r, m.status)))) return;
+      if (/anuncio|\bads\b|recarga|difal|icms|imposto|recebive|contrato|emprestimo/.test(d)) return;
+      var id = txt(r, m.pedido).replace(/^#|^-$/g, ''), peso = /frete|peso|dimens|medida|cubad|divergencia/.test(d), k = (id || 'linha' + i) + (peso ? '|p' : '|a');
+      var o = soma[k]; if (!o) { o = soma[k] = { id: id, peso: peso, desc: desc, data: dat(r[m.data]), total: 0, n: 0 }; ordem.push(k); }
+      if (/^(saida|money out)/.test(chave(txt(r, m.direcao)))) { o.total += v; o.n++; } else o.total -= v;
+    });
+    ordem.forEach(function (k) {
+      var o = soma[k]; if (o.total <= TOL) return;
+      var dia = o.data == null ? '' : new Date(o.data).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+      saida.achados.push(achado({ regra: o.peso ? 'shopee_peso' : 'shopee_ajuste', conf: 'conferir', valor: o.total, plat: 'shopee', venda: o.id || 'sem número' + (dia ? ', ' + dia : ''), anuncio: '', titulo: '', data: o.data,
+        ref: o.id ? '' : 'transação' + (dia ? ' de ' + dia : ' sem número de pedido'),
+        detalhe: 'A carteira teve ' + (o.n > 1 ? o.n + ' descontos' : 'desconto') + ' de ' + brl(arred(o.total)) + (dia ? ' em ' + dia : '') + (o.desc ? ', com a descrição "' + o.desc.slice(0, 120) + '"' : '') + '.' }));
+    });
+  }
+
   function analisarPlanilhas(planilhas, nome, par, saida) {
     for (var s = 0; s < planilhas.length; s++) {
       var rec = reconhecer(planilhas[s]); if (!rec) continue;
       var linhas = planilhas[s].slice(rec.cab + 1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
-      ({ mlVendas: analisarMLVendas, mlFat: analisarMLFat, shopee: analisarShopee })[rec.tipo](linhas, rec, par, saida);
+      ({ mlVendas: analisarMLVendas, mlFat: analisarMLFat, shopee: analisarShopee, carteira: analisarCarteira })[rec.tipo](linhas, rec, par, saida);
       saida.arquivos.push({ nome: nome, tipo: rec.tipo, linhas: linhas.length });
       return true;
     }
@@ -456,11 +484,13 @@
     diferenca_medidas: 'Foi cobrado custo por diferença de medidas e peso que não confere com o produto real. Peço nova medição e o estorno de {v}.',
     tarifa_devolucao: 'Foi cobrada tarifa de devolução. Se a devolução não foi por culpa minha, peço a revisão e o estorno de {v}.',
     shopee_cancelado: 'O pedido foi cancelado e as taxas continuaram cobradas. Peço o estorno de {v}.',
-    shopee_taxa_alta: 'As taxas deste pedido ficaram acima do esperado pela tabela vigente. Peço a conferência e o estorno da diferença de {v}.'
+    shopee_taxa_alta: 'As taxas deste pedido ficaram acima do esperado pela tabela vigente. Peço a conferência e o estorno da diferença de {v}.',
+    shopee_peso: 'O pacote não passa do peso e das medidas cadastrados no anúncio. Peço a revisão da medição e a devolução de {v}. Seguem as fotos na balança e com a fita métrica.',
+    shopee_ajuste: 'Peço que informem o motivo deste desconto e, se ele não se aplicar ao pedido, a devolução de {v}.'
   };
   function textoReclamacao(a) {
-    var plat = a.plat === 'ml' ? 'Mercado Livre' : 'Shopee', ref = (a.plat === 'ml' ? 'venda ' : 'pedido ') + '#' + a.venda;
-    return 'Olá. Gostaria de abrir uma reclamação sobre uma cobrança da ' + plat + ' na ' + ref + (a.anuncio ? ' (anúncio ' + a.anuncio + ')' : '') + '.\n' +
+    var plat = a.plat === 'ml' ? 'Mercado Livre' : 'Shopee', ref = a.ref ? 'na ' + a.ref : (a.plat === 'ml' ? 'na venda ' : 'no pedido ') + '#' + a.venda;
+    return 'Olá. Gostaria de abrir uma reclamação sobre uma cobrança ' + (a.plat === 'ml' ? 'do ' : 'da ') + plat + ', ' + ref + (a.anuncio ? ' (anúncio ' + a.anuncio + ')' : '') + '.\n' +
       a.detalhe + '\n' + CORPO[a.regra].replace('{v}', brl(a.valor)) + '\n' +
       'Posso enviar fotos, medidas e comprovantes, se for preciso. Peço o retorno por este chamado.';
   }

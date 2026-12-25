@@ -100,7 +100,7 @@
     for (var i = 0; i < arquivos.length; i++) {
       try {
         var lido = await A.lerArquivo(arquivos[i]);
-        if (!A.analisarPlanilhas(lido.planilhas, arquivos[i].name, par, res)) res.erros.push(arquivos[i].name + ': não reconheci as colunas. Confira se é o relatório de vendas, de faturamento ou de pedidos do Mercado Livre ou da Shopee, sem edição.');
+        if (!A.analisarPlanilhas(lido.planilhas, arquivos[i].name, par, res)) res.erros.push(arquivos[i].name + ': não reconheci as colunas. Confira se é o relatório de vendas, de faturamento, de pedidos ou da carteira, do Mercado Livre ou da Shopee, sem edição.');
       } catch (e) { res.erros.push(arquivos[i].name + ': ' + (e && e.message ? e.message : 'não consegui abrir o arquivo.')); }
     }
     if (!res.arquivos.length) {
@@ -235,6 +235,7 @@
       alvo.appendChild(el('article', { class: 'am-caso' }, [
         el('h3', { text: 'Caso ' + (i + 1) + ': ' + a.rotulo + ', ' + A.brl(a.valor) }),
         el('p', { text: (a.plat === 'ml' ? 'Mercado Livre' : 'Shopee') + ', venda #' + a.venda + '. Confiança: ' + (a.conf === 'alta' ? 'comprovada na planilha' : 'conferir antes de reclamar') + '. ' + a.detalhe }),
+        a.regra === 'shopee_peso' ? el('p', {}, ['Antes de mandar, ', el('a', { href: '/guias-seller/shopee-cobranca-adicional-de-frete-peso-como-contestar', text: 'compare o pacote com o anúncio' }), '. Se o cadastro estiver menor que o pacote, a cobrança procede.']) : null,
         el('p', { class: 'am-nota', text: 'Texto para o chamado:' }), pre, cp]));
     });
   }
