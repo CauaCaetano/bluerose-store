@@ -5,9 +5,9 @@ import { S, tem, pode, carregar, lerResumo } from './ponte.js'; import { feito, 
 const MAX = 2000, soma = (l) => l.reduce((a, x) => a + x.total, 0);
 export const podeNotas = () => S.ctx?.grava && pode('gestao') && pode('vender') && pode('receber') && pode('financeiro');
 
-async function lerArquivos(arqs) {
+export async function textosDe(arqs) {
   const lidas = []; let n = 0;
-  const um = (t) => { if (++n > MAX) throw new Error(`São mais de ${MAX} arquivos. Traga um mês de cada vez.`); lidas.push(lerNotaVenda(t)); };
+  const um = (t) => { if (++n > MAX) throw new Error(`São mais de ${MAX} arquivos. Traga uma parte de cada vez.`); lidas.push(t); };
   for (const a of arqs) {
     if (a.size > 60e6) throw new Error('O arquivo passa de 60 MB. Traga um mês de cada vez.');
     const b = new Uint8Array(await a.arrayBuffer());
@@ -16,7 +16,7 @@ async function lerArquivos(arqs) {
     else if (/\.xml$/i.test(a.name)) um(textoXML(b));
   }
   if (!lidas.length) throw new Error('Não achei nenhuma nota aí dentro. Os arquivos das notas terminam em .xml.');
-  return juntaNotas(lidas);
+  return lidas;
 }
 export function trazerVendas() {
   if (!podeNotas()) throw new Error('Só o dono, o administrador ou o gerente traz as vendas.'); let r = null, ja = new Set(); const est = tem('estoque');
@@ -37,7 +37,7 @@ export function trazerVendas() {
   janela({ titulo: 'Trazer as vendas pelas notas', botao: 'Lançar estas vendas', largo: true,
     corpo: `<p>Já emite nota em outro sistema? Escolha o arquivo das notas que ele gera (o mesmo que vai para o contador). Cada nota vira uma venda aqui, com o dia, o cliente, os produtos e o que ficou a prazo.</p><p class="dica">Serve nota de produto, cupom do caixa (NFC-e) e nota de serviço nacional, em .zip ou .xml. Pode trazer toda semana: nota que já entrou não entra de novo.</p>
       <p><label class="bt">${ico('chegou')}Escolher as notas (.zip ou .xml)<input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" multiple data-x class="so-leitor"></label>${S.demo ? ` <button type="button" class="link" data-ex>Ver com notas de exemplo</button>` : ''}</p><p class="deve" data-e role="alert" hidden></p><div data-r aria-live="polite"></div>`,
-    aoAbrir(d) { $('[type=submit]', d).hidden = true; $('[data-x]', d).onchange = async (e) => { const a = [...e.target.files]; e.target.value = ''; if (a.length) await mostra(d, () => lerArquivos(a)); }; const ex = $('[data-ex]', d); if (ex) ex.onclick = () => mostra(d, async () => juntaNotas((await import('./notas-venda-exemplo.js')).notasExemplo(S.D.itens, S.D.config?.nome || S.perfil?.nome).map(lerNotaVenda))); },
+    aoAbrir(d) { $('[type=submit]', d).hidden = true; $('[data-x]', d).onchange = async (e) => { const a = [...e.target.files]; e.target.value = ''; if (a.length) await mostra(d, async () => juntaNotas((await textosDe(a)).map(lerNotaVenda))); }; const ex = $('[data-ex]', d); if (ex) ex.onclick = () => mostra(d, async () => juntaNotas((await import('./notas-venda-exemplo.js')).notasExemplo(S.D.itens, S.D.config?.nome || S.perfil?.nome).map(lerNotaVenda))); },
     async envia(d) {
       const dlg = document.querySelector('dialog[open]'); if (!r) throw new Error('Escolha o arquivo das notas.'); const l = boas(dlg); if (!l.length) throw new Error('Nenhuma venda nova nesse arquivo.');
       if (!d.minha) throw new Error(`Confirme que ${l[0].emissorNome || 'quem emitiu as notas'} é a sua empresa. Nota de fornecedor não é venda.`);

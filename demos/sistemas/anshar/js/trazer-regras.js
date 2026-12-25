@@ -20,6 +20,26 @@ export function produtosDaNota(xml, atuais = []) {
   }
   return { numero: nf.numero, fornecedor: (nf.fornecedor || '').slice(0, 80) || null, data: nf.data, linhas: [...v.values()] };
 }
+// a própria nota costuma dizer quantas unidades vêm na caixa (quantidade tributável em UN)
+export const dentroDa = (i) => { const f = (Number(i.qTrib) || 0) / (Number(i.qtd) || 1); return ehCaixa(i.unidade) && /^(UN|UND|UNID|PC|PCA|PÇ|PEÇA|PECA)/.test(i.uTrib || '') && f > 1 && f <= 5000 && Math.abs(f - Math.round(f)) < 0.001 ? Math.round(f) : 1; };
+// muitas notas de compra de uma vez -> o cadastro da loja, com o custo da compra mais nova. Nota de venda da própria empresa fica de fora.
+export function lojaPelasNotas(xmls, atuais = []) {
+  const pega = (x, b) => { const m = new RegExp(`<(?:\\w+:)?${b}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${b}>`).exec(x); return m ? so((/<(?:\w+:)?C(?:NPJ|PF)>([\d]+)</.exec(m[1]) || [])[1]) : ''; };
+  const canc = new Set(xmls.filter((x) => /<(?:\w+:)?tpEvento>11011[12]</.test(x)).map((x) => (/<(?:\w+:)?chNFe>(\d{44})</.exec(x) || [])[1])), notas = [], vistas = new Set(), dest = new Map(); let fora = 0;
+  for (const x of xmls) { if (/<(?:\w+:)?tpEvento>/.test(x)) continue; let n; try { n = lerNotaCompra(x); } catch { fora++; continue; } if (n.chave && (canc.has(n.chave) || vistas.has(n.chave))) continue; vistas.add(n.chave); n.dest = pega(x, 'dest'); if (n.dest) dest.set(n.dest, (dest.get(n.dest) || 0) + 1); notas.push(n); }
+  // a empresa é quem mais aparece como comprador; nota emitida por ela, ou comprada por outro, não é compra dela
+  const [eu] = [...dest].sort((a, b) => b[1] - a[1])[0] || [''], boas = notas.filter((n) => !eu || (n.cnpj !== eu && n.dest === eu)).sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
+  const cod = new Set(atuais.map((x) => liso(x.codigo)).filter(Boolean)), nom = new Set(atuais.map((x) => liso(x.nome))), v = new Map(); let ja = new Set();
+  for (const n of boas) for (const i of n.itens) {
+    const nome = String(i.nome || '').replace(/\s+/g, ' ').trim().slice(0, 160), custo0 = custoNota(i); if (!nome || !(i.qtd > 0) || !(custo0 > 0)) continue;
+    const f = dentroDa(i), codigo = (f > 1 && /^(\d{8}|\d{12,14})$/.test(i.gtinTrib || '') ? i.gtinTrib : i.gtin) || null, k = codigo || `${liso(nome)}|${n.cnpj || ''}`;
+    if ((codigo && cod.has(liso(codigo))) || nom.has(liso(nome))) { ja.add(k); continue; }
+    v.set(k, { nome, codigo, unidade: f > 1 ? 'un' : (i.unidade || 'UN').toLowerCase().slice(0, 10), custo: c4(custo0 / f), caixa: f === 1 && ehCaixa(i.unidade), fornecedor: (n.fornecedor || '').slice(0, 80) || null });
+  }
+  // o mesmo nome vindo de dois fornecedores, sem código de barras, fica com a compra mais nova
+  const porNome = new Map(); for (const x of v.values()) porNome.set(liso(x.nome), x);
+  return { notas: boas.length, fora: fora + notas.length - boas.length, ja: ja.size, produtos: [...porNome.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) };
+}
 // quantos vêm na caixa e quanto pôr em cima do custo (em %) -> custo, preço e quantidade da unidade que a loja vende
 export function porUnidade(l, dentro = 1, sobre = 0) {
   const f = Math.max(Number(dentro) || 1, 1), custo = c4(l.custo / f); return { custo, qtd: c4(l.qtd * f), preco: sobre > 0 ? c2(custo * (1 + sobre / 100)) : 0, unidade: f > 1 ? 'un' : l.unidade };

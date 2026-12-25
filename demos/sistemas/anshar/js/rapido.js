@@ -3,7 +3,7 @@ import { esc, $, $$, ico, brl, num, plural, qtdBR, janela, confirma, toast, novo
 import { S, tem, pode, por, carregar, lerResumo, vender, caixaAberto, saldo, cobranca, falar, FORMAS } from './ponte.js';
 import { acabando } from './avisos.js'; import { daParaLembrar, iphoneSemIcone, ligado, ligar, desligar } from './lembrete.js';
 import { feito, desenhar, ir, moldura } from './app.js';
-import { trazerVendas, podeNotas } from './notas-venda.js';
+import { trazerLoja } from './loja-notas.js'; import { trazerVendas, podeNotas } from './notas-venda.js';
 import { trazerNota, trazerFiado, listaGuardada, largaLista, movGuardado, trazerMov, largaMov } from './trazer.js';
 import { confereEAN, lerBarras, lerProdutos, lerFrase, lerServico, porAlgarismo, tarefaDoDia, ehLoja, lucroMes, diasEmBranco } from './rapido-regras.js';
 
@@ -101,7 +101,7 @@ export function trazerLista() {
     } });
 }
 export function escolheProdutos() {
-  const op = [['porCamera', 'Câmera do celular', 'Lê o código de barras da embalagem.', porCamera], ['lista', 'Colar uma lista', 'Um produto por linha, com o preço.', trazerLista], ['nota', 'Nota do fornecedor', 'O arquivo XML traz nome, código e custo.', trazerNota]];
+  const op = [['porCamera', 'Câmera do celular', 'Lê o código de barras da embalagem.', porCamera], ['lista', 'Colar uma lista', 'Um produto por linha, com o preço.', trazerLista], ['nota', 'Nota do fornecedor', 'O arquivo XML traz nome, código e custo.', trazerNota], ['loja', 'A loja inteira, pelas notas do ano', 'O .zip das compras, que o contador tem, cadastra tudo de uma vez.', trazerLoja]];
   const j = janela({ titulo: 'Como quer cadastrar?', botao: '', corpo: `<ul class="rp-op">${op.map(([k, t, s]) => `<li><button type="button" data-op="${k}"><b>${t}</b><small>${s}</small></button></li>`).join('')}</ul>` });
   $$('[data-op]', j.d).forEach((b) => { b.onclick = () => { j.fecha(); op.find(([k]) => k === b.dataset.op)[3](); }; });
 }

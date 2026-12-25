@@ -1,4 +1,5 @@
-/* Abertura do Anshar para o ramo de quem abriu: troca título, texto, botão e tela. Vale também pelo endereço: /anshar?ramo=oficina */
+/* Abertura do Anshar: a pessoa toca no problema dela e vê a tela que resolve; depois pode escolher o ramo.
+ * Vale também pelo endereço: /anshar?ramo=oficina ou /anshar?problema=estoque */
 (function () {
   'use strict';
   var sel = document.getElementById('ab-ramo'); if (!sel) return;
@@ -20,15 +21,27 @@
     salao: ['A agenda de cada profissional e quanto sobrou no mês.', 'Marque o horário escrevendo ou falando, e a confirmação já sai escrita para o WhatsApp. O dinheiro e o produto que está acabando ficam no mesmo lugar.', 'Ver o salão de exemplo', 'Salão'],
     sistema: ['Já tem sistema? Fique com ele e veja aqui o lucro e quem te deve.', 'Escolha o arquivo das notas que ele já gera, o mesmo do contador. Cada nota vira uma venda aqui, sem lançar de novo. A partir de R$ 29 por mês.', 'Somar quem me deve agora']
   };
-  var raiz = document.querySelector('.ab-topo'), h1 = raiz.querySelector('h1'), sub = raiz.querySelector('.sub'), bt = raiz.querySelector('.ab-cola'), ab = document.getElementById('ab'), foto = document.getElementById('ab-foto'), img = foto.querySelector('img');
-  var antes = { h: h1.textContent, s: sub.textContent, b: bt.textContent, u: bt.getAttribute('href') };
+  var D = {
+    prazo: ['O que é para hoje e o que já atrasou, na primeira tela.', 'Cole a mensagem do cliente, ou fale: o serviço entra com dia e hora. Um toque avisa o cliente no WhatsApp.', 'ramos/oficina', '#/hoje', 'Oficina mecânica'],
+    equipe: ['Cada um abre o celular e vê só o que tem para fazer.', 'A pessoa toca em Começar e em Terminar. Você vê quem fez, quem está atrasado e o que ficou sem ninguém.', 'anshar-abre-dia', '#/agenda', 'Ar-condicionado'],
+    estoque: ['O estoque baixa a cada venda e fica escrito quem mexeu.', 'Conte uma prateleira por vez pelo celular: o Anshar mostra o que falta e quanto custou. Os produtos entram pelas notas dos fornecedores.', 'ramos/autopecas', '#/itens', 'Autopeças'],
+    fiado: ['Quem te deve, quanto e há quantos dias.', 'Cole a lista do caderno ou a planilha. A cobrança sai escrita, com o seu Pix, para mandar no WhatsApp.', 'anshar-abre-devendo', '#/clientes?f=devendo', 'Distribuidora'],
+    sobra: ['Quanto entrou, quanto saiu e quanto ficou.', 'Escreva “vendi 80 no pix” ou “gastei 50 de gasolina”. A conta do mês se faz sozinha, já tirando o custo do que você vendeu.', 'anshar-abre-dinheiro', '#/dinheiro', 'Loja de móveis e eletro'],
+    custo: ['Chegou mais caro? Você sabe na hora e vê por quanto vender.', 'A nota do fornecedor entra e o Anshar mostra o que subiu, de quanto para quanto, e o preço que mantém o seu lucro.', 'anshar-abre-custo', '#/entrada', 'Autopeças']
+  };
+  var foto = document.querySelector('#ab-foto img'), resp = document.getElementById('ab-resp'), bt = document.querySelector('.ab-cola'), qual = document.getElementById('ab-qual'), bs = document.querySelectorAll('.ab-dor button'), dor = '';
   function link(nome) { var r = null; document.querySelectorAll('.ab-ramos a').forEach(function (a) { if (a.textContent.trim() === nome) r = a.getAttribute('href'); }); return r; }
-  function troca(k) {
-    var t = T[k]; h1.textContent = t ? t[0] : antes.h; sub.textContent = t ? t[1] : antes.s; bt.textContent = t ? t[2] : antes.b; bt.setAttribute('href', t ? (t[3] ? link(t[3]) || antes.u : '#prova') : antes.u);
-    var com = !!(t && t[3]); foto.hidden = !com; ab.querySelectorAll('.ab-janela:not(#ab-foto),.ab-abas,.ab-leg').forEach(function (x) { x.hidden = com; });
-    if (com) { img.src = 'img/sistemas/ramos/' + k + '.webp'; img.alt = 'Tela do Anshar com uma empresa de exemplo: ' + t[3]; }
-    if (k === 'sistema') ab.querySelectorAll('.ab-abas button')[1].click(); // a tela de quem deve
+  function troca() {
+    var d = D[dor], t = T[sel.value], so = t && !t[3]; if (!d && !t) return;
+    var titulo = so || !d ? t : d; resp.hidden = bt.hidden = qual.hidden = false; resp.querySelector('h2').textContent = titulo[0]; resp.querySelector('p').textContent = titulo[1];
+    // o problema escolhe a tela; o ramo escolhe a empresa de exemplo
+    var l = so ? '#prova' : link(t ? t[3] : d[4]); if (!so && d && !(sel.value === 'restaurante' && dor === 'prazo')) l = l.replace(/#.*$/, d[3]);
+    bt.setAttribute('href', l); bt.textContent = so ? t[2] : t ? t[2] : 'Abrir essa tela e mexer';
+    var arq = so ? 'anshar-abre-devendo' : t && !d ? 'ramos/' + sel.value : d[2]; foto.src = 'img/sistemas/' + arq + '.webp'; foto.alt = 'Tela do Anshar com uma empresa de exemplo: ' + titulo[0];
   }
-  sel.addEventListener('change', function () { troca(sel.value); });
-  var q = new URLSearchParams(location.search).get('ramo'); if (q && T[q]) sel.value = q; if (sel.value) troca(sel.value);
+  bs.forEach(function (b) { b.addEventListener('click', function () { dor = b.dataset.dor; bs.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); if (sel.value === 'sistema') sel.value = ''; troca(); if (innerWidth < 1000) resp.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
+  sel.addEventListener('change', troca);
+  var q = new URLSearchParams(location.search), r = q.get('ramo'), p = q.get('problema'); if (r && T[r]) sel.value = r; if (p && D[p]) { dor = p; bs.forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.dor === p)); }); } if (dor || sel.value) troca();
+  // no celular, o botão do assistente espera a pessoa passar da abertura para não cobrir nada
+  var fim = document.querySelector('.ab-acao'); if (fim && window.IntersectionObserver) { document.documentElement.classList.add('ab-no-topo'); new IntersectionObserver(function (e) { document.documentElement.classList.toggle('ab-no-topo', e[0].isIntersecting || e[0].boundingClientRect.top > 0); }).observe(fim); }
 })();
