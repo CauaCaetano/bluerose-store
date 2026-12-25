@@ -141,3 +141,4 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Relatório do voo para o produtor](https://bluerose-store.com/hersa/guia/relatorio-aplicacao-drone-o-que-produtor-recebe): Área, dose, calda e clima num texto pronto para o WhatsApp.
 - [Cartaz de dedetização](https://bluerose-store.com/cartaz-dedetizacao/): Para condomínio, loja ou escritório: preencha e imprima com o que a Anvisa pede.
 - [Certificado de limpeza de caixa d’água](https://bluerose-store.com/certificado-limpeza-caixa-dagua/): Preencha, salve em PDF e veja quanto de água sanitária usar.
+- [Erro na nota de serviço](https://bluerose-store.com/erro-nota-fiscal-servico-emissor-nacional/): Cole o código do Emissor Nacional e veja o que corrigir e se depende da prefeitura.
