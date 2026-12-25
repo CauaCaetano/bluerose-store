@@ -203,3 +203,24 @@ footer .legal{margin-top:24px;padding-top:20px;border-top:1px solid #2a3d6e;colo
 .peek .chip{font-family:var(--sans);font-size:.85rem}
 h1 a,h2 a,h3 a{color:inherit}
 @media(max-width:700px){.calc,.calc .f{grid-template-columns:minmax(0,1fr)}.calc select{max-width:100%}}
+/* celular: menu numa linha só, que desliza, e o botão ao lado da marca */
+@media(max-width:700px){
+header{position:relative}
+.topbar .wrap{display:block;padding:0}
+.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 8px}
+.nav::-webkit-scrollbar{display:none}
+.nav li{flex:none}
+.topbar .btn.sm{position:absolute;right:12px;top:4px;min-height:40px;padding:4px 12px;font-size:1rem}
+.crumbs{gap:0 8px}
+.crumbs li{display:inline-flex;align-items:center}
+.crumbs li[aria-current]{display:none}
+}
+/* tabela larga vira ficha no celular */
+@media(max-width:600px){
+.fichas thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fichas table,.fichas tbody,.fichas tr,.fichas td,.fichas tbody th{display:block;width:auto;min-width:0;border:0}
+.fichas tr{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:0 0 12px;padding:10px 14px}
+.fichas td,.fichas tbody th{padding:4px 0;text-align:left}
+.fichas tr>:first-child{font-weight:600}
+.fichas [data-l]::before{content:attr(data-l);display:block;font-size:.88rem;color:var(--muted)}
+}
