@@ -35,7 +35,7 @@
 .pm-tab { width: 100%; border-collapse: collapse; font-size: .8125rem; } .pm-tab th, .pm-tab td { padding: 4px 6px; border: 1px solid #bbb; text-align: left; vertical-align: top; overflow-wrap: anywhere; } .pm-tab th { background: #eef1f6; }
 .pm-tab small { color: #444; } .pm-rot ul { list-style: disc; padding-left: 16px; } .pm-rot td:first-child { width: 110px; }
 .pm-venc { color: #a61b1b; font-weight: 700; }
-.pm-vazio { color: #666; font-weight: 400; } .pm-obs { margin-top: 6px; }
+.pm-vazio { color: #666; font-weight: 400; } .pm-obs { margin-top: 6px; } .pm-emer ul { list-style: disc; padding-left: 18px; } .pm-emer li { margin: 2px 0; }
 .pm-assina { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 40px; } .pm-assina div { border-top: 1px solid #111; padding-top: 4px; text-align: center; } .pm-assina span { display: block; font-weight: 600; min-height: 1.2em; }
 .pm-pe { margin-top: 16px; font-size: .75rem; color: #444; }
 @media (max-width: 700px) { .pm-duas { grid-template-columns: 1fr; } .pmoc-folha dl div { grid-template-columns: 120px 1fr; } .rf-previa .pm-tab { font-size: .75rem; } }
@@ -162,3 +162,4 @@
 .rf7-linha { min-width: 0; }
 .rf7-foto { max-width: 100%; height: auto; }
 .bloco-p progress { width: 100%; }
+.rf-resp .dois + .dois { margin-top: 10px; }

@@ -1,6 +1,7 @@
 // Anshar · refrigeração parte 5 (32-refrigeracao5.sql): regras sem tela do serviço avulso, do lembrete de limpeza,
 // do comprovante com garantia, do material quebrado, dos contratos sem plano oficial e da importação do histórico.
 // Arquivo sem DOM, para ler e testar fácil. Tudo o que vem do banco passa por esc().
+import { garantiaDaLei, comoUsar } from './garantia-lei.js';
 import { esc, brl, dataBR, maisDias, diaDe, qtdBR, plural } from './util.js';
 import { listaDoTipo, assinaturasHTML } from './refrigeracao-regras.js';
 import { dataISO, semAc } from './importar-ler.js';
@@ -65,7 +66,7 @@ export const TERMO_GARANTIA = 'A garantia cobre o serviço feito e as peças tro
 export function comprovanteHTML(o = {}, { papel = 'a4' } = {}) {
   const p = o.p || {}, c = o.cliente || {}, n = contasComp(o), its = o.itens || [], un = o.unidades || {}, feitos = (o.lista || []).filter((x) => x.ok);
   const linhas = [['Cliente', c.nome], ['Telefone', c.telefone], ['Endereço', p.endereco || c.endereco], ['Aparelho', p.objeto], ['Técnico', o.tecnico], ['Data do serviço', dataBR(n.base)]].filter(([, v]) => v);
-  const gar = n.garantia ? `Garantia de ${plural(n.garantia, 'dia', 'dias')}: vale até ${dataBR(n.ate)}.` : 'Serviço sem garantia.';
+  const gar = n.garantia ? `Garantia de ${plural(n.garantia, 'dia', 'dias')}: vale até ${dataBR(n.ate)}.` : 'Garantia da lei: 90 dias.';
   const prox = o.proxima ? `Próxima limpeza recomendada: ${dataBR(o.proxima)}.` : '';
   const ass = `<div class="rf-comp-ass">${o.assinatura ? `<img src="${esc(o.assinatura)}" alt="">` : ''}<span>${o.assinou ? `${esc(o.assinou)}, cliente` : 'Assinatura do cliente'}</span></div>`;
   const qt = (i) => `${qtdBR(i.qtd)}${un[i.item_id] && un[i.item_id] !== 'un' ? ` ${esc(un[i.item_id])}` : ''}`;
@@ -74,20 +75,20 @@ export function comprovanteHTML(o = {}, { papel = 'a4' } = {}) {
     <table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>
     ${its.length ? `<table>${its.map((i) => `<tr><td>${qt(i)} ${esc(i.descricao)}</td><td class="d">${brl(i.qtd * i.preco)}</td></tr>`).join('')}${Number(p.desconto) ? `<tr><td>Desconto</td><td class="d">-${brl(p.desconto)}</td></tr>` : ''}<tr class="tot"><td>Total</td><td class="d">${brl(n.total)}</td></tr>${n.pago ? `<tr><td>Pago</td><td class="d">${brl(n.pago)}</td></tr>` : ''}${n.falta ? `<tr><td>Falta pagar</td><td class="d">${brl(n.falta)}</td></tr>` : ''}</table>` : ''}
     ${feitos.length ? `<p><b>Feito</b></p><ul class="rf-comp-l">${feitos.map((x) => `<li>${esc(x.t)}</li>`).join('')}</ul>` : ''}
-    <p><b>${esc(gar)}</b>${prox ? `<br>${esc(prox)}` : ''}</p><p class="rf-comp-t">${esc(TERMO_GARANTIA)}</p>${ass}<p class="rf-comp-t">${esc(AVISO_NF)}</p></article>`;
+    <p><b>${esc(gar)}</b>${prox ? `<br>${esc(prox)}` : ''}</p><p class="rf-comp-t">${esc([TERMO_GARANTIA, comoUsar(o.telefone), garantiaDaLei(n.garantia)].filter(Boolean).join(' '))}</p>${ass}<p class="rf-comp-t">${esc(AVISO_NF)}</p></article>`;
   return `<article class="folha rf-comp"><header><div>${o.logo ? `<img class="logo-emp" src="${esc(o.logo)}" alt="">` : ''}<h1>${cab}</h1><p>${sub}</p></div><p class="num">Comprovante de serviço<b>${esc(p.numero ?? '')}</b></p></header>
     <h2>${esc(p.titulo || '')}</h2><dl class="fatos">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${its.length ? `<table><thead><tr><th>Item</th><th class="d">Qtd.</th><th class="d">Preço</th><th class="d">Total</th></tr></thead><tbody>${its.map((i) => `<tr><td>${esc(i.descricao)}</td><td class="d">${qt(i)}</td><td class="d">${brl(i.preco)}</td><td class="d">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table>
     <dl class="conta">${Number(p.desconto) ? `<div><dt>Desconto</dt><dd>-${brl(p.desconto)}</dd></div>` : ''}<div class="tot"><dt>Total</dt><dd>${brl(n.total)}</dd></div>${n.pago ? `<div><dt>Pago</dt><dd>${brl(n.pago)}</dd></div>` : ''}${n.falta ? `<div><dt>Falta pagar</dt><dd>${brl(n.falta)}</dd></div>` : ''}</dl>` : ''}
     ${feitos.length ? `<h3>O que foi feito</h3><ul class="rf-comp-l">${feitos.map((x) => `<li>${esc(x.t)}</li>`).join('')}</ul>` : ''}
-    <section class="rf-comp-g"><p><b>${esc(gar)}</b></p>${prox ? `<p>${esc(prox)}</p>` : ''}<p class="rf-comp-t">${esc(TERMO_GARANTIA)}</p></section>${ass}<p class="rf-comp-t">${esc(AVISO_NF)}</p></article>`;
+    <section class="rf-comp-g"><p><b>${esc(gar)}</b></p>${prox ? `<p>${esc(prox)}</p>` : ''}<p class="rf-comp-t">${esc([TERMO_GARANTIA, comoUsar(o.telefone), garantiaDaLei(n.garantia)].filter(Boolean).join(' '))}</p></section>${ass}<p class="rf-comp-t">${esc(AVISO_NF)}</p></article>`;
 }
 // texto do WhatsApp com o resumo e a garantia (o PDF vai anexado à mão)
 export function textoComprovante(o = {}) {
   const p = o.p || {}, n = contasComp(o), nome = String(o.cliente?.nome || '').trim().split(' ')[0];
   return [`Olá${nome ? `, ${nome}` : ''}! Segue o comprovante do serviço ${p.numero ?? ''} da ${o.empresa || 'nossa equipe'}: ${p.titulo || ''}${p.objeto ? ` (${p.objeto})` : ''}, em ${dataBR(n.base)}.`,
     `Total: ${brl(n.total)}${n.falta ? `, falta pagar ${brl(n.falta)}` : n.total ? ', pago' : ''}.`,
-    n.garantia ? `Garantia de ${plural(n.garantia, 'dia', 'dias')}, até ${dataBR(n.ate)}.` : '', o.proxima ? `Próxima limpeza recomendada: ${dataBR(o.proxima)}.` : '', o.link ? `Ver online: ${o.link}` : '', AVISO_NF].filter(Boolean).join('\n');
+    n.garantia ? `Garantia de ${plural(n.garantia, 'dia', 'dias')}, até ${dataBR(n.ate)}.` : garantiaDaLei(0), o.proxima ? `Próxima limpeza recomendada: ${dataBR(o.proxima)}.` : '', o.link ? `Ver online: ${o.link}` : '', AVISO_NF].filter(Boolean).join('\n');
 }
 
 // ---------------------------------------------------------------- importar o histórico de manutenção de uma planilha

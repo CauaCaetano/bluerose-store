@@ -33,6 +33,7 @@ export const ROTINAS = [
   ['m', 'Medir a temperatura do ar que sai e do ar que volta'],
   ['m', 'Ver se há ruído ou vibração fora do normal'],
   ['m', 'Testar o controle e os modos de funcionamento'],
+  ['m', 'Olhar o ambiente: sujeira, mofo, cheiro ruim, infiltração ou produto químico guardado'],
   ['t', 'Limpar a serpentina da evaporadora (unidade interna)'],
   ['t', 'Conferir o isolamento térmico das tubulações'],
   ['t', 'Reapertar bornes e conexões elétricas'],
@@ -76,21 +77,27 @@ export function montarPmoc(o) {
 }
 const linha = (a, b) => `<div><dt>${a}</dt><dd>${b || '<span class="pm-vazio">não informado</span>'}</dd></div>`;
 const CADA = { 1: 'todo mês', 2: 'a cada 2 meses', 3: 'a cada 3 meses', 4: 'a cada 4 meses', 6: 'a cada 6 meses', 12: 'uma vez por ano' };
+// Portaria 3.523/1998, art. 6º, a: o plano traz o que o usuário faz em falha ou emergência. Sai este texto quando a empresa não escreve o dela.
+export const emergenciaPadrao = (e = {}) => ['Cheiro de queimado, faísca, fumaça ou choque: desligue no controle e no disjuntor. Não ligue de novo antes da visita do técnico. Com fogo, saia do local e chame os Bombeiros, 193.', 'Água pingando: desligue o aparelho, proteja o que está embaixo e chame a manutenção.', 'Suspeita de vazamento de gás (chiado, óleo no tubo ou o aparelho parou de gelar): desligue, abra portas e janelas e não acenda fogo perto.', 'Cheiro ruim ou mofo: desligue o aparelho e ventile a sala até a higienização.', 'Aparelho parado: abra portas e janelas para renovar o ar.', `Não abra o aparelho nem tente consertar. Chame ${e.nome || 'a empresa de manutenção'}${e.telefone ? `, ${e.telefone}` : ''}.`].join('\n');
+// soma dos BTU dos aparelhos do contrato (12.000 BTU/h = 1 TR). '' se algum não tiver BTU
+export function cargaTermica(aps = []) { const l = aps.map((a) => Number(String(a.extra?.btu || '').replace(/\D/g, ''))); if (!l.length || l.some((n) => !n)) return ''; const s = l.reduce((a, b) => a + b, 0); return `${s.toLocaleString('pt-BR')} BTU/h (${(s / 12000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} TR)`; }
 // folha A4 do PMOC. o = resposta do ans_pmoc_plano (ou do ans_pmoc_completo, ou uma versão emitida)
 export const PREVIA_TXT = 'PRÉVIA — não vale como plano oficial: falta ART/TRT válida';
 export function pmocHTML(o0, { emitido, previa } = {}) {
   const o = montarPmoc(o0), e = o.empresa || {}, c = o.cliente || {}, l = o.local, k = o.contrato || {}, x = o.pmoc || {}, r = respDoPmoc(o);
   const aps = o.aparelhos, hist = (o.historico || []).slice(0, 40), rot = rotinasDoPlano(o), ex = o.execucao ? execucaoPmoc(o) : null, art = artAlerta(x.art_validade, o.hoje);
+  const novo = !o.versao || 'emergencia' in x; // versão emitida antes desta mudança continua como saiu
   const porPeriodo = Object.keys(PERIODOS).map((p) => [p, rot.filter(([q]) => q === p).map(([, t]) => t)]).filter(([, l2]) => l2.length);
   return `<article class="pmoc-folha${previa ? ' pm-previa' : ''}">${previa ? `<div class="pm-marca" aria-hidden="true"><span>${esc(PREVIA_TXT)}</span></div><p class="pm-aviso-previa" role="note"><b>Prévia para conferência.</b> Não vale como plano oficial: falta ART/TRT válida. Confira os dados; a versão oficial sai quando a ART ou TRT estiver em dia.</p>` : ''}
   <header class="pm-topo"><div>${e.logo ? `<img class="logo-emp" src="${esc(e.logo)}" alt="">` : ''}<h1>${esc(e.nome || '')}</h1><p>${esc([e.documento, e.endereco, e.telefone].filter(Boolean).join(', '))}</p></div><p class="num">PMOC<b>Contrato ${esc(k.numero ?? '')}</b>${o.versao ? `<small>Versão ${esc(o.versao)}</small>` : ''}</p></header>
   <h2 class="pm-tit">Plano de Manutenção, Operação e Controle (PMOC)</h2>
   <p class="pm-lei">Sistemas de climatização, conforme a Lei 13.589/2018 e a Portaria 3.523/1998 do Ministério da Saúde.</p>
-  <section class="pm-duas"><div><h3>Estabelecimento</h3><dl>${linha('Nome', esc(c.nome))}${linha('CPF ou CNPJ', esc(c.documento))}${linha('Endereço', esc(l?.endereco || c.endereco))}${l ? linha('Local', esc(l.nome)) : ''}${linha('Contato', esc([l?.contato, l?.telefone || c.telefone].filter(Boolean).join(', ')))}${linha('Área climatizada', esc(x.area))}${linha('Ocupantes', x.ocupantes != null ? esc(x.ocupantes) : '')}</dl></div>
-  <div><h3>Responsável técnico</h3><dl>${linha('Nome', esc(r.nome))}${linha('Registro (CREA ou CFT)', esc(r.registro))}${linha(x.art_tipo ? `Nº da ${esc(x.art_tipo)}` : 'ART ou TRT', esc(x.art))}${x.art_validade ? linha('Validade', `${dataBR(x.art_validade)}${art ? ` <b class="pm-venc">(${esc(art)})</b>` : ''}`) : ''}${linha('Empresa', esc(e.nome))}</dl>
+  <section class="pm-duas"><div><h3>Estabelecimento</h3><dl>${linha('Nome', esc(c.nome))}${linha('CPF ou CNPJ', esc(c.documento))}${linha('Endereço', esc(l?.endereco || c.endereco))}${l ? linha('Local', esc(l.nome)) : ''}${linha('Contato', esc([l?.contato, l?.telefone || c.telefone].filter(Boolean).join(', ')))}${novo ? linha('Quem responde pelo imóvel', esc(x.quem)) + linha('Tipo de atividade', esc(x.atividade)) : ''}${linha('Área climatizada', esc(x.area))}${linha('Ocupantes', x.ocupantes != null ? `${esc(x.ocupantes)}${x.flutuantes != null ? ` fixos e ${esc(x.flutuantes)} de passagem` : ''}` : '')}${novo ? linha('Carga térmica (soma dos aparelhos)', esc(cargaTermica(aps))) : ''}</dl></div>
+  <div><h3>Responsável técnico</h3><dl>${linha('Nome', esc(r.nome))}${linha('Registro (CREA ou CFT)', esc(r.registro))}${novo ? linha('CPF ou CNPJ', esc(x.rt_doc)) + linha('Endereço, telefone e e-mail', esc(x.rt_contato)) : ''}${linha(x.art_tipo ? `Nº da ${esc(x.art_tipo)}` : 'ART ou TRT', esc(x.art))}${x.art_validade ? linha('Validade', `${dataBR(x.art_validade)}${art ? ` <b class="pm-venc">(${esc(art)})</b>` : ''}`) : ''}${linha('Empresa', esc(e.nome))}</dl>
   <h3>Contrato</h3><dl>${linha('O que cobre', esc(k.titulo))}${linha('Vigência', `${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'sem data para acabar'}`)}${linha('Visitas', esc(CADA[k.cada_meses] || ''))}${linha('Próxima visita', k.proxima ? dataBR(k.proxima) : k.situacao === 'ativo' ? 'sem visita marcada' : 'contrato encerrado')}${k.responsavel ? linha('Técnico do contrato', esc(k.responsavel)) : ''}</dl></div></section>
   <section><h3>Aparelhos (${aps.length})</h3>${aps.length ? `<table class="pm-tab pm-aps"><thead><tr><th>Nº</th><th>Identificação</th><th>Aparelho</th><th>Tipo</th><th>BTU</th><th>Gás</th><th>Marca e modelo</th><th>Nº de série</th><th>Última</th><th>Próxima</th></tr></thead><tbody>${aps.map((a, i) => { const z = a.extra || {}; return `<tr><td>${i + 1}</td><td>${esc(z.etiqueta || z.local || a.local_nome || '') || '—'}</td><td>${esc(a.nome)}</td><td>${esc(z.tipo || '')}</td><td>${esc(z.btu || '')}</td><td>${esc(z.gas || '')}</td><td>${esc([a.marca, z.modelo].filter(Boolean).join(' ')) || '—'}</td><td>${esc(a.serie || '') || '—'}</td><td>${dataBR(a.ultima) || '—'}</td><td class="${a.vencida ? 'pm-venc' : ''}">${dataBR(a.proxima) || '—'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhum aparelho ligado a este contrato. Cadastre os aparelhos na ficha do cliente.</p>'}</section>
   <section><h3>Rotinas e periodicidade</h3><table class="pm-tab pm-rot"><thead><tr><th>Periodicidade</th><th>O que é feito em cada aparelho</th></tr></thead><tbody>${porPeriodo.map(([p, l2]) => `<tr><td><b>${PERIODOS[p][0]}</b></td><td><ul>${l2.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table>${x.obs ? `<p class="pm-obs">${esc(x.obs)}</p>` : ''}</section>
+  ${novo ? `<section class="pm-emer"><h3>O que fazer em falha ou emergência</h3><ul>${(x.emergencia || emergenciaPadrao(e)).split('\n').map((t) => t.trim()).filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
   ${(o.trocas || []).length ? trocasHTML(o.trocas) : ''}
   ${ex ? execucaoHTML(ex) : ''}
   <section><h3>Histórico das manutenções</h3>${hist.length ? `<table class="pm-tab"><thead><tr><th>Data</th><th>OS</th><th>Técnico</th><th>Serviço</th><th>Itens conferidos</th></tr></thead><tbody>${hist.map((y) => `<tr><td>${dataBR(y.data)}</td><td>${esc(y.numero)}</td><td>${esc(y.tecnico || '')}</td><td>${esc(y.titulo)}${y.objeto ? `<br><small>${esc(y.objeto)}</small>` : ''}</td><td>${Number(y.itens) ? `${esc(y.feitos)} de ${esc(y.itens)}` : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="pm-vazio">Nenhuma manutenção registrada nos últimos 24 meses.</p>'}</section>
@@ -125,7 +132,9 @@ export function faltaNoPmoc(o) {
   if (!r.nome || !r.registro) l.push('responsável técnico e registro (CREA ou CFT), em Administração, Dados da empresa');
   if (!x.art) l.push('número da ART ou TRT');
   else if (art) l.push(`a ${x.art_tipo || 'ART ou TRT'} ${art}: renove e ponha a nova nos dados do PMOC`);
-  if (!(o.aparelhos || []).length) l.push('aparelhos ligados ao contrato');
+  const cad = [['quem', 'quem responde pelo imóvel'], ['atividade', 'o tipo de atividade'], ['area', 'a área climatizada'], ['ocupantes', 'os ocupantes'], ['rt_doc', 'o CPF ou CNPJ do responsável técnico'], ['rt_contato', 'o contato do responsável técnico']].filter(([c]) => x[c] == null || x[c] === '').map(([, t]) => t);
+  if (cad.length) l.push(`${cad.join(', ')} (a Portaria 3.523 pede)`);
+  if (!(o.aparelhos || []).length) l.push('aparelhos ligados ao contrato'); else if (!cargaTermica(o.aparelhos)) l.push('os BTU de cada aparelho, para sair a carga térmica');
   if (Number(o.contrato?.cada_meses) > 1) l.push(`as rotinas mensais pedem visita todo mês, e este contrato tem visita ${CADA[o.contrato.cada_meses]}`);
   return l;
 }

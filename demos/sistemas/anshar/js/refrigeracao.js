@@ -5,7 +5,7 @@ import { S, por, pode, tem, carregar } from './ponte.js';
 import { papel } from './extra.js';
 import { desenhar } from './app.js';
 import { ramo } from './perfil.js';
-import { TIPOS, BTUS, GASES, MARCAS, LOCAIS, OUTRO, escolha, nomeAparelho, fichaAparelho, pmocVencendo, pmocHTML, faltaNoPmoc, rotinasDaVisita, proximaDoContrato, ROTINAS, rotinasDoMes, SERVICOS, listaDoTipo, trocaLista, tipoDaLista, artAlerta, motivoFalha, identAparelho, bloqueioPmoc, aparelhoOk, relatorioHTML, textoRel, periodoRel, PERIODOS_REL, contasRel } from './refrigeracao-regras.js';
+import { TIPOS, BTUS, GASES, MARCAS, LOCAIS, OUTRO, escolha, nomeAparelho, fichaAparelho, pmocVencendo, pmocHTML, emergenciaPadrao, faltaNoPmoc, rotinasDaVisita, proximaDoContrato, ROTINAS, rotinasDoMes, SERVICOS, listaDoTipo, trocaLista, tipoDaLista, artAlerta, motivoFalha, identAparelho, bloqueioPmoc, aparelhoOk, relatorioHTML, textoRel, periodoRel, PERIODOS_REL, contasRel } from './refrigeracao-regras.js';
 import { cfgRf, lerCfgRf, poeCfgRf } from './refrigeracao-visita.js'; // parte 4: aviso da ART e motivos próprios
 import { rotas7, avisos7, demo7, liga7 } from './refrigeracao7.js'; // parte 7: reserva, documentos, PMOC por aparelho, gás, cilindros
 import { rotas6, avisoPmocMes, demo6 } from './refrigeracao6.js'; // parte 6: garantias, ficha do aparelho, PMOC do mês, ferramentas
@@ -112,10 +112,13 @@ export async function abrirPmoc(id, { arrumou } = {}) {
 // responsável técnico do contrato, ART ou TRT com validade, área e ocupantes
 function dadosPmoc(o) {
   const k = o.contrato, x = o.pmoc || {}, e = o.empresa || {};
-  janela({ titulo: `PMOC do contrato ${k.numero}: responsável e ART`, botao: 'Salvar', corpo: `<fieldset class="rf-resp"><legend>Responsável técnico deste contrato</legend><p class="dica">Em branco, sai o da empresa${e.resp_tecnico ? ` (${esc(e.resp_tecnico)})` : ''}.</p><div class="dois"><label>Nome<input name="resp_tecnico" maxlength="120" value="${esc(x.resp_tecnico || '')}" placeholder="Nome do engenheiro ou técnico"></label><label>Registro no conselho<input name="resp_registro" maxlength="80" value="${esc(x.resp_registro || '')}" placeholder="Ex.: CREA-SP 5061234567"></label></div></fieldset>
+  janela({ titulo: `PMOC do contrato ${k.numero}: responsável e ART`, botao: 'Salvar', corpo: `<fieldset class="rf-resp"><legend>Responsável técnico deste contrato</legend><p class="dica">Em branco, sai o da empresa${e.resp_tecnico ? ` (${esc(e.resp_tecnico)})` : ''}.</p><div class="dois"><label>Nome<input name="resp_tecnico" maxlength="120" value="${esc(x.resp_tecnico || '')}" placeholder="Nome do engenheiro ou técnico"></label><label>Registro no conselho<input name="resp_registro" maxlength="80" value="${esc(x.resp_registro || '')}" placeholder="Ex.: CREA-SP 5061234567"></label></div><div class="dois"><label>CPF ou CNPJ do responsável<input name="rt_doc" maxlength="30" value="${esc(x.rt_doc || '')}"></label><label>Endereço, telefone e e-mail dele<input name="rt_contato" maxlength="200" value="${esc(x.rt_contato || '')}"></label></div></fieldset>
     <fieldset class="rf-esc"><legend>Documento de responsabilidade</legend><div class="rf-chips">${['ART', 'TRT'].map((t) => `<label class="rf-chip"><input type="radio" name="art_tipo" value="${t}" class="so-leitor" ${(x.art_tipo || 'ART') === t ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
     <div class="dois"><label>Número<input name="art" maxlength="60" value="${esc(x.art || '')}" placeholder="Ex.: 2620251234567"></label><label>Válida até<input type="date" name="art_validade" value="${esc(x.art_validade || '')}"></label></div>
-    <div class="dois"><label>Área climatizada<input name="area" maxlength="40" value="${esc(x.area || '')}" placeholder="Ex.: 180 m²"></label><label>Ocupantes (pessoas no local)<input name="ocupantes" inputmode="numeric" maxlength="6" value="${esc(x.ocupantes ?? '')}"></label></div>
+    <div class="dois"><label>Quem responde pelo imóvel<select name="quem"><option value="">Escolher</option>${['Proprietário', 'Locatário', 'Preposto'].map((q) => `<option${x.quem === q ? ' selected' : ''}>${q}</option>`).join('')}</select></label><label>Tipo de atividade<input name="atividade" maxlength="60" value="${esc(x.atividade || '')}" placeholder="Ex.: clínica médica"></label></div>
+    <div class="dois"><label>Área climatizada<input name="area" maxlength="40" value="${esc(x.area || '')}" placeholder="Ex.: 180 m²"></label><label>Ocupantes fixos<input name="ocupantes" inputmode="numeric" maxlength="6" value="${esc(x.ocupantes ?? '')}"></label></div>
+    <label>Pessoas de passagem por dia<input name="flutuantes" inputmode="numeric" maxlength="6" value="${esc(x.flutuantes ?? '')}"></label>
+    <label>O que o cliente faz em falha ou emergência<textarea name="emergencia" rows="6" maxlength="1500">${esc(x.emergencia || emergenciaPadrao(e))}</textarea></label><p class="dica">Um item por linha. O responsável técnico deve ler antes de emitir.</p>
     <label>Observação que sai no plano<textarea name="obs" rows="3" maxlength="1000">${esc(x.obs || '')}</textarea></label><p class="dica">Toda mudança fica no histórico do plano.</p>`,
   async envia(d) { await S.api.rpc('pmoc_salvar', { p_contrato: k.id, p: d }); toast('Dados do PMOC salvos'); abrirPmoc(k.id, { arrumou: !!bloqueioPmoc(o) }).catch((x2) => toast(x2.message, 'erro')); } });
 }
@@ -230,7 +233,7 @@ function trocarAparelho(o) {
 }
 
 // relatório do contrato para o cliente, num período: pronto para imprimir ou salvar em PDF e mandar pelo WhatsApp
-async function relatorioCliente(k, chave = 'passado', de0, ate0) {
+export async function relatorioCliente(k, chave = 'passado', de0, ate0) {
   const h = hoje(), per = de0 ? { de: de0, ate: ate0 } : periodoRel(chave, h);
   const o = await S.api.rpc('rf_relatorio', { p_contrato: k.id, p_de: per.de, p_ate: per.ate }); o.assinaturas = await S.api.rpc('rf_assinaturas', { p_contrato: k.id, p_de: o.de || per.de, p_ate: o.ate || per.ate }).catch(() => []); o.rt = await S.api.rpc('rf_rt', { p_contrato: k.id }).catch(() => null); // parte 6: nome e registro do RT
   o.pend = (await S.api.rpc('rf_pendencias', { p_espaco: S.espaco, p_contrato: k.id }).catch(() => null))?.lista; const html = relatorioHTML(o, { gerado: h }), n = contasRel(o), tel = o.cliente?.telefone;
@@ -263,7 +266,7 @@ export async function demo(api, { ESPACO, id, plano, qtos, db }) {
   const [k] = await sql("select id, unidade_id from ans_contratos where espaco = $1 and cliente_id = $2 and titulo like 'Manutenção mensal (PMOC)%'", [ESPACO, cli]).then((r) => r.rows);
   if (k) {
     await sql('update ans_contratos set equipamentos = $2::uuid[], lista = $3::jsonb where id = $1', [k.id, ids, JSON.stringify(rot)]);
-    await api.rpc('pmoc_salvar', { p_contrato: k.id, p: { art: '28027230251234567', area: '180 m²', ocupantes: '25', obs: 'Filtros G4 na recepção. Bandejas com pastilha bactericida.' } });
+    await api.rpc('pmoc_salvar', { p_contrato: k.id, p: { art: '28027230251234567', area: '180 m²', ocupantes: '25', flutuantes: '90', quem: 'Locatário', atividade: 'Clínica médica', rt_doc: '000.000.000-00', rt_contato: 'Rua das Palmeiras, 210, (11) 4000-0000', obs: 'Filtros G4 na recepção. Bandejas com pastilha bactericida.' } });
     // duas visitas feitas, com a lista marcada (é o histórico que sai no plano)
     for (const [d, t] of [[-58, T2], [-28, T1]]) {
       const p = await api.rpc('salvar_pedido', { p_espaco: ESPACO, p: { titulo: 'Visita de PMOC mensal', tipo: 'servico', etapa: 'fila', cliente_id: cli, responsavel: t, agendado: em(d, '09:00'), duracao: 120, itens: [{ ...li('Visita técnica'), preco: 0 }], lista: rot.map((x) => ({ ...x, ok: true })) } });

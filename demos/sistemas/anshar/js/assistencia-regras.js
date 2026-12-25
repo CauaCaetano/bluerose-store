@@ -1,5 +1,6 @@
 // Anshar · assistência técnica: textos e contas sem tela (ficha de entrada, mensagens do WhatsApp, comprovante). Fácil de ler e testar.
 // A senha do aparelho nunca passa por aqui: o comprovante e as listas não recebem esse campo.
+import { garantiaDaLei, comoUsar } from './garantia-lei.js';
 import { esc, brl, dataBR, horaBR, qtdBR, maisDias, diaDe, hoje } from './util.js';
 
 export const TIPOS = [['celular', 'Celular'], ['notebook', 'Notebook'], ['tablet', 'Tablet'], ['outro', 'Outro']];
@@ -132,15 +133,15 @@ export function comprovanteEntrega({ papel = 'a4', empresa, endereco, telefone, 
   const dia = ret?.em || p.concluido_em || new Date().toISOString(), g = Number(p.garantia_dias) || 0, ate = g ? dataBR(maisDias(diaDe(dia), g)) : '';
   const gp = !f?.fim && pecaDias !== null && Number(pecaDias) !== g ? Number(pecaDias) : null; // parte 5: peça com prazo diferente do serviço
   const linhas = [['Cliente', c?.nome], ['Aparelho', f ? [TIPOS.find(([k]) => k === f.aparelho)?.[1], f.marca, f.modelo].filter(Boolean).join(' ') : p.objeto], [rotuloSerie(f), f?.serie],
-    ['Total', brl(p.total)], ['Pago', brl(p.pago)], [gp !== null ? 'Garantia do serviço até' : 'Garantia até', f?.fim ? 'Sem garantia: não houve conserto' : ate ? `${ate} (${g} dias)` : 'Sem garantia'],
-    ['Garantia das peças até', gp === null ? '' : gp ? `${dataBR(maisDias(diaDe(dia), gp))} (${gp} dias)` : 'Sem garantia'],
+    ['Total', brl(p.total)], ['Pago', brl(p.pago)], [gp !== null ? 'Garantia do serviço até' : 'Garantia até', f?.fim ? 'Sem garantia: não houve conserto' : ate ? `${ate} (${g} dias)` : '90 dias, pela lei'],
+    ['Garantia das peças até', gp === null ? '' : gp ? `${dataBR(maisDias(diaDe(dia), gp))} (${gp} dias)` : '90 dias, pela lei'],
     ['Retirado por', ret ? `${ret.nome}${ret.quem === 'outro' ? ' (outra pessoa)' : ''}` : ''], ['Documento', ret?.documento]].filter(([, v]) => v);
   const its = itens.map((i) => [`${qtdBR(i.qtd)} × ${i.descricao}`, brl(Number(i.qtd) * Number(i.preco))]);
   const sub = esc([endereco, telefone].filter(Boolean).join(', '));
   const ass = `<div class="rc-ass"><div class="rc-linha">${ret?.assinatura ? `<img src="${esc(ret.assinatura)}" alt="">` : ''}</div><span>${ret ? esc(ret.nome) : 'Assinatura de quem retirou'}</span></div>`;
   const fim = fimDe(f?.fim), titulo = fim ? 'Comprovante de devolução' : 'Comprovante de entrega';
   const termo = fim ? `Recebi o aparelho de volta sem conserto${fim.k === 'sem_conserto' ? '' : ` (${fim.n.toLowerCase()})`}, no mesmo estado em que deixei.${f.fim_motivo ? ` Motivo: ${String(f.fim_motivo).replace(/\.$/, '')}.` : ''} Não há garantia de serviço, porque o conserto não foi feito.`
-    : `Recebi o aparelho funcionando e conferido. A garantia cobre o serviço feito${g ? ` por ${g} dias` : ''}; não cobre queda, líquido ou aparelho aberto por outra pessoa.`;
+    : `Recebi o aparelho funcionando e conferido. A garantia cobre o serviço feito${g ? ` por ${g} dias` : ''}; não cobre queda, líquido ou aparelho aberto por outra pessoa. ${[comoUsar(telefone), garantiaDaLei(gp === null ? g : Math.min(g, gp))].filter(Boolean).join(' ')}`;
   if (papel === '80') return `<article class="recibo p80 os-rec"><h1>${esc(empresa)}</h1>${sub ? `<p>${sub}</p>` : ''}<p class="rc-num"><b>OS ${esc(p.numero)}</b> · ${dataBR(dia)} ${horaBR(dia)}</p><p><b>${titulo}</b></p>
     ${its.length ? `<table>${its.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table>` : ''}<table>${linhas.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="d">${esc(v)}</td></tr>`).join('')}</table><p class="rc-termos">${esc(termo)}</p>${ass}</article>`;
   return `<article class="folha os os-rec"><header><div>${logo ? `<img class="logo-emp" src="${esc(logo)}" alt="">` : ''}<h1>${esc(empresa)}</h1><p>${sub}</p></div><p class="num">${titulo}<b>OS ${esc(p.numero)}</b></p></header>
