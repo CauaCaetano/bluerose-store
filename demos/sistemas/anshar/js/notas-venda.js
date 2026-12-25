@@ -19,10 +19,10 @@ export async function textosDe(arqs) {
   return lidas;
 }
 // grava as vendas das notas, de 25 em 25; devolve quantas entraram e por que as outras ficaram
-export async function lancarNotas(l, { novos, pagas, baixa }, passo = () => {}) {
+export async function lancarNotas(l, { novos, pagas, baixa, unidade = S.unidade }, passo = () => {}) {
   if (novos && pode('estoque')) { const g = produtosNovos(l, S.D.itens); for (let i = 0; i < g.length; i += 300) S.D.itens.push(...await S.api.inserir('itens', g.slice(i, i + 300).map((x) => ({ id: novoId(), ...x, custo: 0, tipo: 'produto' })))); }
   const v = l.map((x) => vendaDaNota(x, S.D.itens, hoje(), !!pagas)); let ok = 0; const fora = [];
-  for (let i = 0; i < v.length; i += 25) { const x = await S.api.rpc('vendas_notas', { p_espaco: S.espaco, p: { unidade_id: S.unidade, baixa: !!baixa, notas: v.slice(i, i + 25) } }); ok += x.ok; fora.push(...x.fora); passo(Math.min(i + 25, v.length), v.length); }
+  for (let i = 0; i < v.length; i += 25) { const x = await S.api.rpc('vendas_notas', { p_espaco: S.espaco, p: { unidade_id: unidade, baixa: !!baixa, notas: v.slice(i, i + 25) } }); ok += x.ok; fora.push(...x.fora); passo(Math.min(i + 25, v.length), v.length); }
   return { ok, fora };
 }
 export const trazerVendas = () => janelaVendas();
