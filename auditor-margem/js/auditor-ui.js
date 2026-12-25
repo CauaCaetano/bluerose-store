@@ -118,8 +118,10 @@
   function desenhar() {
     var res = estado.res; $('resultado').hidden = false;
     $('r-total').textContent = A.brl(res.totalAlta); $('r-conferir').textContent = A.brl(res.totalConferir);
+    // sem nada comprovado, o zero não aparece em destaque
+    var soConferir = !res.totalAlta && res.totalConferir > 0; $('r-total').hidden = $('r-total').previousElementSibling.hidden = soConferir; $('r-conferir').className = soConferir ? 'am-grande' : 'am-medio';
     $('r-sub').textContent = res.achados.length
-      ? res.achados.length + (res.achados.length === 1 ? ' cobrança apontada.' : ' cobranças apontadas.') + ' O primeiro valor a própria planilha comprova. O segundo depende de você conferir o motivo antes de reclamar.'
+      ? res.achados.length + (res.achados.length === 1 ? ' cobrança apontada.' : ' cobranças apontadas.') + (soConferir ? ' Confira o motivo de cada uma antes de reclamar.' : !res.totalConferir ? ' A própria planilha comprova.' : ' O primeiro valor a própria planilha comprova. O segundo depende de você conferir o motivo antes de reclamar.')
       : 'Nenhuma cobrança errada nas regras aplicadas a esta planilha. Se for o relatório de vendas, experimente também o de faturamento.';
     var ul = $('r-regras'); ul.textContent = '';
     Object.keys(res.porRegra).sort(function (a, b) { return res.porRegra[b].valor - res.porRegra[a].valor; }).forEach(function (k) {

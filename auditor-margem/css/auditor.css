@@ -140,3 +140,8 @@
 .am-ac + .am-acoes { margin-top: 16px; }
 .am-hero .eyebrow::before { display: none; }
 .am-peso { display: block; margin-top: 3px; font-weight: 400; font-size: .875rem; }
+
+/* resultado: letras do site e, quando nada está comprovado, o valor a conferir vem primeiro */
+.am-total .am-grande, .am-total .am-medio { font-family: inherit; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.am-total .am-rot { text-transform: none; letter-spacing: 0; font-size: 15px; }
+.am-total [hidden] { display: none; }
