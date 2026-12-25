@@ -6,12 +6,14 @@ import { somaMes, textoNota, nomeMes, ultimoDia, recado } from './nota-mes-regra
 
 const GOV = { servicos: 'https://www.nfse.gov.br/EmissorNacional' }, NOME = { servicos: 'Serviços', produtos: 'Produtos' };
 const M = { mes: '', r: null, erro: '', vez: 0 };
-const pares = async (t, ids) => { const o = []; for (let i = 0; i < ids.length; i += 100) { const p = ids.slice(i, i + 100); o.push(...await S.api.listar(t, { vivo: { supa: `pedido_id.in.(${p})`, sql: `(pedido_id in ('${p.join("','")}'))` } })); } return o; };
+// de 100 em 100: o banco devolve lista vazia quando recebe mais de 300 pedidos de uma vez, e nota já emitida entraria de novo na soma
+const lotes = async (ids, f) => { const o = []; for (let i = 0; i < ids.length; i += 100) o.push(...await f(ids.slice(i, i + 100))); return o; };
+const pares = (t, ids) => lotes(ids, (p) => S.api.listar(t, { vivo: { supa: `pedido_id.in.(${p})`, sql: `(pedido_id in ('${p.join("','")}'))` } }));
 async function ler() {
   const eu = ++M.vez, m = M.mes, a = new Date(`${m}-01T00:00:00`), b = new Date(a.getFullYear(), a.getMonth() + 1, 1); M.r = null; M.erro = '';
   try {
     const ps = (await S.api.listar('pedidos', { entre: ['concluido_em', a.toISOString(), b.toISOString()], ordem: [['concluido_em']] })).filter((p) => p.etapa === 'concluido'), ids = ps.map((p) => p.id);
-    const [itens, notas, fiscais] = ids.length ? await Promise.all([pares('pedido_itens', ids), pares('notas', ids), S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: ids })]) : [[], [], []];
+    const [itens, notas, fiscais] = ids.length ? await Promise.all([pares('pedido_itens', ids), pares('notas', ids), lotes(ids, (p) => S.api.rpc('fiscal_notas_de', { p_espaco: S.espaco, p_pedidos: p }))]) : [[], [], []];
     if (eu === M.vez) M.r = somaMes({ pedidos: ps, itens, notas, fiscais, cliente: (i) => por('clientes', i), tipoItem: (i) => por('itens', i)?.tipo });
   } catch (e) { if (eu === M.vez) M.erro = e.message; }
   if (eu === M.vez && location.hash.startsWith('#/nota-mes')) desenhar(true);
