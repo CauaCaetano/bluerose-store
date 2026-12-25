@@ -8,11 +8,13 @@ export const gravidade = (g) => (GRAVIDADES.find(([k]) => k === g) || GRAVIDADES
 export const haDias = (x) => (x.dias === 0 ? 'anotado hoje' : `há ${plural(x.dias, 'dia', 'dias')}`);
 
 // o que entra no papel: o que continua aberto e o que foi anotado ou encerrado dentro do período
-export const pendDoPeriodo = (l, de, ate) => (l || []).filter((x) => String(x.em).slice(0, 10) <= ate && (emAberto(x) || String(x.em).slice(0, 10) >= de || String(x.fim || '').slice(0, 10) >= de));
+// o banco manda a hora em UTC: depois das 21h o dia já virou lá, mas não aqui
+const diaAqui = (s) => (/T/.test(String(s || '')) || s instanceof Date ? new Date(s).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : String(s || '').slice(0, 10));
+export const pendDoPeriodo = (l, de, ate) => (l || []).filter((x) => diaAqui(x.em) <= ate && (emAberto(x) || diaAqui(x.em) >= de || diaAqui(x.fim) >= de));
 export function pendHTML(l, de, ate) {
   const p = pendDoPeriodo(l, de, ate);
   if (!p.length) return '';
-  return `<section><h3>Problemas encontrados nos aparelhos (${p.length})</h3><table class="pm-tab"><thead><tr><th>Anotado em</th><th>Aparelho</th><th>Problema</th><th>Gravidade</th><th>Situação</th></tr></thead><tbody>${p.map((x) => `<tr><td>${dataBR(x.em)}</td><td>${esc(x.aparelho)}${x.onde ? `<br><small>${esc(x.onde)}</small>` : ''}</td><td>${esc(x.descricao)}</td><td>${gravidade(x.gravidade)}</td><td>${SITUACOES_P[x.situacao] || ''}${x.fim ? ` em ${dataBR(x.fim)}` : ''}</td></tr>`).join('')}</tbody></table></section>`;
+  return `<section><h3>Problemas encontrados nos aparelhos (${p.length})</h3><table class="pm-tab"><thead><tr><th>Anotado em</th><th>Aparelho</th><th>Problema</th><th>Gravidade</th><th>Situação</th></tr></thead><tbody>${p.map((x) => `<tr><td>${dataBR(diaAqui(x.em))}</td><td>${esc(x.aparelho)}${x.onde ? `<br><small>${esc(x.onde)}</small>` : ''}</td><td>${esc(x.descricao)}</td><td>${gravidade(x.gravidade)}</td><td>${SITUACOES_P[x.situacao] || ''}${x.fim ? ` em ${dataBR(x.fim)}` : ''}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 export function textoPacote({ cliente, empresa, de, ate }) {

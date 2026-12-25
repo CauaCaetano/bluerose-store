@@ -140,3 +140,10 @@ export function porAlgarismo(frase) {
   }
   return out.join(' ');
 }
+
+// dias da última semana que ficaram sem nenhuma venda. Só vale para quem já lançava: conta da primeira venda em diante, e pula o dia da semana em que a empresa nunca vendeu (domingo, por exemplo)
+export function diasEmBranco(hoje, vendas, fora = []) {
+  const v = new Set(vendas), ds = (s) => new Date(s + 'T12:00:00Z').getUTCDay(), menos = (n) => { const d = new Date(hoje + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const prim = [...v].sort()[0]; if (!prim || prim >= hoje) return []; const abre = new Set([...v].map(ds)), novo = prim > menos(14), out = [];
+  for (let n = 7; n >= 1; n--) { const d = menos(n); if (d > prim && !v.has(d) && !fora.includes(d) && (abre.has(ds(d)) || (novo && ds(d) !== 0))) out.push(d); } return out;
+}
