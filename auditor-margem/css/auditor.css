@@ -138,3 +138,4 @@
 .am-copiar:disabled { opacity: 1; background: #efe3cc; cursor: default; }
 @media (max-width: 720px) { .am-ac .am-tab tbody th { min-width: 0; } .am-ac .am-tab th:nth-child(3), .am-ac .am-tab td:nth-child(3) { display: none; } .am-ac.am-tab-rolagem::after { content: none; } .am-ac .am-tab th, .am-ac .am-tab td { padding: 8px; } }
 .am-ac + .am-acoes { margin-top: 16px; }
+.am-hero .eyebrow::before { display: none; }
