@@ -26,3 +26,38 @@ header.nav .brand { font-family: 'Geist', system-ui, sans-serif; font-weight: 60
 header.nav .br-idi { display: none; }
 article.gs p, section.gs p { margin: 0 0 1em; } article.gs ol { list-style: decimal; padding-left: 1.4em; } article.gs ul:not(.gs-lista) { list-style: disc; padding-left: 1.3em; }
 @media (max-width: 480px) { article.gs .tw th, article.gs .tw td { padding: .5rem .4rem; font-size: .9rem; hyphens: auto; min-width: 0; } }
+/* páginas de sistema e guias antigos (main.np): respiro, texto e botões iguais ao resto do site */
+main.np > .np-trilha.wrap { padding-block: 14px 0; }
+main.np > .np-hero.wrap { padding-block: clamp(24px, 5vw, 56px) clamp(32px, 6vw, 64px); }
+main.np > article.art.wrap { padding-block: clamp(24px, 4vw, 48px) 56px; }
+main.np > section.wrap:not(.np-hero) { padding-block: clamp(36px, 5vw, 60px); }
+main.np > section.wrap + section.wrap:not(.np-hero) { padding-top: 0; }
+main.np > .np-hero.wrap + section.wrap { padding-top: clamp(36px, 5vw, 60px) !important; }
+main.np article.art > p, main.np article.art > ul, main.np article.art > ol, main.np article.art > blockquote { margin: 0 0 1em; }
+main.np article.art > h2 { margin: 1.6em 0 .5em; } main.np article.art > h3 { margin: 1.3em 0 .4em; }
+main.np .eyebrow { text-transform: none !important; letter-spacing: 0 !important; font-size: .98rem !important; }
+main.np .btn { text-transform: none; letter-spacing: 0; font-size: 1rem; }
+@media (max-width: 640px) {
+  main.np > .np-trilha.wrap a { background: none; border: 0; box-shadow: none; padding: 0; min-height: 32px; display: inline-flex; align-items: center; font-weight: 500; }
+  main.np > .np-trilha.wrap a::before { content: none; }
+  main.np > .np-trilha.wrap span { display: none; }
+  main.np > .np-trilha.wrap { display: flex; gap: 18px; padding-block: 6px 0; }
+}
+main.np > article.guia { padding-block: 28px 40px; }
+main.np article.guia > p { margin: 0 0 1em; } main.np article.guia > :is(blockquote, .guia-resposta, .resposta) { margin-bottom: 1.2em; }
+main.np article.guia > h2 { margin: 1.6em 0 .5em; } main.np article.guia > h1 + p { margin-bottom: .9em; }
+@media (max-width: 640px) {
+  .cmp-wrap.fichas { overflow: visible; }
+  .cmp-wrap.fichas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cmp-wrap.fichas :is(table, tbody, tr, td, tbody th) { display: block; width: auto; min-width: 0; border: 0; background: none; text-align: left; }
+  .cmp-wrap.fichas tbody tr { border: 1px solid #d8ccb5; border-radius: 10px; background: #fffaf0; padding: 12px 14px; margin: 0 0 12px; }
+  .cmp-wrap.fichas :is(td, tbody th) { padding: 5px 0; }
+  .cmp-wrap.fichas tr > :first-child { font-weight: 700; }
+  .cmp-wrap.fichas [data-l]::before { content: attr(data-l); display: block; font-size: .9rem; font-weight: 600; color: #1d3b85; }
+}
+@media (min-width: 641px) { main.np > .np-trilha.wrap { padding-bottom: 14px; } }
+@media (min-width: 900px) {
+  main.np > .np-hero.wrap:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
+  main.np > .np-hero.wrap:not(:has(> :nth-child(2))) h1 { max-width: 24ch; }
+  main.np > .np-hero.wrap:not(:has(> :nth-child(2))) p { max-width: 68ch; }
+}
