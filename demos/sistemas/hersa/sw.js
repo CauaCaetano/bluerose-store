@@ -2,7 +2,7 @@
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
 // A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
 /* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
-const CACHE = 'hersa-v5-a6b26112';
+const CACHE = 'hersa-v6-a6b26112';
 const ARQUIVOS = [
   'app.html',
   'app.js?v=8',
@@ -86,7 +86,7 @@ const ARQUIVOS = [
   '../../../app/config.js',
   '../../../js/marca-parceiro.js?v=1',
   '../base/assinatura.css?v=2',
-  '../base/assinatura.js?v=3',
+  '../base/abrir-conta.js?v=1', '../base/assinatura.js?v=5',
   '../base/conta-nuvem.js?v=71',
   '../base/demo-reparo.js?v=64',
   '../base/le-xlsx.js',

@@ -38,7 +38,7 @@
   var pagarP = null;
   function comPagar() {
     if (window.BRPagar) return Promise.resolve(window.BRPagar);
-    if (!pagarP) pagarP = new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = BASE + 'pagar.js?v=2'; s.onload = function () { ok(window.BRPagar); }; s.onerror = function () { pagarP = null; falha(new Error('Não deu para abrir o pagamento agora. Confira a internet e tente de novo.')); }; document.head.appendChild(s); });
+    if (!pagarP) pagarP = new Promise(function (ok, falha) { var s = document.createElement('script'); s.src = BASE + 'pagar.js?v=3'; s.onload = function () { ok(window.BRPagar); }; s.onerror = function () { pagarP = null; falha(new Error('Não deu para abrir o pagamento agora. Confira a internet e tente de novo.')); }; document.head.appendChild(s); });
     return pagarP;
   }
   // uma pergunta ao servidor por abertura do app, dividida entre o bloco "Plano" e a faixa de vencimento
@@ -126,6 +126,8 @@
   // ------------------------------------------------------------ demonstração
   function demo(el, o) {
     var estado = { cancelada: false }, ate = maisDias(18);
+    // 25/12/2026: cliente de verdade que abriu a demonstração sem perceber tem daqui o caminho para pagar na conta dele
+    var jaCliente = o.app ? ' <a class="br-ass-link" href="' + esc(RAIZ + 'app/' + o.app + '/') + '" target="_top">Já sou cliente: entrar e pagar</a>' : '';
     var pinta = function () {
       desenhar(el, o, {
         modo: 'demo', dono: true,
@@ -143,8 +145,8 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-br-ass]'); if (!b || b.disabled || el.dataset.brAssModo !== 'demo') return;
       e.preventDefault();
-      if (b.dataset.brAss === 'pix') { msg(el, 'Simulação: na sua conta, <b>Pagar com Pix</b> mostra aqui o QR Code e o código copia e cola, e o app libera sozinho quando o Pix entra. Na demonstração nada é cobrado.', 'ok'); return; }
-      if (b.dataset.brAss === 'cartao') { msg(el, 'Simulação: na sua conta, <b>Pagar com cartão</b> abre o Mercado Pago para a assinatura com renovação automática. Na demonstração nada é cobrado.', 'ok'); return; }
+      if (b.dataset.brAss === 'pix') { msg(el, 'Simulação: na sua conta, <b>Pagar com Pix</b> mostra aqui o QR Code e o código copia e cola, e o app libera sozinho quando o Pix entra. Na demonstração nada é cobrado.' + jaCliente, 'ok'); return; }
+      if (b.dataset.brAss === 'cartao') { msg(el, 'Simulação: na sua conta, <b>Pagar com cartão</b> abre o Mercado Pago para a assinatura com renovação automática. Na demonstração nada é cobrado.' + jaCliente, 'ok'); return; }
       if (b.dataset.brAss !== 'cancelar') return;
       confirmar(el, ['Cancelar a assinatura?', 'Não haverá novas cobranças. O acesso continua até ' + data(ate) + '. (Simulação: na demonstração nada é cobrado nem cancelado.)'], 'Sim, cancelar', function () {
         estado.cancelada = true; pinta(); msg(el, 'Simulação: assinatura cancelada. Na demonstração nada é cobrado.', 'ok');

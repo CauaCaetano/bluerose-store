@@ -2,7 +2,7 @@
 // empresa (nexo_espacos) e os dados da empresa na nuvem (nexo_registros, coleção _estado). Depois de tudo certo,
 // abre a tela do sistema em modo conta (?conta=<id>), onde conta-nuvem.js guarda cada alteração no banco.
 import './mesclar.js?v=1'; // window.veltriaMesclar: junta o que ficou só neste aparelho com a nuvem
-import './pagar.js?v=1'; // window.BRPagar: Pix na própria porta e volta do Mercado Pago (21/12/2026)
+import './pagar.js?v=3'; // window.BRPagar: Pix na própria porta e volta do Mercado Pago (21/12/2026)
 const ID = document.documentElement.dataset.app;
 const V = window.VELTRIA_VERSOES[ID];
 const RAIZ = new URL('../../', location.href).href;
@@ -231,7 +231,7 @@ async function entrar() {
     if (!daqui.some((a) => valeAssinatura(a, h))) {
       if (espacos.length && !meus.length) { tela(`<h1>O acesso da empresa venceu</h1><p class="p-sub">A assinatura de ${esc(espacos[0].nome)} não está em dia. Peça ao dono da empresa para renovar em Minha conta.</p><p class="p-links"><a href="#" data-sair>Sair</a></p>`); $('[data-sair]').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); }; return; }
       const pend = daqui.find((a) => a.status === 'pendente');
-      return telaPlano({ email: session.user.email, venceu: daqui.length > 0 && !pend, ver: V.testeSemCartao ? meus[0] : null, semTeste: daqui.some((a) => a.tipo === 'teste'), motivo: pend?.motivo || (pend ? 'Estamos esperando a confirmação do Mercado Pago. Se você já pagou, atualize a página em alguns minutos.' : '') });
+      return telaPlano({ email: session.user.email, venceu: (daqui.length > 0 || meus.length > 0) && !pend, ver: V.testeSemCartao ? meus[0] : null, semTeste: meus.length > 0 || daqui.some((a) => a.tipo === 'teste'), motivo: pend?.motivo || (pend ? 'Estamos esperando a confirmação do Mercado Pago. Se você já pagou, atualize a página em alguns minutos.' : '') });
     }
     // a assinatura voltou e o servidor já liberou as empresas: recarrega uma vez
     if (meus.length) { if (!sessionStorage.getItem('veltria-recarregou')) { sessionStorage.setItem('veltria-recarregou', '1'); location.reload(); return; } esp = meus[0]; }

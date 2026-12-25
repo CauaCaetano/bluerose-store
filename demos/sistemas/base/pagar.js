@@ -117,6 +117,10 @@
       if (o.volta) guardaVolta(j.id, o.volta);
       location.href = j.link;
       return j;
+    }, function (x) {
+      // o Mercado Pago recusa a assinatura quando o e-mail não é o da conta dele: diz o que conferir e o caminho que não depende disso
+      if (/falar com o Mercado Pago/.test((x && x.message) || '')) x.message = 'O Mercado Pago não abriu a assinatura no cartão. Confira se o e-mail é o mesmo da sua conta do Mercado Pago. Se preferir, use Pagar com Pix: libera na hora e não precisa de conta lá.';
+      throw x;
     });
   }
 
