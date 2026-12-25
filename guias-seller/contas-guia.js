@@ -54,7 +54,22 @@
   function cancelado(quem, coletado, cobrado) {
     return { conta: quem !== 'comprador', pacote: coletado ? 'foi' : 'tirar', cobrar: cobrado > 0 };
   }
-  var API = { extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function compara(p, custo, imp, comML, frete, cpf) {
+    var i = cent(p * imp / 100), c = cent(p * comML / 100), t = taxas(p, cpf).total;
+    return { ml: cent(p - custo - i - c - frete), shopee: cent(p - custo - i - t), taxaML: cent(c + frete), taxaShopee: t };
+  }
+  var FAIXA_PONTO = [[15, 1500, 28, 'Os anúncios somem e a conta é congelada'], [12, 1000, 28, 'A loja aparece 30% menos'], [9, 500, 21, 'A loja aparece 20% menos'], [6, 250, 14, 'A loja aparece 10% menos'], [3, 100, 14, 'A loja aparece 5% menos']];
+  function pontos(n, vendas, lancado) {
+    var q = null, i; for (i = 0; i < FAIXA_PONTO.length && !q; i++) if (n >= FAIXA_PONTO[i][0]) q = FAIXA_PONTO[i];
+    function mais(d) { var z = new Date(lancado.getTime()); z.setDate(z.getDate() + d); return z; }
+    var m = lancado.getMonth(), zera = new Date(lancado.getFullYear(), m - m % 3 + 3, 1);
+    return { faixa: q, multa: q && !(vendas < 2500) ? q[1] : 0, dias: q ? q[2] : 0, comeca: mais(7), desconto: mais(21), recurso: mais(14), zera: zera };
+  }
+  function envio(frete, embalar, armazem, entregador, km, entregas) {
+    var o = [['Full', cent(frete + armazem)], ['Coleta ou agência', cent(frete + embalar)], ['Flex', cent((entregador + km) / entregas + embalar)]];
+    return { l: o, melhor: o.slice().sort(function (a, b) { return a[1] - b[1]; })[0], minFlex: frete > 0 ? Math.ceil((entregador + km) / frete - 1e-9) : null };
+  }
+  var API = { compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -180,10 +195,60 @@
     if (x.cobrar) texto('Olá. O pedido [número] foi cancelado em [data] e mesmo assim descontaram ' + R(q) + ' da minha carteira. A cláusula 18.3 dos Termos de Serviço cobra a tarifa só de pedidos concluídos. Peço a devolução do valor. Segue o print com o status Cancelado.');
     auditor('Descontaram em outros cancelados do mês? O Auditor lê a planilha e mostra pedido por pedido.');
   }
+  function quando(d) { return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function com() {
+    var a = num(E.preco.value), c = num(E.custo.value), k = num(E.peso.value), i = opc(E.imposto), m = num(E.comissao.value), F = root.FRETE_ML;
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço do produto. Exemplo: 59,90');
+    if (!(c >= 0)) return erro(E.custo, 'Escreva quanto o produto custa para você, com embalagem.');
+    if (!(k > 0 && k <= 1000)) return erro(E.peso, 'Escreva o peso do pacote fechado, em kg. Exemplo: 0,3');
+    if (!(i >= 0 && i < 50)) return erro(E.imposto, 'Escreva o imposto em %, de 0 a 49, ou deixe vazio.');
+    if (!(m >= 10 && m <= 19)) return erro(E.comissao, 'Escreva a comissão do Mercado Livre, de 10 a 19. Ela aparece na hora de publicar.');
+    if (!F) return p('Não consegui carregar a tabela de frete. Recarregue a página.');
+    var x = compara(a, c, i, m, F.custo(a, k, 'verde'), E.conta.value === 'cpf'), d = cent(x.ml - x.shopee);
+    p(x.ml < 0 && x.shopee < 0 ? 'Nos dois você perde dinheiro' : Math.abs(d) < 0.5 ? 'Dá empate entre os dois' : 'Sobra mais ' + (d > 0 ? 'no Mercado Livre: ' : 'na Shopee: ') + R(Math.abs(d)) + ' por venda', 'h3');
+    p('Mercado Livre: ' + (x.ml < 0 ? 'prejuízo de ' + R(-x.ml) : 'sobram ' + R(x.ml)) + '. Ele tira ' + R(x.taxaML) + ', com o envio.');
+    p('Shopee: ' + (x.shopee < 0 ? 'prejuízo de ' + R(-x.shopee) : 'sobram ' + R(x.shopee)) + '. Ela tira ' + R(x.taxaShopee) + '.');
+    p('Conta com reputação verde no Mercado Livre, sem anúncio pago nem devolução.');
+    auditor('Já vende nos dois? O Auditor lê as planilhas e mostra a sobra de cada venda.');
+  }
+  function pon() {
+    var n = num(E.pontos.value), v = num(E.vendas.value), s = E.data.value.split('-'), d = E.data.value ? new Date(+s[0], s[1] - 1, +s[2]) : null;
+    if (!(n >= 0) || n % 1 || n > 200) return erro(E.pontos, 'Escreva quantos pontos a loja tem no trimestre. Exemplo: 4');
+    if (!(v >= 0)) return erro(E.vendas, 'Escreva quanto a loja vendeu no mês passado. Exemplo: 6.000');
+    if (!d || isNaN(d)) return erro(E.data, 'Escolha o dia em que o último ponto foi lançado.');
+    var x = pontos(n, v, d), T = {}; ['comeca', 'desconto', 'recurso', 'zera'].forEach(function (k) { T[k] = quando(x[k]); });
+    if (!x.faixa) { p(n ? 'Ainda não há cobrança' : 'Sua loja não tem pontos', 'h3'); if (n) p('Com ' + (3 - n === 1 ? 'mais 1 ponto' : 'mais ' + (3 - n) + ' pontos') + ' a loja entra na primeira faixa, de R$\u00a0100.'); }
+    else {
+      p(x.multa ? 'A Shopee desconta ' + R(x.multa) : 'A loja não paga, mas perde visibilidade', 'h3');
+      if (!x.multa) p('Quem vendeu menos de R$\u00a02.500 no mês fechado antes de a penalização começar fica sem a cobrança.');
+      p(x.faixa[3] + ' por ' + x.dias + ' dias, a partir de ' + T.comeca + '.');
+      if (x.multa) p('O valor deve sair da carteira perto de ' + T.desconto + '.');
+    }
+    if (n) p('Você pode recorrer até ' + T.recurso + '. Até ' + T.comeca + ' é melhor: aprovado antes, a loja não sente nada.');
+    if (n) { p('Os pontos zeram em ' + x.zera.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + '.'); texto('Olá. Peço a revisão do ponto lançado em ' + d.toLocaleDateString('pt-BR') + '. Motivo do recurso: [o que aconteceu]. Pedidos afetados: [números]. Seguem em anexo [comprovante de postagem, rastreio ou aviso de instabilidade]. Peço a retirada do ponto e da cobrança.'); }
+  }
+  function env() {
+    var a = num(E.preco.value), k = num(E.peso.value), em = opc(E.embalar), ar = opc(E.armazem), en = opc(E.entregador), q = num(E.entregas.value), F = root.FRETE_ML;
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço do produto. Exemplo: 89,90');
+    if (!(k > 0 && k <= 1000)) return erro(E.peso, 'Escreva o peso do pacote fechado, em kg. Exemplo: 0,8');
+    if (!(em >= 0)) return erro(E.embalar, 'Escreva quanto gasta para embalar um pedido. Exemplo: 2,00');
+    if (!(ar >= 0)) return erro(E.armazem, 'Escreva o custo do Full por unidade, ou deixe vazio.');
+    if (!(en >= 0)) return erro(E.entregador, 'Escreva quanto gasta por dia com entregador e combustível.');
+    if (!(q >= 1) || q % 1) return erro(E.entregas, 'Escreva quantas entregas do Flex você faz por dia. Exemplo: 10');
+    if (!F) return p('Não consegui carregar a tabela de frete. Recarregue a página.');
+    var fr = F.custo(a, k, 'verde'), x = envio(fr, em, ar, en, 0, q);
+    p('Sai mais barato: ' + x.melhor[0], 'h3');
+    x.l.forEach(function (o) { p(o[0] + ': ' + R(o[1]) + ' por pedido.'); });
+    if (en > 0 && x.minFlex > 1) p('Com menos de ' + x.minFlex + ' entregas por dia, o Flex fica mais caro que a Coleta.');
+    if (a < 79) p('Abaixo de R$\u00a079, o Flex paga também um custo fixo por unidade, que aparece no detalhe da venda e não está nesta conta.');
+    if (!ar) p('Falta somar a armazenagem do Full. Ela fica na página de custos do Full, dentro da sua conta.');
+    p('Conta com reputação verde. Full e Coleta usam a mesma tabela de envio.');
+    auditor('Quer saber se o envio foi cobrado certo? O Auditor lê a planilha e mostra venda por venda.');
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
