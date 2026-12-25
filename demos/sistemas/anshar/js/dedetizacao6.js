@@ -536,6 +536,6 @@ export async function demo6(api, { ESPACO, db, vivos, sv }) {
   const cl = (await sql("select distinct cliente_id from ans_pedidos where espaco = $1 and cliente_id is not null and etapa in ('fila','fazendo') and agendado is not null", [ESPACO])).rows;
   const PT = [[-23.5614, -46.6559], [-23.5329, -46.6395], [-23.5874, -46.6576], [-23.5432, -46.6292], [-23.5701, -46.6420], [-23.5205, -46.6187], [-23.5953, -46.6861]];
   for (const [i, c] of cl.entries()) if (i < cl.length - 1 || cl.length === 1) await api.rpc('dedet6_onde', { p_espaco: ESPACO, p_alvo: c.cliente_id, p_lat: PT[i % PT.length][0] + i * 0.001, p_lng: PT[i % PT.length][1] });
-  // documento do RT vence hoje: as aplicações de amanhã avisam antes
-  await api.alterar('config', ESPACO, { rt_validade: H }).catch(() => {});
+  // documento do RT vence em 5 dias: aparece em Vencimentos sem abrir a nova aplicação já com aviso vermelho
+  await api.alterar('config', ESPACO, { rt_validade: maisDias(H, 5) }).catch(() => {});
 }

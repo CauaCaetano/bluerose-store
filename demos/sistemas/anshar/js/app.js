@@ -121,8 +121,8 @@ export function desenhar(fica = false) {
   t.className = 't-' + id; t.innerHTML = semCargo ? `<h1>${r[0]}</h1><p class="vazio">A sua conta não abre esta tela. Quem libera é o administrador.</p>`
     : semPlano ? `<h1>${r[0]}</h1><div class="vazio"><p>${FEZ[id]}</p><p>Faz parte do plano ${p.nome}, R$ ${p.mensal} por mês. Tudo o que você já cadastrou continua igual.</p>${pode('dono') ? '<a class="bt bt-pri" href="#/ajustes?aba=plano">Ver os planos</a>' : ''}</div>` : ''; if (atual) try { t.innerHTML = atual.render(arg); atual.depois?.(t, arg); } catch (e) { console.error(e); atual = null; t.innerHTML = quebrou(e); }
   // no celular o cabeçalho da tabela some: número sozinho leva o nome da coluna junto
-  $$('table.tab', t).forEach((tb) => { const th = [...(tb.tHead?.rows[0]?.cells || [])]; if (!th.length || [...th].some((c) => c.colSpan > 1)) return;
-    for (const l of tb.tBodies[0]?.rows || []) if (l.cells.length === th.length) [...l.cells].forEach((c, i) => { if (i && !c.dataset.l && !c.dataset.m && /^-?[\d.,]+\s?%?$/.test(c.textContent.trim()) && th[i].textContent.trim()) c.dataset.l = th[i].textContent.trim(); }); });
+  $$(id === 'resultado' ? 'table.nenhuma' : 'table.tab', t).forEach((tb) => { const th = [...(tb.tHead?.rows[0]?.cells || [])]; if (!th.length || [...th].some((c) => c.colSpan > 1)) return;
+    for (const l of tb.tBodies[0]?.rows || []) if (l.cells.length === th.length) [...l.cells].forEach((c, i) => { if (i && !c.dataset.l && !c.dataset.m && /^(R\$\s?)?-?[\d.,]+\s?%?$/.test(c.textContent.trim()) && (!/R\$/.test(c.textContent) || l.innerHTML.split('R$').length > 2) && th[i].textContent.trim()) c.dataset.l = th[i].textContent.trim(); }); });
   document.title = `${id === 'pedido' || id === 'cliente' ? $('h1', t)?.textContent || r[0] : r[0]} · Anshar`; faixa();
   $$('.abas [aria-pressed=true]', t).forEach((b) => { b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - 40; });
   if (fica) rolo.scrollTop = y; else { rolo.scrollTop = 0; t.focus({ preventScroll: true }); }

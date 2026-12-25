@@ -244,3 +244,5 @@ main.abre output { display: block; margin-top: 10px; font-variant-numeric: tabul
 @media (max-width: 760px) { main .tab .link, main td .link { min-height: 36px; padding-top: 6px; padding-bottom: 6px; } }
 .prod small small { display: block; }
 @media (max-width: 400px) { .tres-n > div { flex-basis: 140px; } }
+@media (max-width: 700px) { .filtros .lado-a:has([type=date]) { flex: 1 1 calc(50% - 8px); flex-direction: column; min-width: 0; margin: 0; align-items: stretch; gap: 2px; text-align: left; } .filtros .lado-a input[type=date] { width: 100% !important; min-width: 0; } }
+@media (max-width: 700px) { .filtros:has(.lado-a [type=date]) > select:only-of-type { flex: 1 1 100%; } }
