@@ -48,3 +48,4 @@
   .g6-linha { grid-template-columns: minmax(0, 1fr) 90px; }
   .g6-lista li { flex-wrap: wrap; }
 }
+.g6-ind { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; } .g6-ind .dica { flex-basis: 100%; margin: 0; }

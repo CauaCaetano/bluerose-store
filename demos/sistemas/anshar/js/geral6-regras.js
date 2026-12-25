@@ -14,6 +14,8 @@ export function msgAtraso(c, { empresa, pix } = {}) {
 }
 // aviso de renovação para o cliente
 export const msgRenovar = (k, { empresa } = {}) => `${ola(k.cliente)} Aqui é da ${empresa}. O contrato ${k.numero} (${k.titulo}) vence em ${dataBR(k.fim)}. Vamos renovar para não ficar sem as visitas? Se quiser mudar alguma coisa, me fale.`;
+// aviso do reajuste anual: valor de hoje, percentual, valor novo e desde quando
+export const msgReajuste = (k, { empresa } = {}) => `${ola(k.cliente)} Aqui é da ${empresa}. O contrato ${k.numero}${k.titulo ? ` (${k.titulo})` : ''} faz o reajuste anual em ${dataBR(k.em)}: a mensalidade passa de ${brl(k.valor)} para ${brl(k.novo)} (${pctTxt(k.pct)}). Qualquer dúvida, me chame por aqui.`;
 export const COMO = { automatico: 'Automático', manual: 'Manual', renovacao: 'Na renovação' };
 export const novoValor = (v, pct) => Math.round(Number(v || 0) * (1 + Number(pct || 0) / 100) * 100) / 100;
 export const quando = (d) => (d < 0 ? `há ${plural(-d, 'dia', 'dias')}` : d === 0 ? 'hoje' : `em ${plural(d, 'dia', 'dias')}`);

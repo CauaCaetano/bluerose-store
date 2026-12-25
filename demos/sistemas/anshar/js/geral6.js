@@ -2,10 +2,11 @@
 // cobrança dos contratos (mensalidade de cada mês, reajuste anual, renovação, clientes em atraso e histórico de cobrança),
 // estoque por local (depósito e carro de cada técnico), "Meu carro", Resultado dos serviços, funil de orçamentos,
 // "Concluídos sem receber" no Hoje e o número da nota da prefeitura no pedido. Textos e contas sem tela: geral6-regras.js.
+import { indices } from './indices-bc.js';
 import { esc, ico, brl, hoje, maisDias, dataBR, dataCurta, horaBR, janela, toast, plural, zap, baixarCSV, qtdBR } from './util.js';
 import { S, por, pode, tem, carregar, nomePessoa, amigavel, quemPaga } from './ponte.js';
 import { desenhar, ir } from './app.js';
-import { msgAtraso, msgRenovar, COMO, novoValor, quando, TIPO_MOV, linhasLevar, tempoTxt, margemPct, FONTES, MOTIVOS_PERDA, nomeMotivo, msgLembrete, pctTxt, msgSemReceber, notaTexto, notaValida, daFila, naFila } from './geral6-regras.js';
+import { msgAtraso, msgRenovar, msgReajuste, COMO, novoValor, quando, TIPO_MOV, linhasLevar, tempoTxt, margemPct, FONTES, MOTIVOS_PERDA, nomeMotivo, msgLembrete, pctTxt, msgSemReceber, notaTexto, notaValida, daFila, naFila } from './geral6-regras.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="geral6.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'geral6.css'; document.head.append(l); }
 
@@ -44,7 +45,7 @@ const cobranca = {
       <td class="ac">${c.telefone && S.ctx.grava ? `<button class="bt bt-mini" data-a="g6cobra" data-id="${c.cliente_id || ''}">${ico('zap')}Cobrar pelo WhatsApp</button>` : '<small>sem WhatsApp</small>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Ninguém em atraso.</p>'}</section>` : ''}
     ${d.cobrancas ? `<section class="bloco-p"><h2>Histórico das cobranças</h2>${d.cobrancas.length ? `<div class="rola"><table class="tab"><thead><tr><th>Quando</th><th>Quem cobrou</th><th>Cliente</th><th>Conta</th><th class="d">Valor</th></tr></thead><tbody>${d.cobrancas.slice(0, 40).map((b) => `<tr><td>${dataCurta(b.em)} ${horaBR(b.em)}</td><td data-l="Quem">${esc(b.por)}</td><td data-l="Cliente">${esc(b.cliente)}</td><td data-l="Conta">${esc(b.conta)}${b.pago ? ' <span class="etq e-concluido">Paga</span>' : ''}</td><td class="d" data-l="Valor">${brl(b.valor)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="nada">Nenhuma cobrança registrada ainda.</p>'}</section>` : ''}
     </div><aside>
-    <section class="bloco"><h2>Reajustes em 30 dias <span>${d.reajustes.length}</span></h2>${d.reajustes.length ? `<ul class="curta">${d.reajustes.map((x) => `<li><span>${x.numero} ${esc(x.cliente)}<small>${x.pct > 0 ? `${brl(x.valor)} → ${brl(x.novo)} (${pctTxt(x.pct)})` : 'sem percentual definido'}, ${quando(x.dias)}</small></span>${gestor ? `<button class="bt bt-mini" data-a="g6reaj" data-id="${x.id}">Ajustar</button>` : ''}</li>`).join('')}</ul>` : '<p class="nada">Nenhum reajuste chegando.</p>'}</section>
+    <section class="bloco"><h2>Reajustes em 30 dias <span>${d.reajustes.length}</span></h2>${d.reajustes.length ? `<ul class="curta">${d.reajustes.map((x) => `<li><span>${x.numero} ${esc(x.cliente)}<small>${x.pct > 0 ? `${brl(x.valor)} → ${brl(x.novo)} (${pctTxt(x.pct)})` : 'sem percentual definido'}, ${quando(x.dias)}</small></span>${gestor ? `<button class="bt bt-mini" data-a="g6reaj" data-id="${x.id}">Ajustar</button>${x.pct > 0 && x.telefone ? `<button class="bt bt-mini" data-a="g6avisa" data-id="${x.id}">Avisar o cliente</button>` : ''}` : ''}</li>`).join('')}</ul>` : '<p class="nada">Nenhum reajuste chegando.</p>'}</section>
     <section class="bloco"><h2>Para renovar <span>${d.renovar.length}</span></h2>${d.renovar.length ? `<ul class="curta">${d.renovar.map((x) => `<li><span>${x.numero} ${esc(x.cliente)}<small class="${x.dias < 0 ? 'tarde' : ''}">${x.dias < 0 ? 'venceu' : 'vence'} ${dataBR(x.fim)}</small></span>${x.telefone ? `<button class="bt bt-mini" data-a="g6renova" data-id="${x.id}">${ico('zap')}Avisar</button>` : ''}</li>`).join('')}</ul><a class="link" href="#/contratos">Renovar em Contratos</a>` : '<p class="nada">Nenhum contrato vencendo em 30 dias.</p>'}</section>
     <section class="bloco"><h2>Reajuste de cada contrato</h2>${d.proximos_reajustes.length ? `<ul class="curta">${d.proximos_reajustes.map((x) => `<li><span>${x.numero} ${esc(x.cliente)}<small>${x.pct > 0 ? pctTxt(x.pct) : 'sem reajuste'}${x.em ? ` em ${dataBR(x.em)}` : ''}</small></span>${gestor ? `<button class="bt bt-mini" data-a="g6reaj" data-id="${x.id}">Mudar</button>` : ''}</li>`).join('')}</ul>` : '<p class="nada">Sem contratos com mensalidade.</p>'}<p class="dica">Aviso no Hoje 30 dias antes. No dia, o valor das mensalidades ainda não pagas muda junto.</p></section>
     <section class="bloco"><h2>Histórico de reajustes</h2>${d.historico_reajustes.length ? `<ul class="curta">${d.historico_reajustes.slice(0, 15).map((x) => `<li><span>${x.numero} ${esc(x.cliente)}<small>${dataBR(x.em)}: ${brl(x.de)} → ${brl(x.para)}${x.pct != null ? ` (${pctTxt(x.pct)})` : ''}, ${COMO[x.como] || x.como}${x.por ? `, ${esc(x.por)}` : ''}</small></span></li>`).join('')}</ul>` : '<p class="nada">Nenhum reajuste ainda.</p>'}</section>
@@ -57,12 +58,16 @@ const cobranca = {
       zap(c.telefone, msgAtraso(c, emp())); await S.api.rpc('marcar_cobrado', { p_ids: c.contas.map((x) => x.id), p_etapa: 'avulsa' }); toast('Cobrança anotada com o seu nome e a hora.'); await lerCC();
     },
     g6renova(b) { const x = CC.d.renovar.find((k) => k.id === b.dataset.id); zap(x.telefone, msgRenovar(x, emp())); },
+    g6avisa(b) { const x = CC.d.reajustes.find((k) => k.id === b.dataset.id); zap(x.telefone, msgReajuste(x, emp())); },
     g6reaj(b) {
       const x = CC.d.proximos_reajustes.find((k) => k.id === b.dataset.id) || CC.d.reajustes.find((k) => k.id === b.dataset.id);
       janela({ titulo: `Reajuste do contrato ${x.numero}`, botao: 'Salvar', corpo: `<p>${esc(x.cliente)}: mensalidade de ${brl(x.valor)}.</p>
         <div class="g6-form"><label>Percentual (%)<input name="pct" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${Number(x.pct || 0)}" required></label><label>Data do reajuste<input name="em" type="date" value="${x.em || ''}"></label></div>
-        <label class="g6-check"><input type="checkbox" name="agora"> Aplicar agora (a mensalidade muda hoje)</label><p class="dica">Sem marcar, o sistema aplica sozinho na data e avisa 30 dias antes.</p>`,
+        <label class="g6-check"><input type="checkbox" name="agora"> Aplicar agora (a mensalidade muda hoje)</label><div class="g6-ind" role="status"><p class="dica">Buscando o IPCA e o IGP-M no Banco Central…</p></div><p class="dica">Sem marcar, o sistema aplica sozinho na data e avisa 30 dias antes. Reajuste por índice só vale a cada 12 meses (Lei 10.192/2001, art. 2º).</p>`,
         envia: async (f) => { const r = await S.api.rpc('contrato_reajuste', { p_contrato: x.id, p_pct: Number(String(f.pct).replace(',', '.')), p_em: f.em || null, p_agora: !!f.agora }); toast(f.agora ? `Mensalidade agora é ${brl(r.valor)}` : 'Reajuste anotado'); await lerCC(); } });
+      const q = document.querySelector('.g6-ind'), f = q?.closest('form'); if (!f) return;
+      indices().then((l) => { q.innerHTML = l.length ? `${l.map((i) => `<button type="button" class="bt" data-pct="${i.pct}">Usar ${i.nome}: ${pctTxt(i.pct)}</button>`).join('')}<p class="dica">Soma de 12 meses até ${l[0].ate}, do Banco Central.</p>` : '<p class="dica">O Banco Central não respondeu agora. Escreva o percentual.</p>'; });
+      q.addEventListener('click', (e) => { const v = e.target.closest('[data-pct]')?.dataset.pct; if (v) f.pct.value = Math.max(0, v); });
     },
   },
 };
