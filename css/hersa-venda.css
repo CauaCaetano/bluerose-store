@@ -154,3 +154,16 @@
   .hv-fixo span { color: #f4efe2; font-size: 13px; line-height: 1.25; max-width: 92px; }
   body { padding-bottom: 76px; }
 }
+
+/* Celular: a tela do sistema aparece antes da lista e dos botões. No anúncio, 391 entraram e 40 passaram do texto. */
+@media (max-width: 859px) {
+  .hv-topo { padding-top: 16px; }
+  .hv-topo .hv-wrap { display: flex; flex-direction: column; }
+  .hv-topo .hv-wrap > div { display: contents; }
+  .hv-topo .hv-marca, .hv-topo h1, .hv-topo .hv-resposta { order: 1; }
+  .hv-topo .hv-foto { order: 2; margin: 14px 0 0; }
+  .hv-topo .hv-foto img { aspect-ratio: 1280 / 800; }
+  .hv-topo .hv-foto figcaption { font-size: 13px; }
+  .hv-topo .hv-acoes, .hv-topo .hv-micro, .hv-topo .hv-preco-linha { order: 3; }
+  .hv-topo .hv-rapido { order: 4; }
+}

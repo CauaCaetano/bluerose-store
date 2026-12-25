@@ -308,3 +308,17 @@ html body .sis-botoes .btn-texto { grid-column: 1 / -1 !important; }
 @media (max-width: 600px) { .ans-duvida .btn { width: 100%; justify-content: center; } }
 .ab .np-nota { color: #f3ead9; font-size: 16px; font-weight: 600; }
 @media (max-width: 600px) { .ab .btn-ghost { display: flex; width: 100%; justify-content: center; } }
+
+/* Jano no celular: promessa, preço e tela antes do texto */
+@media (max-width: 860px) {
+  .jano-pg .np-trilha { display: none; }
+  .jano-pg .np-hero { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-top: 16px; }
+  .jano-pg .np-hero-txt { display: contents; }
+  .jano-pg .np-hero .jano-logo { width: 72px !important; height: auto; margin: 0 0 8px; align-self: flex-start; }
+  .jano-pg .np-hero .eyebrow { display: none; }
+  .jano-pg .np-hero h1 { margin: 0 0 10px; }
+  .jano-pg .np-hero .np-video { order: 1; margin: 12px 0 16px; }
+  .jano-pg .np-hero .np-cta, .jano-pg .np-hero .sub, .jano-pg .np-hero .np-nota { order: 2; }
+  .jano-pg .np-hero .np-cta .btn { width: 100%; }
+  .jano-pg .np-hero .np-cta { margin: 16px 0 4px; }
+}
