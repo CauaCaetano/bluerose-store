@@ -17,7 +17,15 @@
   function dinheiroML(entrega, conta, estado) { var dias = conta === 'com' && estado === 'novo' ? 8 : 12; return { dias: dias, libera: mais(entrega, dias) }; }
   function dinheiroShopee(entrega) { var conf = mais(entrega, 7), carteira = proxUtil(conf); return { confirma: conf, carteira: carteira, banco: maisUteis(carteira, 2) }; }
   function devShopee(motivo, frete) { return motivo === 'arrependeu' ? 0 : cent(frete + (motivo === 'volta' ? 15 : 0)); }
-  var API = { data: data, iso: iso, util: util, num: num, dinheiroML: dinheiroML, dinheiroShopee: dinheiroShopee, devShopee: devShopee, pascoa: pascoa };
+  // Prazo de envio da Shopee. cedo = pago até o horário de corte (13h, ou 11h na Entrega Rápida).
+  function envioShopee(d, cedo) {
+    var s = d.getUTCDay();
+    if (s === 0) return util(mais(d, 1)) ? maisUteis(d, 2) : maisUteis(d, 1);
+    if (!util(d) || s === 1) return maisUteis(d, 1);
+    return cedo ? d : maisUteis(d, 1);
+  }
+  function atrasosCabem(pedidos) { return Math.max(0, Math.ceil(pedidos * 0.05 - 1e-9) - 1); }
+  var API = { envioShopee: envioShopee, maisUteis: maisUteis, atrasosCabem: atrasosCabem, data: data, iso: iso, util: util, num: num, dinheiroML: dinheiroML, dinheiroShopee: dinheiroShopee, devShopee: devShopee, pascoa: pascoa };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('datas-teste'); if (!f) return;
@@ -40,10 +48,27 @@
     p(t); var a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = '/auditor-margem/'; a.textContent = 'Conferir a minha planilha'; r.appendChild(a);
   }
   var hoje = new Date(); E.dia.value = iso(new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())));
+  if (tipo === 'envio-shopee') {
+    var troca = function () { var c = E.tipo.value === 'encomenda'; E.dias.parentNode.hidden = !c; E.hora.parentNode.hidden = c; E.hora.options[0].text = E.tipo.value === 'rapida' ? 'Até as 11h' : 'Até as 13h'; E.hora.options[1].text = E.tipo.value === 'rapida' ? 'Depois das 11h' : 'Depois das 13h'; };
+    E.tipo.addEventListener('change', troca); troca();
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
     var d = data(E.dia.value); if (!d) return erro(E.dia, 'Escolha o dia.');
+    if (tipo === 'envio-shopee') {
+      var tp = E.tipo.value, n = E.pedidos.value.trim() ? num(E.pedidos.value) : 0, du = E.dias.value.trim() ? num(E.dias.value) : NaN, z;
+      if (tp === 'encomenda' && !(du >= 2 && du <= 15 && du % 1 === 0)) return erro(E.dias, 'Escreva o prazo que está no anúncio, de 2 a 15 dias úteis.');
+      if (!(n >= 0 && n % 1 === 0)) return erro(E.pedidos, 'Escreva quantos pedidos envia por semana, ou deixe vazio.');
+      z = tp === 'encomenda' ? maisUteis(d, du) : envioShopee(d, E.hora.value === 'cedo');
+      p('Poste até ' + D(z), 'h3');
+      if (iso(z) === iso(d)) p('É no mesmo dia. De terça a sexta, o pedido pago antes do corte sai no dia.');
+      if (tp === 'encomenda') p('São ' + du + ' dias úteis contados do pagamento. Imprimiu a etiqueta? A partir daí são só 5 dias para enviar.');
+      p('Feriado da sua cidade ou do estado não entra nesta conta. Confira a data em Meus Pedidos, A Enviar.');
+      if (n) { var k = atrasosCabem(n); p(k ? 'Com ' + n + ' pedidos na semana, ' + (k === 1 ? 'cabe 1 atraso' : 'cabem ' + k + ' atrasos') + '. No seguinte, a loja chega a 5% e leva um ponto de penalidade.' : 'Com ' + n + (n === 1 ? ' pedido' : ' pedidos') + ' na semana, um atraso já passa de 5% e pode dar ponto de penalidade.'); }
+      var l = document.createElement('a'), lp = document.createElement('p'); l.className = 'btn btn-primary'; l.href = '/guias-seller/pontos-de-penalidade-shopee-quanto-custa'; l.textContent = 'Ver quanto custa cada ponto'; lp.appendChild(l); r.appendChild(lp);
+      r.scrollIntoView({ block: 'nearest' }); return;
+    }
     if (tipo === 'dinheiro-ml') {
       var m = dinheiroML(d, E.conta.value, E.estado.value);
       p('Previsão: ' + D(m.libera), 'h3');
