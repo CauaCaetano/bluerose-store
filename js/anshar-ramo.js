@@ -18,7 +18,7 @@
     loja: ['Entregas do dia, quem te deve e quanto sobrou.', 'Venda, prazo de entrega e parcela de cada cliente no mesmo lugar, com o estoque baixando sozinho.', 'Ver a loja de exemplo', 'Loja de móveis e eletro'],
     petshop: ['Banhos do dia, vacina que vence e quem te deve.', 'Cada animal com ficha, próximo banho e próxima vacina. O lembrete ao dono já vai escrito para o WhatsApp.', 'Ver o pet shop de exemplo', 'Pet shop'],
     salao: ['Quanto sobrou no mês, quem te deve e o que comprar.', 'Lance o que entrou e o que saiu escrevendo ou falando. O produto que está acabando aparece na lista.', 'Ver o salão de exemplo', 'Salão'],
-    sistema: ['Já tem sistema? Fique com ele e cobre o fiado por aqui.', 'Baixe de lá a planilha de quem deve e coloque aqui, inteira. O Anshar separa o que venceu e deixa a cobrança escrita. R$ 29 por mês.', 'Somar quem me deve agora']
+    sistema: ['Já tem sistema? Fique com ele e veja aqui o lucro e quem te deve.', 'Escolha o arquivo das notas que ele já gera, o mesmo do contador. Cada nota vira uma venda aqui, sem lançar de novo. A partir de R$ 29 por mês.', 'Somar quem me deve agora']
   };
   var raiz = document.querySelector('.ab-topo'), h1 = raiz.querySelector('h1'), sub = raiz.querySelector('.sub'), bt = raiz.querySelector('.ab-cola'), ab = document.getElementById('ab'), foto = document.getElementById('ab-foto'), img = foto.querySelector('img');
   var antes = { h: h1.textContent, s: sub.textContent, b: bt.textContent, u: bt.getAttribute('href') };

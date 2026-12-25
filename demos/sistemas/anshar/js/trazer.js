@@ -4,6 +4,7 @@ import { paraLevar } from './caderno-regras.js';
 import { esc, $, ico, brl, num, plural, qtdBR, janela, novoId, hoje, dataBR } from './util.js';
 import { S, tem, pode, carregar, lerResumo } from './ponte.js';
 import { feito, desenhar, ir } from './app.js';
+import { trazerVendas, podeNotas } from './notas-venda.js';
 import { produtosDaNota, porUnidade, achaCliente } from './trazer-regras.js';
 
 export function trazerNota() {
@@ -77,5 +78,5 @@ export function trazerFiado(b) {
       if (pronta) { try { marcaLevados(JSON.parse(localStorage.getItem('anshar-lista') || '{}').ids || []); } catch { /* ok */ } largaLista(); } await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); const nd = l.filter((x) => x.tipo === 'deve').length, ns = l.length - nd; ir(nd ? '#/clientes?f=devendo' : '#/hoje'); await feito([nd && `${plural(nd, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, ns && `${plural(ns, 'serviço lançado', 'serviços lançados')} na tela Hoje`].filter(Boolean).join('. '), 'clientes'); desenhar(true);
     } });
 }
-export const blocoTrazer = () => `<section class="bloco-p largo-t"><h2>Começar sem digitar tudo</h2><p>Os produtos entram pela nota do fornecedor, e o fiado entra colando a lista do caderno.</p><div class="cab-dir" style="justify-content:flex-start">${pode('estoque') ? `<button class="bt" data-a="notaXml">${ico('chegou')}Produtos pela nota (XML)</button>` : ''}${pode('vender') ? `<button class="bt" data-a="caderno">${ico('contas')}Lista de quem me deve</button>` : ''}</div></section>`;
-export const acoesTrazer = { notaXml: trazerNota, caderno: trazerFiado, trazMov: trazerMov, largaMov() { largaMov(); desenhar(true); } };
+export const blocoTrazer = () => `<section class="bloco-p largo-t"><h2>Começar sem digitar tudo</h2><p>Os produtos entram pela nota do fornecedor, e o fiado entra colando a lista do caderno. Quem já emite nota em outro sistema traz as vendas pelo arquivo das notas.</p><div class="cab-dir" style="justify-content:flex-start">${pode('estoque') ? `<button class="bt" data-a="notaXml">${ico('chegou')}Produtos pela nota (XML)</button>` : ''}${pode('vender') ? `<button class="bt" data-a="caderno">${ico('contas')}Lista de quem me deve</button>` : ''}${podeNotas() ? `<button class="bt" data-a="notasV">${ico('chegou')}Vendas pelas notas</button>` : ''}</div></section>`;
+export const acoesTrazer = { notaXml: trazerNota, caderno: trazerFiado, notasV: trazerVendas, trazMov: trazerMov, largaMov() { largaMov(); desenhar(true); } };

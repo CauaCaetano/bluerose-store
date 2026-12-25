@@ -1,0 +1,8 @@
+// Notas inventadas, só para a empresa de exemplo: mostram na hora como a leitura funciona.
+import { iso, hoje } from './util.js';
+const x = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), dig = (n, t) => String(n).padStart(t, '0');
+export function notasExemplo(itens, nome = 'Empresa de exemplo') {
+  const vale = itens.filter((i) => i.ativo !== false && i.preco > 0), sem = vale.filter((i) => i.categoria !== 'Roupas'), p = (sem.length > 2 ? sem : vale).slice(0, 6), gente = ['Cliente Exemplo Um', '', 'Cliente Exemplo Dois', '', 'Cliente Exemplo Três', ''], dia = (n) => { const d = new Date(`${hoje()}T12:00:00`); d.setDate(d.getDate() + n); return iso(d); };
+  return p.map((i, k) => { const q = 1 + (k % 3), v = (q * i.preco).toFixed(2), prazo = gente[k] && k === 2;
+    return `<nfeProc><NFe><infNFe Id="NFe${dig(35261200000000000191n * 1000n + BigInt(k), 44)}"><ide><nNF>${9001 + k}</nNF><dhEmi>${dia(k - 6)}T1${k}:20:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>1</tpAmb><finNFe>1</finNFe></ide><emit><CNPJ>00000000000191</CNPJ><xNome>${x(nome)}</xNome></emit>${gente[k] ? `<dest><xNome>${gente[k]}</xNome></dest>` : ''}<det nItem="1"><prod><cEAN>SEM GTIN</cEAN><xProd>${x(i.nome)}</xProd><CFOP>5102</CFOP><uCom>${x(i.unidade || 'UN')}</uCom><qCom>${q}</qCom><vProd>${v}</vProd></prod></det><total><ICMSTot><vNF>${v}</vNF></ICMSTot></total>${prazo ? `<cobr><dup><dVenc>${dia(20)}</dVenc><vDup>${v}</vDup></dup></cobr>` : ''}<pag><detPag><tPag>${prazo ? '14' : k % 2 ? '17' : '01'}</tPag><vPag>${v}</vPag></detPag></pag></infNFe></NFe><protNFe><infProt><cStat>100</cStat></infProt></protNFe></nfeProc>`; });
+}
