@@ -1,7 +1,7 @@
 // Hoje: a primeira tela do dia. O que está atrasado, o que tem hora, o que espera alguém.
 import { esc, ico, brl, hoje, maisDias, diaDe, horaBR, dataCurta, diaSemana, MESES, janela, plural, zap, num } from './util.js';
 import { S, por, pode, tem, nomePessoa, saldo, caixaAberto, falta, ETAPAS, cobranca, avatar } from './ponte.js';
-import { feito } from './app.js'; import { marcaRapido, digitaMarca, marcaFrase, sobrouHoje, ouve } from './rapido.js';
+import { feito } from './app.js'; import { marcaRapido, digitaMarca, marcaFrase, sobrouHoje, ouve } from './rapido.js'; import { colaZap } from './conversa.js';
 import { editarTarefa, concluir } from './t-tarefas.js';
 import { falar, mensagens, alvo } from './ponte.js';
 import { aniversarios } from './avisos.js';
@@ -76,7 +76,7 @@ export default {
   depois() { gerarVisitas(); cargaHoje(); },
   digita: digitaMarca, envia: { marca: marcaFrase },
   acoes: {
-    ...acoesHoje, ...acoes10, ouve,
+    ...acoesHoje, ...acoes10, ouve, colaZap,
     todos() { meu = false; return feito(); }, meus() { meu = true; return feito(); },
     async move(b) { await S.api.rpc('mover_pedido', { p_pedido: b.dataset.id, p_etapa: b.dataset.e }); await feito(`Pedido em “${ETAPAS[b.dataset.e]}”`, 'pedidos'); },
     async libera(b) { await S.api.rpc('liberar', { p_pedido: b.dataset.id }); await feito('Desconto liberado', 'pedidos'); },
