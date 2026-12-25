@@ -3,6 +3,7 @@
 import { esc, ico, brl, hoje, maisDias, dataBR, dataCurta, horaBR, janela, toast, plural } from './util.js';
 import { S, pode, tem, amigavel, nomePessoa } from './ponte.js';
 import { desenhar } from './app.js';
+import { somaSemana } from './jornada-lei.js';
 import { ocupacao, horas, DIAS, textoNota, oQue, valorTxt } from './geral7-regras.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="geral7.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'geral7.css'; document.head.append(l); }
@@ -45,12 +46,16 @@ function pessoaHTML(p) {
       <small>${d.buracos.length ? `Livre: ${d.buracos.map(([a, b]) => `${a} às ${b}`).join(', ')}` : d.trabalha ? 'Sem buraco' : ''}</small></li>`).join('')}</ul></section>`;
 }
 function jornada(usuario) {
-  const p = usuario ? OC.d.pessoas.find((x) => x.usuario === usuario) : null, j = (p ? p.jornada : OC.d.padrao) || { dias: [1, 2, 3, 4, 5], ini: '08:00', fim: '18:00', pausa_ini: '12:00', pausa_fim: '13:00' };
+  const p = usuario ? OC.d.pessoas.find((x) => x.usuario === usuario) : null, j = (p ? p.jornada : OC.d.padrao) || { dias: [1, 2, 3, 4, 5], ini: '08:00', fim: '17:00', pausa_ini: '12:00', pausa_fim: '13:00' };
   janela({ titulo: p ? `Jornada de ${p.nome}` : 'Jornada padrão da empresa', botao: 'Salvar jornada', corpo: `<fieldset class="g7-semana"><legend>Dias de trabalho</legend>${DIAS.map((n, i) => `<label><input type="checkbox" name="d${i}" ${j.dias.includes(i) ? 'checked' : ''}> ${n}</label>`).join('')}</fieldset>
     <div class="dois"><label>Começa<input type="time" name="ini" value="${j.ini}" required></label><label>Termina<input type="time" name="fim" value="${j.fim}" required></label></div>
     <div class="dois"><label>Almoço de<input type="time" name="pausa_ini" value="${j.pausa_ini || ''}"></label><label>até<input type="time" name="pausa_fim" value="${j.pausa_fim || ''}"></label></div>
+    <p class="g7-soma" role="status"></p>
     ${p ? '<p class="dica">Desmarque todos os dias para essa pessoa voltar à jornada padrão.</p>' : '<p class="dica">Vale para quem não tem jornada própria.</p>'}`,
     envia: async (f) => { await S.api.rpc('jornada_salvar', { p_espaco: S.espaco, p_usuario: usuario || null, p: { dias: DIAS.map((_, i) => i).filter((i) => f['d' + i]).map(String), ini: f.ini, fim: f.fim, pausa_ini: f.pausa_ini, pausa_fim: f.pausa_fim } }); toast('Jornada salva'); await lerOC(); } });
+  const f = document.querySelector('.g7-semana')?.closest('form'), s = f?.querySelector('.g7-soma'); if (!s) return;
+  const soma = () => { const r = somaSemana({ dias: DIAS.map((_, i) => i).filter((i) => f['d' + i].checked), ini: f.ini.value, fim: f.fim.value, pausa_ini: f.pausa_ini.value, pausa_fim: f.pausa_fim.value }, hoje()); s.innerHTML = r ? `<b>${r.texto}</b>${r.avisos.map((a) => ` <span>${a}</span>`).join('')}` : ''; };
+  f.addEventListener('input', soma); soma();
 }
 const semana = {
   entra() { OC.d = null; lerOC(); },
@@ -179,7 +184,7 @@ export async function demo(api, { ESPACO, id, db }) {
   // meses passados dos contratos: quase todos pagos em dia, um de novembro ainda em aberto
   await parte('contratos pagos', () => db.query("update ans_lancamentos l set pago_em = l.vencimento, forma = 'pix' where l.espaco = $1 and l.tipo = 'entrada' and l.pago_em is null and l.estorno_de is null and l.fixo_id in (select fixo_id from ans_contratos where espaco = $1) and l.vencimento < $2 and l.id not in (select x.id from ans_lancamentos x join ans_contratos k on k.fixo_id = x.fixo_id where x.espaco = $1 and x.vencimento < $2 and x.pago_em is null order by x.vencimento desc, x.valor limit 1)", [ESPACO, H.slice(0, 8) + '01']));
   await db.query('delete from ans_hist_dinheiro where espaco = $1', [ESPACO]); await db.query("select set_config('ans.limpando', '', false)");
-  await parte('jornada', () => como('select ans_jornada_salvar($1, null, $2::jsonb)', [ESPACO, JSON.stringify({ dias: ['1', '2', '3', '4', '5'], ini: '08:00', fim: '18:00', pausa_ini: '12:00', pausa_fim: '13:00' })]));
+  await parte('jornada', () => como('select ans_jornada_salvar($1, null, $2::jsonb)', [ESPACO, JSON.stringify({ dias: ['1', '2', '3', '4', '5'], ini: '08:00', fim: '17:00', pausa_ini: '12:00', pausa_fim: '13:00' })]));
   await parte('km', async () => {
     await como('select ans_km_valor($1, 1.2)', [ESPACO]);
     const os = (await db.query("select id from ans_pedidos where espaco = $1 and tipo = 'servico' and etapa in ('concluido','fila','fazendo') order by criado desc limit 8", [ESPACO])).rows;
