@@ -238,3 +238,7 @@
 @media (max-width: 600px) { .cartaz { padding: 18px 14px; } .cartaz h1 { font-size: 1.75rem; } .cartaz dl > div { grid-template-columns: 1fr; gap: 0; } .cartaz .cz-volta b, .cartaz .cz-sos b { font-size: 1.5rem; } }
 @page cartaz { size: A4 portrait; margin: 10mm; }
 @media print { .cartaz { page: cartaz; box-sizing: border-box; width: 100%; max-width: none; margin: 0; gap: 6mm; padding: 9mm; font-size: 14pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; } .cartaz h1 { font-size: 34pt; } .cartaz .cz-abre { font-size: 17pt; } .cartaz .cz-volta b, .cartaz .cz-sos b { font-size: 28pt; } .cartaz dl > div { grid-template-columns: 52mm 1fr; } }
+/* certificado de caixa d'água (caixa-folha.js) */
+.cert-passos { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 28px; } .cert-passos li { break-inside: avoid; margin: 2px 0; } @media (max-width: 600px) { .cert-passos { columns: 1; } } @media print { .cert-passos { columns: 2; } }
+/* certificado da caixa d'água: formulário (caixa-agua.js) */
+.cx-linha { border: 1px solid var(--linha); border-radius: 4px; padding: 10px 12px; margin: 0 0 10px; }

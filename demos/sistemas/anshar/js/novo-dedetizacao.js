@@ -18,7 +18,7 @@ import { venc7, restr7, bloco7, calda7, campos7, ler7, salva7, rotas7, menu7, em
 import { blocoLevar, acoesLevar } from './trazer-certificado.js';
 import { area9, bloco9 } from './dedetizacao9.js'; import { bloco10D } from './dedetizacao10.js'; import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
 import { campos6, ler6, salva6, loteFefo, avisoFefo, docsTd6, modelo6, envio6, avisoDia6, avisos6, enviarFila6, bloco6, horasParado, parado, registraEnvio, textoNova, carroLote, epi6, topoRota6, grupoRota6, visitaRota6, rotas6, menu6, embrulha6, demo6, abrirDocCert } from './dedetizacao6.js';
-import { cartazHTML, faltaCartaz } from './cartaz-folha.js'; import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
+import { cartazHTML, faltaCartaz } from './cartaz-folha.js'; import { blocoCaixa, acoesCaixa, soCaixa, demoCaixa } from './caixa-agua.js'; import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
 const css = () => { if (!document.querySelector('link[href="dedetizacao.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao.css">'); };
 const grava = () => S.ctx.grava;
@@ -299,14 +299,15 @@ export function blocoDedet(P) {
   css(); const a = APL.get(P.id); if (a === undefined) { lerApl(P.id); return '<section class="bloco"><h2>Dados da aplicação</h2><p class="nada">Buscando…</p></section>'; }
   const ed = ehCampo(P), r = D().retornos.find((x) => x.pedido_id === P.id), fim = P.etapa === 'concluido', rapida = ed && !fim ? `<a class="bt bt-pri bt-cheio" href="#/aplicacoes?ap=${P.id}">${ico('ok')}Aplicação rápida</a>` : '';
   if (a && fim && a.retorno_dias && !r && !RELIDO.has(P.id)) { RELIDO.add(P.id); lerPainel().then(() => desenhar(true)).catch(() => {}); } // acabou de concluir: o retorno nasceu no banco
-  if (!a) return `<section class="bloco urge"><h2>Dados da aplicação</h2><p>Faltam os ambientes, as pragas e os produtos. Sem eles o certificado não sai completo.</p><div class="pilha">${rapida}${ed ? `<button class="bt" data-a="dedDados">${ico('mais')}Preencher aqui</button>` : ''}</div></section>`;
+  if (!a && soCaixa(P)) return `<section class="bloco"><h2>Limpeza de caixa d’água</h2>${blocoCaixa(P, ed)}</section>`;
+  if (!a) return `<section class="bloco urge"><h2>Dados da aplicação</h2><p>Faltam os ambientes, as pragas e os produtos. Sem eles o certificado não sai completo.</p><div class="pilha">${rapida}${ed ? `<button class="bt" data-a="dedDados">${ico('mais')}Preencher aqui</button>` : ''}</div>${blocoCaixa(P, ed)}</section>`;
   return `<section class="bloco dd-bloco"><h2>Dados da aplicação</h2><div data-envio="${P.id}">${estadoEnvio(P.id)}</div>${valorAplicador(P)}
     ${a.ambientes?.length ? `<p class="dd-chips">${a.ambientes.map((x) => `<span>${esc(x.nome)}${x.metodo ? `<small>${esc(x.metodo)}</small>` : ''}</span>`).join('')}</p>` : ''}
     ${a.pragas?.length ? `<p class="dd-chips">${a.pragas.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : '<p class="tarde">Sem praga-alvo.</p>'}
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${a.produtos?.length ? `<button class="bt" data-a="dedCartaz">${ico('imprimir')}Cartaz para o prédio</button>` : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${bloco10D(P)}${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${a.produtos?.length ? `<button class="bt" data-a="dedCartaz">${ico('imprimir')}Cartaz para o prédio</button>` : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${bloco10D(P)}${blocoCert(P, a)}${blocoCaixa(P, ed)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },
@@ -316,7 +317,7 @@ export const acoesDedet = (pega) => ({
   dedCorrige: () => corrigir(pega().id),
   async dedFinaliza() { const P = pega(); await finalizar(P.id); },
   async dedRt() { const P = pega(), a = APL.get(P.id) || {}; const vale = !!a.rt_conferiu_em && CERTS.get(P.id)?.rt_vale !== false && a.rt_vale !== false; const r = await S.api.rpc('dedet_rt', { p_pedido: P.id, p_ok: !vale }); APL.set(P.id, r); CERTS.delete(P.id); desenhar(true); toast(r.rt_conferiu_em ? 'Conferência do RT anotada' : 'Conferência desfeita'); },
-  dedCartaz: () => verCartaz(pega()),
+  ...acoesCaixa(pega), dedCartaz: () => verCartaz(pega()),
   dedPrevia: () => verCert(null, { previaDe: APL.get(pega().id)?.token }),
   dedVer: (b) => verCert(b.dataset.t),
   dedCopia: (b) => copiar(b.dataset.t),
@@ -691,6 +692,7 @@ export async function demo(api, { ESPACO, id, qtos, db, plano }) {
   try { await demo2(api, { ESPACO, db, plano, H, sv, vivos }); } catch (e) { console.warn('exemplo da dedetização (parte 2) não montou:', e.message); }
   try { await demo5(api, { ESPACO, db, vivos, sv }); } catch (e) { console.warn('exemplo da dedetização (parte 5) não montou:', e.message); }
   try { await demo6(api, { ESPACO, db, vivos, sv }); } catch (e) { console.warn('exemplo da dedetização (parte 6) não montou:', e.message); }
+  try { await demoCaixa(api, { ESPACO, db }); } catch (e) { console.warn('exemplo da caixa d’água não montou:', e.message); }
   try { await demo7(api, { ESPACO, db, vivos }); } catch (e) { console.warn('exemplo da dedetização (parte 7) não montou:', e.message); }
 }
 // parte 2: catálogo, modelos, combinado do cliente, aplicações completas, certificados emitidos (um corrigido), contatos e vencimentos
