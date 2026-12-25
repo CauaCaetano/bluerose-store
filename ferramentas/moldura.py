@@ -59,7 +59,7 @@ SUB = {
   'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
 }
 SUB['frete-mercado-livre/'] = SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/guias-seller/', 'Guias do vendedor')]
-SUB['radar-recuperacao-judicial/'] = [('/radar-recuperacao-judicial/', 'Como funciona o Radar'), ('/radar-recuperacao-judicial/lista-2026', 'Lista de 2026'), ('/radar-recuperacao-judicial/setor/', 'Por setor'), ('/radar-recuperacao-judicial/calculadora-prazos/', 'Calculadora de prazos'), ('/radar-recuperacao-judicial/guias/', 'Guias do credor')]
+SUB['radar-recuperacao-judicial/'] = [('/radar-recuperacao-judicial/', 'Como funciona o Radar'), ('/radar-recuperacao-judicial/lista-2026.html', 'Lista de 2026'), ('/radar-recuperacao-judicial/setor/', 'Por setor'), ('/radar-recuperacao-judicial/calculadora-prazos/', 'Calculadora de prazos'), ('/radar-recuperacao-judicial/guias/', 'Guias do credor')]
 
 def aqui(f):
     u = '/' + re.sub(r'(index)?\.html$', '', f)
