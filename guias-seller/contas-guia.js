@@ -77,7 +77,22 @@
     var a = p < 50, c = cent(p * (a ? 0.10 : 0.06)), i = a ? 4 : 6, fr = frete ? Math.min(50, cent(p * 0.06)) : 0, cr = cent(p * criador / 100), t = cent(c + i + fr + cr);
     return { comissao: c, item: i, frete: fr, criador: cr, total: t, sobra: cent(p - t - custo) };
   }
-  var API = { ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function precoml(custo, kg, imp, com, margem, frete) {
+    var k = 1 - (imp + com + margem) / 100, q, n, i, fr; if (k <= 0) return null; q = custo / k;
+    for (i = 0; i < 40; i++) { fr = frete(q, kg); n = cent((custo + fr) / k); if (n === q) break; q = n; }
+    function sobra(v) { return cent(v - custo - frete(v, kg) - cent(v * imp / 100) - cent(v * com / 100)); }
+    return { preco: q, frete: frete(q, kg), comissao: cent(q * com / 100), imposto: cent(q * imp / 100), sobra: sobra(q), s7899: sobra(78.99) };
+  }
+  // custo por unidade, por mês: [até quantos meses, valor]. Fonte e data no guia do estoque parado
+  var PARADO = { geral: { pequeno: [[4, 0], [6, 1], [12, 12], [999, 28]], medio: [[4, 0], [6, 2], [12, 15.9], [999, 35]], grande: [[4, 0], [6, 6], [12, 40], [999, 92]], extra: [[4, 0], [6, 8], [12, 52], [999, 145]] },
+    mercado: { pequeno: [[2, 0], [4, 2], [6, 4.4], [12, 9.2], [999, 14.2]], medio: [[2, 0], [4, 3.4], [6, 8.1], [12, 15.5], [999, 24.1]], grande: [[2, 0], [4, 10.4], [6, 24.2], [12, 55.5], [999, 65.3]], extra: [[2, 0], [4, 11.9], [6, 27], [12, 71.6], [999, 83.5]] } };
+  function parado(tipo, tam, meses, un) {
+    var t = PARADO[tipo][tam], i = 0; while (meses >= t[i][0] && i < t.length - 1) i++;
+    var px = t[i + 1] || null; return { un: t[i][1], mes: cent(t[i][1] * un), em: px ? t[i][0] - meses : null, proxUn: px ? px[1] : null, proxMes: px ? cent(px[1] * un) : null };
+  }
+  // em quantos meses a cobrança, que sobe com o tempo, leva o lucro da unidade
+  function some(tipo, tam, meses, lucro) { var s = 0, n = 0; while (s < lucro && n < 240) { s += parado(tipo, tam, meses + n, 1).un; n++; } return n; }
+  var API = { some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -253,6 +268,36 @@
     p('Conta com reputação verde. Full e Coleta usam a mesma tabela de envio.');
     auditor('Quer saber se o envio foi cobrado certo? O Auditor lê a planilha e mostra venda por venda.');
   }
+  function pml() {
+    var c = num(E.custo.value), k = num(E.peso.value), i = opc(E.imposto), m = num(E.comissao.value), g = num(E.margem.value), F = root.FRETE_ML;
+    if (!(c > 0)) return erro(E.custo, 'Escreva quanto o produto custa, com embalagem. Exemplo: 32,00');
+    if (!(k > 0 && k <= 1000)) return erro(E.peso, 'Escreva o peso do pacote fechado, em kg. Exemplo: 0,8');
+    if (!(i >= 0 && i < 50)) return erro(E.imposto, 'Escreva o imposto em %, de 0 a 49, ou deixe vazio.');
+    if (!(m >= 10 && m <= 19)) return erro(E.comissao, 'Escreva a comissão, de 10 a 19. Ela aparece na hora de publicar.');
+    if (!(g >= 0 && g <= 60)) return erro(E.margem, 'Escreva a margem que você quer, de 0 a 60. Exemplo: 15');
+    if (!F) return p('Não consegui carregar a tabela de frete. Recarregue a página.');
+    var x = precoml(c, k, i, m, g, function (v, w) { return F.custo(v, w, 'verde'); });
+    if (!x) return erro(E.margem, 'Com essa comissão, esse imposto e essa margem não existe preço que feche. Diminua a margem.');
+    p('Anuncie por ' + R(x.preco), 'h3');
+    p('Saem ' + R(x.comissao) + ' de comissão, ' + R(x.frete) + ' de envio' + (x.imposto ? ' e ' + R(x.imposto) + ' de imposto' : '') + '. Sobram ' + R(x.sobra) + '.');
+    if (x.preco >= 79 && x.s7899 >= x.sobra) p('A R$\u00a078,99 sobram ' + R(x.s7899) + ', mais do que nesse preço, porque o envio é menor abaixo de R$\u00a079. Anuncie por R$\u00a078,99.');
+    else if (x.preco >= 79 && x.preco < 90) p('A R$\u00a078,99 sobrariam ' + R(x.s7899) + '. Se o concorrente estiver abaixo de R$\u00a079, compare.');
+    p('Conta com reputação verde, sem anúncio pago nem devolução.');
+    auditor('Já vendeu? O Auditor lê a planilha e mostra se a sobra foi essa mesmo.');
+  }
+  function par() {
+    var u = num(E.unidades.value), m = num(E.meses.value), l = opc(E.lucro);
+    if (!(u >= 1) || u % 1) return erro(E.unidades, 'Escreva quantas unidades estão paradas. Exemplo: 20');
+    if (!(m >= 0 && m <= 120)) return erro(E.meses, 'Escreva há quantos meses estão lá. Exemplo: 5');
+    if (!(l >= 0)) return erro(E.lucro, 'Escreva quanto cada uma deixa de lucro, ou deixe vazio.');
+    var x = parado(E.tipo.value, E.tamanho.value, m, u);
+    p(x.mes ? 'Você paga ' + R(x.mes) + ' por mês' : 'Ainda não há cobrança por estoque antigo', 'h3');
+    if (x.mes) p('São ' + R(x.un) + ' por unidade, por mês.');
+    if (x.em !== null) p((x.em <= 1 ? 'Em até 1 mês' : 'Daqui a ' + String(Math.ceil(x.em)) + ' meses') + ' passa para ' + R(x.proxMes) + ' por mês, ou ' + R(x.proxUn) + ' por unidade.');
+    if (l > 0) { var n = some(E.tipo.value, E.tamanho.value, m, l); p(x.un >= l ? 'A cobrança de um mês já leva o lucro de ' + R(l) + ' da unidade. Retire ou venda com desconto agora.' : 'Se nada vender, a cobrança leva o lucro de ' + R(l) + ' da unidade em ' + n + (n === 1 ? ' mês' : ' meses') + ', já contando os aumentos.'); }
+    p('O armazenamento diário é cobrado à parte.');
+    auditor('Quer ver o que já saiu da sua fatura? O Auditor lê a planilha e mostra venda por venda.');
+  }
   function pct(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
   function anu() {
     var a = num(E.preco.value), c = num(E.gastos.value), g = opc(E.gasto), v = opc(E.vendas);
@@ -284,7 +329,7 @@
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,6 +21,8 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Quanto preciso ter além dos 5% de entrada para comprar imóvel da Caixa?", "description": "Além dos 5% de entrada, ITBI, registro, certidões e, em alguns leilões, 5% de comissão. Veja a conta com números e as regras da Caixa.", "datePublished": "2026-12-08", "dateModified": "2026-12-08", "inLanguage": "pt-BR", "author": {"@type": "Organization", "name": "Blue Rose"}, "publisher": {"@type": "Organization", "name": "Blue Rose"}, "mainEntityOfPage": "https://bluerose-store.com/leilao/guia/quanto-preciso-ter-alem-da-entrada-leilao-caixa.html"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "A comissão do leiloeiro entra no valor do lance?", "acceptedAnswer": {"@type": "Answer", "text": "Não. No Leilão SFI e na Licitação Aberta ela é de 5% e é paga por fora do lance."}}, {"@type": "Question", "name": "Posso parcelar o ITBI?", "acceptedAnswer": {"@type": "Answer", "text": "Mesmo que a prefeitura permita, a Caixa exige o ITBI pago à vista nas regras da Venda Online (item 13.3.1)."}}, {"@type": "Question", "name": "Os 5% de entrada podem sair do FGTS?", "acceptedAnswer": {"@type": "Answer", "text": "Nas regras da Venda Online, a entrada mínima de 5% é em recursos próprios, salvo campanha ou convênio (itens 8.2.1 e 8.2.2). Confira o anúncio do imóvel."}}, {"@type": "Question", "name": "Esses valores valem para qualquer cidade?", "acceptedAnswer": {"@type": "Answer", "text": "O exemplo usa São Paulo capital. ITBI e cartório variam por cidade."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/leilao/"}, {"@type": "ListItem", "position": 2, "name": "Guias", "item": "https://bluerose-store.com/leilao/#guias"}, {"@type": "ListItem", "position": 3, "name": "Quanto preciso ter além dos 5% de entrada para comprar imóvel da Caixa?", "item": "https://bluerose-store.com/leilao/guia/quanto-preciso-ter-alem-da-entrada-leilao-caixa.html"}]}</script>
+<style>.orca{display:grid;gap:14px;margin:26px 0;padding:20px;background:#fffaf0;border:1px solid rgba(16,27,54,.22);border-radius:12px;color:#101b36}.orca h2{margin:0!important}.orca label{display:grid;gap:6px;font-weight:600}.orca input,.orca select{font:inherit;font-weight:400;min-height:48px;padding:10px 12px;border:1px solid #5b6785;border-radius:8px;background:#fff;color:#101b36;width:100%;min-width:0;box-sizing:border-box}.orca [aria-invalid]{border-color:#a3221a}.orca button{justify-self:start;min-height:48px;padding:0 24px;border:0;border-radius:8px;background:#1d3b85;color:#fff;font:inherit;font-weight:600;cursor:pointer}.orca .nota{margin:0;font-size:.92rem}.orca-r{margin:0 0 28px;padding:20px;border-radius:12px;background:#101b36;color:#fffaf0}.orca-r h3{margin:0 0 10px!important;color:#fffaf0!important}.orca-r p,.orca-r li{color:#fffaf0!important}</style>
+<script src="/leilao/guia/entrada.js?v=1" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
@@ -40,6 +42,18 @@
 </div></section>
 <section><div class="wrap prose">
 <div class="notice"><em>Este texto não é parecer jurídico. As regras da Caixa mudam por edital e por imóvel; confirme tudo no anúncio e no regulamento do imóvel que você escolheu.</em></div>
+<form class="orca" id="entrada-form" novalidate>
+<h2>Quanto ter antes do lance?</h2>
+<label>Valor do lance, em reais<input name="valor" inputmode="decimal" autocomplete="off" maxlength="14" placeholder="150.000"></label>
+<label>Como você vai comprar<select name="modo"><option value="online">Venda Online ou Compra Direta</option><option value="leilao">Leilão SFI ou Licitação Aberta</option></select></label>
+<label>Entrada, em % (à vista, 100)<input name="entrada" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="5"></label>
+<label>ITBI da cidade, em %<input name="itbi" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="3"></label>
+<label>Registro e certidões, em reais (opcional)<input name="cartorio" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="3.500"></label>
+<label>Condomínio e IPTU atrasados (opcional)<input name="dividas" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0"></label>
+<button class="btn" type="submit">Somar tudo</button>
+<p class="nota">Nada sai do seu aparelho. Alguns financiamentos têm ITBI menor: veja na prefeitura.</p>
+</form>
+<div class="orca-r" id="entrada-res" role="status" hidden></div>
 <h2>A cena: o lance está pronto, a conta não</h2>
 <p>Você achou um apartamento de R$ 150 mil, a Caixa aprovou o financiamento e você separou os 5% da entrada. Aí alguém no comentário de um vídeo avisa: "tem ITBI, tem cartório, tem comissão". Faltou dinheiro na conta ou sobrou susto? Vamos fechar isso número por número.</p>
 <h2>O que a Caixa exige de entrada</h2>
