@@ -8,6 +8,7 @@ import { esc, $$, ico, brl, dataBR, horaBR, hoje, plural, janela, confirma, toas
 import { S, por, pode, fila } from './dados.js';
 import { desenhar, feito } from './app.js';
 import { executar, PROVEDORES, NATUREZA_NFSE, REGIME_ESPECIAL, lerNotaCompra, stDaCompra, CEST_OK, fmtCest } from './fiscal-nucleo.js';
+import { explicaNfse } from './erro-nfse.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo-fiscal.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'novo-fiscal.css'; document.head.append(l); }
 
@@ -51,7 +52,12 @@ const contAviso = (n) => (!contAberta(n) ? '' : contPerto(n) ? `<p class="nf-mot
   : `<p class="nf-motivo">${CONT}. A SEFAZ estava fora do ar; o cupom vale e o emissor manda a nota sozinho quando ela voltar.</p>`);
 
 // ============================================================ falar com o emissor: na conta real, pela função anshar-fiscal; na demonstração, aqui mesmo e sem rede
-let DB = null; // banco local da demonstração (vem do demo())
+let DB = null; // banco local da demonstração (vem do demo() ou da cópia pronta)
+// a cópia pronta já traz as notas de exemplo: o simulador precisa conhecer essas notas para atualizar e cancelar
+export async function daCopia(db) {
+  DB = db; const P = PROVEDORES.falso;
+  for (const n of (await db.query('select ref, situacao, numero, serie, chave, protocolo, motivo, codigo_verificacao, url from ans_fiscal_notas')).rows) { const { ref, ...r } = n; P.notas.set(ref, r); P.seq = Math.max(P.seq, r.numero || 0); }
+}
 const servicoDemo = async (n, a) => { const k = Object.keys(a); const r = await DB.query(`select to_jsonb(ans_${n}(${k.map((x, i) => `${x} => $${i + 1}`)})) r`, k.map((x) => (a[x] && typeof a[x] === 'object' ? JSON.stringify(a[x]) : a[x]))); return r.rows[0]?.r ?? null; };
 export async function fiscal(p) {
   if (S.demo) { if (!DB) throw new Error('A demonstração ainda está abrindo. Tente de novo.'); return executar(p, { usuario: (n, a) => S.api.rpc(n, a), servico: servicoDemo, provedor: () => PROVEDORES.falso }); }
@@ -133,7 +139,7 @@ export async function verNota(id, aoMudar) {
     <div class="pilha nf-bts">${n.situacao === 'autorizada' ? `<button type="button" class="bt" data-nf="imp">${ico('imprimir')}${n.tipo === 'nfce' ? 'Imprimir cupom' : sv ? 'Abrir DANFSE' : 'Abrir DANFE'}</button>` : ''}${sv && n.url && !S.demo ? '<button type="button" class="bt" data-nf="pub">Consulta pública</button>' : ''}${n.xml_url ? '<button type="button" class="bt" data-nf="xml">Baixar XML</button>' : ''}${n.xml_cancelamento_url ? '<button type="button" class="bt" data-nf="xmlc">XML do cancelamento</button>' : ''}
       ${n.situacao === 'pendente' || n.situacao === 'autorizada' ? `<button type="button" class="bt" data-nf="atu">${ico('repete')}Atualizar situação</button>` : ''}${n.situacao === 'rejeitada' && podeEmitir() ? `<button type="button" class="bt bt-pri" data-nf="de-novo">Emitir de novo</button>` : ''}
       ${pc ? '<button type="button" class="bt bt-perigo" data-nf="canc">Cancelar a nota</button>' : ''}</div>
-    ${n.situacao === 'rejeitada' ? `<p class="dica">${sv ? (/tributa|c[oó]digo|al[ií]quota|ISS/i.test(n.motivo || '') ? 'Corrija o serviço em <a href="#/fiscal-servicos">Dados fiscais dos serviços</a> (pergunte ao contador) e emita de novo. ' : '') : /NCM|CFOP|CSOSN|CEST|fiscal/i.test(n.motivo || '') ? 'Corrija o produto em <a href="#/fiscal-produtos?f=todos">Dados fiscais dos produtos</a> (pergunte ao contador) e emita de novo. ' : ''}${sv ? 'O pedido ou a mensalidade continua igual' : 'A venda continua igual'}; só a nota não saiu.</p>` : ''}` });
+    ${n.situacao === 'rejeitada' ? `<p class="dica">${sv ? (explicaNfse(n.motivo) ? `<b>O que fazer:</b> ${explicaNfse(n.motivo)} ` : /tributa|c[oó]digo|al[ií]quota|ISS/i.test(n.motivo || '') ? 'Corrija o serviço em <a href="#/fiscal-servicos">Dados fiscais dos serviços</a> (pergunte ao contador) e emita de novo. ' : '') : /NCM|CFOP|CSOSN|CEST|fiscal/i.test(n.motivo || '') ? 'Corrija o produto em <a href="#/fiscal-produtos?f=todos">Dados fiscais dos produtos</a> (pergunte ao contador) e emita de novo. ' : ''}${sv ? 'O pedido ou a mensalidade continua igual' : 'A venda continua igual'}; só a nota não saiu.</p>` : ''}` });
   const vai = (k, f) => { const b = j.d.querySelector(`[data-nf="${k}"]`); if (b) b.onclick = async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'erro'); } finally { b.disabled = false; } }; };
   j.d.querySelectorAll('a').forEach((a) => { a.onclick = () => j.fecha(); });
   vai('imp', async () => {
@@ -183,7 +189,7 @@ export async function emitirNota(pedidoId, aoFim) {
 function resultado(n, aoFim) {
   const ok = n.situacao === 'autorizada';
   const j = janela({ titulo: ok ? `${TIPO[n.tipo]} nº ${n.numero} autorizada` : n.situacao === 'pendente' ? 'Nota esperando a SEFAZ' : 'A nota não saiu', botao: '', corpo: `${ok ? `<p class="nf-ok">${ico('ok')}Nota autorizada${n.ambiente === 'homologacao' ? ' no ambiente de teste (sem valor fiscal)' : ''}.</p>${contAviso(n)}` : `<p class="nf-motivo ${n.situacao === 'rejeitada' ? 'tarde' : ''}">${esc(n.motivo || '')}</p>`}
-    ${(n.avisos || []).map((a) => `<p class="dica">${esc(a)}</p>`).join('')}${n.situacao === 'rejeitada' ? `<p class="dica">${n.tipo === 'nfse' ? `O pedido ou a mensalidade continua igual. Corrija o que ${n.rota === 'nfse' ? 'a prefeitura' : 'o sistema nacional da NFS-e'} apontou` : 'A venda continua igual. Corrija o que a SEFAZ apontou'} (o contador ajuda com a regra fiscal) e emita de novo.</p>` : ''}
+    ${(n.avisos || []).map((a) => `<p class="dica">${esc(a)}</p>`).join('')}${n.situacao === 'rejeitada' ? `<p class="dica">${n.tipo === 'nfse' ? `O pedido ou a mensalidade continua igual. ${explicaNfse(n.motivo) || `Corrija o que ${n.rota === 'nfse' ? 'a prefeitura' : 'o sistema nacional da NFS-e'} apontou (o contador ajuda com a regra fiscal) e emita de novo.`}` : 'A venda continua igual. Corrija o que a SEFAZ apontou (o contador ajuda com a regra fiscal) e emita de novo.'}</p>` : ''}
     <div class="pilha"><button type="button" class="bt bt-pri" data-v="ver">Ver a nota</button><button type="button" class="bt" data-fecha>Fechar</button></div>` });
   j.d.querySelector('[data-v=ver]').onclick = () => { j.fecha(); verNota(n.id, aoFim).catch((e) => toast(e.message, 'erro')); };
 }

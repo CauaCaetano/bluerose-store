@@ -22,7 +22,16 @@ const parc = (b) => (b.parcelas > 1 ? `Parcela ${b.parcela} de ${b.parcelas}` : 
 const CUSTO = 'O Asaas cobra da empresa R$ 1,99 por boleto pago (sem mensalidade; boleto não pago não custa nada). O dinheiro cai na conta da empresa, não passa pela Blue Rose.';
 
 // ============================================================ falar com o provedor: na conta real, pela função anshar-boleto; na demonstração, aqui mesmo e sem rede
-let DB = null; // banco local da demonstração (vem do demo())
+let DB = null; // banco local da demonstração (vem do demo() ou da cópia pronta)
+// a cópia pronta já traz os boletos de exemplo: o simulador precisa conhecer esses boletos para pagar, atualizar e cancelar
+export async function daCopia(db) {
+  DB = db; const P = PROVEDORES.falso;
+  for (const b of (await db.query("select externo, situacao, linha_digitavel, nosso_numero, pix_copia, valor, valor_pago, pago_em, forma_paga from ans_boletos where externo is not null")).rows) {
+    const pago = b.situacao === 'pago', dia = pago && b.pago_em ? new Date(new Date(b.pago_em).getTime() - 3 * 3600e3).toISOString().slice(0, 10) : null;
+    P.bol.set(b.externo, { ...b, valor: Number(b.valor), situacao: b.situacao === 'vencido' ? 'emitido' : b.situacao, ...(pago ? { pago_em: new Date(b.pago_em).toISOString(), valor_pago: Number(b.valor_pago), valor_liquido: Math.round((Number(b.valor_pago) - P.tarifa) * 100) / 100, credito_previsto: dia, credito_em: dia } : {}) });
+    P.seq = Math.max(P.seq, Number(String(b.externo).replace(/\D/g, '')) || 0);
+  }
+}
 const servicoDemo = async (n, a) => { const k = Object.keys(a); const r = await DB.query(`select to_jsonb(ans_${n}(${k.map((x, i) => `${x} => $${i + 1}`)})) r`, k.map((x) => (a[x] && typeof a[x] === 'object' ? JSON.stringify(a[x]) : a[x]))); return r.rows[0]?.r ?? null; };
 const depsDemo = () => ({ usuario: (n, a) => S.api.rpc(n, a), servico: servicoDemo, provedor: () => PROVEDORES.falso, urlAviso: (e) => `https://demonstracao.invalid/anshar-boleto?aviso=${e}` });
 export async function boleto(p) {
