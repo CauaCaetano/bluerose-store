@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=17">
 <link rel="stylesheet" href="css/calculadora.css?v=21122">
-<script src="js/calculadora.js?v=2" defer></script>
+<script src="js/calculadora.js?v=3" defer></script>
 <script src="../js/leads-config.js" defer></script>
 <script src="../js/pedido-lead.js?v=2" defer></script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora de taxas Mercado Livre e Shopee 2026","url":"https://bluerose-store.com/calculadora-taxas-marketplace/","applicationCategory":"BusinessApplication","operatingSystem":"Navegador","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"dateModified":"2026-12-08","publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Guias para seller","item":"https://bluerose-store.com/guias-seller/"},{"@type":"ListItem","position":3,"name":"Calculadora de taxas","item":"https://bluerose-store.com/calculadora-taxas-marketplace/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Quanto o Mercado Livre cobra de taxa por venda em 2026?","acceptedAnswer":{"@type":"Answer","text":"Comissão de 10% a 14% no anúncio Clássico e 15% a 19% no Premium, conforme a categoria. Abaixo de R$ 79 soma um custo fixo de R$ 5,65 a R$ 8,75 por unidade, que depende do preço, do peso e das medidas. Acima de R$ 79 o frete grátis sai do vendedor. Valores estimados: confira no painel da sua conta."}},{"@type":"Question","name":"Quanto a Shopee cobra de comissão em 2026?","acceptedAnswer":{"@type":"Answer","text":"Segundo os guias consultados, 20% mais R$ 4,50 por item até R$ 79,99, e 14% mais taxa fixa de R$ 16, R$ 20 ou R$ 26 a partir de R$ 80, conforme a faixa de preço. Vendedor CPF acima de 450 pedidos em 90 dias soma R$ 3 por item. Valores estimados: confira na Central do Vendedor."}},{"@type":"Question","name":"Como calcular o preço de venda para ter a margem que eu quero?","acceptedAnswer":{"@type":"Answer","text":"Some o custo do produto, o frete e a taxa fixa e divida pelo que sobra do preço depois de tirar comissão, imposto, ADS e a margem desejada: preço = (custo + frete + taxa fixa) / (1 - comissão - imposto - ADS - margem). A calculadora faz isso por faixa de preço, porque a taxa fixa muda de faixa."}},{"@type":"Question","name":"A calculadora dá o valor exato que o marketplace vai cobrar?","acceptedAnswer":{"@type":"Answer","text":"Não. É uma estimativa feita com as tabelas publicadas por guias de vendedores, que mudam com categoria, peso, reputação e campanha. Antes de fechar o preço, confira a tarifa na tela de publicação do anúncio e no detalhe de uma venda sua."}},{"@type":"Question","name":"Vendedor CPF paga mais taxa na Shopee do que CNPJ?","acceptedAnswer":{"@type":"Answer","text":"Até 450 pedidos em 90 dias a tabela é a mesma. Acima disso o vendedor CPF soma R$ 3,00 por item vendido, até migrar para CNPJ."}}]}]</script>
@@ -59,7 +59,7 @@
   <section class="wrap cx-hero">
     <span class="eyebrow">Ferramenta grátis · Mercado Livre e Shopee</span>
     <h1>Calculadora de taxas Mercado Livre e Shopee 2026</h1>
-    <p class="cx-sub">Você sabe quanto o produto custou e quanto quer ganhar. Falta saber por quanto anunciar, com a comissão, a taxa fixa, o frete, o imposto e o ADS já descontados. Preencha abaixo e veja o preço no Clássico, no Premium e na Shopee, CPF e CNPJ, com e sem Frete Grátis.</p>
+    <p class="cx-sub">Você sabe quanto o produto custou e quanto quer ganhar. Falta saber por quanto anunciar, com a comissão, a taxa fixa, o frete, o imposto e o ADS já descontados. Preencha abaixo e veja o preço no Clássico, no Premium e na Shopee, CPF e CNPJ.</p>
     <p class="cx-data">Tarifas conferidas em <span id="data-atualizacao">8 de dezembro de 2026</span></p>
     <p class="cx-aviso"><b>Valores estimados.</b> A conta usa as tabelas que guias de vendedores publicaram, e o marketplace muda tarifa por categoria, peso, reputação e campanha. Antes de fechar o preço, confira o número na tela de publicação do anúncio e no detalhe de uma venda sua no painel. Nada do que você digita sai do seu navegador.</p>
   </section>
@@ -82,7 +82,6 @@
         <label for="com-premium">Comissão Premium (%)<input id="com-premium" type="text" inputmode="decimal"></label>
         <label for="fixo-alto">Custo fixo do Mercado Livre abaixo de R$ 79<small>Varia com peso e medidas da embalagem.</small>
           <select id="fixo-alto"><option value="alto" selected>Valor mais alto da faixa</option><option value="baixo">Valor mais baixo da faixa</option></select></label>
-        <label for="fg-pct">Adicional do Frete Grátis na Shopee (%)<small>Os guias divergem: alguns falam em 6% sobre o preço, outros dizem que acabou em maio de 2026. Se o seu painel mostra outro número, troque aqui.</small><input id="fg-pct" type="text" inputmode="decimal" value="6"></label>
       </div>
     </details>
     <p class="cx-msg" id="aviso-form" role="status" aria-live="polite"></p>
@@ -125,7 +124,7 @@
     <details class="cx-faq"><summary>Vendedor CPF paga mais taxa na Shopee do que CNPJ?</summary><p>Até 450 pedidos em 90 dias a tabela é a mesma. Acima disso o vendedor CPF soma R$ 3,00 por item vendido, até migrar para CNPJ.</p></details>
 
     <h2>Fontes e data de conferência</h2>
-    <p>Tarifas conferidas em 8 de dezembro de 2026. Os números vêm de guias e calculadoras de terceiros que citam a tabela oficial, e eles nem sempre batem entre si. Confira no painel da plataforma antes de decidir. A regra do Frete Grátis da Shopee é a que mais diverge entre as fontes. A tabela fica num arquivo separado, <a href="dados/tarifas.json">tarifas.json</a>, e é atualizada quando a tarifa muda.</p>
+    <p>Tarifas conferidas em 8 de dezembro de 2026. Os números vêm de guias e calculadoras de terceiros que citam a tabela oficial, e eles nem sempre batem entre si. Confira no painel da plataforma antes de decidir. As taxas da Shopee vêm da página oficial de comissão, em vigor desde 1º de outubro de 2026, e já incluem o frete grátis. A tabela fica num arquivo separado, <a href="dados/tarifas.json">tarifas.json</a>, e é atualizada quando a tarifa muda.</p>
     <ul class="cx-fontes" id="lista-fontes"></ul>
 
     <h2>Quer saber quando a tarifa mudar?</h2>

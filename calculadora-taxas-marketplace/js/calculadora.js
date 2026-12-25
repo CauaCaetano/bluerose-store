@@ -31,16 +31,14 @@
       });
     });
     var sp = T.shopee;
-    [['Shopee CNPJ (ou CPF até 450 pedidos em 90 dias)', 0, 0],
-     ['Shopee CNPJ com Frete Grátis', 0, 1],
-     ['Shopee CPF acima de 450 pedidos em 90 dias', sp.cpf_acima_450_pedidos_90_dias_extra_por_item, 0],
-     ['Shopee CPF acima de 450 pedidos com Frete Grátis', sp.cpf_acima_450_pedidos_90_dias_extra_por_item, 1]
+    [['Shopee CNPJ (ou CPF até 450 pedidos em 90 dias)', 0],
+     ['Shopee CPF acima de 450 pedidos em 90 dias', sp.cpf_acima_450_pedidos_90_dias_extra_por_item]
     ].forEach(function (v) {
       out.push({
         nome: v[0], canal: 'shopee',
         faixas: sp.faixas.map(function (f) {
           return { de: f.de, ate: f.ate === null ? Infinity : f.ate,
-                   pct: (f.comissao_pct + (v[2] ? p.freteGratis : 0)) / 100,
+                   pct: f.comissao_pct / 100,
                    fixo: f.taxa_fixa, metade: !!f.limite_metade_do_preco, extra: v[1], freteOn: true };
         })
       });
@@ -97,7 +95,7 @@
       custo: num('custo'), frete: num0('frete'), imposto: num0('imposto'), ads: num0('ads'),
       margem: num('margem'), precoAtual: num('preco-atual'),
       mlClassico: num('com-classico'), mlPremium: num('com-premium'),
-      fixoAlto: $('fixo-alto').value === 'alto', freteGratis: num0('fg-pct')
+      fixoAlto: $('fixo-alto').value === 'alto'
     };
   }
 
@@ -218,11 +216,10 @@
     document.getElementById('form-calc').addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
     document.getElementById('form-calc').addEventListener('input', calcular);
     document.getElementById('form-calc').addEventListener('change', calcular);
-    fetch('dados/tarifas.json?v=1', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetch('dados/tarifas.json?v=2', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
         T = j;
         $('data-atualizacao').textContent = T.atualizado_texto;
-        $('fg-pct').value = String(T.shopee.frete_gratis_adicional_pct).replace('.', ',');
         preencherCategorias();
         var fonte = $('lista-fontes');
         T.fontes.forEach(function (f) {

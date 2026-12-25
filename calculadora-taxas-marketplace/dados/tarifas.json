@@ -22,8 +22,6 @@
   },
   "shopee": {
     "cpf_acima_450_pedidos_90_dias_extra_por_item": 3.00,
-    "frete_gratis_adicional_pct": 6,
-    "frete_gratis_confirmado": false,
     "faixas": [
       {"de": 0.01, "ate": 79.99, "comissao_pct": 20, "taxa_fixa": 4.50, "limite_metade_do_preco": true},
       {"de": 80.00, "ate": 99.99, "comissao_pct": 14, "taxa_fixa": 16.00},
@@ -32,6 +30,7 @@
     ]
   },
   "fontes": [
+    {"nome": "Shopee, Política de Comissão para CNPJ e CPF (atualizada em 01/10/2026)", "url": "https://seller.shopee.com.br/edu/article/26839/Comissao-para-vendedores-CNPJ-e-CPF-em-2026"},
     {"nome": "Vendedorix, Tarifas do Mercado Livre 2026 (atualizado em 21/10/2026)", "url": "https://vendedorix.com.br/blog/mercado-livre-tarifas-2026-tabela-completa"},
     {"nome": "GestorShop, Comissões do Mercado Livre 2026", "url": "https://www.gestorshop.com.br/blog/comissoes-mercado-livre-2026-tabela"},
     {"nome": "Koncili, categorias do Mercado Livre 2026", "url": "https://www.koncili.com/blog/categorias-do-mercado-livre/"},
