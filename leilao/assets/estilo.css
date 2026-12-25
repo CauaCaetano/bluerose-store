@@ -202,3 +202,4 @@ footer .legal{margin-top:24px;padding-top:20px;border-top:1px solid #2a3d6e;colo
 }
 .peek .chip{font-family:var(--sans);font-size:.85rem}
 h1 a,h2 a,h3 a{color:inherit}
+@media(max-width:700px){.calc,.calc .f{grid-template-columns:minmax(0,1fr)}.calc select{max-width:100%}}

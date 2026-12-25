@@ -322,3 +322,4 @@ html body .sis-botoes .btn-texto { grid-column: 1 / -1 !important; }
   .jano-pg .np-hero .np-cta .btn { width: 100%; }
   .jano-pg .np-hero .np-cta { margin: 16px 0 4px; }
 }
+@media (max-width: 860px) { .np .np-hero { grid-template-columns: minmax(0, 1fr); } }

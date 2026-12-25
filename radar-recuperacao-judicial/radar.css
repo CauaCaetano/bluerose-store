@@ -171,3 +171,4 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .rdr table.fichas [data-l]:first-child{font-weight:600}
 .rdr table.fichas [data-l]+[data-l]:before{content:attr(data-l);display:block;font-size:.82rem;color:#4b5468}
 }
+.rdr .tabela-box td small{overflow-wrap:anywhere}
