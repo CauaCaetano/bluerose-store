@@ -180,10 +180,18 @@
     });
     return mapa;
   }
+  // Relatório "Conciliação, por vendas" (Faturamento, Conciliação, Gerar relatório). Nomes: ajuda oficial do Mercado Livre, lida em 25/12/2026.
+  function mapaConc(k) {
+    var c = function (re) { for (var i = 0; i < k.length; i++) if (re.test(k[i])) return i; return null; };
+    return { op: k.indexOf('numero da operacao'), tipo: c(/^tipo de operacao/), data: c(/^data da (venda|operacao)/), item: c(/^valor do item/), descML: c(/^desconto do mercado livre/), descVend: c(/^desconto do vendedor/),
+      envComp: c(/^envio pago pelo comprador/), juros: c(/^taxa de parcelamento paga pelo comprador/), bruto: k.indexOf('valor bruto'), tarifas: k.indexOf('valor total de tarifas'), envVend: c(/^envio pago pelo vendedor/), liquido: c(/^valor liquido/),
+      un: c(/^(quantidade|unidades)/), sku: c(/\bsku\b/), anuncio: c(/^(numero|n o|codigo|id|de) (do |da )?(anuncio|publicacao)/), titulo: c(/^(titulo|nome do (item|produto|anuncio)|item$|produto$|descricao do (item|produto))/) };
+  }
   function reconhecer(rows) {
     for (var i = 0; i < Math.min(rows.length, 40); i++) {
       var cab = rows[i], k = cab.map(chave);
       if (k.indexOf('valor da tarifa') >= 0 && k.indexOf('detalhe') >= 0) return { tipo: 'mlFat', plat: 'ml', cab: i, mapa: mapear(cab, 'mlFat') };
+      if (k.indexOf('numero da operacao') >= 0 && k.indexOf('valor bruto') >= 0 && k.indexOf('valor total de tarifas') >= 0) return { tipo: 'mlConc', plat: 'ml', cab: i, mapa: mapaConc(k) };
       var ct = mapear(cab, 'carteira');
       if (ct.tipo != null && ct.direcao != null && ct.valor != null) return { tipo: 'carteira', plat: 'shopee', cab: i, mapa: ct };
       var mv = mapear(cab, 'mlVendas');
@@ -318,6 +326,26 @@
     });
   }
 
+  // Cada linha é um evento (venda, cancelamento, frete à parte). Junta por operação e entrega para a mesma conferência da planilha de vendas.
+  function analisarMLConc(rows, rec, par, saida) {
+    var m = rec.mapa, ops = {}, ordem = [], v = function (r, c) { return Math.abs(nm(r, m[c]) || 0); };
+    rows.forEach(function (r) {
+      var id = txt(r, m.op); if (!/\d{6,}/.test(id)) return;
+      var o = ops[id]; if (!o) { o = ops[id] = { id: id, linhas: 0, rec: 0, envC: 0, juros: 0, tar: 0, envV: 0, canc: 0, liq: 0, bruto: 0, un: 0, sts: '', anuncio: '', sku: '', titulo: '', data: null }; ordem.push(o); }
+      var t = chave(txt(r, m.tipo)), bruto = nm(r, m.bruto) || 0, volta = bruto < 0 || /cancel|devol|reembols/.test(t), liq = nm(r, m.liquido);
+      o.liq += liq == null ? bruto - (nm(r, m.tarifas) || 0) : liq; o.bruto += bruto; o.sts += ' ' + t;
+      if (volta) { o.canc += bruto; return; }
+      if (bruto > 0) { o.linhas++; o.rec += v(r, 'item') - v(r, 'descML') - v(r, 'descVend'); o.envC += v(r, 'envComp'); o.juros += v(r, 'juros'); o.un += nm(r, m.un) || 1; if (o.data == null) o.data = r[m.data]; }
+      o.tar += v(r, 'tarifas'); o.envV += v(r, 'envVend');
+      ['anuncio', 'sku', 'titulo'].forEach(function (c) { o[c] = o[c] || txt(r, m[c]); });
+    });
+    // a taxa de parcelamento que o comprador pagou entra e sai: tira dos dois lados. Sem a coluna do frete do vendedor não dá para separar a tarifa.
+    var separa = m.envVend != null, prontas = ordem.filter(function (o) { return o.linhas > 0 && o.rec > 0; }).map(function (o) {
+      var tar = separa ? Math.max(0, arred(o.tar - o.envV - o.juros)) : 0;
+      return [o.id, o.data, o.bruto <= TOL ? (/devol|reembols/.test(o.sts) && !/cancel/.test(o.sts) ? 'devolucao' : 'cancelada') : /devol|reembols/.test(o.sts) ? 'devolucao parcial' : 'venda', o.un, arred(o.rec), arred(o.envC), -tar, -arred(o.envV), arred(o.canc), arred(o.liq), o.anuncio, o.sku, o.titulo];
+    });
+    analisarMLVendas(prontas, { mapa: { venda: 0, data: 1, estado: 2, un: 3, receita: 4, recEnvio: 5, tarifa: 6, tarifaEnvio: 7, cancel: 8, total: 9, anuncio: 10, sku: 11, titulo: 12 } }, par, saida);
+  }
   function analisarMLFat(rows, rec, par, saida) {
     var m = rec.mapa, linhas = [], estornados = {}, porVenda = {}, porAnuncio = {}, tars = {};
     rows.forEach(function (r) {
@@ -425,7 +453,7 @@
     for (var s = 0; s < planilhas.length; s++) {
       var rec = reconhecer(planilhas[s]); if (!rec) continue;
       var linhas = planilhas[s].slice(rec.cab + 1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
-      ({ mlVendas: analisarMLVendas, mlFat: analisarMLFat, shopee: analisarShopee, carteira: analisarCarteira })[rec.tipo](linhas, rec, par, saida);
+      ({ mlVendas: analisarMLVendas, mlFat: analisarMLFat, mlConc: analisarMLConc, shopee: analisarShopee, carteira: analisarCarteira })[rec.tipo](linhas, rec, par, saida);
       saida.arquivos.push({ nome: nome, tipo: rec.tipo, linhas: linhas.length });
       return true;
     }

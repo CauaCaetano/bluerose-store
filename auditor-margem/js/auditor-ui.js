@@ -110,7 +110,7 @@
     for (var i = 0; i < arquivos.length; i++) {
       try {
         var lido = await A.lerArquivo(arquivos[i]);
-        if (!A.analisarPlanilhas(lido.planilhas, arquivos[i].name, par, res)) res.erros.push(arquivos[i].name + ': não reconheci as colunas. Confira se é o relatório de vendas, de faturamento, de pedidos ou da carteira, do Mercado Livre ou da Shopee, sem edição.');
+        if (!A.analisarPlanilhas(lido.planilhas, arquivos[i].name, par, res)) res.erros.push(arquivos[i].name + ': não reconheci as colunas. Confira se é o relatório de vendas, de faturamento, de conciliação por vendas, de pedidos ou da carteira, do Mercado Livre ou da Shopee, sem edição.');
       } catch (e) { res.erros.push(arquivos[i].name + ': ' + (e && e.message ? e.message : 'não consegui abrir o arquivo.')); }
     }
     if (!res.arquivos.length) {

@@ -49,7 +49,7 @@
   var ONDE = 'Baixe em Faturamento, Conciliação, Gerar relatório, Por vendas.';
   var leitor;
   function leitorPlanilha() { // o leitor de .xlsx e .csv é o mesmo do Auditor e só carrega quando precisa
-    return leitor || (leitor = new Promise(function (ok, erro) { var s = el('script', { src: '/auditor-margem/js/auditor.js?v=6' }); s.onload = function () { ok(window.AuditorMargem); }; s.onerror = function () { leitor = null; erro(new Error('Não deu para abrir a planilha agora. Tente de novo.')); }; document.head.appendChild(s); }));
+    return leitor || (leitor = new Promise(function (ok, erro) { var s = el('script', { src: '/auditor-margem/js/auditor.js?v=7' }); s.onload = function () { ok(window.AuditorMargem); }; s.onerror = function () { leitor = null; erro(new Error('Não deu para abrir a planilha agora. Tente de novo.')); }; document.head.appendChild(s); }));
   }
   async function abrirPlanilha(arq) {
     var a = await leitorPlanilha(), r = N.lerConciliacao((await a.lerArquivo(arq)).planilhas);
@@ -97,6 +97,7 @@
     var top = Object.keys(vezes).sort(function (a, b) { return vezes[b] - vezes[a]; }), pq = $('x-causa'); pq.hidden = !top.length;
     if (top.length) pq.textContent = 'O que o seu emissor está esquecendo: ' + junta(top.map(function (k) { return FALTOU[k].replace(/^os? /, '') + ' (' + vezes[k] + (vezes[k] === 1 ? ' nota)' : ' notas)'); })) + '. Peça para ajustarem isso antes de 1º de janeiro.';
     if (new Date() >= new Date(2027, 0, 1)) pq.textContent = pq.textContent.replace(' antes de 1º de janeiro', '');
+    $('x-tarifas').hidden = !relInfo;
     $('x-orfa').hidden = !r.complementaresSemOriginal.length; $('x-orfa').textContent = r.complementaresSemOriginal.length + ' nota(s) complementar(es) sem a nota original na lista. Coloque o XML da original para somar as duas.';
     $('x-limite').hidden = it.length <= max; if (it.length > max) $('x-limite-t').textContent = 'De graça a lista mostra as ' + LIMITE + ' primeiras, começando pela maior diferença. Você colocou ' + it.length + ' notas.';
     baixavel = it.slice(0, max);
