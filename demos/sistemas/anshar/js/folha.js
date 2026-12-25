@@ -1,13 +1,18 @@
 // A folha do pedido como o cliente vê: usada no link público, na prévia e na impressão.
 import { esc, brl, dataBR, horaBR, qtdBR, plural, maisDias, diaDe } from './util.js';
 import { notaTexto } from './geral6-regras.js'; // 35-geral6: número da nota da prefeitura (ou o aviso de que não é nota fiscal)
+// mão de obra separada das peças (CDC, art. 40): só quando o cadastro diz o que é cada item
+function partes(o) {
+  const l = o.itens || [], soma = (t) => l.filter((i) => i.tipo === t).reduce((s, i) => s + Math.round(i.qtd * i.preco * 100) / 100, 0);
+  return l.length > 1 && l.every((i) => i.tipo === 'servico' || i.tipo === 'produto') && l.some((i) => i.tipo === 'servico') && l.some((i) => i.tipo === 'produto') ? `<div><dt>Mão de obra</dt><dd>${brl(soma('servico'))}</dd></div><div><dt>Peças e materiais</dt><dd>${brl(soma('produto'))}</dd></div>` : '';
+}
 export function folha(o) {
   const orc = o.etapa === 'orcamento';
-  return `<article class="folha"><header><div>${o.logo ? `<img class="logo-emp" src="${esc(o.logo)}" alt="">` : ''}<h1>${esc(o.empresa)}</h1><p>${esc([o.endereco, o.telefone].filter(Boolean).join(', '))}</p></div><p class="num">${orc ? 'Orçamento' : 'Pedido'}<b>${esc(o.numero)}</b></p></header>
-  ${o.cliente ? `<p>Para ${esc(o.cliente)}</p>` : ''}<h2>${esc(o.titulo)}</h2>${o.objeto ? `<p>${esc(o.objeto)}</p>` : ''}${o.descricao ? `<p class="quebra">${esc(o.descricao)}</p>` : ''}${o.agendado ? `<p>Marcado para ${dataBR(o.agendado)} às ${horaBR(o.agendado)}</p>` : ''}
+  return `<article class="folha"><header><div>${o.logo ? `<img class="logo-emp" src="${esc(o.logo)}" alt="">` : ''}<h1>${esc(o.empresa)}</h1><p>${esc([o.documento && `CNPJ ${o.documento}`, o.endereco, o.telefone].filter(Boolean).join(', '))}</p></div><p class="num">${orc ? 'Orçamento' : 'Pedido'}<b>${esc(o.numero)}</b></p></header>
+  ${o.cliente ? `<p>Para ${esc(o.cliente)}</p>` : ''}<h2>${esc(o.titulo)}</h2>${o.objeto ? `<p>${esc(o.objeto)}</p>` : ''}${o.descricao ? `<p class="quebra">${esc(o.descricao)}</p>` : ''}${o.agendado ? `<p>Marcado para ${dataBR(o.agendado)} às ${horaBR(o.agendado)}</p>` : ''}${orc && o.prazo ? `<p>Fica pronto até ${dataBR(o.prazo)}</p>` : ''}
   <table><thead><tr><th>Item</th><th class="d">Qtd.</th><th class="d">Valor</th><th class="d">Total</th></tr></thead><tbody>${(o.itens || []).map((i) => `<tr><td>${esc(i.descricao)}</td><td class="d">${qtdBR(i.qtd)}</td><td class="d">${brl(i.preco)}</td><td class="d">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table>
-  <dl>${Number(o.desconto) ? `<div><dt>Desconto</dt><dd>${brl(o.desconto)}</dd></div>` : ''}<div class="tot"><dt>Total</dt><dd>${brl(o.total)}</dd></div>${Number(o.pago) ? `<div><dt>Já pago</dt><dd>${brl(o.pago)}</dd></div>` : ''}</dl>
-  ${Number(o.garantia_dias) ? `<p>Garantia de ${plural(Number(o.garantia_dias), 'dia', 'dias')}${o.etapa === 'concluido' && o.concluido_em ? `, até ${dataBR(maisDias(diaDe(o.concluido_em), Number(o.garantia_dias)))}` : ''}.</p>` : ''}${o.recado ? `<p class="quebra">${esc(o.recado)}</p>` : ''}${orc && o.validade ? `<p>Vale até ${dataBR(o.validade)}.</p>` : ''}${orc ? '' : `<p class="nota-pref">${esc(notaTexto(o.nota_prefeitura))}</p>`}${o.pix && Number(o.pago) < Number(o.total) ? `<p>Pix: <b>${esc(o.pix)}</b></p>` : ''}</article>`;
+  <dl>${partes(o)}${Number(o.desconto) ? `<div><dt>Desconto</dt><dd>${brl(o.desconto)}</dd></div>` : ''}<div class="tot"><dt>Total</dt><dd>${brl(o.total)}</dd></div>${Number(o.pago) ? `<div><dt>Já pago</dt><dd>${brl(o.pago)}</dd></div>` : ''}</dl>
+  ${Number(o.garantia_dias) ? `<p>Garantia de ${plural(Number(o.garantia_dias), 'dia', 'dias')}${o.etapa === 'concluido' && o.concluido_em ? `, até ${dataBR(maisDias(diaDe(o.concluido_em), Number(o.garantia_dias)))}` : ''}.</p>` : ''}${orc && o.pagamento ? `<p class="quebra"><b>Pagamento:</b> ${esc(o.pagamento)}</p>` : ''}${o.recado ? `<p class="quebra">${esc(o.recado)}</p>` : ''}${orc && o.validade ? `<p>Vale até ${dataBR(o.validade)}.</p>` : ''}${orc ? '' : `<p class="nota-pref">${esc(notaTexto(o.nota_prefeitura))}</p>`}${o.pix && Number(o.pago) < Number(o.total) ? `<p>Pix: <b>${esc(o.pix)}</b></p>` : ''}</article>`;
 }
 export function respostas(o) {
   if (o.em_revisao) return '<p class="aviso-folha">A empresa está revisando este orçamento. Volte mais tarde.</p>';
