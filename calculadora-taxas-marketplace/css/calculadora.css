@@ -59,3 +59,4 @@
 .cx header.nav { height: auto; min-height: 68px; }
 .cx header.nav .cx-topo { height: auto; min-height: 68px; }
 @media (max-width: 600px) { .cx .cx-links { gap: 6px 16px; font-size: 14px; } .cx .cx-topo { padding-block: 10px 12px; } }
+.cx-ver{margin:18px 0 0}

@@ -155,3 +155,19 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .rdr main .btn{white-space:normal;height:auto;text-align:center;line-height:1.3;max-width:100%}
 .rdr .tabela-box+h2,.rdr .tabela-box+h3,.rdr p+h2{margin-top:34px}
 .rdr .tabela-box+p{margin-top:14px}
+.rdr .rdr-resp{font-size:1.12rem;line-height:1.55;font-weight:500}
+.rdr .rdr-guias{list-style:none;padding:0;margin:0 0 10px}
+.rdr .rdr-guias li{border-top:1px solid #d9ceb8;margin:0}
+.rdr .rdr-guias a{display:block;padding:13px 0;text-decoration:none;font-weight:500;line-height:1.4}
+.rdr .rdr-guias a:hover{text-decoration:underline;text-underline-offset:3px}
+.rdr .art .tabela-box,.rdr .art table{margin-top:0}
+@media(max-width:640px){
+.rdr table.fichas,.rdr table.fichas tbody,.rdr table.fichas tr{display:block;width:100%;min-width:0}
+.rdr table.fichas thead,.rdr table.fichas tr:first-child:has(>th[scope=col]){display:none}
+.rdr table.fichas tr{padding:12px 14px;border-bottom:1px solid #d9ceb8}
+.rdr table.fichas tr:last-child{border-bottom:0}
+.rdr table.fichas td,.rdr table.fichas tbody th{display:block;padding:0;border:0;width:auto;background:none;color:inherit;text-align:left}
+.rdr table.fichas [data-l]+[data-l]{margin-top:8px}
+.rdr table.fichas [data-l]:first-child{font-weight:600}
+.rdr table.fichas [data-l]+[data-l]:before{content:attr(data-l);display:block;font-size:.82rem;color:#4b5468}
+}
