@@ -172,3 +172,8 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .rdr table.fichas [data-l]+[data-l]:before{content:attr(data-l);display:block;font-size:.82rem;color:#4b5468}
 }
 .rdr .tabela-box td small{overflow-wrap:anywhere}
+
+.caso-form{display:grid;gap:14px;margin:22px 0;padding:20px;background:#fffaf0;border:1px solid rgba(16,27,54,.22);border-radius:12px}
+.art .caso-form h2{margin:0!important}.caso-form label{font-size:1rem}.caso-form select{min-height:48px;margin-top:6px;border-color:#5b6785;border-radius:8px}.caso-form .btn{justify-self:start}
+.caso-res{margin:0 0 26px;padding:20px;border-radius:12px;background:#101b36;color:#fffaf0}
+.art .caso-res h2{margin:0 0 10px!important;color:#fffaf0!important}.caso-res p,.caso-res li{color:#fffaf0}.art .caso-res a.btn.btn-primary{background:#3767e0!important;color:#fff!important;margin-top:8px;text-decoration:none}.caso-res p:last-child{margin-bottom:0}
