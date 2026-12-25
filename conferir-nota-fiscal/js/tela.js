@@ -45,37 +45,60 @@
   $('form-uma').addEventListener('submit', function (e) { e.preventDefault(); });
 
   // ---------- 2. várias notas
-  var notas = [], digitado = {}, ruins = 0;
+  var notas = [], digitado = {}, ruins = 0, doRel = [], relInfo = null, avisoRel = '';
+  var ONDE = 'Baixe em Faturamento, Conciliação, Gerar relatório, Por vendas.';
+  var leitor;
+  function leitorPlanilha() { // o leitor de .xlsx e .csv é o mesmo do Auditor e só carrega quando precisa
+    return leitor || (leitor = new Promise(function (ok, erro) { var s = el('script', { src: '/auditor-margem/js/auditor.js?v=6' }); s.onload = function () { ok(window.AuditorMargem); }; s.onerror = function () { leitor = null; erro(new Error('Não deu para abrir a planilha agora. Tente de novo.')); }; document.head.appendChild(s); }));
+  }
+  async function abrirPlanilha(arq) {
+    var a = await leitorPlanilha(), r = N.lerConciliacao((await a.lerArquivo(arq)).planilhas);
+    if (!r) { avisoRel = 'Esta planilha não é o relatório de conciliação do Mercado Livre. ' + ONDE; return; }
+    if (r.semNota) { avisoRel = 'O relatório abriu, mas não tem as colunas da nota fiscal. ' + ONDE; return; }
+    doRel = doRel.concat(r.linhas); relInfo = relInfo || { vendas: 0, sem: 0 }; relInfo.vendas += r.vendas; relInfo.sem += r.vendasSemNota;
+    r.notas.forEach(function (n) { if (!notas.some(function (o) { return n.chave ? o.chave === n.chave : o.numero === n.numero; })) notas.push(n); });
+    if (!r.notas.length && r.vendas) avisoRel = 'O relatório tem o valor pago, mas não o valor das notas. Coloque aqui também os XML para comparar.';
+  }
   function st(t, erro) { var s = $('x-status'); s.textContent = t; s.classList.toggle('erro', !!erro); }
   async function abrir(arqs) {
-    st('Lendo no seu aparelho…'); ruins = 0;
+    st('Lendo no seu aparelho…'); ruins = 0; avisoRel = '';
     for (var i = 0; i < arqs.length; i++) {
+      if (/\.(xlsx|xls|csv)$/i.test(arqs[i].name)) { try { if (arqs[i].size > 3e7) throw new Error('A planilha é grande demais. Gere um período menor.'); await abrirPlanilha(arqs[i]); } catch (e) { avisoRel = e && e.message || 'Não deu para abrir a planilha.'; } continue; }
       try {
         if (arqs[i].size > 3e6) throw 0;
         var d = new DOMParser().parseFromString(await arqs[i].text(), 'application/xml'), n = d.getElementsByTagName('parsererror').length ? null : N.lerNota(d);
         if (!n) throw 0;
+        notas = notas.filter(function (o) { return !(o.relatorio && n.finalidade !== '2' && (o.chave ? o.chave === n.chave : o.numero === n.numero)); }); // o XML vale mais que o relatório
         if (!notas.some(function (o) { return o.chave === n.chave && n.chave; })) notas.push(n);
       } catch (e) { ruins++; }
     }
     desenhar();
   }
+  var FALTOU = { frete: 'o frete pago pelo comprador', juros: 'os juros do parcelamento', campanha: 'o desconto da campanha do Mercado Livre', desconto: 'o seu desconto' };
+  function junta(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0]; }
+  function motivo(x) { var c = N.causa(x.nota.partes, x.dif); return c.length ? 'Esqueceu ' + junta(c.map(function (k) { return FALTOU[k]; })) + '.' : ''; }
   function desenhar() {
-    var r = N.conferir(notas, N.lerColadas($('coladas').value), digitado), corpo = $('x-corpo'), it = r.itens, max = pro ? 2000 : LIMITE; corpo.textContent = '';
+    var r = N.conferir(notas, N.lerColadas($('coladas').value).concat(doRel), digitado), corpo = $('x-corpo'), it = r.itens, max = pro ? 2000 : LIMITE; corpo.textContent = '';
     $('x-res').hidden = !notas.length;
-    var cont = { igual: 0, menor: 0, maior: 0, sem: 0 }; it.slice(0, max).forEach(function (x) { cont[x.estado]++; });
-    st((notas.length ? notas.length + (notas.length === 1 ? ' nota lida.' : ' notas lidas.') : 'Nenhuma nota lida.') + (ruins ? ' ' + ruins + (ruins === 1 ? ' arquivo não é' : ' arquivos não são') + ' XML de nota fiscal.' : ''), !notas.length);
+    var cont = { igual: 0, menor: 0, maior: 0, sem: 0 }; it.forEach(function (x) { cont[x.estado]++; });
+    var info = relInfo ? ' O relatório tem ' + relInfo.vendas + (relInfo.vendas === 1 ? ' venda' : ' vendas') + (relInfo.sem ? ', ' + relInfo.sem + ' sem nota informada.' : '.') : '';
+    st(avisoRel ? avisoRel : (notas.length ? notas.length + (notas.length === 1 ? ' nota lida.' : ' notas lidas.') : 'Nenhuma nota lida.') + (ruins ? ' ' + ruins + (ruins === 1 ? ' arquivo não é' : ' arquivos não são') + ' XML de nota fiscal.' : '') + info, !!avisoRel || !notas.length);
     it.sort(function (a, b) { var o = { menor: 0, maior: 0, sem: 1, igual: 2 }; return o[a.estado] - o[b.estado] || Math.abs(b.dif || 0) - Math.abs(a.dif || 0); });
     it.slice(0, max).forEach(function (x) {
       var k = x.nota.chave || x.nota.numero, inp = el('input', { type: 'text', inputmode: 'decimal', value: x.pago ? x.pago.toFixed(2).replace('.', ',') : '', placeholder: '0,00', 'aria-label': 'Valor pago pelo comprador na nota ' + x.nota.numero });
       inp.addEventListener('change', function () { digitado[k] = N.num(inp.value); desenhar(); });
       var q = { igual: 'Bateu', menor: 'Faltam ' + brl(x.falta), maior: 'Passou ' + brl(x.dif || 0), sem: 'Falta o valor pago' }[x.estado];
       corpo.appendChild(el('tr', {}, [el('th', { scope: 'row' }, ['Nota ' + (x.nota.numero || '?'), el('small', { text: x.nota.data.split('-').reverse().join('/') })]),
-        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null, x.comImposto ? el('small', { text: 'com IBS e CBS' }) : null, x.cedo ? el('small', { text: 'O total saiu com IBS e CBS. Até 28/02/2027 eles ficam fora do valor a pagar.' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado, text: q })]));
+        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null, x.comImposto ? el('small', { text: 'com IBS e CBS' }) : null, x.cedo ? el('small', { text: 'O total saiu com IBS e CBS. Até 28/02/2027 eles ficam fora do valor a pagar.' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado }, el('span', {}, [q, motivo(x) ? el('small', { text: motivo(x) }) : null]))]));
     });
     $('x-resumo').textContent = cont.menor + cont.maior ? (cont.menor + cont.maior) + (cont.menor + cont.maior === 1 ? ' nota não bate' : ' notas não batem') + ' com o que o comprador pagou.' + (cont.sem ? ' ' + cont.sem + ' ainda sem o valor pago.' : '')
       : cont.sem ? 'Agora diga quanto o comprador pagou em cada venda: digite na lista ou cole as duas colunas do Excel acima.' : 'Todas batem com o que o comprador pagou.';
+    var vezes = {}; it.forEach(function (x) { N.causa(x.nota.partes, x.dif).forEach(function (k) { vezes[k] = (vezes[k] || 0) + 1; }); });
+    var top = Object.keys(vezes).sort(function (a, b) { return vezes[b] - vezes[a]; }), pq = $('x-causa'); pq.hidden = !top.length;
+    if (top.length) pq.textContent = 'O que o seu emissor está esquecendo: ' + junta(top.map(function (k) { return FALTOU[k].replace(/^os? /, '') + ' (' + vezes[k] + (vezes[k] === 1 ? ' nota)' : ' notas)'); })) + '. Peça para ajustarem isso antes de 1º de janeiro.';
+    if (new Date() >= new Date(2027, 0, 1)) pq.textContent = pq.textContent.replace(' antes de 1º de janeiro', '');
     $('x-orfa').hidden = !r.complementaresSemOriginal.length; $('x-orfa').textContent = r.complementaresSemOriginal.length + ' nota(s) complementar(es) sem a nota original na lista. Coloque o XML da original para somar as duas.';
-    $('x-limite').hidden = it.length <= max; if (it.length > max) $('x-limite-t').textContent = 'De graça a lista mostra ' + LIMITE + ' notas por vez. Você colocou ' + it.length + '.';
+    $('x-limite').hidden = it.length <= max; if (it.length > max) $('x-limite-t').textContent = 'De graça a lista mostra as ' + LIMITE + ' primeiras, começando pela maior diferença. Você colocou ' + it.length + ' notas.';
     baixavel = it.slice(0, max);
   }
   var baixavel = [], t;
@@ -86,13 +109,18 @@
   drop.addEventListener('drop', function (e) { var a = [].slice.call(e.dataTransfer.files); if (a.length) abrir(a); });
   window.addEventListener('dragover', function (e) { e.preventDefault(); }); window.addEventListener('drop', function (e) { e.preventDefault(); });
   $('coladas').addEventListener('input', function () { clearTimeout(t); t = setTimeout(desenhar, 350); });
-  $('x-limpar').addEventListener('click', function () { notas = []; digitado = {}; ruins = 0; $('coladas').value = ''; desenhar(); st(''); });
+  $('x-limpar').addEventListener('click', function () { notas = []; digitado = {}; ruins = 0; doRel = []; relInfo = null; avisoRel = ''; $('coladas').value = ''; desenhar(); st(''); });
   $('x-exemplo').addEventListener('click', function () {
+    notas = []; digitado = {}; doRel = []; relInfo = null;
     st('Abrindo o exemplo…');
     Promise.all(['1', '2', '3'].map(function (n) { return fetch('exemplos/nota-exemplo-' + n + '.xml').then(function (r) { if (!r.ok) throw 0; return r.text(); }); })).then(function (l) {
       $('coladas').value = '2000009876540001\t129,90\n2000009876540002\t84,40\n2000009876540003\t59,90';
       return abrir(l.map(function (x, i) { return new File([x], i + '.xml'); }));
     }).catch(function () { st('Não deu para abrir o exemplo agora.', true); });
+  });
+  $('x-exemplo-rel').addEventListener('click', function () {
+    st('Abrindo o exemplo…'); notas = []; digitado = {}; doRel = []; relInfo = null; $('coladas').value = '';
+    fetch('exemplos/conciliacao-exemplo.csv').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (x) { return abrir([new File([x], 'conciliacao-exemplo.csv')]); }).catch(function () { st('Não deu para abrir o exemplo agora.', true); });
   });
   function cel(x) { x = String(x == null ? '' : x); if (/^[=+@-]/.test(x) && !/^-?[\d.,]+$/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
   $('x-baixar').addEventListener('click', function () {

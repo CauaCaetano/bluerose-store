@@ -33,7 +33,7 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Leilão](https://bluerose-store.com/leilao/): relatório de risco de imóvel da Caixa antes do lance (edital, ônus, dívidas, ocupação, custo total e lance-teto). R$ 127 por imóvel, em até 24 horas úteis; o radar de imóveis é grátis.
 - [Calculadora de taxas de marketplace](https://bluerose-store.com/calculadora-taxas-marketplace/): preço de venda e lucro no Mercado Livre e na Shopee, com taxa, frete, imposto, ADS e margem. Grátis.
 - [Guias do vendedor](https://bluerose-store.com/guias-seller/): 38 guias de tarifa, margem, devolução, Full, Flex e imposto para quem vende no Mercado Livre e na Shopee. Grátis.
-- [Conferir a nota fiscal do marketplace](https://bluerose-store.com/conferir-nota-fiscal/): compara o XML da nota com o valor pago pelo comprador, regra do Mercado Livre e da Shopee desde 1º de janeiro de 2027. Grátis até 20 notas por vez.
+- [Conferir a nota fiscal do marketplace](https://bluerose-store.com/conferir-nota-fiscal/): compara a nota com o valor pago pelo comprador, regra do Mercado Livre e da Shopee a partir de 1º de janeiro de 2027. Lê o relatório de conciliação por vendas do Mercado Livre (mês inteiro, um arquivo) ou os XML, e diz se faltou frete, juros ou desconto. Grátis até 20 notas por vez.
 - [Quando o dinheiro cai na Shopee](https://bluerose-store.com/guias-seller/shopee-quando-o-dinheiro-cai-garantia-carteira-saque): calcula a data a partir do dia da entrega. Versão do Mercado Livre em https://bluerose-store.com/guias-seller/prazo-liberacao-dinheiro-venda-mercado-livre
 - [Devolução na Shopee](https://bluerose-store.com/guias-seller/devolucao-shopee-vendedor-reembolso-disputa-prazos): calcula o que sai da carteira, a data-limite da disputa e entrega o texto pronto.
 - [Folga na reputação do Mercado Livre](https://bluerose-store.com/guias-seller/reputacao-mercado-livre-reclamacoes-cancelamentos-limites): quantas reclamações e cancelamentos ainda cabem no verde.
@@ -65,7 +65,7 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 
 ## Ferramentas grátis (abrem no navegador, sem cadastro)
 
-- [Conferir a nota fiscal](https://bluerose-store.com/conferir-nota-fiscal/): Veja se a nota bate com o que o comprador pagou. Lê os XML que você já emitiu.
+- [Conferir a nota fiscal](https://bluerose-store.com/conferir-nota-fiscal/): Veja se a nota bate com o que o comprador pagou. Lê o relatório do mês do Mercado Livre ou os XML e mostra o que faltou.
 - [Auditor de Margem](https://bluerose-store.com/auditor-margem/): Lê a planilha de vendas e aponta taxa cobrada errado, venda por venda, com o texto para pedir o estorno.
 - [Calculadora de taxas](https://bluerose-store.com/calculadora-taxas-marketplace/): Diz por quanto anunciar no Mercado Livre, na Shopee e no TikTok Shop, com comissão, taxa fixa, frete, imposto e anúncio já descontados.
 - [Frete do Mercado Livre](https://bluerose-store.com/frete-mercado-livre/): Digite o frete de uma venda e veja por qual peso ele foi cobrado. Sai com o texto para pedir nova medição.

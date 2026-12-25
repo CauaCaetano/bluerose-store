@@ -1,0 +1,10 @@
+﻿Número da operação;Tipo de operação;Data da venda;Título do anúncio;Valor do item;(-) Desconto do Mercado Livre | Rebate;(-) Desconto do vendedor para comprador;(+) Envio pago pelo comprador;(+) Taxa de parcelamento paga pelo comprador;(=) Valor bruto;(-) Valor total de tarifas;(=) Valor líquido após tarifas;Número da NF-e;Detalhes da nota fiscal
+2000019900000001;Venda;11/12/2026;Garrafa térmica 1 L;119,90;0,00;10,00;20,00;0,00;129,90;19,18;110,72;2101;Emissão: 11/12/2026, Chave de acesso: 35261299999999000199550010000021011000021010, Série: 1, Valor total: 129,90
+2000019900000002;Venda;12/12/2026;Luminária de mesa LED;89,90;5,50;0,00;0,00;0,00;84,40;14,38;70,02;2102;Emissão: 12/12/2026, Chave de acesso: 35261299999999000199550010000021021000021020, Série: 1, Valor total: 89,90
+2000019900000003;Venda;13/12/2026;Kit 6 potes herméticos;59,90;0,00;0,00;0,00;0,00;59,90;9,58;50,32;2103;Emissão: 13/12/2026, Chave de acesso: 35261299999999000199550010000021031000021030, Série: 1, Valor total: 59,90
+2000019900000004;Venda;14/12/2026;Furadeira 650 W;349,00;0,00;0,00;0,00;31,41;380,41;55,84;324,57;2104;Emissão: 14/12/2026, Chave de acesso: 35261299999999000199550010000021041000021040, Série: 1, Valor total: 349,00
+2000019900000005;Venda;15/12/2026;Mochila para notebook;149,90;0,00;15,00;18,90;0,00;153,80;23,98;129,82;2105;Emissão: 15/12/2026, Chave de acesso: 35261299999999000199550010000021051000021050, Série: 1, Valor total: 153,80
+2000019900000006;Venda;16/12/2026;Tapete antiderrapante;74,90;0,00;0,00;16,50;0,00;91,40;11,98;79,42;2106;Emissão: 16/12/2026, Chave de acesso: 35261299999999000199550010000021061000021060, Série: 1, Valor total: 74,90
+2000019900000007;Venda;18/12/2026;Suporte de celular;39,90;0,00;0,00;0,00;0,00;39,90;10,90;29,00;;
+2000019900000008;Venda;18/12/2026;Organizador de gaveta;45,00;0,00;0,00;0,00;0,00;45,00;11,00;34,00;2108;Chave de acesso: 35261299999999000199550010000021081000021080, Série: 1, Valor total: 45,00
+2000019900000008;Cancelamento;18/12/2026;Organizador de gaveta;-45,00;0,00;0,00;0,00;0,00;-45,00;-11,00;-34,00;2108;

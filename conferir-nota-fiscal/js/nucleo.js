@@ -63,23 +63,80 @@
     });
     return out;
   }
+  // relatório "Conciliação, por vendas" do Mercado Livre: valor bruto = item - descontos + envio e parcelamento pagos pelo comprador.
+  // Cada linha é um evento; cancelamento entra negativo com o mesmo número da operação. Uma nota pode cobrir várias operações (carrinho).
+  function titulo(s) { return String(s == null ? '' : s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function detalheNota(s) {
+    s = String(s == null ? '' : s); var ch = (/\d{44}/.exec(s.replace(/(\d)[ .](?=\d{4})/g, '$1')) || [''])[0], semCh = s.replace(/\d[\d ]{42,}\d/g, ' ');
+    var v = /valor(?:\s+total)?(?:\s+d[ae]\s+[\wçãéê-]+)*\s*[:=]?\s*(?:R\$|BRL)?\s*(\d[\d.,]*)/i.exec(semCh) || /R\$\s*(\d[\d.,]*)/.exec(semCh);
+    var d = /(\d{4})-(\d{2})-(\d{2})/.exec(semCh), b = /(\d{2})\/(\d{2})\/(\d{4})/.exec(semCh);
+    return { chave: ch, valor: v ? num(v[1].replace(/[.,]+$/, '')) : 0, data: d ? d[0] : b ? b[3] + '-' + b[2] + '-' + b[1] : '' };
+  }
+  function lerConciliacao(planilhas) {
+    var rows, cab = -1, k;
+    for (var p = 0; p < planilhas.length && cab < 0; p++) for (var i = 0; i < Math.min(planilhas[p].length, 40); i++) {
+      k = planilhas[p][i].map(titulo); if (k.indexOf('numero da operacao') >= 0 && k.indexOf('valor bruto') >= 0) { rows = planilhas[p]; cab = i; break; }
+    }
+    if (cab < 0) return null;
+    var col = function (re) { for (var c = 0; c < k.length; c++) if (re.test(k[c])) return c; return -1; };
+    var cOp = k.indexOf('numero da operacao'), cBruto = k.indexOf('valor bruto'), cNum = col(/^(numero|n o|n) da (nf e|nfe|nota fiscal)$/), cDet = col(/detalhes? da (nota fiscal|nf e|nfe)/),
+      cVal = col(/valor( total)? da (nota fiscal|nf e|nfe)/), cCh = col(/chave( de acesso)?/), cData = col(/^data da venda$/);
+    if (cNum < 0 && cDet < 0 && cCh < 0) return { semNota: true, notas: [], linhas: [], vendas: 0, vendasSemNota: 0 };
+    var PARTES = [['frete', col(/^envio pago pelo comprador$/)], ['juros', col(/^taxa de parcelamento paga pelo comprador$/)], ['campanha', col(/^desconto do mercado livre/)], ['desconto', col(/^desconto do vendedor/)]];
+    var ops = {}, ordem = [];
+    rows.slice(cab + 1).forEach(function (r) {
+      var id = String(r[cOp] == null ? '' : r[cOp]).trim(); if (!/\d{6,}/.test(id)) return;
+      var o = ops[id]; if (!o) { o = ops[id] = { id: id, pago: 0, soma: 0, numero: '', chave: '', valor: 0, data: '', partes: {} }; ordem.push(o); }
+      var v = num(r[cBruto]); o.soma = cent(o.soma + v); if (v > 0) { o.pago = cent(o.pago + v); PARTES.forEach(function (p) { if (p[1] >= 0) o.partes[p[0]] = cent((o.partes[p[0]] || 0) + Math.abs(num(r[p[1]]))); }); }
+      var d = cDet >= 0 ? detalheNota(r[cDet]) : { chave: '', valor: 0, data: '' }, ch = cCh >= 0 ? String(r[cCh] == null ? '' : r[cCh]).replace(/\D/g, '') : '';
+      var n = cNum >= 0 ? String(r[cNum] == null ? '' : r[cNum]).trim() : '';
+      if (/\d/.test(n)) o.numero = o.numero || n.replace(/\D/g, ''); if (ch.length === 44 || d.chave) o.chave = o.chave || (ch.length === 44 ? ch : d.chave);
+      o.valor = o.valor || (cVal >= 0 ? num(r[cVal]) : 0) || d.valor; o.data = o.data || d.data || (cData >= 0 ? dia(r[cData]) : '');
+    });
+    var mapa = {}, notas = [], linhas = [], vendas = 0, sem = 0;
+    ordem.forEach(function (o) {
+      if (!(o.pago > 0) || o.soma <= 0) return; vendas++;
+      if (!o.numero && o.chave) o.numero = String(Number(o.chave.slice(25, 34)));
+      var id = o.chave || o.numero; if (!id) { sem++; linhas.push({ id: o.id, valor: o.pago }); return; }
+      var g = mapa[id]; if (!g) { g = mapa[id] = { pago: 0, nota: { chave: o.chave, numero: o.numero, serie: o.chave ? String(Number(o.chave.slice(22, 25))) : '', data: o.data, finalidade: '1', ref: '', texto: '', vNF: 0, vNFTot: 0, imposto: 0, crt: '', relatorio: true, partes: {} } }; notas.push(g); }
+      g.pago = cent(g.pago + o.pago); g.nota.vNF = g.nota.vNF || o.valor; g.nota.texto += ' ' + o.id; Object.keys(o.partes).forEach(function (p) { g.nota.partes[p] = cent((g.nota.partes[p] || 0) + o.partes[p]); });
+    });
+    notas.forEach(function (g) { linhas.push({ id: g.nota.chave || g.nota.numero, valor: g.pago }); });
+    return { semNota: false, notas: notas.map(function (g) { return g.nota; }).filter(function (n) { return n.vNF > 0; }), linhas: linhas, vendas: vendas, vendasSemNota: sem };
+  }
+  // que parte da venda explica a diferença? frete e juros faltando deixam a nota menor; desconto não abatido deixa maior
+  function causa(partes, dif) {
+    if (!partes || !dif) return [];
+    var L = [['frete', -1], ['juros', -1], ['campanha', 1], ['desconto', 1]].filter(function (p) { return partes[p[0]] > 0; }), melhor = [];
+    for (var m = 1; m < 1 << L.length; m++) {
+      var s = 0, q = []; L.forEach(function (p, i) { if (m >> i & 1) { s += p[1] * partes[p[0]]; q.push(p[0]); } });
+      if (Math.abs(cent(s - dif)) <= 0.01 && (!melhor.length || q.length < melhor.length)) melhor = q;
+    }
+    return melhor;
+  }
+  function dia(v) {
+    if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5).toISOString().slice(0, 10) : '';
+    var b = /(\d{2})\/(\d{2})\/(\d{4})/.exec(v), d = /\d{4}-\d{2}-\d{2}/.exec(v); return d ? d[0] : b ? b[3] + '-' + b[2] + '-' + b[1] : '';
+  }
   function soDig(s) { return String(s).replace(/\D/g, '').replace(/^0+/, ''); }
   // junta nota e valor pago; complementar soma na nota original. digitado = { chave: valor }
   function conferir(notas, linhas, digitado) {
     var porChave = {}, orig = [], soltas = [];
     notas.forEach(function (n) { if (n.finalidade === '2') soltas.push(n); else if (!porChave[n.chave || n.numero]) { porChave[n.chave || n.numero] = n; n.complemento = 0; orig.push(n); } });
     soltas.forEach(function (c) { var o = porChave[c.ref]; if (o) { o.complemento = cent(o.complemento + totalNota(c).valor); c.ligada = true; } });
+    var porDig = {}, comLetra = [];
+    linhas.forEach(function (l) { var d = soDig(l.id); if (d && !porDig[d]) porDig[d] = l; if (/[a-z]/i.test(l.id) && l.id.length >= 8) comLetra.push([l.id.toUpperCase(), l]); });
     var res = orig.map(function (n) {
       var v = digitado && digitado[n.chave || n.numero], achou = v > 0 ? { valor: v } : null;
-      if (!achou) achou = linhas.filter(function (l) {
-        var d = soDig(l.id); if (!d) return false;
-        return d === soDig(n.chave) || (d.length >= 8 ? n.texto.replace(/\D/g, ' ').split(/\s+/).indexOf(d) >= 0 : d === soDig(n.numero)) || (/[a-z]/i.test(l.id) && l.id.length >= 8 && n.texto.toUpperCase().indexOf(l.id.toUpperCase()) >= 0);
-      })[0] || null;
+      if (!achou) achou = porDig[soDig(n.chave)] || null;
+      if (!achou) n.texto.replace(/\D/g, ' ').split(/\s+/).some(function (x) { var d = x.replace(/^0+/, ''); achou = d.length >= 8 && porDig[d] || null; return achou; });
+      if (!achou && soDig(n.numero).length < 8) achou = porDig[soDig(n.numero)] || null;
+      if (!achou && comLetra.length) { var T = n.texto.toUpperCase(); achou = (comLetra.filter(function (x) { return T.indexOf(x[0]) >= 0; })[0] || [])[1] || null; }
       var q = totalNota(n), total = cent(q.valor + n.complemento), r = { nota: n, total: total, comImposto: q.comImposto, cedo: q.cedo, pago: achou ? achou.valor : null };
       return Object.assign(r, achou ? comparar(total, achou.valor) : { dif: null, estado: 'sem', falta: 0 });
     });
     return { itens: res, complementaresSemOriginal: soltas.filter(function (c) { return !c.ligada; }) };
   }
-  var API = { num: num, cent: cent, comissaoShopee: comissaoShopee, notaML: notaML, notaShopee: notaShopee, comparar: comparar, lerNota: lerNota, totalNota: totalNota, lerColadas: lerColadas, conferir: conferir };
+  var API = { num: num, cent: cent, comissaoShopee: comissaoShopee, notaML: notaML, notaShopee: notaShopee, comparar: comparar, lerNota: lerNota, totalNota: totalNota, lerColadas: lerColadas, lerConciliacao: lerConciliacao, causa: causa, detalheNota: detalheNota, conferir: conferir };
   root.NotaMarketplace = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
