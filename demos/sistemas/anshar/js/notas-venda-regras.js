@@ -52,12 +52,13 @@ function nfse(t) {
   return { ...eu, ...q, total, itens: [{ nome: txt(dps, 'xDescServ').slice(0, 160) || 'Serviço', gtin: null, un: 'sv', qtd: 1, valor: total }], ...cliente(toma, txt(toma, 'fone')), pg: [{ valor: total, forma: 'outro' }] };
 }
 
-// várias notas -> as que entram, de quem são e as que ficam de fora. A mesma nota em dois arquivos conta uma vez.
-// a chave da NF-e/NFC-e confere com quem emitiu, o modelo e o próprio dígito? (nota de serviço tem outro formato)
+// a chave confere com quem emitiu e com o número? Produto: 44 dígitos, com o verificador. Serviço nacional: 50 dígitos (município 7, ambiente 1, tipo 1, CNPJ/CPF 14, número 13, mês 4, código 9, verificador 1).
 export function chaveCerta(x) {
-  if (x.servico) return true; const k = String(x.chave || ''); if (!/^\d{44}$/.test(k) || k.slice(6, 20) !== so(x.emissor).padStart(14, '0') || !['55', '65'].includes(k.slice(20, 22)) || Number(k.slice(25, 34)) !== Number(x.numero)) return false;
+  const k = String(x.chave || ''); if (x.servico) return /^\d{50}$/.test(k) && k.slice(9, 23) === so(x.emissor).padStart(14, '0') && Number(k.slice(23, 36)) === Number(x.numero);
+  if (!/^\d{44}$/.test(k) || k.slice(6, 20) !== so(x.emissor).padStart(14, '0') || !['55', '65'].includes(k.slice(20, 22)) || Number(k.slice(25, 34)) !== Number(x.numero)) return false;
   let s = 0; for (let i = 0; i < 43; i++) s += Number(k[42 - i]) * (2 + (i % 8)); const r = s % 11; return Number(k[43]) === (r < 2 ? 0 : 11 - r);
 }
+// várias notas -> as que entram, de quem são e as que ficam de fora. A mesma nota em dois arquivos conta uma vez.
 export function juntaNotas(lidas) {
   const canc = new Set(lidas.map((x) => x.cancela).filter(Boolean)), v = new Map(), fora = new Map(), poe = (m) => fora.set(m, (fora.get(m) || 0) + 1);
   for (const x of lidas) { if ('cancela' in x) continue; if (x.chave && canc.has(x.chave)) { if (!v.has(`c${x.chave}`)) { v.set(`c${x.chave}`, null); poe('cancelada'); } continue; } if (x.fora) { poe(x.fora); continue; } if (!v.has(x.chave)) v.set(x.chave, x); }
