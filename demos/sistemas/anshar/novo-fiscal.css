@@ -15,7 +15,7 @@
 .nf-tipo { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0; padding: 0; border: 0; } .nf-tipo legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
 .nf-tipo label { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; font-weight: 400; } .nf-tipo input { width: auto; margin: 0; min-height: 0; } .nf-tipo small { color: var(--cinza); }
 /* emissor */
-.nf-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.nf-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; }
 .nf-grade .pilha { margin-top: 12px; }
 .nf-form { margin-bottom: 14px; } .nf-form .bt-pri { margin-top: 8px; }
 .nf-mais { margin: 6px 0 4px; } .nf-mais summary { cursor: pointer; color: var(--azul); margin-bottom: 8px; }

@@ -63,7 +63,7 @@ table.cartao .eq-x { width: auto; text-align: left; }
 .sm-fatos > div:nth-child(3n+1) { padding-left: 0; border-left: 0; }
 .sm-fato a { display: block; color: inherit; text-decoration: none; }
 .sm-fato a:hover dt, .sm-fato a:focus-visible dt { text-decoration: underline; }
-.sm-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.sm-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
 .sm-cols .bloco-p { max-width: none; margin: 0; }
 .sm-rank { margin: 0; padding-left: 1.4em; }
 .sm-rank li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 0; border-bottom: 1px solid var(--linha); }

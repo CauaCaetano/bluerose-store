@@ -37,7 +37,7 @@ export function blocoUnidades() {
 
 // ---------------------------------------------------------------- dados da empresa
 export const blocoImpressos = () => { const c = S.cfg; return `<form class="ficha-form" data-f="impressos"><h2>Impressos e venda</h2><div class="dois"><label>CNPJ ou CPF da empresa<input name="documento" maxlength="24" value="${esc(c.documento)}"></label><label>Site ou rede social<input name="site" maxlength="120" value="${esc(c.site)}"></label></div>
-  <label>Termo que sai na ordem de serviço<textarea name="termo" rows="4" maxlength="2000" placeholder="Ex.: aparelho não retirado em 90 dias, o que a garantia cobre, forma de entrega">${esc(c.termo)}</textarea></label>
+  <label>Termo que sai na ordem de serviço<textarea name="termo" rows="4" maxlength="2000" placeholder="Ex.: o que a garantia cobre, o que não está incluso, forma de entrega">${esc(c.termo)}</textarea></label>
   <div class="dois"><label>Garantia que já vem no pedido novo (dias)<input name="garantia_padrao" type="number" min="0" max="3650" value="${c.garantia_padrao || 0}"></label><label>Papel do recibo<select name="papel">${[['a4', 'Folha A4'], ['80', 'Bobina de 80 mm'], ['58', 'Bobina de 58 mm']].map(([k, n]) => `<option value="${k}" ${k === c.papel ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
   ${tem('estoque') ? `<label>Vender mais do que tem no estoque<select name="sem_estoque">${[['avisa', 'Avisa e deixa vender'], ['bloqueia', 'Não deixa vender'], ['livre', 'Vende sem avisar']].map(([k, n]) => `<option value="${k}" ${k === c.sem_estoque ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<button class="bt bt-pri" type="submit">Salvar impressos e venda</button></form>`; };
 

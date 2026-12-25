@@ -149,9 +149,9 @@ main#tela { padding: 18px 24px 60px; min-width: 0; max-width: 1500px; }
 .j-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .form { display: flex; flex-direction: column; gap: 10px; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .92rem; }
-.form input, .form select, .form textarea { border: 1.5px solid #D8CFBC; border-radius: 10px; padding: 9px 11px; background: #fff; min-height: 44px; font-weight: 500; font-size: 1rem; }
+.form input, .form select, .form textarea { min-width: 0; border: 1.5px solid #D8CFBC; border-radius: 10px; padding: 9px 11px; background: #fff; min-height: 44px; font-weight: 500; font-size: 1rem; }
 .form input:focus, .form select:focus, .form textarea:focus { border-color: var(--verde-3); outline: none; box-shadow: 0 0 0 3px rgba(47, 107, 63, .15); }
-.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 fieldset { border: 1.5px solid var(--linha); border-radius: 10px; padding: 8px 12px; } legend { font-weight: 700; padding: 0 4px; }
 .form label.ck { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; } .ck input { width: 20px; height: 20px; min-height: 0; accent-color: var(--verde); }
 .total-form { font-size: 1.1rem; margin: 4px 0 0; }
@@ -245,7 +245,7 @@ p.caixa { flex-direction: row; align-items: center; }
 .faixa-dica { display: flex; gap: 8px; align-items: center; }
 
 /* orçamentos e config */
-.orc-grade, .cfg-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.orc-grade, .cfg-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .soltar-arq { border: 2px dashed #D8CFBC; border-radius: 12px; padding: 14px; flex-direction: row !important; align-items: center; gap: 10px !important; background: #FBF6EC; cursor: pointer; } .soltar-arq svg { width: 30px; height: 30px; color: var(--laranja-2); } .soltar-arq input { max-width: 200px; }
 .lista-orc { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; } .lista-orc li { display: flex; gap: 10px; align-items: center; border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; } .lista-orc li > div { flex: 1; display: flex; flex-direction: column; }
 .cfg-bts { display: flex; gap: 8px; flex-wrap: wrap; }

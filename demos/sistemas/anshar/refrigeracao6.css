@@ -8,7 +8,7 @@
 .rf6-ret-b { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 4px; font-size: .875rem; }
 .rf6-causa small { display: block; }
 .rf6-sem { color: #a61b1b; font-weight: 600; }
-.dois-p { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.dois-p { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
 .rf6-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .rf6-barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--linha-2); }
 .rf6-barras li:first-child { border-top: 0; }
@@ -17,7 +17,7 @@
 .rf6-esp { margin: 0 0 8px; padding-left: 18px; font-size: .875rem; }
 
 /* ficha do aparelho */
-.rf6-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.rf6-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
 .rf6-ficha > section { min-width: 0; overflow-wrap: anywhere; }
 .rf6-larga { grid-column: 1 / -1; }
 .rf6-foto { display: block; width: 100%; max-height: 320px; object-fit: contain; background: #f3f3ef; border: 1px solid var(--linha); margin-bottom: 6px; }

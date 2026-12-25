@@ -88,7 +88,7 @@
 @media (max-width: 560px) { .dd-amb-g { grid-template-columns: 1fr 1fr; } .dd-prod-c { grid-template-columns: 1fr 1fr; } .dd-prod-c label:first-of-type { grid-column: 1 / -1; } .dd-dil { grid-column: 1 / -1; } .dd-form { padding: 10px; } }
 /* rota do dia */
 .dd-dia { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; } .dd-dia b { font-size: 1.125rem; min-width: 110px; text-align: center; }
-.dd-rota { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.dd-rota { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; }
 .dd-rota h2 span { color: var(--cinza); font-weight: 400; font-size: .875rem; }
 .dd-visitas { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: v; display: grid; gap: 8px; }
 .dd-visitas li { counter-increment: v; display: grid; gap: 6px; padding: 10px 10px 10px 40px; border: 1px solid var(--linha); border-radius: var(--r); position: relative; background: var(--branco); }
@@ -96,7 +96,7 @@
 .dd-visitas li.e-concluido { opacity: .7; } .dd-visitas small { display: block; color: var(--cinza); }
 .dd-visitas select { min-height: 36px; font-size: .875rem; max-width: 170px; } .dd-visitas .bt-ico { min-width: 40px; min-height: 36px; }
 /* produtos e modelos */
-.dd-modelos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; } .dd-modelos h3 { margin: 0 0 4px; } .dd-modelos h3 small { display: block; font-weight: 400; color: var(--cinza); font-size: .8125rem; }
+.dd-modelos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; } .dd-modelos h3 { margin: 0 0 4px; } .dd-modelos h3 small { display: block; font-weight: 400; color: var(--cinza); font-size: .8125rem; }
 .dd-mprod { display: grid; grid-template-columns: 1fr 140px; gap: 4px 12px; align-items: center; }
 .dd-res { border: 0; padding: 0; margin: 0; } .dd-res legend { font-weight: 700; }
 /* avisos de vencimento no início e no catálogo */

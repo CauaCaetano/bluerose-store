@@ -36,7 +36,7 @@
 .g6-conta label { display: grid; gap: 2px; } .g6-conta small { color: var(--cinza); } .g6-conta input { width: 100%; }
 .nota-pref { margin-top: 10px; font-size: .9rem; }
 .g6-res th, .g6-res td, .g6-duas .tab th, .g6-duas .tab td { padding-inline: 8px; } .g6-res th, .g6-duas .tab th { white-space: normal; }
-@media (max-width: 1340px) { .g6-duas { grid-template-columns: minmax(0, 1fr); } .g6-duas > aside { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; } }
+@media (max-width: 1340px) { .g6-duas { grid-template-columns: minmax(0, 1fr); } .g6-duas > aside { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; } }
 @media (max-width: 900px) {
   .g6-duas, .g6-funil + .g6-duas, .g6-duas:has(> section + section) { grid-template-columns: minmax(0, 1fr); }
 }

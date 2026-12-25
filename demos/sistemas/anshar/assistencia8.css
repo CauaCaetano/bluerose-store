@@ -6,7 +6,7 @@
 .a8-linha label { min-width: 0; margin: 0; } .a8-linha input, .a8-linha select { width: 100%; min-width: 0; box-sizing: border-box; }
 @media (max-width: 1250px) { .a8-linha { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 12px; border-bottom: 1px solid var(--linha); } }
 @media (max-width: 600px) { .a8-linha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.a8-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.a8-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
 .a8-lista { list-style: none; margin: 0; padding: 0; }
 .a8-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
 .a8-lista li > div { min-width: 0; } .a8-lista small { display: block; }
