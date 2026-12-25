@@ -25,3 +25,4 @@ header.nav .nav-links a:not(.btn) { color: #f1ebdf; } header.nav .nav-links .btn
 header.nav .brand { font-family: 'Geist', system-ui, sans-serif; font-weight: 600; font-size: 1.05rem; letter-spacing: .02em; }
 header.nav .br-idi { display: none; }
 article.gs p, section.gs p { margin: 0 0 1em; } article.gs ol { list-style: decimal; padding-left: 1.4em; } article.gs ul:not(.gs-lista) { list-style: disc; padding-left: 1.3em; }
+@media (max-width: 480px) { article.gs .tw th, article.gs .tw td { padding: .5rem .4rem; font-size: .9rem; hyphens: auto; min-width: 0; } }
