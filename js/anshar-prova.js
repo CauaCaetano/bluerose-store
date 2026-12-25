@@ -20,3 +20,18 @@ if (cx) {
   cx.querySelector('[data-exemplo]').addEventListener('click', () => { const d = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }); t.value = `Maria Souza 120\nJoão da padaria 85,50 ${d(-12)}\nPortão do Carlos ${d(-3)}\nCarro da Ana ${d(2)}`; mostra(); });
   arq.addEventListener('change', async () => { const f = arq.files[0]; if (!f) return; erro.textContent = ''; try { if (f.size > 4e6) throw new Error('A planilha passa de 4 MB. Deixe só as colunas de nome, valor e data.'); const { lerArquivo } = await import('../demos/sistemas/anshar/js/importar-ler.js'), l = planilhaEmLinhas((await lerArquivo(f.name, await f.arrayBuffer())).linhas); if (!l.length) throw new Error('Não achei nome com valor ou com data nessa planilha.'); t.value = l.join('\n'); mostra(); } catch (x) { erro.textContent = x.message; } arq.value = ''; });
 }
+
+// "Quanto sobra no seu mês?": quatro números aproximados e a conta na hora, sem enviar nada
+import { contaMes } from '../demos/sistemas/anshar/js/prova-regras.js';
+const cm = document.getElementById('conta');
+if (cm) {
+  const v = (id) => { const s = cm.querySelector('#cn-' + id).value.replace(/[^\d,.]/g, ''); return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s) || 0; };
+  const r = cm.querySelector('[data-sobra]'), vazio = r.innerHTML, el = (n, txt, cl) => { const e = document.createElement(n); if (txt != null) e.textContent = txt; if (cl) e.className = cl; return e; }, brl = (x) => x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const mostra = () => { const c = contaMes({ dia: v('dia'), dias: v('dias'), fica: v('fica'), fixo: v('fixo') }); if (c.falta) { r.innerHTML = vazio; return; } r.replaceChildren(); if (c.erro) { r.append(el('p', c.erro)); return; }
+    const g = el('dl', null, 'conta-g'), d = el('div'); d.append(el('dt', c.sobra < 0 ? 'Falta por mês' : 'Sobra por mês, mais ou menos'), el('dd', brl(Math.abs(c.sobra)), c.sobra < 0 ? 'mal' : 'bom')); g.append(d); r.append(g);
+    const ul = el('ul'), li = (a, b) => { const l = el('li'), s = el('span'); s.append(el('b', a)); l.append(s, el('strong', b)); ul.append(l); }; li('Você vende no mês', brl(c.vende)); li('Fica depois da mercadoria', brl(c.bruto)); if (c.fixo > 0) li('Contas do mês', brl(c.fixo)); if (c.fixo > 0) li('Para não ficar no vermelho, venda por dia', brl(c.empate)); if (c.subiu > 0) li('Se a mercadoria subir 10% e você não mexer no preço, perde por mês', brl(c.subiu)); r.append(ul);
+    r.append(el('p', 'Isso é com números de cabeça. No Anshar a conta sai do que você vendeu e gastou de verdade, e mostra o que dá lucro e o que não dá.'));
+    const b = el('div', null, 'conta-b'), a = el('a', 'Testar 7 dias com a minha empresa', 'btn btn-primary'), z = el('button', 'Mandar para quem decide comigo', 'btn btn-ghost'); a.href = '#precos'; a.addEventListener('click', () => { try { localStorage.setItem('anshar-margem', String(v('fica'))); } catch { /* sem armazenamento */ } }); z.type = 'button';
+    z.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(`Fiz uma conta aproximada da empresa: vende ${brl(c.vende)} por mês e ${c.sobra < 0 ? 'faltam' : 'sobram'} ${brl(Math.abs(c.sobra))}. ${c.fixo > 0 ? `Para não ficar no vermelho precisa vender ${brl(c.empate)} por dia. ` : ''}Achei este sistema que mostra isso com o valor de verdade: https://bluerose-store.com/anshar`)}`, '_blank', 'noopener')); b.append(a, z); r.append(b); };
+  let espera; cm.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(mostra, 250); });
+}

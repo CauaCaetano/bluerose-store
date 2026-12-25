@@ -31,3 +31,6 @@ export function planilhaEmLinhas(linhas) {
 }
 // "Portão do Carlos" -> Carlos; sem nome de gente na linha, o serviço entra em "Cliente a confirmar"
 export const clienteDo = (s) => /\s(?:d[oae]s?|para(?: [oa])?)\s+(\p{Lu}[^\d]{1,60})$/u.exec(s)?.[1].trim() || 'Cliente a confirmar';
+// quanto sobra no mês com quatro números aproximados
+export function contaMes({ dia, dias, fica, fixo }) { if (!(dia > 0) || !(fica > 0) || !(dias > 0)) return { falta: true }; if (fica > 100) return { erro: 'De cada R$ 100, o que fica não passa de R$ 100. Confira esse número.' }; if (dias > 31) return { erro: 'O mês tem no máximo 31 dias. Confira esse número.' };
+  const vende = dia * dias, bruto = vende * fica / 100; return { vende, bruto, fixo, sobra: bruto - fixo, empate: Math.ceil(fixo / (fica / 100) / dias), subiu: vende * (100 - fica) / 1000 }; }

@@ -98,6 +98,8 @@ export function tarefaDoDia(ramo, feitas, pode = () => true) {
   const l = ORDEM[ehLoja(ramo) ? 'venda' : 'servico'].filter((k) => pode(T[k][2])), k = l.find((x) => !feitas.has(x)); return { k: k || null, n: l.filter((x) => feitas.has(x)).length, total: l.length, ...(k ? { titulo: T[k][0], porque: T[k][1], vai: T[k][2] } : {}) };
 }
 
+// lucro do mês mesmo sem custo cadastrado: nas vendas sem custo vale a margem que o dono informou (quanto fica de cada R$ 100)
+export function lucroMes(m, margem) { const c2 = (x) => Math.round(x * 100) / 100, sc = c2(Math.min((m.itens || []).filter((i) => Number(i.venda) > 0 && Number(i.lucro) === Number(i.venda)).reduce((a, i) => a + Number(i.venda), 0), Number(m.vendido))), sem = sc < Number(m.vendido) * 0.03 ? 0 : sc /* troco sem custo não muda a conta */, certo = c2(Number(m.vendido) - Number(m.custo) - sem), mg = Number(margem); return { sem, certo, total: sem && mg > 0 && mg <= 100 ? c2(certo + sem * mg / 100) : sem ? null : certo, estimado: !!sem }; }
 // ---------------------------------------------------------------- "troca de óleo do João quinta às 14h" vira serviço marcado (escrito ou falado)
 const achata = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SEM = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
 const dd = (n) => String(n).padStart(2, '0'), isoD = (d) => `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
