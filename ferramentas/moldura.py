@@ -1,0 +1,85 @@
+"""Põe o mesmo menu e o mesmo rodapé em todas as páginas públicas. Uso: python -X utf8 ferramentas/moldura.py"""
+import glob, re
+V = '1'
+PULA = ('demos/', 'node_modules/', 'anshur/', 'app/', 'anshar/', 'portfolio/', 'test-results/', 'testes/', 'supabase/', 'i18n/', 'reportpdf/', 'c/', 'sair/', 'agendar/', 'cardapio/', 'baixar/', 'video/', 'radar-recuperacao-judicial/', 'parceiros/')
+SO = ('privacy-en', 'terms-en', 'lab-en')
+CABECA = '''<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      %s
+    </nav>
+  </div>
+</header>'''
+MENU = [('/anshar', 'Anshar'), ('/ferramentas/', 'Ferramentas'), ('/#precos', 'Preços'), ('/sobre', 'Quem somos')]
+RODAPE = '''<footer class="rodape-site rd">
+  <div class="wrap">
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
+    </div>
+  </div>
+</footer>'''
+SUB = {
+  'piso-frete-antt/': [('/piso-frete-antt/', 'Calculadora do piso'), ('/piso-frete-antt/tabelas/', 'Tabelas por carga'), ('/piso-frete-antt/tempo-de-espera/', 'Tempo de espera'), ('/piso-frete-antt/guias/', 'Guias do frete')],
+  'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
+}
+SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/guias-seller/', 'Guias do vendedor')]
+
+def aqui(f):
+    u = '/' + re.sub(r'(index)?\.html$', '', f)
+    return u
+
+def link(h, t, u):
+    return '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == u else '', t)
+
+n = 0
+for f in sorted(glob.glob('**/*.html', recursive=True)):
+    f = f.replace('\\', '/')
+    if f.startswith(PULA) or f.split('.')[0] in SO: continue
+    s = o = open(f, encoding='utf-8', newline='').read()
+    if '<header class="nav"' not in s or '<footer class="rodape-site' not in s: continue
+    u = aqui(f)
+    menu = '\n      '.join([link(h, t, u) for h, t in MENU] + ['<a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>'])
+    cab = CABECA % menu
+    for p, l in SUB.items():
+        if f.startswith(p): cab += '\n<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap">' + ''.join(link(h, t, u) for h, t in l) + '</div></nav>'
+    s = re.sub(r'<header class="nav".*?</header>(\s*<nav class="sub-nav".*?</nav>)?', lambda m: cab, s, count=1, flags=re.S)
+    s = re.sub(r'<footer class="rodape-site.*?</footer>', lambda m: RODAPE, s, count=1, flags=re.S)
+    s = re.sub(r'\s*<link rel="stylesheet" href="/css/moldura\.css[^>]*>', '', s)
+    s = s.replace('</head>', '<link rel="stylesheet" href="/css/moldura.css?v=%s">\n</head>' % V, 1)
+    if not re.search(r'<script src="[^"]*js/site\.js', s): s = s.replace('</head>', '<script src="/js/site.js?v=28" defer></script>\n</head>', 1)
+    if s != o: open(f, 'w', encoding='utf-8', newline='').write(s); n += 1
+print(n, 'páginas')

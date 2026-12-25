@@ -58,23 +58,25 @@
 @media(max-width:640px){.ct-g{grid-template-columns:1fr}.ct-b .btn,.ct form>.btn{width:100%;box-sizing:border-box;justify-content:center;text-align:center}}
 @media print{body>*:not(main),main>*:not(#ct-fim),#ct-fim>*:not(#ct-folha){display:none!important}html,body{background:#fff!important}main.ct,#ct-fim{display:block!important;max-width:none;margin:0!important;padding:0!important;border:0!important;width:auto!important}.ct .cert{font-size:9.5pt;gap:8px;line-height:1.35}.ct .cert-assina{margin-top:34px}}
 </style>
+<link rel="stylesheet" href="/css/moldura.css?v=1">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Blue Rose Express, página inicial">
-      <img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
-      <svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-list"/></svg>
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
     </button>
     <nav class="nav-links" id="menu" aria-label="Principal">
-      <a href="sistemas" aria-current="page">Sistemas</a>
-      <a href="como-funciona">Como funciona</a>
-      <a href="./#precos">Preços</a>
-      <a class="btn btn-primary" href="encontre-seu-sistema">Testar grátis</a>
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
@@ -99,24 +101,38 @@
   <section class="ct-an" style="background:none;padding:0"><h2>No Anshar você não preenche isso toda vez</h2><p>O que você escreveu aqui passa para a sua conta com um toque: os dados da empresa, os produtos, o cliente e o retorno. O cliente, o produto e a dose de costume já vêm do serviço. O técnico confere, o cliente assina com o dedo no celular e o certificado vai por link no WhatsApp, com QR Code. O retorno entra na sua lista sozinho.</p><div class="ct-b"><a class="btn btn-ghost" href="demos/sistemas/anshar/app.html?ramo=dedetizacao&amp;simples=1#/hoje">Mexer numa dedetizadora de exemplo</a><a class="btn btn-ghost" href="anshar#precos">Testar 30 dias</a></div><p>Os dados do certificado são de quem preenche. Esta página não confere licença, registro de produto nem responsável técnico.</p><button type="button" class="btn btn-ghost" id="ct-limpa" hidden>Apagar os meus dados deste aparelho</button></section>
 </main>
 
-<footer class="rodape-site">
+<footer class="rodape-site rd">
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
-    <nav aria-label="Rodapé">
-      <a href="./">Início</a>
-      <a href="laboratorio">Laboratório</a>
-      <a href="materiais-gratuitos">Materiais grátis</a>
-      <a href="parceiros">Revenda para agências</a>
-      <a href="sistemas">Sistemas prontos</a>
-      <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram @blue.rose.express</a>
-      <a href="seguranca">Segurança e dados</a>
-      <a href="sobre">Sobre e contato</a>
-      <a href="termos">Termos de Serviço</a>
-      <a href="privacidade">Privacidade</a>
-    </nav>
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
     <div class="linha2">
-      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span>
-      <span>Medição só com o seu aceite. Sem venda de dados.</span>
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
     </div>
   </div>
 </footer>

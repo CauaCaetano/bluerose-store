@@ -28,22 +28,30 @@
 <script src="js/auditor.js?v=2" defer></script>
 <script src="js/auditor-ui.js?v=6" defer></script>
 <link rel="stylesheet" href="../css/veja-tambem.css?v=1">
+<script src="/js/site.js?v=28" defer></script>
+<link rel="stylesheet" href="/css/moldura.css?v=1">
 </head>
 <body class="am">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="nav">
-  <div class="wrap am-topo">
-    <a class="brand" href="../" aria-label="Blue Rose Express, página inicial">
-      <img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
     </a>
-    <nav class="am-links" aria-label="Principal">
-      <a href="../sistemas">Sistemas</a>
-      <a href="../como-funciona">Como funciona</a>
-      <a href="../conta">Minha conta</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/conferir-nota-fiscal/">Conferir a nota fiscal</a><a href="/auditor-margem/" aria-current="page">Auditor de Margem</a><a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a><a href="/guias-seller/">Guias do vendedor</a></div></nav>
 
 <main id="conteudo">
   <section class="wrap am-hero">
@@ -52,6 +60,7 @@
     <p class="am-acoes"><a class="btn btn-primary" href="#drop">Subir minha planilha</a> <button type="button" class="btn btn-ghost" id="ver-exemplo">Ver um exemplo pronto</button></p>
     <p class="am-sub">Suba a planilha do mês. Você vê quais cobranças do Mercado Livre e da Shopee saíram erradas, venda por venda, e copia o texto para pedir o estorno. Ninguém pede a senha nem o acesso da sua loja.</p>
     <p class="am-sub"><b>De graça:</b> o total, 2 cobranças completas com o texto pronto para reclamar, e a margem dos 5 anúncios que mais faturaram. <b>Versão completa:</b> R$ 39,90 por mês, com 7 dias grátis, ou R$ 399 por ano.</p>
+    <p class="am-sub"><b>Novo em janeiro:</b> o Mercado Livre passa a comparar a sua nota fiscal com o que o comprador pagou. <a href="/conferir-nota-fiscal/">Confira as suas notas</a>. Quem assina o Auditor confere sem limite.</p>
     <p class="am-confianca"><b>Preço e cancelamento:</b> R$ 39,90 por mês, sem fidelidade. Você cancela sozinho, direto em <a href="../conta">Minha conta</a>, sem ligar nem escrever para ninguém. O plano anual (R$ 399 por ano, o equivalente a 2 meses grátis) tem o mesmo cancelamento: você desliga a renovação em Minha conta.</p>
     <p class="am-priv"><b>O arquivo não sai do seu computador.</b> A conta roda aqui, no seu navegador. A planilha e os dados das suas vendas nunca são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. Isso vale também para a LGPD: não recebemos nenhum dado seu nem dos seus compradores. Só saem dois avisos simples: a página conta a visita sem identificar você (só a página e de onde você veio), e, se você pedir a versão completa, a conta confere se a assinatura está ativa. Nada da planilha vai junto.</p>
   </section>
@@ -167,7 +176,7 @@
     <details class="am-det"><summary>Minha planilha vai para algum servidor?</summary><div class="am-det-corpo"><p>Não. A conta roda no seu navegador. A planilha e os dados das suas vendas não são enviados a servidor nosso nem de terceiros, e ao fechar a aba tudo some. Só saem dois avisos simples: a página conta a visita sem identificar você (só a página e de onde você veio), e, se você pedir a versão completa, a conta confere se a assinatura está ativa. Nada da planilha vai junto.</p></div></details>
     <details class="am-det"><summary>Preciso dar a senha do Mercado Livre ou da Shopee?</summary><div class="am-det-corpo"><p>Não. A ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você baixa a planilha do painel, sobe aqui, revisa o resultado e cola o texto no atendimento.</p></div></details>
     <details class="am-det"><summary>O valor que aparece é garantido?</summary><div class="am-det-corpo"><p>Os valores saem das planilhas oficiais do próprio marketplace, linha por linha. Cada cobrança vem com o motivo e com o texto pronto para você contestar. A decisão final de estornar é do marketplace, então nenhuma ferramenta pode prometer o estorno. O que a planilha prova aparece como comprovado; o que depende de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria) fica marcado como conferir.</p></div></details>
-    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total, 2 cobranças completas (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa custa R$ 39,90 por mês (ou R$ 399 por ano) e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
+    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total, 2 cobranças completas (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa, que também confere as notas fiscais sem limite, custa R$ 39,90 por mês (ou R$ 399 por ano) e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
     <details class="am-det"><summary>Como funciona o teste e como cancelo?</summary><div class="am-det-corpo"><p>No plano mensal você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês, e dá para cancelar quando quiser em Minha conta. O plano anual (R$ 399) não tem teste: a cobrança é feita ao assinar, e você desliga a renovação também em Minha conta.</p></div></details>
     <h2>Como a conferência é feita</h2>
     <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete ou tarifa acima do padrão das outras vendas do mesmo anúncio, tarifa acima do percentual do Mercado Livre e taxa acima da tabela da Shopee para aquela faixa de preço. O que a planilha prova aparece separado do que você ainda precisa conferir.</p>
@@ -176,18 +185,39 @@
 <p class="veja-tambem">Veja também: <a href="../calculadora-taxas-marketplace/">Calculadora de taxas do Mercado Livre e da Shopee</a> · <a href="../guias-seller/">Guias do vendedor</a></p>
 </main>
 
-<footer class="rodape-site">
+<footer class="rodape-site rd">
   <div class="wrap">
-    <a class="brand" href="../"><img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
-    <nav aria-label="Rodapé">
-      <a href="../">Início</a>
-      <a href="../sistemas">Sistemas prontos</a>
-      <a href="../seguranca">Segurança e dados</a>
-      <a href="../sobre">Sobre e contato</a>
-      <a href="../termos">Termos de Serviço</a>
-      <a href="../privacidade">Privacidade</a>
-    </nav>
-    <div class="linha2"><span>© 2026 Blue Rose Express. E-mail: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="../termos#cancelamento">Política de cancelamento e reembolso</a>. Atendimento de segunda a sexta, das 8h às 18h.</span></div>
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
+    </div>
   </div>
 </footer>
 <script src="/js/contador-visitas.js?v=1" defer></script>

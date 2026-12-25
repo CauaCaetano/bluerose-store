@@ -29,22 +29,30 @@
 <script src="../js/pedido-lead.js?v=2" defer></script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora de taxas Mercado Livre e Shopee 2026","url":"https://bluerose-store.com/calculadora-taxas-marketplace/","applicationCategory":"BusinessApplication","operatingSystem":"Navegador","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"dateModified":"2026-12-08","publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Guias para seller","item":"https://bluerose-store.com/guias-seller/"},{"@type":"ListItem","position":3,"name":"Calculadora de taxas","item":"https://bluerose-store.com/calculadora-taxas-marketplace/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Quanto o Mercado Livre cobra de taxa por venda em 2026?","acceptedAnswer":{"@type":"Answer","text":"Comissão de 10% a 14% no anúncio Clássico e 15% a 19% no Premium, conforme a categoria. Abaixo de R$ 79 soma um custo fixo de R$ 5,65 a R$ 8,75 por unidade, que depende do preço, do peso e das medidas. Acima de R$ 79 o frete grátis sai do vendedor. Valores estimados: confira no painel da sua conta."}},{"@type":"Question","name":"Quanto a Shopee cobra de comissão em 2026?","acceptedAnswer":{"@type":"Answer","text":"Segundo os guias consultados, 20% mais R$ 4,50 por item até R$ 79,99, e 14% mais taxa fixa de R$ 16, R$ 20 ou R$ 26 a partir de R$ 80, conforme a faixa de preço. Vendedor CPF acima de 450 pedidos em 90 dias soma R$ 3 por item. Valores estimados: confira na Central do Vendedor."}},{"@type":"Question","name":"Como calcular o preço de venda para ter a margem que eu quero?","acceptedAnswer":{"@type":"Answer","text":"Some o custo do produto, o frete e a taxa fixa e divida pelo que sobra do preço depois de tirar comissão, imposto, ADS e a margem desejada: preço = (custo + frete + taxa fixa) / (1 - comissão - imposto - ADS - margem). A calculadora faz isso por faixa de preço, porque a taxa fixa muda de faixa."}},{"@type":"Question","name":"A calculadora dá o valor exato que o marketplace vai cobrar?","acceptedAnswer":{"@type":"Answer","text":"Não. É uma estimativa feita com as tabelas publicadas por guias de vendedores, que mudam com categoria, peso, reputação e campanha. Antes de fechar o preço, confira a tarifa na tela de publicação do anúncio e no detalhe de uma venda sua."}},{"@type":"Question","name":"Vendedor CPF paga mais taxa na Shopee do que CNPJ?","acceptedAnswer":{"@type":"Answer","text":"Até 450 pedidos em 90 dias a tabela é a mesma. Acima disso o vendedor CPF soma R$ 3,00 por item vendido, até migrar para CNPJ."}}]}]</script>
 <link rel="stylesheet" href="../css/veja-tambem.css?v=1">
+<script src="/js/site.js?v=28" defer></script>
+<link rel="stylesheet" href="/css/moldura.css?v=1">
 </head>
 <body class="cx">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="nav">
-  <div class="wrap cx-topo">
-    <a class="brand" href="../" aria-label="Blue Rose Express, página inicial">
-      <img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
     </a>
-    <nav class="cx-links" aria-label="Principal">
-      <a href="../guias-seller/">Guias para seller</a>
-      <a href="../auditor-margem/">Auditor de Margem</a>
-      <a href="../sistemas">Sistemas</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/conferir-nota-fiscal/">Conferir a nota fiscal</a><a href="/auditor-margem/">Auditor de Margem</a><a href="/calculadora-taxas-marketplace/" aria-current="page">Calculadora de taxas</a><a href="/guias-seller/">Guias do vendedor</a></div></nav>
 
 <main id="conteudo">
   <section class="wrap cx-hero">
@@ -145,19 +153,39 @@
 <p class="veja-tambem">Veja também: <a href="../auditor-margem/">Auditor de Margem</a> · <a href="../guias-seller/">Guias do vendedor</a></p>
 </main>
 
-<footer class="rodape-site">
+<footer class="rodape-site rd">
   <div class="wrap">
-    <a class="brand" href="../"><img src="../img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
-    <nav aria-label="Rodapé">
-      <a href="../">Início</a>
-      <a href="../guias-seller/">Guias para seller</a>
-      <a href="../auditor-margem/">Auditor de Margem</a>
-      <a href="../seguranca">Segurança e dados</a>
-      <a href="../sobre">Sobre e contato</a>
-      <a href="../termos">Termos de Serviço</a>
-      <a href="../privacidade">Privacidade</a>
-    </nav>
-    <div class="linha2"><span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span></div>
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
+    </div>
   </div>
 </footer>
 <script src="/js/contador-visitas.js?v=1" defer></script>

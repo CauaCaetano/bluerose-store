@@ -63,23 +63,25 @@
 @media(max-width:640px){.ex-b .btn{width:100%;justify-content:center;box-sizing:border-box;text-align:center}.ex-g li{flex-wrap:wrap}}
 #ex-r .pn-l{list-style:none;margin:0 0 8px;padding:0}.pn-l li{display:flex;align-items:center;gap:8px 14px;padding:10px 0;border-top:1px solid #c9cfda}.pn-l span{flex:1;min-width:0;overflow-wrap:anywhere}.pn-l small{display:block;font-size:.94rem}.pn-l strong{white-space:nowrap}.pn-l .btn{padding:8px 14px}.pn-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 18px;margin:6px 0 14px}.pn-c label{font-weight:600}.pn-c select{display:block;width:100%;min-height:46px;margin-top:6px;padding:8px;border:1px solid #8a94a8;border-radius:6px;background:#fff;color:#0b1733;font:inherit;font-weight:400}
 </style>
+<link rel="stylesheet" href="/css/moldura.css?v=1">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Blue Rose Express, página inicial">
-      <img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
-      <svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-list"/></svg>
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
     </button>
     <nav class="nav-links" id="menu" aria-label="Principal">
-      <a href="sistemas" aria-current="page">Sistemas</a>
-      <a href="como-funciona">Como funciona</a>
-      <a href="./#precos">Preços</a>
-      <a class="btn btn-primary" href="encontre-seu-sistema">Testar grátis</a>
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
@@ -95,24 +97,38 @@
   <section class="cd-fim" id="ex-fim" hidden><h2>Quer ver isso todo dia, sem abrir a planilha?</h2><p>No Anshar, cada serviço novo já entra nessa conta. Teste 30 dias sem cartão. Depois, a partir de R$&nbsp;29 por mês.</p><div><a class="btn btn-primary" id="ex-levar" href="anshar#precos">Testar 30 dias</a></div><p class="ex-aviso">Quem te deve vai junto, e você confere antes de gravar. No teste, mande a mesma planilha pelo WhatsApp e nós colocamos os clientes, até 300 linhas.</p></section>
 </main>
 
-<footer class="rodape-site">
+<footer class="rodape-site rd">
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
-    <nav aria-label="Rodapé">
-      <a href="./">Início</a>
-      <a href="laboratorio">Laboratório</a>
-      <a href="materiais-gratuitos">Materiais grátis</a>
-      <a href="parceiros">Revenda para agências</a>
-      <a href="sistemas">Sistemas prontos</a>
-      <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram @blue.rose.express</a>
-      <a href="seguranca">Segurança e dados</a>
-      <a href="sobre">Sobre e contato</a>
-      <a href="termos">Termos de Serviço</a>
-      <a href="privacidade">Privacidade</a>
-    </nav>
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
     <div class="linha2">
-      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span>
-      <span>Medição só com o seu aceite. Sem venda de dados.</span>
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
     </div>
   </div>
 </footer>

@@ -1,0 +1,26 @@
+/* Moldura do site (25/12/2026): menu e rodapé iguais em todas as páginas. Gerada por ferramentas/moldura.py */
+.nav { z-index: 60; }
+.nav .nav-links a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.sub-nav { background: #fffaf0; border-bottom: 1px solid #d8ccb5; }
+.sub-nav .wrap { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-block: 8px; }
+.sub-nav a { color: #101b36; font-weight: 600; font-size: .95rem; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.sub-nav a:hover { text-decoration: underline; }
+.rodape-site.rd { background: #101b36; border-top: 0; padding-block: 44px 34px; }
+.rodape-site.rd .rd-grade { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 32px 40px; }
+.rodape-site.rd .rd-frase { color: #dfe5f2; max-width: 30ch; line-height: 1.55; margin: 12px 0 0; }
+.rodape-site.rd nav { display: block; margin: 0; }
+.rodape-site.rd nav b { display: block; color: #fff; margin-bottom: 8px; font-size: 1rem; }
+.rodape-site.rd nav a { display: block; color: #dfe5f2; text-decoration: none; padding: 6px 0; line-height: 1.35; font-size: .97rem; width: auto; }
+.rodape-site.rd nav a:hover { color: #fff; text-decoration: underline; }
+.rodape-site.rd .linha2 { display: block; margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.24); color: #dfe5f2; font-size: .92rem; line-height: 1.7; }
+.rodape-site.rd .linha2 span { display: block; } .rodape-site.rd .linha2 a { color: #fff; }
+@media (max-width: 860px) { .rodape-site.rd .rd-grade { grid-template-columns: 1fr 1fr; } .rodape-site.rd .rd-marca { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .nav.aberto { z-index: 1000; } .nav .nav-toggle { position: relative; z-index: 1001; } .rodape-site.rd nav a { padding: 9px 0; } }
+.rodape-site.rd nav, .rodape-site.rd nav + nav { margin: 0; padding: 0; border: 0; }
+header.nav > .wrap { min-height: 68px; display: flex; align-items: center; box-sizing: border-box; }
+@media (max-width: 900px) { header.nav .nav-links { position: absolute; top: 100%; left: 0; right: 0; bottom: auto; max-height: calc(100vh - 160px); overflow: auto; } }
+/* mesma letra em todo o site; o seletor de idioma sai do menu porque os textos novos são só em português */
+header.nav .nav-links a, header.nav .nav-links .btn { text-transform: none; letter-spacing: 0; font-family: 'Geist', system-ui, sans-serif; font-size: 1rem; font-weight: 500; }
+header.nav .nav-links a:not(.btn) { color: #f1ebdf; } header.nav .nav-links .btn, header.nav .nav-links .nav-conta { font-weight: 600; }
+header.nav .brand { font-family: 'Geist', system-ui, sans-serif; font-weight: 600; font-size: 1.05rem; letter-spacing: .02em; }
+header.nav .br-idi { display: none; }

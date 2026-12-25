@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,follow">
 <script src="js/idioma.js?v=20"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co https://api.pwnedpasswords.com; frame-src 'self'; worker-src 'self'; child-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -47,23 +48,25 @@
 <link rel="stylesheet" href="css/pg-afiliados.css?v=3">
 <link rel="stylesheet" href="css/ofertas.css?v=1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://bluerose-store.com/parceiros#pagina", "url": "https://bluerose-store.com/parceiros", "name": "Revenda com a sua marca para agências e contadores | Blue Rose Express", "inLanguage": "pt-BR", "isPartOf": {"@id": "https://bluerose-store.com/#site"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}, "description": "Agência de marketing ou escritório de contabilidade: revenda os sistemas da Blue Rose com o seu nome e a sua logo. Você paga 50% da tabela por cliente ativo e cobra o que quiser."}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Revenda com a sua marca", "item": "https://bluerose-store.com/parceiros"}]}, {"@type": "FAQPage", "inLanguage": "pt-BR", "mainEntity": [{"@type": "Question", "name": "Preciso já ter clientes para entrar?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Você entra sem nenhum cliente. Depois de 60 dias no programa, o mínimo é de 3 clientes ativos."}}, {"@type": "Question", "name": "Quanto eu cobro do meu cliente?", "acceptedAnswer": {"@type": "Answer", "text": "Você decide. Você paga à Blue Rose 50% do preço de tabela por cliente ativo, por mês, e cobra do cliente o valor que quiser, junto ou separado dos seus serviços."}}, {"@type": "Question", "name": "Quem atende o meu cliente?", "acceptedAnswer": {"@type": "Answer", "text": "Você. O suporte ao cliente final é do parceiro. A Blue Rose dá suporte a você, sempre por escrito, pelo WhatsApp ou por e-mail."}}, {"@type": "Question", "name": "Tem fidelidade ou multa?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Para sair do programa, basta avisar por escrito com 30 dias de antecedência."}}]}]}</script>
+<link rel="stylesheet" href="/css/moldura.css?v=1">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Blue Rose Express, página inicial">
-      <img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
-      <svg class="ico" aria-hidden="true"><use href="img/icones.svg#i-list"/></svg>
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
     </button>
     <nav class="nav-links" id="menu" aria-label="Principal">
-      <a href="sistemas">Sistemas</a>
-      <a href="como-funciona">Como funciona</a>
-      <a href="./#precos">Preços</a>
-      <a class="btn btn-primary" href="encontre-seu-sistema">Testar grátis</a>
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
     </nav>
   </div>
 </header>
@@ -212,24 +215,38 @@
   </section>
 </main>
 
-<footer class="rodape-site">
+<footer class="rodape-site rd">
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
-    <nav aria-label="Rodapé">
-      <a href="sistemas">Sistemas</a>
-      <a href="como-funciona">Como funciona</a>
-      <a href="materiais-gratuitos">Materiais grátis</a>
-      <a href="parceiros" aria-current="page">Revenda para agências</a>
-      <a href="laboratorio">Laboratório</a>
-      <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram @blue.rose.express</a>
-      <a href="seguranca">Segurança e dados</a>
-      <a href="sobre">Sobre e contato</a>
-      <a href="termos">Termos de Serviço</a>
-      <a href="privacidade">Privacidade</a>
-    </nav>
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
     <div class="linha2">
-      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h.</span>
-      <span>Medição própria, só com o seu aceite. Sem anúncios e sem venda de dados.</span>
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
     </div>
   </div>
 </footer>

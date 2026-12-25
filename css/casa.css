@@ -1,0 +1,86 @@
+/* Página inicial, ferramentas, sob medida e quem somos (25/12/2026). Marinho, creme e uma tela de verdade. */
+.casa { --m: #101b36; --a: #1d3b85; --c: #f6efe2; --p: #fffaf0; --l: #cdbfa4; background: var(--c); color: var(--m); }
+.casa main { overflow: clip; }
+.casa main .wrap { width: min(100% - 40px, 1160px); max-width: none; margin-inline: auto; padding-inline: 0; box-sizing: border-box; }
+.casa h1, .casa h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; letter-spacing: -.01em; margin: 0; color: inherit; text-wrap: balance; }
+.casa h1 { font-size: clamp(2.35rem, 1.6rem + 2.7vw, 3.7rem); line-height: 1.06; }
+.casa h2 { font-size: clamp(1.95rem, 1.45rem + 2vw, 2.9rem); line-height: 1.1; }
+.casa h3 { font: 600 1.18rem/1.35 'Geist', system-ui, sans-serif; margin: 0; color: inherit; letter-spacing: 0; }
+.casa p { margin: 0; line-height: 1.6; color: inherit; max-width: 62ch; }
+.casa main a:not(.btn) { color: var(--a); font-weight: 600; text-underline-offset: 4px; }
+.casa section { padding-block: clamp(52px, 7vw, 92px); }
+.casa :focus-visible { outline: 3px solid #3a6ef0; outline-offset: 3px; }
+.casa .btn { text-transform: none; letter-spacing: 0; font-size: 1.02rem; font-weight: 600; border-radius: 8px; min-height: 50px; padding: 12px 22px; display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: normal; }
+.casa .nav .btn { min-height: 42px; padding: 8px 18px; font-size: .97rem; }
+.casa main .btn-primary { background: var(--a); color: #fff; border: 1px solid var(--a); box-shadow: none; } .casa main .btn-primary:hover { background: #162f6c; }
+.casa main .cs-seg { background: #fff; color: var(--m); border: 1px solid var(--m); } .casa main .cs-seg:hover { background: #eef2fb; }
+.cs-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+/* abertura */
+.casa .cs-topo { background: var(--m); color: #fff; padding-block: clamp(38px, 5vw, 70px) clamp(48px, 6vw, 84px); }
+.cs-topo .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 34px 52px; align-items: center; }
+.cs-topo p { color: #e6ebf6; font-size: 1.16rem; margin-top: 20px; max-width: 42ch; }
+.cs-topo .cs-mini { font-size: 1rem; margin-top: 16px; }
+.casa main .cs-topo .btn-primary { background: #3767e0; border-color: #3767e0; } .casa main .cs-topo .btn-primary:hover { background: #2c57c4; }
+.casa main .cs-topo .cs-seg { background: transparent; color: #fff; border-color: #b9c6e6; } .casa main .cs-topo .cs-seg:hover { background: rgba(255,255,255,.1); }
+.cs-pc { margin: 0; }
+.cs-pc img { display: block; width: 100%; height: auto; border: 8px solid #060c1c; border-radius: 12px; box-sizing: border-box; background: #060c1c; }
+.cs-topo .cs-pc { border: 1px solid #44537a; border-radius: 13px; }
+.cs-pc figcaption { font-size: .93rem; margin-top: 10px; color: #3c4864; } .cs-topo .cs-pc { border: 0; } .cs-topo .cs-pc img { outline: 1px solid #53638c; } .cs-topo .cs-pc figcaption { color: #cbd5ea; }
+/* o que você faz */
+.cs-quem { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--m); }
+.cs-quem li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 210px; gap: 14px 40px; padding: 26px 0; border-bottom: 1px solid var(--l); align-items: start; }
+.cs-quem .btn { width: 100%; box-sizing: border-box; }
+.cs-quem p + p { margin-top: 10px; }
+/* extrato */
+.casa .cs-extrato { background: var(--p); border-block: 1px solid var(--l); }
+.cs-extrato .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px 60px; align-items: center; }
+.cs-extrato h2 + p { margin-top: 14px; }
+.cs-extrato .cs-acoes { margin-top: 0; flex-direction: column; } .cs-extrato .cs-acoes .btn { width: 100%; box-sizing: border-box; }
+/* um dia */
+.cs-dia { display: grid; gap: clamp(38px, 5vw, 66px); margin-top: 38px; }
+.cs-dia > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 18px 48px; align-items: center; }
+.cs-dia > div:nth-child(even) { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); } .cs-dia > div:nth-child(even) .cs-pc { order: -1; }
+.cs-dia h3 { font-size: 1.35rem; } .cs-dia p { margin-top: 8px; font-size: 1.06rem; }
+/* preço */
+.casa .cs-preco { background: var(--m); color: #fff; }
+.cs-preco table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 1.08rem; }
+.cs-preco th, .cs-preco td { text-align: left; padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,.28); color: #fff; font-weight: 500; }
+.cs-preco th { font-weight: 600; } .cs-preco td:last-child { text-align: right; font-weight: 700; font-size: 1.25rem; white-space: nowrap; font-variant-numeric: tabular-nums; } .cs-preco td:last-child small { font-weight: 400; font-size: .9rem; }
+.cs-preco p { color: #e6ebf6; margin-top: 18px; } .casa main .cs-preco a:not(.btn) { color: #fff; }
+.casa main .cs-preco .btn-primary { background: #3767e0; border-color: #3767e0; }
+/* textos e dúvidas */
+.cs-dois { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 22px 60px; }
+.cs-dois p + p { margin-top: 14px; } .cs-texto p { font-size: 1.07rem; }
+.cs-duvidas details { border-bottom: 1px solid var(--l); } .cs-duvidas details:first-child { border-top: 1px solid var(--m); }
+.cs-duvidas summary { cursor: pointer; font-weight: 600; font-size: 1.08rem; padding: 16px 30px 16px 0; list-style: none; position: relative; } .cs-duvidas summary::-webkit-details-marker { display: none; }
+.cs-duvidas summary::after { content: '+'; position: absolute; right: 4px; top: 12px; font-size: 1.5rem; font-weight: 400; line-height: 1.2; } .cs-duvidas details[open] summary::after { content: '−'; }
+.cs-duvidas details p { padding: 0 0 18px; }
+.casa .cs-fim { background: var(--p); border-top: 1px solid var(--l); }
+.cs-fim p { margin-top: 12px; }
+/* lista de ferramentas */
+.casa .cs-pag { padding-block: clamp(34px, 5vw, 60px) 14px; } .cs-pag p { font-size: 1.13rem; margin-top: 16px; }
+.casa .cs-lista { padding-block: 26px clamp(30px, 4vw, 48px); }
+.cs-lista .cs-quem { margin-top: 16px; }
+.cs-novo { display: inline-block; background: #ffe1a8; color: #3b2500; font-weight: 700; font-size: .86rem; padding: 2px 9px; border-radius: 5px; margin-bottom: 8px; }
+.cs-gratis { font-weight: 700; }
+.cs-passos { margin: 0; padding-left: 1.3em; } .cs-passos li { margin: 0 0 16px; line-height: 1.6; padding-left: 6px; }
+.casa .contato-grid { gap: 34px 60px; }
+@media (max-width: 900px) {
+  .cs-topo .wrap, .cs-extrato .wrap, .cs-dois, .cs-dia > div, .cs-dia > div:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
+  .cs-dia > div:nth-child(even) .cs-pc { order: 0; }
+  .cs-quem li { grid-template-columns: minmax(0, 1fr); gap: 10px; } .cs-quem .btn { margin-top: 6px; max-width: 340px; }
+}
+@media (max-width: 520px) { .casa main .wrap { width: calc(100% - 32px); } .cs-acoes .btn { width: 100%; box-sizing: border-box; } .cs-quem .btn { max-width: none; } .cs-pc img { border-width: 5px; border-radius: 9px; } .cs-preco table { font-size: 1rem; } }
+
+.cs-quem li.cs-l2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+@media (max-width: 900px) { .cs-quem li.cs-l2 { grid-template-columns: minmax(0, 1fr); } }
+/* cores dos botões pelo mesmo caminho do css/tinta.css */
+.casa main .btn-primary { --btn-bg: #1d3b85; --btn-fg: #fff; --btn-bd: #1d3b85; --btn-bg-h: #162f6c; --btn-fg-h: #fff; --btn-bd-h: #162f6c; }
+.casa main .cs-seg { --btn-bg: #fff; --btn-fg: #101b36; --btn-bd: #101b36; --btn-bg-h: #e8eefb; --btn-fg-h: #101b36; --btn-bd-h: #101b36; }
+.casa main :is(.cs-topo, .cs-preco) .btn-primary { --btn-bg: #3767e0; --btn-bd: #3767e0; --btn-bg-h: #2c57c4; --btn-bd-h: #2c57c4; }
+.casa main .cs-topo .cs-seg { --btn-bg: transparent; --btn-fg: #fff; --btn-bd: #b9c6e6; --btn-bg-h: #24365f; --btn-fg-h: #fff; --btn-bd-h: #fff; }
+.casa .btn { white-space: normal; }
+.casa .cs-passos { list-style: decimal; } .casa .cs-passos li::marker { font-weight: 700; }
+.casa .cs-quem { padding-left: 0; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
