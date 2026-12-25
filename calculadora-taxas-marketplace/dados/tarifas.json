@@ -107,6 +107,29 @@
     {
       "nome": "Shopee, comissão para vendedores CPF (atualizada em 27/11/2026)",
       "url": "https://seller.shopee.com.br/edu/article/18484/como-funciona-o-adicional-de-comissao-para-vendedores-CPF"
+    },
+    {
+      "nome": "TikTok Shop, taxas de vendas e programa de taxa de envio (lida em 25/12/2026)",
+      "url": "https://seller.tiktok.com/br/seller-fees"
     }
-  ]
+  ],
+  "tiktok": {
+    "desde": "2026-07-15",
+    "programa_frete_pct": 6,
+    "programa_frete_teto": 50,
+    "faixas": [
+      {
+        "de": 0.01,
+        "ate": 49.99,
+        "comissao_pct": 10,
+        "taxa_fixa": 4
+      },
+      {
+        "de": 50,
+        "ate": null,
+        "comissao_pct": 6,
+        "taxa_fixa": 6
+      }
+    ]
+  }
 }

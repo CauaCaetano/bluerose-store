@@ -41,6 +41,14 @@
         })
       });
     });
+    /* TikTok Shop: comissao + taxa por item + programa de frete (6%, no maximo R$ 50 por item) */
+    var tk = T.tiktok, pf = tk.programa_frete_pct / 100, corte = Math.floor(tk.programa_frete_teto / pf * 100) / 100, fx = [];
+    tk.faixas.forEach(function (f) {
+      var ate = f.ate === null ? Infinity : f.ate, c = f.comissao_pct / 100;
+      if (f.de <= corte) fx.push({ de: f.de, ate: Math.min(ate, corte), pct: c + pf, fixo: f.taxa_fixa, metade: false, freteOn: false });
+      if (ate > corte) fx.push({ de: Math.max(f.de, Math.round(corte * 100 + 1) / 100), ate: ate, pct: c, fixo: f.taxa_fixa + tk.programa_frete_teto, metade: false, freteOn: false });
+    });
+    out.push({ nome: 'TikTok Shop (precisa de CNPJ)', canal: 'tiktok', faixas: fx });
     return out;
   }
 
@@ -134,7 +142,7 @@
       return;
     }
     var vs = variantes(p);
-    var txt = ['Calculadora de taxas Mercado Livre e Shopee 2026 (Blue Rose), tarifas de ' + T.atualizado_texto + ', valores estimados',
+    var txt = ['Calculadora de taxas Mercado Livre, Shopee e TikTok Shop (Blue Rose), tarifas de ' + T.atualizado_texto + ', valores estimados',
                'Custo ' + brl.format(p.custo || 0) + ' | pacote de ' + String(p.peso).replace('.', ',') + ' kg' + ' | imposto ' + p.imposto + '% | ADS ' + p.ads + '% | margem desejada ' + (isNaN(p.margem) ? '-' : p.margem + '%'), ''];
     if (temAlvo) {
       var linhas = [];
@@ -205,7 +213,7 @@
     document.getElementById('form-calc').addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
     document.getElementById('form-calc').addEventListener('input', calcular);
     document.getElementById('form-calc').addEventListener('change', calcular);
-    fetch('dados/tarifas.json?v=3', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetch('dados/tarifas.json?v=4', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
         T = j;
         $('data-atualizacao').textContent = T.atualizado_texto;
