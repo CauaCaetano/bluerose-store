@@ -10,14 +10,14 @@
   };
   function caso(quem, frete, descontou) { var a = quem === 'direto' || quem === 'sub', d = a && descontou > 0; return { titulo: QUEM[quem][0], texto: QUEM[quem][1], multa: d ? Math.round(frete * 200) / 100 : 0, autonomo: a }; }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { caso: caso, num: num }; return; }
-  var f = document.getElementById('seg-form'), r = document.getElementById('seg-res'); if (!f || !r) return; var E = f.elements, B = document.getElementById('seg-desc');
+  var f = document.getElementById('seg-form'), r = document.getElementById('seg-res'); if (!f || !r) return; var E = f.elements, aut = true;
   function brl(n) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
   function p(t, tag) { var e = document.createElement(tag || 'p'); e.textContent = t; r.appendChild(e); return e; }
   function erro(c, t) { r.textContent = ''; p(t); c.setAttribute('aria-invalid', 'true'); c.focus(); }
-  function troca() { B.hidden = !(E.quem.value === 'direto' || E.quem.value === 'sub'); } E.quem.addEventListener('change', troca); troca();
+  function troca() { aut = E.quem.value === 'direto' || E.quem.value === 'sub'; [E.desconto, E.frete].forEach(function (c) { c.parentNode.style.display = aut ? '' : 'none'; }); } E.quem.addEventListener('change', troca); troca();
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false; [E.desconto, E.frete].forEach(function (c) { c.removeAttribute('aria-invalid'); });
-    var usa = !B.hidden && E.desconto.value.trim() !== '', d = usa ? num(E.desconto.value) : 0, v = usa ? num(E.frete.value) : 0;
+    var usa = aut && E.desconto.value.trim() !== '', d = usa ? num(E.desconto.value) : 0, v = usa ? num(E.frete.value) : 0;
     if (usa && !(d >= 0)) return erro(E.desconto, 'Escreva só o valor descontado. Exemplo: 120,00'); if (d > 0 && !(v > 0)) return erro(E.frete, 'Escreva o valor do frete combinado. Exemplo: 4.500,00');
     var x = caso(E.quem.value, v, d); p(x.titulo, 'h2'); p(x.texto);
     if (!x.multa) { if (x.autonomo) p('Se descontarem seguro ou taxa administrativa do seu frete, volte aqui. A lei proíbe.'); return; }
