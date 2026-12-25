@@ -150,3 +150,5 @@
 .am-plano { border-radius: 12px; }
 .am-plano .btn { margin-top: 12px; }
 #pago-msg:empty { display: none; }
+
+#fora-lista a, #fora-lista a:visited { color: #fffaf0 !important; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 4px 0; }

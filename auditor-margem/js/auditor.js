@@ -346,6 +346,14 @@
     });
     analisarMLVendas(prontas, { mapa: { venda: 0, data: 1, estado: 2, un: 3, receita: 4, recEnvio: 5, tarifa: 6, tarifaEnvio: 7, cancel: 8, total: 9, anuncio: 10, sku: 11, titulo: 12 } }, par, saida);
   }
+  // Custos da fatura que não pertencem a uma venda: o relatório de vendas não mostra nenhum deles.
+  var FORA = [['afiliad', 'Comissão de afiliados'], ['difal|icms', 'ICMS da venda para outro estado (DIFAL)'], ['minha pagina|mi pagina', 'Minha página'], ['publicidad|product ads|brand ads|\\bads\\b', 'Anúncio pago'],
+    ['antig|prolongad', 'Estoque antigo no Full'], ['exced', 'Espaço a mais no Full'], ['inconform|descumpr|penalid', 'Envio ao Full fora do combinado'], ['cole(c)?ta', 'Coleta do Full'], ['retir|descart', 'Retirada ou descarte no Full'], ['armazen|almacen|full', 'Armazenamento no Full']]
+    .map(function (f) { return [new RegExp(f[0]), f[1]]; });
+  function custoFora(dk, venda) {
+    for (var i = 0; i < FORA.length; i++) if (FORA[i][0].test(dk)) return !venda || i < 2 ? FORA[i][1] : '';
+    return '';
+  }
   function analisarMLFat(rows, rec, par, saida) {
     var m = rec.mapa, linhas = [], estornados = {}, porVenda = {}, porAnuncio = {}, tars = {};
     rows.forEach(function (r) {
@@ -358,10 +366,14 @@
       linhas.push(o);
     });
     var cobr = linhas.filter(function (o) { return !o.est && !estornados[o.num]; }), dups = {};
+    linhas.forEach(function (o) {
+      var t = custoFora(o.dk, o.venda), volta = o.est && !o.ref; if (!t || (o.est && !volta) || estornados[o.num]) return;
+      var x = saida.fora[t] || (saida.fora[t] = { n: 0, valor: 0 }); x.valor += volta ? -o.valor : o.valor; if (!volta) x.n++;
+    });
     cobr.forEach(function (o) {
       var ctx = { plat: 'ml', venda: o.venda || '(sem venda)', anuncio: o.anuncio, titulo: o.titulo, data: o.data };
       if (o.venda && !porVenda[o.venda]) { porVenda[o.venda] = 1; if (o.preco != null) saida.vendas.push({ id: o.venda, data: o.data, receita: o.preco * (o.qtd || 1), cancelada: false }); }
-      if (!o.venda && /envio|frete|tarifa/.test(o.dk) && !/publicidade|ads|armazen|full|gest|fatura/.test(o.dk))
+      if (!o.venda && /envio|frete|tarifa/.test(o.dk) && !custoFora(o.dk, '') && !/publicidade|ads|armazen|full|gest|fatura/.test(o.dk))
         saida.achados.push(achado(Object.assign({ regra: 'sem_venda', conf: 'conferir', valor: o.valor, detalhe: o.detalhe + ' de ' + brl(o.valor) + ' sem número de venda associado.' }, ctx)));
       if (/diferen/.test(o.dk) && /medida|peso/.test(o.dk))
         saida.achados.push(achado(Object.assign({ regra: 'diferenca_medidas', conf: 'conferir', valor: o.valor, detalhe: 'Custo por diferença de medidas ou peso de ' + brl(o.valor) + '. Compare com as medidas reais do produto (foto com régua e balança).' }, ctx)));
@@ -461,7 +473,7 @@
   }
 
   // ---------------------------------------------------------------- resumo, margem, CPF
-  function novoResultado() { return { achados: [], grupos: [], vendas: [], arquivos: [], erros: [] }; }
+  function novoResultado() { return { achados: [], grupos: [], vendas: [], arquivos: [], erros: [], fora: {} }; }
   function finalizar(res) {
     res.achados.sort(function (a, b) { return (a.conf === b.conf ? 0 : a.conf === 'alta' ? -1 : 1) || b.valor - a.valor; });
     var soma = function (c) { return arred(res.achados.filter(function (a) { return !c || a.conf === c; }).reduce(function (s, a) { return s + a.valor; }, 0)); };
@@ -475,6 +487,8 @@
     });
     res.grupos = Object.keys(mapa).map(function (k) { return mapa[k]; }).sort(function (a, b) { return b.receita - a.receita; });
     res.cpf = termometroCPF(res.vendas);
+    res.foraLista = Object.keys(res.fora).map(function (k) { return { nome: k, n: res.fora[k].n, valor: arred(res.fora[k].valor) }; }).filter(function (o) { return o.valor > TOL; }).sort(function (a, b) { return b.valor - a.valor; });
+    res.foraTotal = arred(res.foraLista.reduce(function (s, o) { return s + o.valor; }, 0));
     return res;
   }
   // custoUnit = custo do produto informado pelo vendedor (opcional)

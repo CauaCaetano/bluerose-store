@@ -27,12 +27,12 @@
 <link rel="stylesheet" href="../css/creme.css?v=2">
 <link rel="stylesheet" href="../css/areia.css?v=4">
 <link rel="stylesheet" href="../css/tinta.css?v=17">
-<link rel="stylesheet" href="css/auditor.css?v=25126">
+<link rel="stylesheet" href="css/auditor.css?v=25127">
 <script src="../js/conta.js?v=28" defer></script>
 <script src="/js/frete-ml.js?v=1" defer></script>
-<script src="js/auditor.js?v=7" defer></script>
+<script src="js/auditor.js?v=8" defer></script>
 <script src="js/acompanhar.js?v=3" defer></script>
-<script src="js/auditor-ui.js?v=15" defer></script>
+<script src="js/auditor-ui.js?v=16" defer></script>
 <link rel="stylesheet" href="../css/veja-tambem.css?v=1">
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -144,6 +144,18 @@
       <p class="am-aviso">A conta usa só o que está na planilha. Quem decide o estorno é o marketplace. Os valores para conferir dependem de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria).</p>
     </section>
 
+    <section class="wrap am-sec" aria-labelledby="t-fora" id="sec-fora" hidden>
+      <h2 id="t-fora">Custos que não aparecem nas suas vendas</h2>
+      <div class="am-total">
+        <div>
+          <span class="am-rot">Saiu na fatura, fora das vendas</span>
+          <b class="am-medio" id="fora-total">R$ 0,00</b>
+          <p id="fora-sub"></p>
+        </div>
+        <ul class="am-regras" id="fora-lista"></ul>
+      </div>
+    </section>
+
     <section class="wrap am-sec" aria-labelledby="t-casos" id="sec-casos">
       <h2 id="t-casos">2 cobranças completas, de graça</h2>
       <p class="am-leia">Primeiro as que têm prova na planilha, da maior para a menor, com o texto pronto para colar no chamado do marketplace. As demais ficam na versão completa.</p>
@@ -207,10 +219,10 @@
     <details class="am-det"><summary>Minha planilha vai para algum servidor?</summary><div class="am-det-corpo"><p>Não. A conta roda no seu navegador. A planilha e os dados das suas vendas não são enviados a servidor nosso nem de terceiros, e somem ao fechar a aba. Na versão completa, as reclamações que você marcar e os custos que mandar guardar ficam só no seu navegador. Só saem dois avisos simples: a página conta a visita e os toques nos botões sem identificar você, e, se você pedir a versão completa, a conta confere se a assinatura está ativa. Nada da planilha vai junto.</p></div></details>
     <details class="am-det"><summary>Preciso dar a senha do Mercado Livre ou da Shopee?</summary><div class="am-det-corpo"><p>Não. A ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você baixa a planilha do painel, sobe aqui, revisa o resultado e cola o texto no atendimento.</p></div></details>
     <details class="am-det"><summary>O valor que aparece é garantido?</summary><div class="am-det-corpo"><p>Os valores saem das planilhas oficiais do próprio marketplace, linha por linha. Cada cobrança vem com o motivo e com o texto pronto para você contestar. A decisão final de estornar é do marketplace, então nenhuma ferramenta pode prometer o estorno. O que a planilha prova aparece como comprovado; o que depende de uma checagem sua (motivo da devolução, medida real do produto, tarifa da sua categoria) fica marcado como conferir.</p></div></details>
-    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total, 2 cobranças completas (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa, que também confere as notas fiscais sem limite, custa R$ 39,90 por mês (ou R$ 399 por ano) e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a lista do que você já reclamou e do que voltou, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
+    <details class="am-det"><summary>O que é grátis e o que é pago?</summary><div class="am-det-corpo"><p>O total, os custos da fatura que não aparecem nas vendas, 2 cobranças completas (com o texto pronto de reclamação) e a margem dos 5 anúncios que mais faturaram são grátis. A versão completa, que também confere as notas fiscais sem limite, custa R$ 39,90 por mês (ou R$ 399 por ano) e traz a lista de todas as cobranças venda por venda, o texto pronto para cada uma, a lista do que você já reclamou e do que voltou, a planilha de preços novos e o termômetro do vendedor CPF.</p></div></details>
     <details class="am-det"><summary>Como funciona o teste e como cancelo?</summary><div class="am-det-corpo"><p>No plano mensal você cadastra o cartão no Mercado Pago e nada é cobrado antes do 8º dia. Depois, R$ 39,90 por mês, e dá para cancelar quando quiser em Minha conta. O plano anual (R$ 399) não tem teste: a cobrança é feita ao assinar, e você desliga a renovação também em Minha conta.</p></div></details>
     <h2>Como a conferência é feita</h2>
-    <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete cobrado numa faixa de peso maior que a das outras vendas do mesmo anúncio, tarifa acima do padrão do anúncio, tarifa acima do percentual do Mercado Livre taxa acima da tabela da Shopee para aquela faixa de preço e desconto feito na carteira da Shopee depois da venda. O que a planilha prova aparece separado do que você ainda precisa conferir.</p>
+    <p>Cada linha da planilha passa por regras objetivas: venda cancelada que ficou com saldo negativo, a mesma cobrança lançada duas vezes para a mesma venda e o mesmo anúncio, cobrança sem número de venda, custo por diferença de medidas, frete cobrado numa faixa de peso maior que a das outras vendas do mesmo anúncio, tarifa acima do padrão do anúncio, tarifa acima do percentual do Mercado Livre, taxa acima da tabela da Shopee para aquela faixa de preço e desconto feito na carteira da Shopee depois da venda. O que a planilha prova aparece separado do que você ainda precisa conferir.</p>
     <p>Esta ferramenta não acessa a sua conta do marketplace, não pede senha e não abre chamado por você. Você revisa e cola o texto no atendimento.</p>
   </section>
 <p class="veja-tambem">Veja também: <a href="../calculadora-taxas-marketplace/">Calculadora de taxas do Mercado Livre e da Shopee</a> · <a href="../guias-seller/">Guias do vendedor</a></p>

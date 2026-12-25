@@ -138,9 +138,22 @@
       var r = res.porRegra[k];
       ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
     });
+    desenharFora();
     if (trocarDono()) return;
     carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
     if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
+  }
+
+  var GUIA_FORA = { 'Estoque antigo no Full': ['full-mercado-livre-estoque-parado-custo-armazenagem-tempo', 'Ver quando ele começa a custar'], 'Envio ao Full fora do combinado': ['full-mercado-livre-cobranca-quantidade-diferente-envio', 'Conferir o valor'] };
+  function desenharFora() {
+    var res = estado.res, sec = $('sec-fora'), ul = $('fora-lista'), fat = res.vendas.reduce(function (s, v) { return s + (v.cancelada ? 0 : v.receita); }, 0);
+    sec.hidden = !res.foraLista.length; ul.textContent = ''; if (sec.hidden) return;
+    $('fora-total').textContent = A.brl(res.foraTotal);
+    $('fora-sub').textContent = 'Está na fatura e não aparece no relatório de vendas.' + (fat > 0 ? ' Dá ' + (res.foraTotal / fat * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '% do que você vendeu nesta planilha.' : '') + ' São custos normais, que precisam entrar na conta do lucro.';
+    res.foraLista.forEach(function (o) {
+      var g = GUIA_FORA[o.nome];
+      ul.appendChild(el('li', {}, [el('span', { text: o.nome }), el('b', { text: A.brl(o.valor) }), el('small', {}, [o.n + (o.n === 1 ? ' lançamento' : ' lançamentos')].concat(g ? ['. ', el('a', { href: '/guias-seller/' + g[0], target: '_blank', rel: 'noopener', text: g[1] })] : []))]));
+    });
   }
 
   // ---------------------------------------------------------------- acompanhamento (só no navegador da pessoa)

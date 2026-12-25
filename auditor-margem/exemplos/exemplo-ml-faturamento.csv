@@ -12,3 +12,6 @@ NF-123456;09/11/2026;9000010;Tarifa de devolução;Sim;;;30,00;3000006;09/11/202
 NF-123456;10/11/2026;9000011;Tarifa de venda;Sim;;;20,00;3000007;10/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
 NF-123456;10/11/2026;9000012;Tarifa de envio;Sim;;;21,00;3000007;10/11/2026;100,00;1;MLB4012345601;Organizador de gaveta kit 3 peças;Clássico
 NF-123456;10/11/2026;9000013;Tarifa de envio;Sim;;;19,90;;;;;;;
+NF-123456;30/11/2026;9000011;Tarifa por estoque antigo no Full;Não se aplica;;;64,00;;;;;MLB4012345604;Molde de silicone para gelo 2 peças;Clássico
+NF-123456;30/11/2026;9000012;Tarifa de manutenção da Minha página;Não se aplica;;;99,00;;;;;;;
+NF-123456;18/11/2026;9000013;Custo por serviço de coleta Full;Não se aplica;;;26,00;;;;;;;
