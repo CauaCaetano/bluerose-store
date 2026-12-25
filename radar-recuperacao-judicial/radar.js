@@ -26,7 +26,7 @@
   function maisLinhas(total) {
     var b = $('mais-linhas');
     if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.id = 'mais-linhas'; b.className = 'btn mais-linhas';
+      b = document.createElement('button'); b.type = 'button'; b.id = 'mais-linhas'; b.className = 'btn btn-primary mais-linhas';
       b.addEventListener('click', function () { LIMITE = 500; desenhar(); });
       var cx = $('corpo').closest('.tabela-box'); cx.parentNode.insertBefore(b, cx.nextSibling);
     }

@@ -1,7 +1,7 @@
 """Põe o mesmo menu e o mesmo rodapé em todas as páginas públicas. Uso: python -X utf8 ferramentas/moldura.py"""
 import glob, re
 V = '3'
-PULA = ('demos/', 'node_modules/', 'anshur/', 'app/', 'anshar/', 'portfolio/', 'test-results/', 'testes/', 'supabase/', 'i18n/', 'reportpdf/', 'c/', 'sair/', 'agendar/', 'cardapio/', 'baixar/', 'video/', 'radar-recuperacao-judicial/', 'parceiros/')
+PULA = ('demos/', 'node_modules/', 'anshur/', 'app/', 'anshar/', 'portfolio/', 'test-results/', 'testes/', 'supabase/', 'i18n/', 'reportpdf/', 'c/', 'sair/', 'agendar/', 'cardapio/', 'baixar/', 'video/', 'parceiros/')
 SO = ('privacy-en', 'terms-en', 'lab-en')
 CABECA = '''<header class="nav">
   <div class="wrap">
@@ -37,6 +37,7 @@ RODAPE = '''<footer class="rodape-site rd">
         <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
         <a href="/piso-frete-antt/">Piso de frete ANTT</a>
         <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/radar-recuperacao-judicial/">Recuperação judicial</a>
         <a href="/ferramentas/">Ver todas</a>
       </nav>
       <nav aria-label="Blue Rose"><b>Blue Rose</b>
@@ -58,6 +59,7 @@ SUB = {
   'guias-seller/': [('/guias-seller/', 'Todos os guias'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem')],
 }
 SUB['frete-mercado-livre/'] = SUB['auditor-margem/'] = SUB['calculadora-taxas-marketplace/'] = SUB['conferir-nota-fiscal/'] = [('/conferir-nota-fiscal/', 'Conferir a nota fiscal'), ('/auditor-margem/', 'Auditor de Margem'), ('/calculadora-taxas-marketplace/', 'Calculadora de taxas'), ('/frete-mercado-livre/', 'Frete do Mercado Livre'), ('/guias-seller/', 'Guias do vendedor')]
+SUB['radar-recuperacao-judicial/'] = [('/radar-recuperacao-judicial/', 'Como funciona o Radar'), ('/radar-recuperacao-judicial/lista-2026', 'Lista de 2026'), ('/radar-recuperacao-judicial/setor/', 'Por setor'), ('/radar-recuperacao-judicial/calculadora-prazos/', 'Calculadora de prazos'), ('/radar-recuperacao-judicial/guias/', 'Guias do credor')]
 
 def aqui(f):
     u = '/' + re.sub(r'(index)?\.html$', '', f)

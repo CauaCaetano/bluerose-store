@@ -15,33 +15,51 @@
 <meta property="og:description" content="Descubra na manhã seguinte à publicação se um cliente seu entrou em recuperação judicial ou faliu. Teste grátis por 14 dias.">
 <meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="stylesheet" href="radar.css?v=3">
+<link rel="stylesheet" href="/css/site.css?v=73">
+<link rel="stylesheet" href="/css/creme.css?v=2">
+<link rel="stylesheet" href="/css/areia.css?v=4">
+<link rel="stylesheet" href="/css/tinta.css?v=17">
+<link rel="stylesheet" href="radar.css?v=6">
 <script src="../js/conta.js?v=28" defer></script>
 <script src="filtro.js?v=1" defer></script>
-<script src="radar.js?v=4" defer></script>
+<script src="radar.js?v=5" defer></script>
 <script src="assinar.js?v=1" defer></script>
 <link rel="stylesheet" href="/css/veja-tambem.css?v=1">
+<script src="/js/site.js?v=28" defer></script>
+<link rel="stylesheet" href="/css/moldura.css?v=3">
 </head>
-<body>
-<header class="topo"><a href="/" class="marca">Blue Rose</a><nav><a href="#lista">Lista</a><a href="#planos">Planos</a><a href="setor/">Setores</a><a href="guias/">Guias</a><a href="#teste">Teste grátis</a><a href="painel.html">Painel</a></nav></header>
+<body class="rdr">
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="nav-conta" href="/conta">Entrar</a>
+      <a class="btn btn-primary" href="/anshar#precos">Testar grátis</a>
+    </nav>
+  </div>
+</header>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/" aria-current="page">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
-<section class="hero">
-  <p class="sel">Radar RJ</p>
+<section class="rdr-abre">
   <h1>Seu cliente entrou em recuperação judicial e você só soube depois de vender a prazo?</h1>
-  <p class="lead">O edital saiu no diário do tribunal numa terça. Na quinta você faturou mais um pedido para ele. A habilitação do crédito tem prazo curto, e quem descobre tarde entra no fim da fila. O Radar RJ lê as publicações dos tribunais todo dia útil e avisa quando um CNPJ da sua carteira aparece. Publicações que saem sem CNPJ no texto não disparam o aviso, mas aparecem na lista abaixo, na busca por nome da empresa.</p>
+  <p class="lead">O Radar lê as publicações dos tribunais todo dia útil e manda um e-mail quando um CNPJ da sua carteira aparece. Quem descobre no dia da publicação ainda trava o pedido e habilita o crédito no prazo.</p>
   <p class="nota" id="radar-resumo" role="status">Carregando o total de publicações…</p>
-  <p><a class="btn" href="#teste">Monitorar meus clientes grátis por 14 dias</a></p>
+  <p><a class="btn btn-primary" href="#teste">Monitorar meus clientes grátis por 14 dias</a></p>
   <p class="nota">Sem cartão. Só o e-mail é obrigatório. Depois do teste, planos a partir de R$ 97 por mês, sem fidelidade. <a href="#planos">Ver os planos</a></p>
 </section>
 
 <section class="bloco" id="lista">
   <h2>Últimas publicações</h2>
-  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: o aviso sai no dia útil seguinte à publicação no DJEN, <a href="#prazo-aviso">veja os horários</a>. Depende da publicação de cada tribunal. Confira sempre no processo.</p>
-  <p class="nota">Guias para credores: <a href="/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos.html">como habilitar crédito</a> · <a href="/radar-recuperacao-judicial/guias/duplicata-boleto-cliente-recuperacao-judicial.html">duplicata e boleto em RJ</a> · <a href="/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html">RJ, extrajudicial e falência</a></p>
-  <p class="nota">Ferramenta grátis: <a href="/radar-recuperacao-judicial/calculadora-prazos/">calculadora de prazos da recuperação judicial</a> (habilitação, impugnação, plano e 180 dias).</p>
-  <p class="nota">Veja também a <a href="/radar-recuperacao-judicial/lista-2026.html">lista de empresas em recuperação judicial em 2026</a>, com todos os estados, e os guias de <a href="/radar-recuperacao-judicial/guias/prazos-recuperacao-judicial-suspensao-180-dias-plano-assembleia.html">prazos da recuperação judicial</a>, <a href="/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia.html">como saber se uma empresa está em RJ</a> e <a href="/radar-recuperacao-judicial/guias/falencia-de-cliente-restituicao-mercadoria-contestacao-prazos.html">falência de cliente</a>.</p>
-  <p class="nota">Por setor: <a href="setor/">todos os setores</a> · <a href="setor/agronegocio">agronegócio</a> · <a href="setor/construcao">construção</a> · <a href="setor/transporte-logistica">transporte e logística</a> · <a href="setor/varejo-atacado">varejo e atacado</a> · <a href="setor/industria">indústria</a> · <a href="setor/saude">saúde</a> · <a href="setor/alimentos-hospedagem">alimentos e hospedagem</a></p>
-  <p class="nota">Por estado: <a href="uf/sp.html">São Paulo</a> · <a href="uf/rj.html">Rio de Janeiro</a> · <a href="uf/mg.html">Minas Gerais</a> · <a href="uf/pr.html">Paraná</a> · <a href="uf/rs.html">Rio Grande do Sul</a> · <a href="uf/sc.html">Santa Catarina</a> · <a href="uf/go.html">Goiás</a> · <a href="uf/ba.html">Bahia</a> · <a href="uf/pe.html">Pernambuco</a> · <a href="uf/df.html">Distrito Federal</a> · <a href="uf/mt.html">Mato Grosso</a> · <a href="uf/es.html">Espírito Santo</a> · <a href="uf/pa.html">Pará</a> · <a href="uf/rn.html">Rio Grande do Norte</a> · <a href="uf/ce.html">Ceará</a> · <a href="uf/al.html">Alagoas</a> · <a href="uf/se.html">Sergipe</a> · <a href="uf/ro.html">Rondônia</a> · <a href="uf/pi.html">Piauí</a> · <a href="uf/to.html">Tocantins</a> · <a href="uf/am.html">Amazonas</a></p>
+  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: o aviso sai no dia útil seguinte à publicação no DJEN, <a href="#prazo-aviso">veja os horários</a>. Publicação que sai sem CNPJ não dispara o aviso: procure pelo nome. Confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -68,6 +86,13 @@
   <p class="nota">Dados públicos do DJEN/CNJ (Diário de Justiça Eletrônico Nacional). O Radar RJ não é consulta de crédito nem score.</p>
 </section>
 
+<section class="bloco" id="por-estado">
+  <h2>Ver por estado ou por setor</h2>
+  <p><b>Estado:</b> <a href="uf/sp.html">São Paulo</a> · <a href="uf/rj.html">Rio de Janeiro</a> · <a href="uf/mg.html">Minas Gerais</a> · <a href="uf/pr.html">Paraná</a> · <a href="uf/rs.html">Rio Grande do Sul</a> · <a href="uf/sc.html">Santa Catarina</a> · <a href="uf/go.html">Goiás</a> · <a href="uf/ba.html">Bahia</a> · <a href="uf/pe.html">Pernambuco</a> · <a href="uf/df.html">Distrito Federal</a> · <a href="uf/mt.html">Mato Grosso</a> · <a href="uf/es.html">Espírito Santo</a> · <a href="uf/pa.html">Pará</a> · <a href="uf/rn.html">Rio Grande do Norte</a> · <a href="uf/ce.html">Ceará</a> · <a href="uf/al.html">Alagoas</a> · <a href="uf/se.html">Sergipe</a> · <a href="uf/ro.html">Rondônia</a> · <a href="uf/pi.html">Piauí</a> · <a href="uf/to.html">Tocantins</a> · <a href="uf/am.html">Amazonas</a></p>
+  <p><b>Setor:</b> <a href="setor/">todos os setores</a> · <a href="setor/agronegocio">agronegócio</a> · <a href="setor/construcao">construção</a> · <a href="setor/transporte-logistica">transporte e logística</a> · <a href="setor/varejo-atacado">varejo e atacado</a> · <a href="setor/industria">indústria</a> · <a href="setor/saude">saúde</a> · <a href="setor/alimentos-hospedagem">alimentos e hospedagem</a></p>
+  <p><b>Para o credor:</b> <a href="calculadora-prazos/">calculadora de prazos</a> · <a href="lista-2026">casos mais conhecidos de 2026</a> · <a href="guias/">guias passo a passo</a></p>
+</section>
+
 <section class="bloco" id="para-quem">
   <h2>Para quem vende a prazo ou empresta dinheiro</h2>
   <div class="grade">
@@ -81,9 +106,9 @@
 <section class="bloco" id="planos">
   <h2>Planos</h2>
   <div class="grade planos">
-    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Até 50 CNPJs e 1 destinatário de e-mail.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
-    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Até 300 CNPJs, 3 destinatários e exportação de alertas e carteira em CSV.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
-    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Até 2.000 CNPJs, 10 destinatários, CSV e webhook para o seu sistema. Feito para factoring, escritórios e áreas de crédito.</p><button type="button" class="btn" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
+    <article><h3>Carteira</h3><p class="preco">R$ 97<span>/mês</span></p><p>Até 50 CNPJs e 1 destinatário de e-mail.</p><button type="button" class="btn btn-primary" data-radar-assinar="a-sis-radar-rj-carteira" data-nome="Radar RJ Carteira" data-mensal="97">Assinar</button></article>
+    <article class="dest"><h3>Pro</h3><p class="preco">R$ 297<span>/mês</span></p><p>Até 300 CNPJs, 3 destinatários e exportação de alertas e carteira em CSV.</p><button type="button" class="btn btn-primary" data-radar-assinar="a-sis-radar-rj-profissional" data-nome="Radar RJ Pro" data-mensal="297">Assinar</button></article>
+    <article><h3>Escritório</h3><p class="preco">R$ 697<span>/mês</span></p><p>Até 2.000 CNPJs, 10 destinatários, CSV e webhook para o seu sistema. Feito para factoring, escritórios e áreas de crédito.</p><button type="button" class="btn btn-primary" data-radar-assinar="a-sis-radar-rj-escritorio" data-nome="Radar RJ Escritório" data-mensal="697">Assinar</button></article>
   </div>
   <p id="assinar-msg" class="status" role="status"></p>
 
@@ -149,14 +174,51 @@
     <label>CNPJs para monitorar (até 10, um por linha)
       <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
     </label>
-    <button class="btn" type="submit">Começar o teste grátis</button>
+    <button class="btn btn-primary" type="submit">Começar o teste grátis</button>
     <p id="form-msg" class="status" role="status"></p>
   </form>
   <p class="nota">Usamos seu e-mail só para enviar os alertas do teste e falar do plano. Sem spam.</p>
 </section>
 <p class="veja-tambem">Veja também: <a href="/auditor-margem/">Auditor de Margem</a>, para quem vende em marketplace e quer conferir o que foi cobrado a mais.</p>
 </main>
-<footer class="pe"><p>Blue Rose Express. E-mail: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="/termos#cancelamento">Política de cancelamento e reembolso</a>.</p><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>
+<div class="rdr-aviso"><p>Blue Rose Express. E-mail: <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>. <a href="/termos#cancelamento">Política de cancelamento e reembolso</a>.</p><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></div>
+<footer class="rodape-site rd">
+  <div class="wrap">
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/frete-mercado-livre/">Frete do Mercado Livre</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/radar-recuperacao-judicial/">Recuperação judicial</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
+    </div>
+  </div>
+</footer>
 <script src="/js/contador-visitas.js?v=1" defer></script>
 </body>
 </html>
