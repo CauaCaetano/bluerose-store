@@ -24,7 +24,7 @@ dialog.qz::backdrop { background: var(--marinho); }
 @media (max-width: 600px) { .qz-cartoes, .qz-cartoes.muitos, .qz-areas { grid-template-columns: 1fr; } .qz-cartao { min-height: 60px; padding: 12px 40px 12px 14px; } .qz-topo { grid-template-columns: 1fr; } .qz-topo .link { text-align: left; padding: 0 0 4px; } }
 
 /* início do portal montado pelo ramo */
-.pf-inicio h2 { margin-bottom: 10px; } .pf-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pf-inicio h2 { margin-bottom: 10px; } .pf-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .pf-nums a { display: block; height: 100%; padding: 10px 12px; border: 1px solid var(--linha); border-radius: var(--r); text-decoration: none; color: var(--tinta); background: #fff; }
 .pf-nums b { display: block; font-size: 1.35rem; color: var(--marinho); } .pf-nums span { font-size: .85rem; color: var(--cinza); } .pf-nums .urge a { border-color: var(--verm); } .pf-nums .urge b { color: var(--verm); }
 .pf-cria { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .pf-cria .bt { display: inline-flex; align-items: center; gap: 6px; }
@@ -56,3 +56,4 @@ body.pf-uma-unidade label:has(> [name=unidade_id]), body.pf-uma-unidade label:ha
 .qz-falta textarea { width: 100%; box-sizing: border-box; font: inherit; } .qz-falta .bt { justify-self: start; min-height: 46px; display: inline-flex; align-items: center; gap: 8px; }
 
 .pf-avisos { margin-top: 14px; } .pf-avbt { display: flex; align-items: center; gap: 8px; width: 100%; border-color: var(--verm); color: var(--verm); font-weight: 700; } .pf-avbt span { flex: 1; text-align: left; } .pf-avbt + * { margin-top: 12px; }
+.pf-inicio + .atalhos, .pf-passos + .atalhos { margin-top: 14px; }
