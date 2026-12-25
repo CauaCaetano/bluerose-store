@@ -10,6 +10,7 @@ create or replace function public.ans_receita_ver(p_espaco uuid, p_item uuid) re
 begin
   if not coalesce(nexo_privado.sou_membro(p_espaco), false) then raise exception 'Empresa não encontrada.'; end if;
   perform ans_privado.exige(p_espaco, 'estoque');
+  if not coalesce(ans_privado.acao(p_espaco, 'custo'), false) then raise exception 'O seu cargo não permite ver custo e lucro.'; end if;
   return jsonb_build_object('linhas', coalesce((select r.linhas from public.ans_receitas r where r.espaco = p_espaco and r.item_id = p_item), '[]'),
     'outros', coalesce((select jsonb_agg(jsonb_build_object('nome', l ->> 'nome', 'por', l ->> 'por', 'preco', (l ->> 'preco')::numeric, 'prato', i.nome) order by r.mudado desc)
       from public.ans_receitas r join public.ans_itens i on i.id = r.item_id cross join lateral jsonb_array_elements(r.linhas) l where r.espaco = p_espaco and i.ativo and r.item_id is distinct from p_item), '[]'));
@@ -21,6 +22,7 @@ begin
   select * into s from public.ans_itens where id = p_item for update;
   if s.id is null or not coalesce(nexo_privado.sou_membro(s.espaco), false) then raise exception 'Produto não encontrado.'; end if;
   perform ans_privado.exige(s.espaco, 'estoque');
+  if not coalesce(ans_privado.acao(s.espaco, 'custo'), false) then raise exception 'O seu cargo não permite ver custo e lucro.'; end if;
   if s.tipo <> 'produto' then raise exception 'A receita é do produto.'; end if;
   if jsonb_typeof(p_linhas) is distinct from 'array' or jsonb_array_length(p_linhas) > 60 then raise exception 'A receita vai até 60 ingredientes.'; end if;
   if jsonb_array_length(p_linhas) = 0 then delete from public.ans_receitas where item_id = s.id; return jsonb_build_object('custo', s.custo, 'mudou', mud); end if;
