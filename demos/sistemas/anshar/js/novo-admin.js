@@ -13,7 +13,7 @@ const aqui = (h) => location.hash.startsWith('#/' + h);
 const nomePlano = (r) => PLANOS[planoDe(r)]?.nome || '';
 const ehDono = () => S.ctx?.cargo === 'dono';
 // texto do limite de contas: o plano Operação não tem limite (no banco é 1000000)
-export const contasTxt = (n) => (Number(S.ctx.limite) >= SEM_LIMITE ? `${plural(n, 'conta', 'contas')} no plano ${PLANOS[S.ctx.plano].nome}, sem limite de pessoas` : `${n} de ${S.ctx.limite} contas do plano ${PLANOS[S.ctx.plano].nome}`);
+export const contasTxt = (n) => (Number(S.ctx.limite) >= SEM_LIMITE ? `${plural(n, 'conta', 'contas')} no plano ${PLANOS[S.ctx.plano].nome}, sem limite de pessoas` : `${n} de ${S.ctx.limite} ${Number(S.ctx.limite) === 1 ? 'conta' : 'contas'} do plano ${PLANOS[S.ctx.plano].nome}`);
 export const semLimite = () => Number(S.ctx.limite) >= SEM_LIMITE;
 
 // ============================================================ estilo próprio (o app.html é de todos: o link entra por aqui)

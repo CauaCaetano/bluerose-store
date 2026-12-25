@@ -3,10 +3,10 @@ import { esc, toast, maisDias, hoje, novoId } from './util.js';
 
 export const S = { api: null, demo: false, espaco: null, ctx: {}, cfg: {}, unidade: null, D: {}, desde: null, resumo: {}, plano: null, recados: [] };
 export const PLANOS = {
-  inicio: { nome: 'Início', mensal: 59, anual: 590, pessoas: 2 }, essencial: { nome: 'Essencial', mensal: 149, anual: 1490, pessoas: 10 }, equipe: { nome: 'Equipe', mensal: 349, anual: 3490, pessoas: 50 }, operacao: { nome: 'Operação', mensal: 699, anual: 6990, pessoas: 0 } };
+  individual: { nome: 'Individual', mensal: 29, anual: 290, pessoas: 1 }, inicio: { nome: 'Início', mensal: 59, anual: 590, pessoas: 10 }, essencial: { nome: 'Essencial', mensal: 149, anual: 1490, pessoas: 30 }, equipe: { nome: 'Equipe', mensal: 349, anual: 3490, pessoas: 50 }, operacao: { nome: 'Operação', mensal: 699, anual: 6990, pessoas: 0 } };
 // o que não está aqui vem em todos os planos (58-planos.sql)
 const REC = { comissao: 1, compras: 1, extrato: 1, so_meus: 1, unidades: 2, liberacao: 2, cargos: 2, historico: 2, meta: 2 };
-export const NIVEL = { inicio: 0, essencial: 0, equipe: 1, operacao: 2 };
+export const NIVEL = { individual: 0, inicio: 0, essencial: 0, equipe: 1, operacao: 2 };
 export const tem = (rec) => NIVEL[S.ctx.plano] >= (REC[rec] ?? 0);
 export const planoDe = (rec) => (REC[rec] === 2 ? 'operacao' : 'equipe');
 export const CARGOS = { dono: 'Administrador', admin: 'Administrador', gerente: 'Gerente', equipe: 'Equipe', tecnico: 'Técnico' };

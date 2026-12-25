@@ -1,5 +1,5 @@
 /* Anshar · avisa o pixel da Meta (js/meta-pixel.js, só com aceite de cookies de marketing).
- * InitiateCheckout: clique em "Testar 7 dias grátis" ou "Assinar" de um plano. ViewContent: abrir a demonstração. */
+ * InitiateCheckout: clique em "Testar 30 dias grátis" ou "Assinar" de um plano. ViewContent: abrir a demonstração. */
 (function () {
   'use strict';
   document.addEventListener('click', function (e) {

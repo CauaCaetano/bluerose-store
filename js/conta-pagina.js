@@ -58,7 +58,7 @@
   }
   function barraTeste(a) {
     if (a.status !== 'teste' || !a.teste_ate) return '';
-    var resta = Math.max(0, dias(a.teste_ate)), usado = Math.min(100, Math.max(4, Math.round(((7 - resta) / 7) * 100)));
+    var resta = Math.max(0, dias(a.teste_ate)), total = a.app === 'anshar' ? 30 : 7, usado = Math.min(100, Math.max(4, Math.round(((total - resta) / total) * 100)));
     return '<div class="conta-prazo"><div class="conta-prazo-txt"><b>' + (resta === 0 ? 'Último dia de teste' : resta === 1 ? 'Falta 1 dia de teste' : 'Faltam ' + resta + ' dias de teste') + '</b><span>até ' + data(a.teste_ate) + '</span></div>' +
       '<div class="conta-prazo-barra" role="progressbar" aria-label="Dias de teste usados" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + usado + '"><i style="width:' + usado + '%"></i></div></div>';
   }

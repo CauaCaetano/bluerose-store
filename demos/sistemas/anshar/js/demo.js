@@ -34,7 +34,7 @@ async function paraHoje(db, dia) {
 
 let aberta = null; // trocar de pessoa mantém a mesma empresa; trocar de plano começa outra
 async function doZero(t) {
-  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2', '25-refrigeracao3', '26-assistencia3', '27-dedetizacao3', '28-assistencia4', '29-refrigeracao4', '30-dedetizacao4', '31-seguranca', '32-refrigeracao5', '33-assistencia5', '34-dedetizacao5', '35-geral6', '36-refrigeracao6', '37-assistencia6', '38-dedetizacao6', '39-seguranca2', '40-assistencia7', '41-refrigeracao7', '42-dedetizacao7', '43-geral7', '44-geral8', '45-assistencia8', '46-dedetizacao8', '47-operacao8', '48-copia', '49-geral9', '50-refrigeracao9', '51-assistencia9', '52-dedetizacao9', '53-geral10', '54-campo10', '55-dedetizacao10', '58-planos', '59-dias'].map((n) => t(n + '.sql'))]);
+  const [db, s0, s1, s2, s4, s5, s6, ...sNovos] = await Promise.all([PGlite.create(), t('00-local.sql'), t('01-anshar.sql'), t('02-anshar.sql'), t('04-funcoes.sql'), t('05-reclamacoes.sql'), t('06-escala.sql'), ...['07-vendas', '08-servicos', '09-estoque', '10-financeiro', '11-admin', '12-fiscal', '13-extrato', '14-boleto', '16-grade', '17-perfil', '18-importar', '19-dedetizacao', '20-assistencia', '21-refrigeracao', '22-assistencia2', '23-dedetizacao2', '24-refrigeracao2', '25-refrigeracao3', '26-assistencia3', '27-dedetizacao3', '28-assistencia4', '29-refrigeracao4', '30-dedetizacao4', '31-seguranca', '32-refrigeracao5', '33-assistencia5', '34-dedetizacao5', '35-geral6', '36-refrigeracao6', '37-assistencia6', '38-dedetizacao6', '39-seguranca2', '40-assistencia7', '41-refrigeracao7', '42-dedetizacao7', '43-geral7', '44-geral8', '45-assistencia8', '46-dedetizacao8', '47-operacao8', '48-copia', '49-geral9', '50-refrigeracao9', '51-assistencia9', '52-dedetizacao9', '53-geral10', '54-campo10', '55-dedetizacao10', '58-planos', '59-dias', '60-individual'].map((n) => t(n + '.sql'))]);
   await db.exec(s0); await db.exec(s1); await db.exec(s2); await db.exec(s4); await db.exec(s5); await db.exec(s6); for (const s of sNovos) await db.exec(s);
   return db;
 }
@@ -46,7 +46,7 @@ export async function abrirDemo(quer, pessoa = 0, ramo = new URLSearchParams(loc
   const t = async (f) => { const r = await fetch(new URL('../banco/' + f, import.meta.url)); if (!r.ok) throw new Error('Não deu para abrir a demonstração. Recarregue a página.'); return r.text(); };
   const pronta = await daCopia(plano, ramo), db = pronta || await doZero(t);
   banco = db;
-  const qtos = quer === 'inicio' ? 2 : G.length; let uid = id(9, 0);
+  const qtos = quer === 'individual' ? 1 : quer === 'inicio' ? 2 : G.length; let uid = id(9, 0);
   const como = (sql, args = [], anon = false) => db.transaction(async (x) => { await x.query("select set_config('app.uid', $1, true)", [anon ? '' : uid]); await x.exec(`set local role ${anon ? 'anon' : 'authenticated'}`); return (await x.query(sql, args)).rows; })
     .catch((e) => { throw new Error(amigavel(e)); });
   const json = (sql, args, anon) => como(`select to_jsonb(x) j from (${sql}) x`, args, anon).then((r) => r.map((y) => y.j));
@@ -66,7 +66,7 @@ export async function abrirDemo(quer, pessoa = 0, ramo = new URLSearchParams(loc
   }
   const veste = new URLSearchParams(location.search).get('exemplo'); if (veste) try { await (await import('./vestir.js')).vestir(db, veste); } catch (e) { console.warn('exemplo do ramo não montou:', e.message); }
   if (quer !== plano) await db.query('update nexo_assinaturas set produto = $1, valor = $2', ['a-sis-anshar-' + quer, PLANOS[quer].mensal]);
-  if (quer === 'inicio') await db.query('delete from nexo_membros where not (usuario = any($1::uuid[]))', [[id(9, 0), id(9, 1)]]);
+  if (qtos < 3) await db.query('delete from nexo_membros where not (usuario = any($1::uuid[]))', [[id(9, 0), id(9, qtos - 1)]]);
   const vira = (n) => { uid = id(9, Math.min(n, qtos - 1)); }; vira(pessoa); aberta = { plano: quer, api, vira };
   return api;
 }

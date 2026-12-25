@@ -1,8 +1,9 @@
 // O que cada plano tem. Só entra aqui o que existe de verdade no sistema. Usado no portal, na administração e no guia.
 import { S } from './dados.js';
-const ORDEM = ['inicio', 'essencial', 'equipe', 'operacao'];
+const ORDEM = ['individual', 'inicio', 'essencial', 'equipe', 'operacao'];
 export const proximoPlano = (p = S.ctx.plano) => ORDEM[ORDEM.indexOf(p) + 1];
 export const GANHA = {
+  inicio: ['Até 10 pessoas, cada uma com a própria conta e só as áreas que você marcar'],
   essencial: ['Até 30 pessoas, em vez de 10'],
   equipe: ['Comissão por pessoa, liberada quando o cliente paga', 'Pedido de compra ao fornecedor', 'Extrato do banco conferido com as contas', 'Vendedor que só vê os pedidos e clientes dele', 'Até 50 pessoas, em vez de 30'],
   operacao: ['Várias unidades, com caixa e estoque separados', 'Desconto acima do limite espera a sua liberação', 'Conta de técnico, que vê só o serviço dele', 'Histórico de quem mudou o quê, com antes e depois', 'Meta do mês e resultado por unidade', 'Pessoas sem limite, em vez de 50'] };
