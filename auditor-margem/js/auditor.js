@@ -2,7 +2,8 @@
  * Auditor de Margem (Blue Rose): confere planilhas de Mercado Livre e Shopee.
  * Roda 100% no navegador. Nenhum dado do vendedor sai do computador:
  * não há fetch, XMLHttpRequest, beacon nem armazenamento do conteúdo da planilha.
- * O arquivo é lido em memória e descartado ao fechar a aba.
+ * O arquivo é lido em memória e descartado ao fechar a aba. O que o assinante manda guardar (reclamações marcadas e custos)
+ * fica só no navegador dele: ver acompanhar.js.
  */
 (function (root) {
   'use strict';
@@ -241,7 +242,7 @@
       var anuncio = txt(r, m.anuncio), titulo = txt(r, m.titulo), sku = txt(r, m.sku), data = dat(r[m.data]);
       var cancelada = /cancel/.test(sts), devolvida = /devol|reembols/.test(sts);
       var ctx = { plat: 'ml', venda: venda, anuncio: anuncio, titulo: titulo, data: data };
-      saida.vendas.push({ id: venda, data: data, receita: cancelada ? 0 : receita, cancelada: cancelada });
+      saida.vendas.push({ plat: 'ml', id: venda, data: data, receita: cancelada ? 0 : receita, cancelada: cancelada });
       if (cancelada && total < -TOL) saida.achados.push(achado(Object.assign({ regra: 'cancelada_cobrada', conf: 'alta', valor: -total,
         detalhe: 'Venda cancelada com saldo de ' + brl(total) + ' (tarifa de venda ' + brl(tar) + ', envio ' + brl(tarEnv) + ', reembolsos ' + brl(canc) + ').' }, ctx)));
       else if (devolvida && !cancelada && total < -TOL) saida.achados.push(achado(Object.assign({ regra: 'devolucao_saldo', conf: 'conferir', valor: Math.min(-total, Math.abs(tar) || -total),
@@ -334,7 +335,7 @@
       var o = pedidos[id], rc = o.itens.reduce(function (s, i) { return s + i.receita; }, 0), cancelado = /cancel/.test(o.status);
       if (rc <= 0 && o.totalPed > 0) { rc = o.totalPed; if (o.itens.length === 1) o.itens[0].receita = rc; } // último recurso: total do pedido
       var ctx = { plat: 'shopee', venda: id, anuncio: '', titulo: o.itens[0] ? o.itens[0].produto : '', data: o.data };
-      saida.vendas.push({ id: id, data: o.data, receita: cancelado ? 0 : rc, cancelada: cancelado });
+      saida.vendas.push({ plat: 'shopee', id: id, data: o.data, receita: cancelado ? 0 : rc, cancelada: cancelado });
       if (cancelado && o.taxa > TOL) saida.achados.push(achado(Object.assign({ regra: 'shopee_cancelado', conf: 'alta', valor: o.taxa,
         detalhe: 'Pedido cancelado com ' + brl(o.taxa) + ' em taxas (comissão, serviço e transação).' }, ctx)));
       else if (!cancelado && rc > 0 && o.taxa > 0) {

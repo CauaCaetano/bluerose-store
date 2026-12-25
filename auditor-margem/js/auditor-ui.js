@@ -1,12 +1,13 @@
 /*
  * Interface do Auditor de Margem. Só lê o arquivo escolhido, mostra o resultado e gera downloads locais.
- * A planilha nunca sai do navegador. A única conexão externa (permitida pela CSP, só para supabase.co) é o login e a
+ * A planilha nunca sai do navegador. A lista de reclamações e os custos ficam no localStorage, só quando a pessoa marca.
+ * A única conexão externa (permitida pela CSP, só para supabase.co) é o login e a
  * consulta "esta conta tem assinatura ativa?" (RPC auditor_margem_acesso), feita só quando a pessoa pede a versão completa.
  */
 (function () {
   'use strict';
-  var A = window.AuditorMargem, $ = function (id) { return document.getElementById(id); };
-  if (!A) return;
+  var A = window.AuditorMargem, AC = window.AuditorAcompanhar, $ = function (id) { return document.getElementById(id); };
+  if (!A || !AC) return;
 
   // Versão paga. A planilha é processada aqui no navegador, então esta trava é de produto (login + assinatura da conta,
   // checada no banco por RPC que só enxerga o próprio usuário), não uma proteção criptográfica. Nenhum segredo fica no front-end.
@@ -25,7 +26,7 @@
       return acesso;
     });
   }
-  function liberarSePago() { if (estado.res) desenharMargem(), desenharPago(); }
+  function liberarSePago() { if (estado.res) { carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); } desenharLista(); }
   // botão "ver versão completa": exige login, confere a assinatura; sem assinatura abre o teste grátis de 7 dias
   var ocupado = false;
   function verCompleto() {
@@ -58,6 +59,8 @@
     consultarAcesso().then(liberarSePago).catch(function () { /* sem rede: segue na versão grátis */ });
   }
 
+  var lista = AC.lerLista(), hoje = function () { return new Date().toLocaleDateString('sv-SE'); };
+  var dataBR = function (d) { return String(d || '').split('-').reverse().join('/'); };
   var estado = { res: null, custos: {}, alvo: A.PADRAO.margemAlvo };
 
   function el(tag, attrs, filhos) {
@@ -111,9 +114,62 @@
       var r = res.porRegra[k];
       ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
     });
-    desenharMargem(); desenharPago();
+    carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
     if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
   }
+
+  // ---------------------------------------------------------------- acompanhamento (só no navegador da pessoa)
+  function salvarLista(nova) {
+    lista = nova;
+    if (!AC.gravarLista(lista)) aviso('Este navegador não deixou guardar a lista. Baixe em CSV antes de fechar a aba.');
+    desenharLista();
+  }
+  function aviso(t) { $('ac-aviso').textContent = t || ''; }
+  function conferirLista() {
+    if (!estado.res || !lista.length || !assinaturaAtiva()) return;
+    var c = AC.conferir(lista, estado.res, hoje());
+    if (c.novas) { salvarLista(c.lista); aviso((c.novas === 1 ? '1 cobrança voltou' : c.novas + ' cobranças voltaram') + ' nesta planilha: ' + A.brl(c.valor) + '.'); }
+  }
+  function desenharLista() {
+    var sec = $('sec-acompanha'), tb = $('ac-tab').tBodies[0], s = AC.resumo(lista);
+    sec.hidden = !lista.length; tb.textContent = '';
+    if (!lista.length) return;
+    $('ac-voltou').textContent = A.brl(s.voltou); $('ac-esperando').textContent = A.brl(s.esperando); $('ac-pedido').textContent = A.brl(s.pedido); $('ac-negado').textContent = A.brl(s.negado); $('ac-neg-cx').hidden = !s.negado;
+    lista.slice(0, 300).forEach(function (r) {
+      var sel = el('select', { 'aria-label': 'Situação da venda ' + r.venda }, [['esperando', 'Esperando'], ['voltou', 'Voltou'], ['negado', 'Negado']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+      sel.value = r.estado;
+      sel.addEventListener('change', function () { aviso(''); salvarLista(AC.mudar(lista, r.id, sel.value, hoje())); });
+      tb.appendChild(el('tr', {}, [el('th', { scope: 'row' }, [(r.plat === 'ml' ? 'ML ' : 'Shopee ') + '#' + r.venda, el('small', { text: r.rotulo })]), el('td', { class: 'n', text: A.brl(r.valor) }),
+        el('td', { text: dataBR(r.desde) }), el('td', {}, [sel, r.em ? el('small', { text: (r.auto ? 'Visto na planilha em ' : 'Marcado em ') + dataBR(r.em) }) : null])]));
+    });
+  }
+  $('ac-csv').addEventListener('click', function () {
+    var v = function (n) { return Number(n || 0).toFixed(2).replace('.', ','); }, q = function (t) { t = String(t == null ? '' : t); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    baixar('reclamacoes.csv', '\ufeff' + ['Plataforma;Venda;Anúncio;Motivo;Valor (R$);Situação;Voltou (R$);Reclamado em;Resolvido em'].concat(lista.map(function (r) {
+      return [r.plat === 'ml' ? 'Mercado Livre' : 'Shopee', r.venda, r.anuncio, r.rotulo, v(r.valor), { esperando: 'Esperando', voltou: 'Voltou', negado: 'Negado' }[r.estado], v(r.voltou), dataBR(r.desde), dataBR(r.em)].map(q).join(';');
+    })).join('\r\n'), 'text/csv;charset=utf-8');
+  });
+  $('ac-apagar').addEventListener('click', function () {
+    if (!window.confirm('Apagar as ' + lista.length + ' reclamações guardadas neste navegador? Não dá para desfazer.')) return;
+    AC.apagarLista(); lista = []; desenharLista(); if (estado.res) desenharPago();
+  });
+  function botaoMarcar(a) {
+    var ja = AC.achar(lista, AC.id(a)), b = el('button', { type: 'button', class: 'am-copiar', text: ja ? 'Na sua lista' : 'Já reclamei' });
+    b.disabled = !!ja;
+    b.addEventListener('click', function () { aviso(''); salvarLista(AC.marcar(lista, a, hoje())); b.textContent = 'Na sua lista'; b.disabled = true; });
+    return b;
+  }
+  // custos do produto: guardados só se a pessoa ligar a opção
+  function carregarCustos() {
+    var c = AC.lerCustos(); $('guardar-custos-rot').hidden = !assinaturaAtiva(); $('guardar-custos').checked = !!c;
+    if (c && assinaturaAtiva()) Object.keys(c).forEach(function (k) { if (estado.custos[k] == null && c[k] > 0) estado.custos[k] = c[k]; });
+  }
+  function salvarCustos() {
+    if (!$('guardar-custos').checked) return;
+    var c = AC.lerCustos() || {}; Object.keys(estado.custos).forEach(function (k) { if (estado.custos[k] > 0) c[k] = estado.custos[k]; else delete c[k]; });
+    AC.gravarCustos(c);
+  }
+  $('guardar-custos').addEventListener('change', function () { if (this.checked) { AC.gravarCustos({}); salvarCustos(); } else AC.apagarCustos(); });
 
   function chaveGrupo(g) { return g.plat + '|' + g.chave; }
   function nomeGrupo(g) {
@@ -130,8 +186,9 @@
     var val = el('b', { text: cm.txt }), rot = el('small', { text: cm.rot }); td.appendChild(val); td.appendChild(rot);
     if (cm.neg) td.classList.add('neg');
     var inp = el('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.01', placeholder: '0,00', 'aria-label': 'Custo por unidade de ' + (g.titulo || g.chave) });
+    if (estado.custos[chaveGrupo(g)] > 0) inp.value = estado.custos[chaveGrupo(g)];
     inp.addEventListener('input', function () {
-      var v = Number(String(inp.value).replace(',', '.')); estado.custos[chaveGrupo(g)] = v > 0 ? v : undefined;
+      var v = Number(String(inp.value).replace(',', '.')); estado.custos[chaveGrupo(g)] = v > 0 ? v : undefined; salvarCustos();
       var c = celulaMargem(g); val.textContent = c.txt; rot.textContent = c.rot; td.classList.toggle('neg', c.neg);
     });
     return el('tr', {}, [el('th', { scope: 'row' }, nomeGrupo(g)), el('td', { class: 'n', text: Math.round(g.un).toLocaleString('pt-BR') }), el('td', { class: 'n', text: A.brl(g.receita) }),
@@ -178,10 +235,12 @@
     var b1 = el('button', { type: 'button', class: 'btn btn-primary', text: 'Baixar lista (CSV)' });
     b1.addEventListener('click', function () { baixar('cobrancas-a-mais.csv', A.csvAchados(res.achados), 'text/csv;charset=utf-8'); });
     var b2 = el('button', { type: 'button', class: 'btn btn-outline', text: 'Baixar todos os textos (TXT)' });
+    var b4 = el('button', { type: 'button', class: 'btn btn-outline', text: 'Marcar todas como reclamadas' });
+    b4.addEventListener('click', function () { aviso(''); var l = lista; res.achados.slice(0, 500).forEach(function (a) { l = AC.marcar(l, a, hoje()); }); salvarLista(l); desenharPago(); });
     b2.addEventListener('click', function () {
       baixar('textos-de-reclamacao.txt', res.achados.map(function (a, i) { return '=== Caso ' + (i + 1) + ' | ' + a.rotulo + ' | ' + A.brl(a.valor) + ' ===\n' + A.textoReclamacao(a); }).join('\n\n'));
     });
-    topo.appendChild(b1); topo.appendChild(b2);
+    topo.appendChild(b1); topo.appendChild(b2); if (res.achados.length) topo.appendChild(b4);
     aberto.appendChild(el('h3', { text: 'Lista completa de cobranças' })); aberto.appendChild(topo);
     var tb = el('tbody');
     res.achados.slice(0, 500).forEach(function (a) {
@@ -192,6 +251,7 @@
         (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = 'Copiado'; }, function () { det.open = true; cp.textContent = 'Selecione o texto'; });
       });
       det.appendChild(cp);
+      det.appendChild(botaoMarcar(a));
       tb.appendChild(el('tr', {}, [el('td', { text: (a.plat === 'ml' ? 'ML ' : 'Shopee ') + '#' + a.venda }), el('td', {}, [el('span', { text: a.rotulo }), el('small', { text: a.detalhe }), det]),
         el('td', { class: 'n', text: A.brl(a.valor) }), el('td', { text: a.conf === 'alta' ? 'Comprovada' : 'Conferir' })]));
     });
@@ -247,6 +307,7 @@
   $('assinar').addEventListener('click', verCompleto);
   $('assinar-anual').addEventListener('click', verAnual);
   window.addEventListener('load', conferirSessaoGuardada);
+  desenharLista();
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); });
 })();

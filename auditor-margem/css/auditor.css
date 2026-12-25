@@ -128,3 +128,13 @@
 .am header.nav { height: auto; min-height: 68px; }
 .am header.nav .am-topo { height: auto; min-height: 68px; }
 @media (max-width: 600px) { .am .am-links { gap: 6px 16px; font-size: 14px; } .am .am-topo { padding-block: 10px 12px; } }
+.am-ac-total { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 16px; }
+.am-ac-total dt { font-size: var(--fs-legenda); color: #4d4638; }
+.am-ac-total dd { margin: 2px 0 0; font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; color: var(--am-tinta); }
+.am-tab select { font: inherit; min-height: 44px; padding: 6px 8px; border: 1px solid var(--am-tinta); border-radius: 6px; background: #fff; color: var(--am-tinta); }
+.am-guardar { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; }
+.am-guardar input { width: 20px; height: 20px; flex: none; }
+.am-copiar + .am-copiar { margin-left: 8px; }
+.am-copiar:disabled { opacity: 1; background: #efe3cc; cursor: default; }
+@media (max-width: 720px) { .am-ac .am-tab tbody th { min-width: 0; } .am-ac .am-tab th:nth-child(3), .am-ac .am-tab td:nth-child(3) { display: none; } .am-ac.am-tab-rolagem::after { content: none; } .am-ac .am-tab th, .am-ac .am-tab td { padding: 8px; } }
+.am-ac + .am-acoes { margin-top: 16px; }
