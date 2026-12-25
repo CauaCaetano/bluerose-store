@@ -145,3 +145,8 @@
 .am-total .am-grande, .am-total .am-medio { font-family: inherit; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .am-total .am-rot { text-transform: none; letter-spacing: 0; font-size: 15px; }
 .am-total [hidden] { display: none; }
+.am-falta { margin: 0 0 16px; font-size: 1.15rem; font-weight: 600; line-height: 1.45; color: var(--am-tinta); }
+#pago-bloqueado .am-lista { padding-left: 1.2em; list-style: disc; }
+.am-plano { border-radius: 12px; }
+.am-plano .btn { margin-top: 12px; }
+#pago-msg:empty { display: none; }

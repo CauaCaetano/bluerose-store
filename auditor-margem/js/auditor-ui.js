@@ -116,7 +116,7 @@
 
   // ---------------------------------------------------------------- desenho
   function desenhar() {
-    var res = estado.res; $('resultado').hidden = false;
+    var res = estado.res; $('resultado').hidden = false; $('sec-prints').hidden = true;
     $('r-total').textContent = A.brl(res.totalAlta); $('r-conferir').textContent = A.brl(res.totalConferir);
     // sem nada comprovado, o zero não aparece em destaque
     var soConferir = !res.totalAlta && res.totalConferir > 0; $('r-total').hidden = $('r-total').previousElementSibling.hidden = soConferir; $('r-conferir').className = soConferir ? 'am-grande' : 'am-medio';
@@ -246,7 +246,13 @@
     desenharGratis();
     var pro = assinaturaAtiva(), aberto = $('pago-aberto');
     $('pago-bloqueado').hidden = pro; aberto.hidden = !pro;
-    if (!pro) return;
+    if (!pro) {
+      // quantas cobranças desta planilha ficaram fora da parte grátis, e quanto somam
+      var falta = estado.res.achados.slice(2), soma = falta.reduce(function (s, x) { return s + x.valor; }, 0), f = $('pago-falta');
+      f.hidden = !estado.res.achados.length;
+      f.textContent = falta.length ? (falta.length === 1 ? 'Falta 1 cobrança desta planilha, de ' : 'Faltam ' + falta.length + ' cobranças desta planilha, somando ') + A.brl(soma) + '.' : 'Você já viu todas as cobranças desta planilha. A versão completa ajuda a acompanhar os próximos meses.';
+      return;
+    }
     aberto.textContent = '';
     var res = estado.res;
 
