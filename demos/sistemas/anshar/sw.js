@@ -1,6 +1,6 @@
 // Guarda as telas do app (nunca dados da empresa) para abrir rápido e aguentar queda de internet.
 // Letras e biblioteca não mudam: vêm da cópia. O resto: rede primeiro; se ela não responde em 2,5 segundos, abre a cópia e atualiza por trás.
-const V = 'anshar-74';
+const V = 'anshar-75';
 const CASCA = ['app.html', 'anshar.css', 'icone.svg', 'logo.svg', 'manifest.webmanifest', 'icones/192.png', '../../../app/config.js', '../base/supabase.js', 'js/app.js', 'js/ajuda-mais.js', 'js/ajustes-mais.js', 'js/avisos.js', 'js/dados.js', 'js/dinheiro-mais.js', 'js/estoque-mais.js', 'js/extra.js', 'js/folha.js', 'js/orcamento.js', 'js/planos.js', 'js/ponte.js', 'js/t-agenda.js', 'js/t-ajuda.js', 'js/t-ajustes.js', 'js/t-cadastros.js', 'js/t-compras.js', 'js/t-dinheiro.js', 'js/t-entrada.js', 'js/t-hoje.js', 'js/t-pedidos.js', 'js/t-portal.js', 'js/t-tarefas.js', 'js/t-venda.js', 'js/util.js', 'js/novo-vendas.js', 'novo-vendas.css', 'js/novo-servicos.js', 'novo-servicos.css', 'js/novo-estoque.js', 'novo-estoque.css', 'js/novo-financeiro.js', 'novo-financeiro.css', 'js/novo-admin.js', 'novo-admin.css', 'js/novo-fiscal.js', 'js/fiscal-nucleo.js', 'novo-fiscal.css', 'js/novo-extrato.js', 'js/extrato-ler.js', 'novo-extrato.css', 'js/novo-boleto.js', 'js/boleto-nucleo.js', 'novo-boleto.css', 'js/novo-grade.js', 'novo-grade.css', 'js/perfil.js', 'js/perfil-regras.js', 'perfil.css', 'js/assistencia.js', 'js/assistencia-regras.js', 'assistencia.css', 'js/novo-importar.js', 'js/importar-ler.js', 'novo-importar.css', 'js/novo-dedetizacao.js', 'js/certificado-folha.js', 'js/qr.js', 'dedetizacao.css', 'js/campo.js', 'js/refrigeracao.js', 'js/refrigeracao-regras.js', 'js/refrigeracao-visita.js', 'refrigeracao.css'];
 CASCA.push('js/fecha-dia.js', 'js/pasta-notas.js', 'js/loja-notas.js', 'js/notas-venda.js', 'js/notas-venda-regras.js', 'js/trazer.js', 'js/trazer-regras.js', 'js/rapido.js', 'js/rapido-regras.js', 'js/vestir.js', 'js/lembrete.js', 'js/prova-regras.js', 'js/caderno-regras.js', 'js/conversa-regras.js', 'js/conversa.js', 'js/receita-regras.js', 'js/receita.js'); // produtos pela nota e fiado do caderno
 CASCA.push('js/assistencia-telas.js'); // assistência parte 2
@@ -19,6 +19,16 @@ for (const n of ['geral8', 'assistencia8', 'dedetizacao8', 'operacao8', 'geral9'
 CASCA.push('js/copia.js'); // cópia completa em Excel
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((k) => Promise.all(CASCA.map((x) => k.add(new Request(x, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('anshar-') && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+// extrato mandado pelo botão Compartilhar do celular (share_target do manifesto): fica só neste aparelho até a página do extrato ler, e some em seguida
+const recebe = async (req) => {
+  const vai = (x) => Response.redirect(new URL(`../../../anshar-extrato${location.hostname === 'localhost' ? '.html' : ''}?volta=1&${x}`, self.registration.scope).href, 303);
+  try {
+    const l = (await req.formData()).getAll('arquivos').filter((f) => f instanceof File && f.size && f.size <= 8e6).slice(0, 6); if (!l.length) return vai('recebido=0');
+    await caches.delete('extrato-recebido'); const k = await caches.open('extrato-recebido');
+    await Promise.all(l.map((f, i) => k.put(`recebido/${i}`, new Response(f, { headers: { 'x-em': String(Date.now()) } })))); return vai('recebido=1');
+  } catch { return vai('recebido=0'); }
+};
+self.addEventListener('fetch', (e) => { if (e.request.method === 'POST' && e.request.url === new URL('receber', self.registration.scope).href) e.respondWith(recebe(e.request)); });
 const guarda = (r, u) => { if (r.ok) { const c = r.clone(); caches.open(V).then((k) => k.put(u, c)); } return r; };
 self.addEventListener('fetch', (e) => {
   const x = new URL(e.request.url), u = x.origin + x.pathname; if (e.request.method !== 'GET' || x.origin !== location.origin || u.endsWith('orcamento.html') || e.request.headers.has('range')) return;

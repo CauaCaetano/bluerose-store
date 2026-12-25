@@ -47,7 +47,7 @@
 <script src="js/rastro-prospeccao.js?v=3" defer></script>
 <script src="js/meta-pixel.js?v=3" defer></script>
 <script src="js/funil-anshar.js?v=5" defer></script>
-<script src="js/anshar-extrato.js?v=3" type="module"></script>
+<script src="js/anshar-extrato.js?v=4" type="module"></script>
 <style>
 .cd{padding-top:28px;padding-bottom:60px;max-width:860px}.cd h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.12;margin:0 0 10px}.cd p{line-height:1.55;margin:0 0 14px}
 .cd form label{display:block;font-weight:600;margin-bottom:8px}.cd-l{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.cd-l input{box-sizing:border-box;width:100%;min-height:54px;padding:10px 14px;border:1px solid #8a94a8;border-radius:6px;background:#fff;color:#0b1733;font-family:inherit;font-size:1.1rem}.cd .btn{min-height:44px}
@@ -89,7 +89,7 @@
   <div class="ex-b"><label class="btn btn-primary" id="ex-pega">Escolher o extrato<input type="file" id="ex-arq" multiple></label><button type="button" class="btn btn-ghost" id="ex-ver">Ver com um extrato de exemplo</button></div>
   <p class="ex-aviso">O arquivo é lido no seu aparelho. A Blue Rose não recebe, não guarda e não entra na sua conta do banco.</p>
   <p class="mal" id="ex-erro" role="alert" hidden></p>
-  <details class="ex-onde"><summary>Onde pego esse arquivo?</summary><p>No aplicativo ou no site do banco, abra o Extrato e procure Exportar, Salvar ou Compartilhar. Escolha OFX (às vezes chamado de Money) ou planilha CSV. PDF não serve.</p><p>Nubank, Inter, C6, PagBank e Mercado Pago costumam deixar exportar no próprio extrato. Em outros bancos, às vezes só aparece no site, pelo computador.</p></details>
+  <details class="ex-onde"><summary>Onde pego esse arquivo?</summary><p>No aplicativo ou no site do banco, abra o Extrato e procure Exportar, Salvar ou Compartilhar. Escolha OFX (às vezes chamado de Money) ou planilha CSV. PDF não serve.</p><p><b>Já tem o Anshar instalado no Android?</b> No aplicativo do banco, exporte o extrato, toque em Compartilhar e escolha o Anshar. Ele abre aqui com o mês pronto.</p><p>Nubank, Inter, C6, PagBank e Mercado Pago costumam deixar exportar no próprio extrato. Em outros bancos, às vezes só aparece no site, pelo computador.</p></details>
   <div id="ex-r" aria-live="polite"></div>
   <section class="cd-fim" id="ex-fim" hidden><h2>Quer isso pronto todo mês?</h2><p>Leve este mês para o Anshar e continue de lá: o que entrou e saiu fica guardado mês a mês, junto com quem te deve e o seu estoque. Teste 30 dias sem cartão. Depois, a partir de R$&nbsp;29 por mês.</p><div><a class="btn btn-primary" id="ex-levar" href="anshar#precos">Levar para o Anshar</a></div><p class="ex-aviso">Vão as entradas e saídas dos últimos 31 dias, até ontem. Você confere antes de gravar.</p></section>
 </main>
