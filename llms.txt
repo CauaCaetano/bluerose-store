@@ -96,6 +96,7 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Caderno](https://bluerose-store.com/anshar-caderno): Anote venda, gasto, fiado e serviço marcado do seu jeito. A soma sai na hora.
 - [Certificado de dedetização](https://bluerose-store.com/anshar-certificado): Preencha, confira e salve em PDF.
 - [Imóvel da Caixa: quanto ter](https://bluerose-store.com/leilao/guia/quanto-preciso-ter-alem-da-entrada-leilao-caixa): Soma entrada, ITBI, leiloeiro, cartório e dívidas antes do lance.
+- [Cliente não buscou o aparelho](https://bluerose-store.com/aparelho-nao-retirado/): Há quantos dias venceu, se dá para cobrar a guarda e a mensagem pronta.
 - [Piso de frete ANTT](https://bluerose-store.com/piso-frete-antt/): Carga, eixos e distância. Sai o valor mínimo e a conta aberta.
 - [Tabela de frete de 2027](https://bluerose-store.com/piso-frete-antt/guias/tabela-frete-antt-2027-quando-muda): Sai até 20 de janeiro. Ponha o preço do diesel e veja quanto o piso da sua viagem pode mudar.
 - [Quem emite o CIOT](https://bluerose-store.com/piso-frete-antt/guias/ciot-o-que-e-quando-obrigatorio): Três perguntas sobre a viagem. Mostra quem tem de emitir, o tipo de carga e se o piso é conferido.

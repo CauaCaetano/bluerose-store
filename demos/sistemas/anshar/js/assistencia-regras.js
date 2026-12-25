@@ -182,7 +182,7 @@ export function termosEntrada(cfg = {}, taxa = 0) {
   const proprios = String(cfg.os_termos || '').split(/\r?\n/).map((t) => t.replace(/^\s*[-•\d.)]+\s*/, '').trim()).filter(Boolean);
   if (proprios.length) return [...proprios, ...tx];
   const gar = g.servico === g.peca ? `Garantia de ${diasTxt(g.servico)} do serviço feito, contada da entrega.` : `Garantia de ${diasTxt(g.servico)} do serviço feito e de ${diasTxt(g.peca)} das peças trocadas, contada da entrega.`;
-  return [`${g.servico || g.peca ? gar : 'Sem garantia de serviço.'} Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.', ...tx,
+  return [`${g.servico || g.peca ? gar : 'Vale a garantia do Código de Defesa do Consumidor.'} Não cobre queda, líquido ou aparelho aberto por outra pessoa.`, 'O conserto só começa depois que você aprovar o orçamento.', ...tx,
     `Retire em até ${diasTxt(g.retirada)} depois do aviso de pronto. Traga este comprovante ou um documento com foto.`, 'Faça cópia dos seus arquivos: no conserto, dados podem se perder.'];
 }
 // aceite do estado do aparelho, assinado na entrada
