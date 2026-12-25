@@ -4,7 +4,9 @@
  */
 (function (raiz, fab) { if (typeof module === 'object' && module.exports) module.exports = fab(); else raiz.AuditorAcompanhar = fab(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var CHAVE = 'am-reclamacoes-1', CUSTOS = 'am-custos-1', LIMITE = 2000;
+  // uma gaveta por conta: em computador dividido, quem entra com outra conta não vê a lista da primeira
+  var CHAVE = '', CUSTOS = '', LIMITE = 2000;
+  function usar(dono) { var d = String(dono || '').replace(/[^\w-]/g, ''); CHAVE = d ? 'am-reclamacoes-1:' + d : ''; CUSTOS = d ? 'am-custos-1:' + d : ''; }
   // só nestas regras a planilha de vendas prova que o valor voltou: a venda continua lá e o saldo negativo sumiu
   var PROVA = { cancelada_cobrada: 1, devolucao_saldo: 1, shopee_cancelado: 1 };
   function arred(x) { return Math.round(x * 100) / 100; }
@@ -38,13 +40,13 @@
     ['pedido', 'voltou', 'esperando', 'negado'].forEach(function (k) { s[k] = arred(s[k]); });
     return s;
   }
-  function ler(k, vazio) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : vazio; } catch (e) { return vazio; } }
-  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function ler(k, vazio) { if (!k) return vazio; try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : vazio; } catch (e) { return vazio; } }
+  function guardar(k, v) { if (!k) return false; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function lerLista() {
     var l = ler(CHAVE, []); if (!Array.isArray(l)) return [];
     return l.filter(function (r) { return r && typeof r.id === 'string' && isFinite(r.valor) && /^(esperando|voltou|negado)$/.test(r.estado); });
   }
-  return { id: id, achar: achar, marcar: marcar, mudar: mudar, tirar: tirar, conferir: conferir, resumo: resumo,
+  return { usar: usar, id: id, achar: achar, marcar: marcar, mudar: mudar, tirar: tirar, conferir: conferir, resumo: resumo,
     lerLista: lerLista, gravarLista: function (l) { return guardar(CHAVE, l); },
     lerCustos: function () { var c = ler(CUSTOS, null); return c && !Array.isArray(c) ? c : null; }, gravarCustos: function (c) { return guardar(CUSTOS, c); },
     apagarCustos: function () { try { localStorage.removeItem(CUSTOS); } catch (e) { /* sem armazenamento */ } },

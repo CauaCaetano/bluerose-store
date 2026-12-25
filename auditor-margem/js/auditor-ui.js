@@ -26,7 +26,13 @@
       return acesso;
     });
   }
-  function liberarSePago() { if (estado.res) { carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); } desenharLista(); }
+  function trocarDono() {
+    var s = window.BR_CONTA && window.BR_CONTA.sessao(), d = s && s.user && s.user.id;
+    if (!d && assinaturaAtiva() && !acesso.ativo) d = 'teste-local';
+    d = d || null; if (d === dono) return;
+    dono = d; AC.usar(d); lista = AC.lerLista(); estado.custos = {};
+  }
+  function liberarSePago() { trocarDono(); if (estado.res) { carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); } desenharLista(); }
   // botão "ver versão completa": exige login, confere a assinatura; sem assinatura abre o teste grátis de 7 dias
   var ocupado = false;
   function verCompleto() {
@@ -59,7 +65,8 @@
     consultarAcesso().then(liberarSePago).catch(function () { /* sem rede: segue na versão grátis */ });
   }
 
-  var lista = AC.lerLista(), hoje = function () { return new Date().toLocaleDateString('sv-SE'); };
+  // a lista e os custos são da conta logada: sem conta, nada é lido nem mostrado
+  var dono = null, lista = [], hoje = function () { return new Date().toLocaleDateString('sv-SE'); };
   var dataBR = function (d) { return String(d || '').split('-').reverse().join('/'); };
   var estado = { res: null, custos: {}, alvo: A.PADRAO.margemAlvo };
 
@@ -114,7 +121,7 @@
       var r = res.porRegra[k];
       ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
     });
-    carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
+    trocarDono(); carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
     if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
   }
 
@@ -306,8 +313,9 @@
   });
   $('assinar').addEventListener('click', verCompleto);
   $('assinar-anual').addEventListener('click', verAnual);
-  window.addEventListener('load', conferirSessaoGuardada);
-  desenharLista();
+  window.addEventListener('load', function () { trocarDono(); desenharLista(); conferirSessaoGuardada(); });
+  // saiu da conta ou entrou com outra em outra aba: a tela acompanha
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('am-') === 0) return; var antes = dono; trocarDono(); if (dono !== antes) { acesso = { ativo: false }; desenharLista(); if (estado.res) { desenharMargem(); desenharPago(); } conferirSessaoGuardada(); } });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); });
 })();
