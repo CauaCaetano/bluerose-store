@@ -36,8 +36,8 @@ export function lerConversa(texto, H, clientes = [], animais = []) {
   if (!cliente && nome) cliente = umSo(ativos.filter((c) => liso(c.nome) === liso(nome)));
   if (!cliente && !nome) { const l = ativos.filter((c) => liso(c.nome).length > 4 && plano.includes(` ${liso(c.nome)} `)).sort((a, b) => b.nome.length - a.nome.length); if (l.length && !(l[1] && liso(l[1].nome) === liso(l[0].nome))) cliente = l[0]; }
   if (!cliente && !nome && unico && !FONE.test(unico) && !/^\+?[\d ()-]+$/.test(unico)) nome = unico.replace(/^~\s*/, '').slice(0, 120);
-  // mesmo nome com outro telefone pode ser outra pessoa: não liga ao cadastro nem mostra o endereço dele
-  let parecido = null; const solta = () => { if (cliente && telefone && partes(cliente.telefone) && !mesmoFone(cliente.telefone, telefone)) { parecido = cliente; nome = nome || cliente.nome; cliente = null; } }; solta();
+  // só liga ao cadastro com certeza: o telefone bate com DDD, ou a mensagem não traz telefone e o nome é igual. O resto vira "parecido", e a pessoa confirma
+  let parecido = null; const solta = () => { if (cliente && telefone && mesmoFone(cliente.telefone, telefone) !== 'sim') { parecido = cliente; if (!nome && !mesmoFone(cliente.telefone, telefone)) nome = cliente.nome; cliente = null; } }; solta();
   // dia e hora: "faz 2 dias" e "há 3 horas" contam o passado, não marcam nada
   const limpo = t.replace(/(?:^|\s)(?:h[aá]|faz|tem|uns|umas)\s+(?:uns |umas )?\d+\s*(?:dias?|horas?|h|semanas?|meses|m[eê]s|anos?)(?=[\s,.!?]|$)/giu, ' ').replace(/r\$\s*[\d.,]+/gi, ' ').replace(/[?!()]/g, ' ').replace(/\s+/g, ' ');
   const q = lerServico('serviço ' + limpo, base, [], []), achou = q.erro == null ? q : { dia: H, hora: '', semDia: true }; let dia = achou.dia, passou = false; if (dia < H) { dia = H; passou = !achou.semDia; } if (achou.semDia) dia = H;
@@ -45,8 +45,8 @@ export function lerConversa(texto, H, clientes = [], animais = []) {
   // o que é: a primeira frase que pede alguma coisa, sem o "oi, tudo bem" e sem o "eu queria"
   const frases = t.split(/[\n.!?;]+/).map((x) => x.replace(/^[\s,:-]+/, '').replace(OI, '').trim()).filter((x) => x.length > 2 && !/^(?:obrigad|valeu|ok|bjs?|att|grat[oa]|quanto (?:fica|custa|sai)$)/i.test(x)), f1 = frases.find((x) => QUER.test(liso(x))) || frases[0] || '';
   let oq = f1.replace(/(?<=.{6})[\s,]+quanto (?:fica|custa|sai|[eé])(?=[\s,]|$).*$/iu, '').replace(VEM, '').replace(PEDE, ''); if (oq.length < 3) oq = f1; const s = oq ? lerServico(oq, base, cliente ? [cliente] : [], animais) : { erro: 1 }; oq = (s.erro == null ? s.texto : oq).replace(/\s+/g, ' ').replace(/[\s,:-]+$/, ''); oq = encurta(oq.replace(/\s+(?:ou|e)$/i, '').replace(/\s+(?:de|na|no|a|pela|pelo)\s+(?:manh[aã]|tarde|noite)$/iu, ''), 110);
-  if (!cliente && !nome && s.nome) nome = s.nome; if (!cliente && s.cliente) cliente = s.cliente; solta();
-  return { texto: oq ? oq[0].toUpperCase() + oq.slice(1) : '', cliente, nome: cliente ? '' : nome, telefone, parecido, talvez: !!cliente && !!telefone && mesmoFone(cliente.telefone, telefone) === 'talvez', endereco, dia, hora: passou ? '' : achou.hora, semDia: !!achou.semDia, passou, duvida: dias.size > 1, original: original.slice(0, 3900) };
+  if (!cliente && !nome && s.nome) nome = s.nome; if (!cliente && !parecido && s.cliente) { cliente = s.cliente; solta(); }
+  return { texto: oq ? oq[0].toUpperCase() + oq.slice(1) : '', cliente, nome: cliente ? '' : nome, telefone, parecido, endereco, dia, hora: passou ? '' : achou.hora, semDia: !!achou.semDia, passou, duvida: dias.size > 1, original: original.slice(0, 3900) };
 }
 // a resposta pronta para o cliente
 export function confirmacao({ nome, texto, quando, hora, endereco, empresa }) {
