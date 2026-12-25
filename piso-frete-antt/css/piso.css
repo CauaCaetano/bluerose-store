@@ -157,3 +157,5 @@ body.pf .pf-lista.pf-lista2 li > a, body.pf .pf-lista.pf-lista2 li > a:hover { t
 @media (min-width: 900px) { #form-calc { grid-template-columns: repeat(3, 1fr); } #form-calc label { align-content: space-between; } #form-calc label.pf-check { align-content: start; } }
 #res, #res-abaixo { scroll-margin-top: 90px; }
 .pf-obs{margin:14px 0 0}
+
+.pf-ciot p{margin:0 0 10px}.pf-ciot p:last-child{margin-bottom:0}.pf-ciot>.btn{margin-top:8px}

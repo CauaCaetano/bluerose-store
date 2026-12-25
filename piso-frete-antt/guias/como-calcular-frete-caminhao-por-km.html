@@ -5,15 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frete por km em 2026: tabela e como calcular</title>
-<meta name="description" content="Piso da ANTT por km rodado, por distância e número de eixos. Viagem curta paga mais por km, porque a carga e a descarga custam igual.">
+<title>Frete por km: calcule quanto cobrar pela viagem em 2026</title>
+<meta name="description" content="Digite distância, eixos e carga e veja o valor mínimo por km. Se já ofereceram um preço, a conta mostra se está abaixo do piso da ANTT e quanto falta.">
 <link rel="canonical" href="https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km">
 <meta name="theme-color" content="#101b36">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Blue Rose Express">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Frete por km em 2026: tabela e como calcular">
-<meta property="og:description" content="Piso da ANTT por km rodado, por distância e número de eixos. Viagem curta paga mais por km, porque a carga e a descarga custam igual.">
+<meta property="og:title" content="Frete por km: calcule quanto cobrar pela viagem em 2026">
+<meta property="og:description" content="Digite distância, eixos e carga e veja o valor mínimo por km. Se já ofereceram um preço, a conta mostra se está abaixo do piso da ANTT e quanto falta.">
 <meta property="og:url" content="https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km">
 <link rel="icon" href="../../favicon.ico?v=3" sizes="48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="../../img/favicon-96.png?v=3">
@@ -23,9 +23,10 @@
 <link rel="stylesheet" href="../../css/creme.css?v=2">
 <link rel="stylesheet" href="../../css/areia.css?v=4">
 <link rel="stylesheet" href="../../css/tinta.css?v=17">
-<link rel="stylesheet" href="../css/piso.css?v=25132">
+<link rel="stylesheet" href="../css/piso.css?v=25133">
+<script src="../js/por-km.js?v=1" defer></script>
 <script src="../js/alerta.js?v=1" defer></script>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "Frete por km em 2026: tabela e como calcular", "description": "Piso da ANTT por km rodado, por distância e número de eixos. Viagem curta paga mais por km, porque a carga e a descarga custam igual.", "inLanguage": "pt-BR", "mainEntityOfPage": "https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km", "datePublished": "2026-12-08", "dateModified": "2026-12-25", "author": {"@id": "https://bluerose-store.com/#blue-rose"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Piso mínimo de frete ANTT", "item": "https://bluerose-store.com/piso-frete-antt/"}, {"@type": "ListItem", "position": 3, "name": "Guias", "item": "https://bluerose-store.com/piso-frete-antt/guias/"}, {"@type": "ListItem", "position": 4, "name": "Como calcular frete de caminhão por km", "item": "https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual é o valor do km rodado de caminhão em 2026?", "acceptedAnswer": {"@type": "Answer", "text": "Na carga geral com 6 eixos, o piso vai de R$ 14,25 por km em 100 km a R$ 7,87 em 2.000 km. Outras cargas e eixos têm outro valor."}}, {"@type": "Question", "name": "Como calcular o frete por km?", "acceptedAnswer": {"@type": "Answer", "text": "Multiplique a distância pelo valor do km da tabela da ANTT e some o valor fixo de carga e descarga."}}, {"@type": "Question", "name": "Por que a viagem curta custa mais por km?", "acceptedAnswer": {"@type": "Answer", "text": "Porque carregar e descarregar leva o mesmo tempo. Esse valor fixo se divide por menos quilômetros."}}, {"@type": "Question", "name": "O pedágio entra na conta do piso?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O pedágio é pago à parte por quem contrata."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "Frete por km em 2026: tabela e como calcular", "description": "Digite distância, eixos e carga e veja o valor mínimo por km. Se já ofereceram um preço, a conta mostra se está abaixo do piso da ANTT e quanto falta.", "inLanguage": "pt-BR", "mainEntityOfPage": "https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km", "datePublished": "2026-12-08", "dateModified": "2026-12-25", "author": {"@id": "https://bluerose-store.com/#blue-rose"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Piso mínimo de frete ANTT", "item": "https://bluerose-store.com/piso-frete-antt/"}, {"@type": "ListItem", "position": 3, "name": "Guias", "item": "https://bluerose-store.com/piso-frete-antt/guias/"}, {"@type": "ListItem", "position": 4, "name": "Como calcular frete de caminhão por km", "item": "https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual é o valor do km rodado de caminhão em 2026?", "acceptedAnswer": {"@type": "Answer", "text": "Na carga geral com 6 eixos, o piso vai de R$ 14,25 por km em 100 km a R$ 7,87 em 2.000 km. Outras cargas e eixos têm outro valor."}}, {"@type": "Question", "name": "Como calcular o frete por km?", "acceptedAnswer": {"@type": "Answer", "text": "Multiplique a distância pelo valor do km da tabela da ANTT e some o valor fixo de carga e descarga."}}, {"@type": "Question", "name": "Por que a viagem curta custa mais por km?", "acceptedAnswer": {"@type": "Answer", "text": "Porque carregar e descarregar leva o mesmo tempo. Esse valor fixo se divide por menos quilômetros."}}, {"@type": "Question", "name": "O pedágio entra na conta do piso?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O pedágio é pago à parte por quem contrata."}}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
 </head>
@@ -56,7 +57,16 @@
   <section class="wrap pf-hero">
     <nav class="pf-mig" aria-label="Você está em"><a href="../">Piso mínimo de frete ANTT</a> › <a href="./">Guias</a></nav>
     <h1>Quanto cobrar de frete por km</h1>
-    <p class="pf-sub">Depende da distância. Carga geral em carreta de 6 eixos: piso de <b>R$&nbsp;14,25 por km</b> em 100&nbsp;km e de <b>R$&nbsp;8,21</b> em 1.000&nbsp;km. <a href="../">Calcule a sua viagem</a>.</p>
+    <p class="pf-sub">Depende da distância. Carga geral em carreta de 6 eixos: piso de <b>R$&nbsp;14,25 por km</b> em 100&nbsp;km e de <b>R$&nbsp;8,21</b> em 1.000&nbsp;km. Calcule a sua:</p>
+    <form class="pf-form" id="km-form" novalidate>
+      <label for="km">Distância da viagem, em km<input id="km" name="km" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="600"></label>
+      <label for="eixos">Eixos, com os suspensos<select id="eixos" name="eixos"><option value="2">2 eixos</option><option value="3">3 eixos</option><option value="4">4 eixos</option><option value="5">5 eixos</option><option value="6" selected>6 eixos</option><option value="7">7 eixos</option><option value="9">9 eixos</option></select></label>
+      <label for="carga">Carga<select id="carga" name="carga"><option value="granel_solido">Granel sólido</option><option value="granel_liquido">Granel líquido</option><option value="frigorificada">Frigorificada ou aquecida</option><option value="conteinerizada">Conteinerizada</option><option value="carga_geral" selected>Carga geral</option><option value="neogranel">Neogranel</option><option value="perigosa_granel_solido">Perigosa (granel sólido)</option><option value="perigosa_granel_liquido">Perigosa (granel líquido)</option><option value="perigosa_frigorificada">Perigosa (frigorificada ou aquecida)</option><option value="perigosa_conteinerizada">Perigosa (conteinerizada)</option><option value="perigosa_carga_geral">Perigosa (carga geral)</option><option value="granel_pressurizada">Carga granel pressurizada</option></select></label>
+      <label for="valor">Quanto ofereceram (opcional)<input id="valor" name="valor" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="7,50"></label>
+      <label for="modo">Esse valor é<select id="modo" name="modo"><option value="km">Por km</option><option value="viagem">Pela viagem inteira</option></select></label>
+      <button class="btn btn-primary pf-bt" type="submit">Calcular por km</button>
+    </form>
+    <div class="pf-ciot" id="km-res" aria-live="polite" hidden></div>
   </section>
   <section class="wrap pf-sec pf-txt">
     <h2>Piso por km, carga geral</h2>
