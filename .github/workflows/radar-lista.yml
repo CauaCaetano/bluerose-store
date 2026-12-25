@@ -1,0 +1,41 @@
+name: Atualiza a lista do Radar
+# De segunda a sexta, grava no HTML as empresas publicadas (ferramentas/radar-lista.mjs) e publica só se mudou.
+# Usa a mesma consulta pública do site. Plano grátis do GitHub Actions (repositório público), sem segredo nenhum.
+on:
+  schedule:
+    - cron: '40 13 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write  # gravar a lista nova no main
+  actions: write   # só para disparar pages.yml
+concurrency:
+  group: radar-lista
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Consulta e grava a lista
+        run: node ferramentas/radar-lista.mjs
+      - name: Grava se mudou
+        id: grava
+        run: |
+          if git diff --quiet -- radar-recuperacao-judicial/; then
+            echo "Lista igual."; echo "mudou=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add radar-recuperacao-judicial/
+          git commit -m "Radar: lista atualizada ($(date -u +%Y-%m-%d))"
+          git push
+          echo "mudou=1" >> "$GITHUB_OUTPUT"
+      - name: Publica o site
+        if: steps.grava.outputs.mudou == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

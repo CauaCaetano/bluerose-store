@@ -24,6 +24,7 @@ async function busca(uf) {
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const porData = (a, b) => String(b.data).localeCompare(String(a.data));
 const todas = F.limpar([await busca(''), ...await Promise.all(UFS.map(busca))].flat().filter(r => r.situacao_nome)).sort(porData);
+if (todas.length < 200) { console.error('Só ' + todas.length + ' empresas: parece falha na consulta. Nada foi gravado.'); process.exit(1); }
 const campos = ['data', 'uf', 'empresa', 'cnpj', 'processo', 'tipo_evento', 'razao_social'];
 writeFileSync(R + 'confirmadas.json', '[\n' + todas.map(r => JSON.stringify(Object.fromEntries(campos.map(c => [c, r[c] ?? null])))).join(',\n') + '\n]\n');
 const paginas = [R + 'index.html', R + 'lista-2026.html', ...['uf', 'setor'].flatMap(d => readdirSync(R + d).filter(f => f.endsWith('.html')).map(f => R + d + '/' + f))];
