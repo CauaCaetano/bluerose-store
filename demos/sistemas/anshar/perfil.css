@@ -54,3 +54,5 @@ body.pf-uma-unidade label:has(> [name=unidade_id]), body.pf-uma-unidade label:ha
 
 .qz-falta { background: #fff; border: 2px solid var(--azul); border-radius: var(--r); padding: 16px; margin: 18px 0; display: grid; gap: 8px; } .qz-falta > * { margin: 0; } .qz-falta label { font-weight: 600; }
 .qz-falta textarea { width: 100%; box-sizing: border-box; font: inherit; } .qz-falta .bt { justify-self: start; min-height: 46px; display: inline-flex; align-items: center; gap: 8px; }
+
+.pf-avisos { margin-top: 14px; } .pf-avbt { display: flex; align-items: center; gap: 8px; width: 100%; border-color: var(--verm); color: var(--verm); font-weight: 700; } .pf-avbt span { flex: 1; text-align: left; } .pf-avbt + * { margin-top: 12px; }

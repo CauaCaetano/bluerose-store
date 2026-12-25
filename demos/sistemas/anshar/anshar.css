@@ -154,7 +154,7 @@ table { border-collapse: collapse; width: 100%; } th { text-align: left; font-si
 .duas aside h2 { font-size: 1.0625rem; margin-bottom: 8px; } .falta-p { list-style: none; margin: 0 0 18px; padding: 0; background: #fff; border: 1px solid var(--linha); } .falta-p li { display: flex; gap: 10px; align-items: center; padding: 9px 14px; } .falta-p li + li { border-top: 1px solid var(--linha-2); } .falta-p .ico { flex: none; color: #1d6b45; } .falta-p .nao { color: var(--cinza); } .falta-p .nao .ico { color: #6b7690; }
 .rapida { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; } .rapida input { margin: 0; flex: 1 0 100%; min-width: 0; } .rapida select { margin: 0; flex: 1; min-width: 0; } .por-pessoa { width: 100%; } .por-pessoa button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: none; text-align: left; } .por-pessoa button span:nth-child(2) { flex: 1; min-width: 0; } .por-pessoa button:hover b { text-decoration: underline; } .por-pessoa small { display: block; color: var(--cinza); } .por-pessoa li { padding: 0 !important; } .por-pessoa [aria-pressed=true] b { color: var(--azul); }
 .notas-c summary { padding: 8px 0; color: var(--azul); font-weight: 600; cursor: pointer; } .notas-c > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; } .notas-c label { margin: 0; }
-.tres-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; margin-bottom: 16px; background: var(--linha); border: 1px solid var(--linha); } .tres-n div { padding: 12px 16px; background: #fff; } .tres-n b { display: block; font-size: 1.25rem; } .tres-n span { color: var(--cinza); font-size: .875rem; }
+.tres-n { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: 16px; background: var(--linha); border: 1px solid var(--linha); } .tres-n > div { flex: 1 1 170px; } .tres-n div { padding: 12px 16px; background: #fff; } .tres-n b { display: block; font-size: 1.25rem; } .tres-n span { color: var(--cinza); font-size: .875rem; }
 @media (max-width: 1100px) { .duas { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .rapida { flex-wrap: wrap; } .rapida input { flex-basis: 100%; } .rapida select { flex: 1; width: auto; } .lojas { grid-template-columns: minmax(0, 1fr); } }
 
@@ -242,3 +242,5 @@ main.abre output { display: block; margin-top: 10px; font-variant-numeric: tabul
 @media (max-width: 360px) { .desc-2 { flex-wrap: wrap; justify-content: flex-end; } }
 
 @media (max-width: 760px) { main .tab .link, main td .link { min-height: 36px; padding-top: 6px; padding-bottom: 6px; } }
+.prod small small { display: block; }
+@media (max-width: 400px) { .tres-n > div { flex-basis: 140px; } }

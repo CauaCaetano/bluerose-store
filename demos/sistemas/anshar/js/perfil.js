@@ -144,7 +144,7 @@ const NUM = {
   estoqueBaixo: () => { const n = acabando().length; return [n, 'produtos acabando', n > 0, 'itens?f=acabando', 'estoque']; },
   fiado: () => [brl(S.D.pedidos.filter((p) => p.etapa === 'concluido' && Number(p.total) > Number(p.pago)).reduce((a, p) => a + Number(p.total) - Number(p.pago), 0)), 'fiado para receber', 0, 'clientes?f=devendo', 'vendas'],
   aplicacoesHoje: () => { const n = S.D.pedidos.filter((p) => vivo(p) && diaDe(p.agendado) === hoje()).length; return [n, n === 1 ? 'aplicação hoje' : 'aplicações hoje', 0, 'aplicacoes?f=hoje', 'servicos']; },
-  retornosVencendo: () => { const n = (S.perfilD?.dedet?.retornos || []).filter((r) => ['aberto', 'avisado'].includes(r.situacao) && r.data <= maisDias(hoje(), 15)).length; return [n, n === 1 ? 'retorno vencendo em 15 dias' : 'retornos vencendo em 15 dias', n > 0, 'dedet-retornos', 'servicos']; },
+  retornosVencendo: () => { const n = (S.perfilD?.dedet?.retornos || []).filter((r) => ['aberto', 'avisado', 'sem_resposta'].includes(r.situacao) && r.data <= maisDias(hoje(), 15)).length; return [n, n === 1 ? 'retorno vencido ou a vencer' : 'retornos vencidos ou a vencer', n > 0, 'dedet-retornos', 'servicos']; },
   certificadosVencendo: () => { const h = hoje(), n = (S.perfilD?.dedet?.aplicacoes || []).filter((a) => a.garantia_ate && a.garantia_ate >= h && a.garantia_ate <= maisDias(h, 30)).length; return [n, n === 1 ? 'certificado vencendo em 30 dias' : 'certificados vencendo em 30 dias', 0, 'aplicacoes?f=vencendo', 'servicos']; },
   garantiasAbertas: () => { const n = (S.perfilD?.dedet?.aplicacoes || []).filter((a) => a.garantia_ate && a.garantia_ate >= hoje()).length; return [n, n === 1 ? 'garantia aberta' : 'garantias abertas', 0, 'aplicacoes?f=garantia', 'servicos']; },
   orcamentos: () => { const n = S.D.pedidos.filter((p) => p.etapa === 'orcamento').length; return [n, n === 1 ? 'orçamento aberto' : 'orçamentos abertos', 0, 'pedidos?tipo=orcamento', 'vendas'] },
@@ -159,9 +159,9 @@ const fechouPassos = () => { try { return localStorage.getItem('anshar-passos:' 
 export function inicioHTML() {
   const r = R0(); if (!r?.ramo) return ''; const ini = inicioDe(r.ramo), oks = ini.numeros.map((k) => NUM[k]()).filter(([, , , h]) => visivel(h)), at = ini.atalhos.filter(([, h]) => visivel(h.split('?')[0]) && (pode('vender') || !h.startsWith('pedido')));
   const ps = pode('admin') && !fechouPassos() ? passosDe(r.ramo).filter(([, , h]) => visivel(h.split('?')[0])) : [], feitos = ps.filter(([k]) => CONF[k]?.()).length;
-  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2>${r.ramo === 'dedetizacao' ? avisosDedet() : ''}${r.ramo === 'refrigeracao' ? avisosRefri() : ''}${ini.aviso ? `<p class="pf-aviso">${esc(ini.aviso)}</p>` : ''}<ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
-    ${at.length ? `<nav class="pf-cria" aria-label="Criar">${at.map(([t, h, a]) => `<a class="bt ${t.startsWith('Nov') || t === 'Vender' || t.startsWith('Receber') ? 'bt-pri' : ''}" href="${leva(h.replace('{hoje}', hoje()), a)}">${ico(t.startsWith('Nov') || t.startsWith('Receber') ? 'mais' : 'seta')}${esc(t)}</a>`).join('')}</nav>` : ''}</section>
-    ${ps.length ? `<section class="bloco-p pf-passos"><h2>Primeiros passos <span>${feitos} de ${ps.length}</span></h2><progress max="${ps.length}" value="${feitos}" aria-label="Primeiros passos feitos"></progress><ol>${ps.map(([k, t, h]) => { const ok = CONF[k]?.(); return `<li class="${ok ? 'feito' : ''}">${ico(ok ? 'ok' : 'mais')}${ok ? `<span>${esc(t)}</span>` : `<a href="${leva(h, h.startsWith('ajustes') ? 'admin' : h.startsWith('item') || h === 'entrada' ? 'estoque' : h === 'venda' ? 'vendas' : 'servicos')}">${esc(t)}</a>`}</li>`; }).join('')}</ol><button type="button" class="link" data-a="pfPassos">${feitos === ps.length ? 'Tudo feito, tirar daqui' : 'Já sei usar, tirar daqui'}</button></section>` : ''}`;
+  return `<section class="bloco-p pf-inicio"><h2>${esc(ini.titulo)}</h2>${ini.aviso ? `<p class="pf-aviso">${esc(ini.aviso)}</p>` : ''}<ul class="pf-nums">${oks.map(([n, t, u, h, a]) => `<li class="${u ? 'urge' : ''}"><a href="${leva(h, a)}"><b>${n}</b><span>${esc(t)}</span></a></li>`).join('')}</ul>
+    ${at.length ? `<nav class="pf-cria" aria-label="Criar">${at.map(([t, h, a]) => `<a class="bt ${t.startsWith('Nov') || t === 'Vender' || t.startsWith('Receber') ? 'bt-pri' : ''}" href="${leva(h.replace('{hoje}', hoje()), a)}">${ico(t.startsWith('Nov') || t.startsWith('Receber') ? 'mais' : 'seta')}${esc(t)}</a>`).join('')}</nav>` : ''}${blocoAvisos(r.ramo)}</section>
+    ${ps.length && !(S.demo && feitos === ps.length) ? `<section class="bloco-p pf-passos"><h2>Primeiros passos <span>${feitos} de ${ps.length}</span></h2><progress max="${ps.length}" value="${feitos}" aria-label="Primeiros passos feitos"></progress><ol>${ps.map(([k, t, h]) => { const ok = CONF[k]?.(); return `<li class="${ok ? 'feito' : ''}">${ico(ok ? 'ok' : 'mais')}${ok ? `<span>${esc(t)}</span>` : `<a href="${leva(h, h.startsWith('ajustes') ? 'admin' : h.startsWith('item') || h === 'entrada' ? 'estoque' : h === 'venda' ? 'vendas' : 'servicos')}">${esc(t)}</a>`}</li>`; }).join('')}</ol><button type="button" class="link" data-a="pfPassos">${feitos === ps.length ? 'Tudo feito, tirar daqui' : 'Já sei usar, tirar daqui'}</button></section>` : ''}`;
 }
 // atalhos antigos do portal (Vender no balcão, Novo pedido...): com o sistema montado, seguem as telas ligadas do perfil
 // e saem quando repetem um atalho do ramo ou o botão de novo da barra de cima (o mesmo endereço não aparece duas vezes)
@@ -170,7 +170,14 @@ export function atalhoServe(area, h) {
   if (!areaVisivel(area) || !visivel(h)) return false;
   return b !== 'pedido/novo' && !inicioDe(r.ramo).atalhos.some(([, x]) => x.split('?')[0] === b);
 }
-export const acoesInicio = { pfPassos() { try { localStorage.setItem('anshar-passos:' + S.espaco, '1'); } catch { /* sem armazenamento */ } desenhar(true); } };
+// avisos do ramo: até 3 ficam abertos; mais que isso, um botão com a conta, para os números e os botões do dia não saírem da tela
+let avAberto = false;
+function blocoAvisos(ramoAtual) {
+  const h = ramoAtual === 'dedetizacao' ? avisosDedet() : ramoAtual === 'refrigeracao' ? avisosRefri() : '', n = (h.match(/<li\b/g) || []).length;
+  if (n <= 3) return h ? `<div class="pf-avisos">${h}</div>` : '';
+  return `<div class="pf-avisos"><button type="button" class="bt pf-avbt" data-a="pfAvisos" aria-expanded="${avAberto}">${ico('sino')}<span>${n} avisos para olhar</span>${avAberto ? 'Fechar' : 'Ver'}</button>${avAberto ? h : ''}</div>`;
+}
+export const acoesInicio = { pfAvisos() { avAberto = !avAberto; desenhar(true); }, pfPassos() { try { localStorage.setItem('anshar-passos:' + S.espaco, '1'); } catch { /* sem armazenamento */ } desenhar(true); } };
 
 // ---------------------------------------------------------------- Administração: montar de novo e telas escondidas
 export function sistemaHTML() {
