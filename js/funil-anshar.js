@@ -32,6 +32,7 @@
     if (cer) { window.addEventListener('certificado-fez', function () { conta('1-fez'); }); window.addEventListener('certificado-imprimiu', function () { conta('2-imprimiu'); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('a[href="anshar#precos"]') : null; if (b) conta('3-testar'); }, true); return; }
     if (ext) { window.addEventListener('extrato-leu', function () { conta('1-leu'); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#ex-levar,#ex-ver') : null; if (b) conta(b.id === 'ex-ver' ? '0-exemplo' : '2-levar'); }, true); return; }
     if (cad) { window.addEventListener('caderno-anotou', function (e) { conta('1-anotou'); if (e.detail >= 5) conta('2-anotou-5'); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#cd-levar') : null; if (b) conta('3-levar'); }, true); return; }
+    var ramo = document.getElementById('ab-ramo'); if (ramo) ramo.addEventListener('change', function () { if (ramo.value) conta('ramo-' + ramo.value); });
     var prova = document.getElementById('prova-t'); if (prova) prova.addEventListener('input', function () { conta('prova-usou'); });
     var ordem = ['telas', 'contas', 'reclamacoes', 'precos', 'dados'], pendente = false;
     var checar = function () {
@@ -42,6 +43,8 @@
     document.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('a,button') : null; if (!b) return;
       var h = b.getAttribute('href') || '';
+      if (b.dataset.dor) { conta('dor-' + b.dataset.dor); return; }
+      if (b.id === 'ab-meu') conta('clique-meus-dados');
       if (b.hasAttribute('data-teste') || b.hasAttribute('data-assinar-app')) conta('clique-teste-' + (b.getAttribute('data-produto') || 'geral').replace(/^.*-/, ''));
       else if (/demos\/sistemas\/anshar/.test(h)) conta('clique-demo');
       else if (/anshar-caderno/.test(h)) conta('clique-caderno');
