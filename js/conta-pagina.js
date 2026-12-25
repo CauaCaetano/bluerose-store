@@ -105,7 +105,7 @@
     else if (a.forma === 'pix' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano' : ' por mês') + ' no Pix · ' + (a.pago_ate >= hojeISO ? 'pago até ' + data(a.pago_ate) + '. Sem cobrança automática: renove com um novo Pix.' : 'venceu em ' + data(a.pago_ate) + '. Pague um novo Pix para continuar usando.'));
     else if (a.forma === 'pix' && a.status === 'pendente') linhas.push('Pix de ' + reais(a.valor) + ' aguardando pagamento. O sistema libera assim que ele entrar.');
     else if (a.tipo !== 'compra' && a.status === 'ativa') linhas.push(reais(a.valor) + (anual(a) ? ' por ano (plano anual)' : ' por mês') + ' · próxima cobrança em ' + data(a.proxima_cobranca));
-    if (a.status === 'cancelada' && !a.brinde) { var ate = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop(); linhas.push(ate ? 'Sem novas cobranças. O acesso continua até ' + data(ate) + '.' : 'Sem novas cobranças.'); }
+    if (a.status === 'cancelada' && !a.brinde) { var ate = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop(); linhas.push(!ate ? 'Sem novas cobranças.' : ate < hojeISO ? 'O acesso terminou em ' + data(ate) + '. Assine de novo para voltar a usar.' : 'Sem novas cobranças. O acesso continua até ' + data(ate) + '.'); }
     if (a.tipo === 'compra') linhas.push(a.status === 'paga' ? 'Entrada de ' + reais(a.valor) + ' paga. Em até 1 dia útil entramos em contato para a implantação.' : 'Entrada de ' + reais(a.valor) + '.');
     if (a.motivo) linhas.push(a.motivo);
     var fim = [a.teste_ate, a.pago_ate].filter(Boolean).sort().pop();
@@ -128,8 +128,9 @@
     var tk = pode && TOKENS[a.app] && !tokenMostrado[a.app] ? TOKENS[a.app] : null; if (tk) tokenMostrado[a.app] = true;
     var token = tk ? '<div class="conta-token"><small>Token de dono</small><code>' + esc(tk.token) + '</code><span>' + (tk.ativado ? 'Já ativado em ' + data(tk.ativado) + '. Não precisa usar de novo.' : 'Use uma vez, ao criar a sua empresa no sistema. Não compartilhe: a equipe entra pelos convites.') + '</span></div>' : '';
     return '<article data-busca="' + esc(normal((a.nome || '') + ' ' + (CAT[a.app] ? CAT[a.app][0] : ''))) + '" class="conta-item' + (foto ? ' com-foto' : '') + apagado + '">' + foto + '<div class="conta-item-corpo"><div class="conta-item-cab"><div class="conta-item-titulo">' + mini + '<div><small>' + esc(a.brinde ? 'Brinde' : NOMES[a.tipo] || a.tipo) + ' · desde ' + data(a.criado) + '</small><h3>' + esc(nomeSis) + '</h3></div></div>' + etiqueta(a) + '</div>' +
-      barraTeste(a) + (linhas.length ? '<p>' + linhas.map(esc).join('<br>') + '</p>' : '') + token + (pode ? '<p class="conta-ajuda">' + 'Prefere como programa? <a href="' + appUrl(a.app) + '?instalar=1">Instale no computador ou no celular</a>: ganha ícone e abre em janela própria. ' + 'Ficou alguma dúvida? Escreva para <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>: respondemos em até 1 dia útil e marcamos uma ajuda.</p>' : '') + '<div class="conta-item-bt">' + abrir + assinar + pixBt + cancelar + '</div></div></article>';
+      barraTeste(a) + (linhas.length ? '<p>' + linhas.map(esc).join('<br>') + '</p>' : '') + token + '<div class="conta-item-bt">' + abrir + assinar + pixBt + cancelar + '</div>' + (pode ? '<p class="conta-ajuda">' + '<a href="' + appUrl(a.app) + '?instalar=1">Instalar no computador ou no celular</a>: ganha ícone e abre em janela própria. Dúvida? Escreva para <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</p>' : '') + '</div></article>';
   }
+  var POUCOS = 4; // até aqui os sistemas aparecem abertos, sem pasta nem busca
   function mostrarResumo(l) {
     if (!resumo) return;
     var ativos = l.filter(function (a) { return ['teste', 'ativa', 'paga'].indexOf(a.status) >= 0; });
@@ -137,7 +138,7 @@
       .map(function (a) { return { quando: a.forma === 'pix' ? '' : a.proxima_cobranca || a.teste_ate, valor: a.valor }; }).filter(function (x) { return x.quando; })
       .sort(function (x, y) { return String(x.quando).localeCompare(String(y.quando)); });
     var mensal = l.filter(function (a) { return a.tipo !== 'compra' && a.status === 'ativa'; }).reduce(function (s, a) { return s + Number(a.valor || 0) / (anual(a) ? 12 : 1); }, 0);
-    if (!l.length) { resumo.hidden = true; return; }
+    if (l.length <= POUCOS) { resumo.hidden = true; return; } // com poucos sistemas, o cartão de cada um já diz tudo
     resumo.innerHTML =
       '<div><small>Sistemas liberados</small><b>' + ativos.length + '</b><span>' + (l.filter(function (a) { return a.status === 'teste'; }).length ? l.filter(function (a) { return a.status === 'teste'; }).length + ' em teste grátis' : 'prontos para usar') + '</span></div>' +
       '<div><small>Próxima cobrança</small><b>' + (cobrancas[0] ? data(cobrancas[0].quando) : '—') + '</b><span>' + (cobrancas[0] ? reais(cobrancas[0].valor) : 'nenhuma agendada') + '</span></div>' +
@@ -218,8 +219,8 @@
       mostrarResumo(l);
       meusApps = {}; l.forEach(function (x) { if (x.app && ['teste', 'ativa', 'paga', 'pendente'].indexOf(x.status) >= 0) meusApps[x.app] = 1; });
       if (!doCache) indicacao();
-      raiz.innerHTML = aviso + (doCache ? '<div class="conta-aviso" data-aviso-cache>Atualizando a lista…</div>' : '') + busca() + (l.length ? '<details class="conta-pasta" id="conta-pasta"' + (termo || pastaAberta() ? ' open' : '') + '><summary><span class="conta-pasta-ico" aria-hidden="true"></span><span class="conta-titulo">Sistemas</span><span class="conta-pasta-n">' + l.length + '</span></summary><div class="conta-pasta-corpo">' + l.map(cartao).join('') + '</div></details>' :
-        '<div class="conta-vazio"><div class="conta-vazio-fotos" aria-hidden="true"><img src="img/sistemas/crm.webp?v=11" alt="" loading="lazy"><img src="img/sistemas/agenda.webp?v=12" alt="" loading="lazy"><img src="img/sistemas/financeiro.webp?v=11" alt="" loading="lazy"></div><h3>Você ainda não tem assinaturas</h3><p>Escolha um dos sistemas, veja a demonstração e assine pelo botão Pague aqui.</p><a class="btn btn-primary" href="sistemas.html">Ver os sistemas</a></div>');
+      raiz.innerHTML = aviso + (doCache ? '<div class="conta-aviso" data-aviso-cache>Atualizando a lista…</div>' : '') + (l.length > POUCOS ? busca() : '') + (l.length && l.length <= POUCOS ? l.map(cartao).join('') : l.length ? '<details class="conta-pasta" id="conta-pasta"' + (termo || pastaAberta() ? ' open' : '') + '><summary><span class="conta-pasta-ico" aria-hidden="true"></span><span class="conta-titulo">Sistemas</span><span class="conta-pasta-n">' + l.length + '</span></summary><div class="conta-pasta-corpo">' + l.map(cartao).join('') + '</div></details>' :
+        '<div class="conta-vazio"><h3>Você ainda não tem um sistema</h3><p>Escolha um. O teste é grátis, e ele aparece aqui para você abrir quando quiser.</p>' + [['Anshar', 'Clientes, agenda, vendas, estoque e dinheiro da empresa.', '/anshar#precos', 'Testar 30 dias grátis'], ['Jano', 'Agenda de quem trabalha com hora marcada.', '/jano#precos', 'Testar 7 dias grátis'], ['Hersa', 'Aplicações, relatórios e cobrança de drone agrícola.', '/hersa#preco', 'Testar 7 dias grátis'], ['Auditor de Margem', 'Mostra em quais vendas do Mercado Livre e da Shopee você perde dinheiro.', '/auditor-margem/', 'Analisar uma planilha']].map(function (s) { return '<div class="conta-busca-item"><b>' + s[0] + '</b><span>' + s[1] + '</span><a class="btn btn-primary" href="' + s[2] + '">' + s[3] + '</a></div>'; }).join('') + '</div>');
       if (termo) filtrar();
     }
   }
