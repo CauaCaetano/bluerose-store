@@ -114,7 +114,15 @@
   }
   /* CIDE-Digital (Lei 15.588/2026): 5% sobre a comissão; repasse inteiro é hipótese, ninguém publicou tabela */
   function cide(mes, com, preco) { var c = com / 100, a = cent(mes * c * 0.05); return { comissao: cent(mes * c), mes: a, venda: cent(preco * c * 0.05), subir: Math.ceil(preco * c * 0.05 / (1 - c * 1.05) * 100 - 1e-6) / 100, nova: Math.round(com * 105) / 100 }; }
-  var API = { catalogo: catalogo, cide: cide, kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function comissao(preco, un, cobrada, tipo, certa) {
+    var t = cent(preco * un), p = cobrada / t * 100, lo = certa || (tipo === 'classico' ? 10 : 15), hi = certa || (tipo === 'classico' ? 14 : 19), max = cent(t * hi / 100), min = cent(t * lo / 100);
+    return { total: t, pct: p, max: max, min: min, amais: cent(cobrada - max), ok: cobrada <= max + 0.02 && cobrada >= min - 0.02, menos: cobrada < min - 0.02 };
+  }
+  function sobra(v) {
+    var c = cent(v.preco * v.comissao / 100), i = cent(v.preco * v.imposto / 100), a = cent(v.preco * v.anuncio / 100), s = cent(v.preco - v.custo - c - v.envio - i - v.embalagem), livre = 1 - (v.comissao + v.imposto) / 100;
+    return { comissao: c, imposto: i, anuncio: a, antes: s, depois: cent(s - a), pctAntes: s / v.preco * 100, pct: cent(s - a) / v.preco * 100, piso: livre > 0 ? Math.ceil((v.custo + v.envio + v.embalagem) / livre * 100 - 1e-6) / 100 : 0 };
+  }
+  var API = { comissao: comissao, sobra: sobra, catalogo: catalogo, cide: cide, kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -418,10 +426,47 @@
     p('É uma simulação. Nenhuma plataforma publicou a tabela nova.');
     auditor('Guarde a planilha de março. O Auditor lê e mostra, venda por venda, a comissão que cobraram.');
   }
+  function comi() {
+    var a = num(E.preco.value), u = opc(E.unidades) || 1, c = num(E.cobrada.value), k = opc(E.certa), t = E.tipo.value, nome = t === 'classico' ? 'Clássico' : 'Premium';
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço de uma unidade. Exemplo: 89,90');
+    if (!(u >= 1 && u <= 1000)) return erro(E.unidades, 'Escreva quantas unidades foram na venda, ou deixe vazio.');
+    if (!(c > 0)) return erro(E.cobrada, 'Escreva a tarifa de venda cobrada, sem o envio. Exemplo: 12,59');
+    if (k && !(k >= 5 && k <= 25)) return erro(E.certa, 'Escreva o percentual que aparece no anúncio. Exemplo: 14. Ou deixe vazio.');
+    var x = comissao(a, u, c, t, k), venda = u > 1 ? u + ' unidades, ' + R(x.total) : R(x.total);
+    if (x.ok) {
+      p('A comissão está certa', 'h3');
+      p(R(c) + ' em ' + venda + ' dá ' + pct(x.pct) + '. ' + (k ? 'É o percentual do seu anúncio.' : 'Cabe no ' + nome + ', que vai de ' + (t === 'classico' ? '10% a 14%' : '15% a 19%') + '. Para ter certeza, ponha o percentual que aparece na edição do anúncio.'));
+    } else if (x.menos) {
+      p('Cobraram menos que o esperado', 'h3');
+      p('Deu ' + pct(x.pct) + '. Pode ser uma redução por tempo limitado ou um anúncio que mudou de tipo. Refaça a conta de margem com o percentual normal, porque ele pode voltar.');
+    } else {
+      p('Cobraram ' + R(x.amais) + ' acima do esperado', 'h3');
+      p(R(c) + ' em ' + venda + ' dá ' + pct(x.pct) + '. O ' + (k ? 'percentual do anúncio é ' + pct(k) : nome + ' vai até ' + (t === 'classico' ? '14%' : '19%')) + ', ou ' + R(x.max) + '.');
+      if (!k && t === 'classico' && x.pct <= 19.1) p('Esse percentual é de Premium. Veja no histórico do anúncio se o tipo mudou antes de reclamar.');
+      if (a < 79) p('No Flex e no envio próprio, item abaixo de R$ 79 paga também um valor fixo por unidade. Se foi o caso desta venda, a diferença pode ser ele.');
+      texto('Olá. Na venda [número], de [data], o produto custou ' + R(x.total) + ' e a tarifa de venda cobrada foi ' + R(c) + ', ou ' + pct(x.pct) + '. ' + (k ? 'O percentual do anúncio é ' + pct(k) : 'O anúncio era ' + nome + ', com comissão de até ' + (t === 'classico' ? '14%' : '19%')) + '. Peço que me informem o que compõe a cobrança e devolvam a diferença de ' + R(x.amais) + ', se não houver outro custo.');
+    }
+    auditor('Uma venda é fácil. O Auditor faz essa conta em todas as vendas da planilha.');
+  }
+  function sob() {
+    var v = {}, C = [['preco', 'Escreva o preço de venda. Exemplo: 89,90'], ['custo', 'Escreva quanto o produto custa para você. Exemplo: 32,00'], ['comissao', 'Escreva a comissão, em %. Exemplo: 14'], ['envio', 'Escreva quanto paga de envio. Se não paga, ponha 0.']], i;
+    for (i = 0; i < 4; i++) { v[C[i][0]] = E[C[i][0]].value.trim() ? num(E[C[i][0]].value) : NaN; if (!(i === 3 ? v.envio >= 0 : v[C[i][0]] > 0)) return erro(E[C[i][0]], C[i][1]); }
+    if (v.comissao > 40) return erro(E.comissao, C[2][1]);
+    v.imposto = opc(E.imposto); v.embalagem = opc(E.embalagem); v.anuncio = opc(E.anuncio);
+    if (!(v.imposto >= 0 && v.imposto < 50)) return erro(E.imposto, 'Escreva o imposto em %, de 0 a 49, ou deixe vazio.');
+    if (!(v.embalagem >= 0)) return erro(E.embalagem, 'Escreva quanto custa a embalagem, ou deixe vazio.');
+    if (!(v.anuncio >= 0 && v.anuncio < 100)) return erro(E.anuncio, 'Escreva quanto do preço vai em anúncio, em %, ou deixe vazio.');
+    var x = sobra(v);
+    p(x.depois > 0 ? 'Sobram ' + R(x.depois) + ', ou ' + pct(x.pct) + ' do preço' : x.depois < 0 ? 'Você perde ' + R(-x.depois) + ' em cada venda' : 'Não sobra nada nesta venda', 'h3');
+    p('Saem ' + R(v.custo) + ' do produto, ' + R(x.comissao) + ' de comissão, ' + R(v.envio) + ' de envio, ' + R(x.imposto) + ' de imposto, ' + R(v.embalagem) + ' de embalagem e ' + R(x.anuncio) + ' de anúncio.');
+    if (x.antes > 0) p('O anúncio pode gastar até ' + pct(x.pctAntes) + ' do preço. Passou disso, a venda dá prejuízo.');
+    p('Sem anúncio, o menor preço que não dá prejuízo fica perto de ' + R(x.piso) + '.' + (v.envio > 0 ? ' O envio muda com o preço: confira de novo antes de trocar.' : ''));
+    auditor('Essa é a conta de um produto. O Auditor lê a planilha e mostra a sobra de cada anúncio do mês.');
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits, catalogo: cata, cide: imp })[tipo]();
+    ({ comissao: comi, sobra: sob, reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits, catalogo: cata, cide: imp })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
