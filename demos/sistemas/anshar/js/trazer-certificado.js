@@ -13,8 +13,8 @@ const le = () => { try { const x = JSON.parse(localStorage.getItem(K) || 'null')
 const grava = (x) => { try { localStorage.setItem(K, JSON.stringify(x)); } catch { /* ok */ } };
 export const certGuardado = () => {
   const g = le(), eu = S.ctx?.eu; if (!g || !g.em || g.levei === g.em || S.demo || !eu || !(Date.now() - g.em < 30 * 864e5) ) return null;
-  const meus = (l) => lista(l).filter((x) => !x.dono || x.dono === eu).map((x) => ({ ...x, dono: eu })), minha = g.empresa && typeof g.empresa === 'object' && (!g.empresa.dono || g.empresa.dono === eu);
-  const l = { em: g.em, empresa: minha ? { ...g.empresa, dono: eu } : {}, produtos: meus(g.produtos), clientes: meus(g.clientes) }; grava({ ...g, ...l }); return l.produtos.length || l.clientes.length ? l : null;
+  const meu = (x) => { const d = x.dono || g.dono; return !d || d === eu; }, meus = (l) => lista(l).filter(meu).map((x) => ({ ...x, dono: eu })), minha = g.empresa && typeof g.empresa === 'object' && meu(g.empresa);
+  const l = { em: g.em, empresa: minha ? { ...g.empresa, dono: eu } : {}, produtos: meus(g.produtos), clientes: meus(g.clientes) }; const { dono, ...resto } = g; grava({ ...resto, ...l }); return l.produtos.length || l.clientes.length ? l : null;
 };
 const podeTrazer = () => ramo() === 'dedetizacao' && S.ctx.grava && S.ctx.cargo !== 'tecnico' && pode('vender');
 export const limpaCert = () => { const x = le(); if (x) grava({ feitos: x.feitos, ultimo: x.ultimo }); };
@@ -28,7 +28,7 @@ export async function trazerCert() {
   const g = certGuardado(); if (!g) return desenhar(true); if (!podeTrazer()) throw new Error('O seu cargo não permite cadastrar.');
   const tem = async () => (await lerPainel())?.produtos || [], ja = await tem(), ps = g.produtos.filter((p) => !ja.some((x) => igual(x.nome, t(p.nome, 80)))), emp = daEmpresa(g.empresa), rets = g.clientes.filter(volta), li = (nome, sub) => `<li class="tz-p"><span><b>${esc(nome)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></li>`;
   janela({ titulo: 'Trazer o que você já preencheu', botao: 'Trazer para cá', largo: true,
-    corpo: `${emp.length ? `<p><b>Da sua empresa:</b> ${esc(emp.map((x) => x[3]).join(', '))}.</p>` : ''}${ps.length ? `<p><b>Produtos</b></p><ul class="tz-l">${ps.map((p) => li(p.nome, [p.ativo, p.registro && `registro ${p.registro}`, p.diluicao].filter(Boolean).join(', '))).join('')}</ul>` : ''}${g.clientes.length ? `<p><b>Clientes</b></p><ul class="tz-l">${g.clientes.map((c) => li(c.nome, [c.endereco, volta(c) && `retorno em ${dataBR(c.retorno)}`].filter(Boolean).join(', '))).join('')}</ul>` : ''}<p class="dica">O que já está cadastrado não entra de novo${rets.length ? '. O retorno entra na agenda, no dia certo' : ''}. O certificado que você já entregou não muda.</p>`,
+    corpo: `${emp.length ? `<p><b>Da sua empresa</b></p><ul class="tz-l">${emp.map(([, p, , nome]) => li(p === 'licenca_validade' ? dataBR(g.empresa[p]) : g.empresa[p], nome)).join('')}</ul>` : ''}${ps.length ? `<p><b>Produtos</b></p><ul class="tz-l">${ps.map((p) => li(p.nome, [p.ativo, p.registro && `registro ${p.registro}`, p.diluicao].filter(Boolean).join(', '))).join('')}</ul>` : ''}${g.clientes.length ? `<p><b>Clientes</b></p><ul class="tz-l">${g.clientes.map((c) => li(c.nome, [c.endereco, volta(c) && `retorno em ${dataBR(c.retorno)}`].filter(Boolean).join(', '))).join('')}</ul>` : ''}<p class="dica">O que já está cadastrado não entra de novo${rets.length ? '. O retorno entra na agenda, no dia certo' : ''}. O certificado que você já entregou não muda.</p>`,
     async envia() {
       if (emp.length) await salvarConfig(Object.fromEntries(emp.map(([c, p, n]) => [c, t(g.empresa[p], n)])));
       const agora = await tem(); // lê de novo: se a internet caiu no meio, tentar outra vez não cadastra em dobro
