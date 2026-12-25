@@ -2,10 +2,10 @@
 // Rede primeiro (até ~3 s); sem resposta a tempo, usa a cópia guardada no aparelho.
 // A lista abaixo sai de ferramentas/lista-sw.mjs (rode depois de criar, apagar ou renomear arquivo do app).
 /* LISTA:INICIO gerada por ferramentas/lista-sw.mjs; não edite à mão */
-const CACHE = 'hersa-v5-c06f9ea8';
+const CACHE = 'hersa-v5-287e1837';
 const ARQUIVOS = [
   'app.html',
-  'app.js?v=8',
+  'app.js?v=9',
   'armazem.js',
   'calda.js',
   'canon.js',
@@ -30,7 +30,7 @@ const ARQUIVOS = [
   'financeiro.js',
   'frota.js',
   'geo.js',
-  'hersa.css?v=8',
+  'hersa.css?v=9',
   'importar-voos.js',
   'lacre.js',
   'leaflet/leaflet.css',
@@ -45,6 +45,7 @@ const ARQUIVOS = [
   'regras.js',
   'relatorios.js',
   'sensiveis.js',
+  'tabela-cel.js',
   'telas/_comum.js',
   'telas/_regras.js',
   'telas/agenda.js',

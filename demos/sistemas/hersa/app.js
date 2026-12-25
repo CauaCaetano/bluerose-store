@@ -6,6 +6,7 @@ import * as N from './nucleo.js';
 import { $, $$, esc, abrir, fechar, cab, confirmar, toast, salvar } from './nucleo.js';
 import { ir, mostra } from './telas/roteador.js';
 import './telas/indice.js';
+import './tabela-cel.js';
 import { registrarServidor } from './lacre.js';
 import { registrarServidorMes } from './relatorios.js';
 import { climaRealNaDemo } from './demo-clima.js';

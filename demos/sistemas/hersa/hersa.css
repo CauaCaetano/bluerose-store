@@ -429,3 +429,17 @@ p.caixa { flex-direction: row; align-items: center; }
   .demo-topo { padding: 0 10px; gap: 10px; flex-wrap: wrap; row-gap: 0; }
   .leaflet-touch .leaflet-control-zoom a, .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; }
 }
+
+/* tabela que não cabe na tela do celular: uma ficha por linha (tabela-cel.js) */
+@media screen and (max-width: 820px) {
+  .tabela.fichas, .tabela.fichas tbody, .tabela.fichas tfoot, .tabela.fichas tr { display: block; width: 100%; }
+  .tabela.fichas thead { display: none; }
+  .tabela.fichas tbody tr { border: 1px solid var(--linha); border-radius: 10px; padding: 6px 12px; margin-bottom: 10px; }
+  .tabela.fichas td, .tabela.fichas .num { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; padding: 7px 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .tabela.fichas tbody td + td { border-top: 1px solid var(--linha); }
+  .tabela.fichas td[data-r]::before { content: attr(data-r); flex: none; max-width: 45%; margin-right: auto; text-align: left; color: var(--suave); font-size: .9rem; font-weight: 400; }
+  .tabela.fichas td[data-vazio] { display: none; }
+  .tabela.fichas tbody tr.grupo { background: #EFE8D8; } .tabela.fichas tbody tr.sel { background: #FFF2E3; } .tabela.fichas tbody tr.grupo td, .tabela.fichas tbody tr.sel td { background: none; } .tabela.fichas tbody tr.grupo td { justify-content: flex-start; }
+  .tabela.fichas tfoot tr { background: var(--verde-claro); border-radius: 10px; padding: 6px 12px; }
+  .tabela.fichas tfoot td { background: none; text-align: left; display: block; }
+}
