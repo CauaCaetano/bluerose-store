@@ -26,11 +26,11 @@
     equipe: ['Cada um abre o celular e vê só o que tem para fazer.', 'Ninguém aperta botão? Sem problema: no fim do dia você vê a lista de cada um, marca o que foi feito de uma vez e o resto fica como atrasado, com o nome de quem era.', 'anshar-abre-dia', '#/agenda', 'Ar-condicionado'],
     estoque: ['O estoque baixa a cada venda e fica escrito quem mexeu.', 'Os produtos entram pelas notas dos fornecedores, sem digitar. Você não conta a loja toda: começa só pelos que mais vendem, pelo celular, e o Anshar mostra o que falta e quanto custou.', 'ramos/autopecas', '#/itens', 'Autopeças'],
     fiado: ['Quem te deve, quanto e há quantos dias.', 'Cole a lista do caderno ou a planilha. A cobrança sai escrita, com o seu Pix, para mandar no WhatsApp.', 'anshar-abre-devendo', '#/clientes?f=devendo', 'Distribuidora'],
-    sobra: ['Quanto entrou, quanto saiu e quanto ficou.', 'Já tira nota em outro sistema? No computador, aponte uma vez a pasta das notas e as vendas entram sozinhas. Vende sem nota? Escreva ou fale “vendi 850 hoje”, uma vez por dia.', 'anshar-abre-dinheiro', '#/dinheiro', 'Loja de móveis e eletro'],
+    sobra: ['Quanto entrou, quanto saiu e quanto ficou.', 'Não precisa anotar nada para descobrir. Escolha o extrato do seu banco e veja agora quanto entrou, quanto saiu e para onde foi o dinheiro, sem conta.', 'anshar-abre-dinheiro', '#/dinheiro', 'Loja de móveis e eletro'],
     custo: ['Chegou mais caro? Você sabe na hora e vê por quanto vender.', 'A nota do fornecedor entra e o Anshar mostra o que subiu, de quanto para quanto, e o preço que mantém o seu lucro.', 'anshar-abre-custo', '#/entrada', 'Autopeças']
   };
   // problemas que o caderno sem conta já resolve com os dados da própria pessoa
-  var MEU = { prazo: 'servico', fiado: 'fiado', sobra: 'venda' }, meu = document.getElementById('ab-meu');
+  var MEU = { prazo: 'servico', fiado: 'fiado', sobra: 'extrato' }, meu = document.getElementById('ab-meu');
   var foto = document.querySelector('#ab-foto img'), resp = document.getElementById('ab-resp'), bt = document.querySelector('.ab-cola'), qual = document.getElementById('ab-qual'), bs = document.querySelectorAll('.ab-dor button'), dor = '';
   function link(nome) { var r = null; document.querySelectorAll('.ab-ramos a').forEach(function (a) { if (a.textContent.trim() === nome) r = a.getAttribute('href'); }); return r; }
   function troca() {
@@ -39,7 +39,7 @@
     // o problema escolhe a tela; o ramo escolhe a empresa de exemplo
     var l = so ? '#prova' : link(t ? t[3] : d[4]); if (!so && d && !(sel.value === 'restaurante' && dor === 'prazo')) l = l.replace(/#.*$/, d[3]);
     bt.setAttribute('href', l); bt.textContent = so ? t[2] : t ? t[2] : 'Abrir essa tela e mexer';
-    meu.hidden = so || !MEU[dor]; if (MEU[dor]) meu.setAttribute('href', 'anshar-caderno?ex=' + MEU[dor]);
+    meu.hidden = so || !MEU[dor]; if (MEU[dor]) { meu.setAttribute('href', dor === 'sobra' ? 'anshar-extrato' : 'anshar-caderno?ex=' + MEU[dor]); meu.textContent = dor === 'sobra' ? 'Ver com o extrato do meu banco' : 'Usar com os meus dados, sem conta'; }
     var arq = so ? 'anshar-abre-devendo' : t && !d ? 'ramos/' + sel.value : d[2]; foto.src = 'img/sistemas/' + arq + '.webp'; foto.alt = 'Tela do Anshar com uma empresa de exemplo: ' + titulo[0];
   }
   bs.forEach(function (b) { b.addEventListener('click', function () { dor = b.dataset.dor; bs.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); if (sel.value === 'sistema') sel.value = ''; troca(); if (innerWidth < 1000) resp.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });

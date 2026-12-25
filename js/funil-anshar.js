@@ -7,7 +7,7 @@
     if (navigator.webdriver || !window.fetch || !/(^|\.)bluerose-store\.com$/.test(location.hostname)) return;
     var URL_RPC = 'https://yihnfzwtkqdfnwziutqa.supabase.co/rest/v1/rpc/contar_pagina';
     var CHAVE = 'sb_publishable_nrMgwLCtiojWE-yWMeZK7g_iinpfY_5'; // chave pública
-    var cad = /\/anshar-caderno/.test(location.pathname), demo = /\/demos\/sistemas\/anshar\//.test(location.pathname), q = new URLSearchParams(location.search), fonte = (q.get('utm_source') || '').toLowerCase();
+    var ext = /\/anshar-extrato/.test(location.pathname), cad = /\/anshar-caderno/.test(location.pathname), demo = /\/demos\/sistemas\/anshar\//.test(location.pathname), q = new URLSearchParams(location.search), fonte = (q.get('utm_source') || '').toLowerCase();
     // a origem do anúncio acompanha a visita até a demonstração, só nesta aba
     try { if (fonte) sessionStorage.setItem('br-anshar-fonte', fonte); else fonte = sessionStorage.getItem('br-anshar-fonte') || ''; } catch (e) { /* sem armazenamento */ }
     var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* referência inválida */ }
@@ -15,7 +15,7 @@
     var conta = function (nome) {
       if (ja[nome]) return; ja[nome] = 1;
       fetch(URL_RPC, { method: 'POST', keepalive: true, headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_pagina: '/anshar/' + (demo ? 'demo/' : cad ? 'caderno/' : 'funil/') + nome, p_origem: origem }) }).catch(function () {});
+        body: JSON.stringify({ p_pagina: '/anshar/' + (demo ? 'demo/' : cad ? 'caderno/' : ext ? 'extrato/' : 'funil/') + nome, p_origem: origem }) }).catch(function () {});
     };
     var t0 = Date.now(); conta('0-entrou');
     setTimeout(function () { conta('t-30s'); }, 30000);
@@ -28,6 +28,7 @@
       setTimeout(function () { clearInterval(olha); }, 90000);
       return;
     }
+    if (ext) { window.addEventListener('extrato-leu', function () { conta('1-leu'); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#ex-levar,#ex-ver') : null; if (b) conta(b.id === 'ex-ver' ? '0-exemplo' : '2-levar'); }, true); return; }
     if (cad) { window.addEventListener('caderno-anotou', function (e) { conta('1-anotou'); if (e.detail >= 5) conta('2-anotou-5'); }); document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#cd-levar') : null; if (b) conta('3-levar'); }, true); return; }
     var prova = document.getElementById('prova-t'); if (prova) prova.addEventListener('input', function () { conta('prova-usou'); });
     var ordem = ['telas', 'contas', 'reclamacoes', 'precos', 'dados'], pendente = false;
@@ -42,6 +43,7 @@
       if (b.hasAttribute('data-teste') || b.hasAttribute('data-assinar-app')) conta('clique-teste-' + (b.getAttribute('data-produto') || 'geral').replace(/^.*-/, ''));
       else if (/demos\/sistemas\/anshar/.test(h)) conta('clique-demo');
       else if (/anshar-caderno/.test(h)) conta('clique-caderno');
+      else if (/anshar-extrato/.test(h)) conta('clique-extrato');
       else if (h === '#precos') conta('clique-ver-precos');
       else if (/wa\.me|whatsapp/.test(h)) conta('clique-whatsapp');
     }, true);
