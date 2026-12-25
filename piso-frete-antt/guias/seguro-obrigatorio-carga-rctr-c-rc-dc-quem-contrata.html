@@ -5,15 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seguro de carga obrigatório: quem contrata os três</title>
-<meta name="description" content="O transportador contrata RCTR-C, RC-DC e RC-V. Se o autônomo foi subcontratado, quem contrata é a transportadora. Sem seguro, o RNTRC é suspenso.">
+<title>Seguro da carga: quem paga e se podem descontar do frete</title>
+<meta name="description" content="Descontaram seguro do seu frete? A lei dá duas vezes o valor do frete ao autônomo. Veja quem contrata RCTR-C, RC-DC e RC-V no seu caso e a mensagem pronta.">
 <link rel="canonical" href="https://bluerose-store.com/piso-frete-antt/guias/seguro-obrigatorio-carga-rctr-c-rc-dc-quem-contrata">
 <meta name="theme-color" content="#101b36">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Blue Rose Express">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Seguro de carga obrigatório: quem contrata os três">
-<meta property="og:description" content="O transportador contrata RCTR-C, RC-DC e RC-V. Se o autônomo foi subcontratado, quem contrata é a transportadora. Sem seguro, o RNTRC é suspenso.">
+<meta property="og:title" content="Seguro da carga: quem paga e se podem descontar do frete">
+<meta property="og:description" content="Descontaram seguro do seu frete? A lei dá duas vezes o valor do frete ao autônomo. Veja quem contrata RCTR-C, RC-DC e RC-V no seu caso e a mensagem pronta.">
 <meta property="og:url" content="https://bluerose-store.com/piso-frete-antt/guias/seguro-obrigatorio-carga-rctr-c-rc-dc-quem-contrata">
 <link rel="icon" href="../../favicon.ico?v=3" sizes="48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="../../img/favicon-96.png?v=3">
@@ -27,6 +27,7 @@
 <script src="../js/alerta.js?v=1" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "Seguro de carga obrigatório: quem contrata os três", "description": "O transportador contrata RCTR-C, RC-DC e RC-V. Se o autônomo foi subcontratado, quem contrata é a transportadora. Sem seguro, o RNTRC é suspenso.", "inLanguage": "pt-BR", "mainEntityOfPage": "https://bluerose-store.com/piso-frete-antt/guias/seguro-obrigatorio-carga-rctr-c-rc-dc-quem-contrata", "datePublished": "2026-12-09", "dateModified": "2026-12-25", "author": {"@id": "https://bluerose-store.com/#blue-rose"}, "publisher": {"@id": "https://bluerose-store.com/#blue-rose"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Piso mínimo de frete ANTT", "item": "https://bluerose-store.com/piso-frete-antt/"}, {"@type": "ListItem", "position": 3, "name": "Guias", "item": "https://bluerose-store.com/piso-frete-antt/guias/"}, {"@type": "ListItem", "position": 4, "name": "Seguro obrigatório de carga: quem contrata RCTR-C e RC-DC", "item": "https://bluerose-store.com/piso-frete-antt/guias/seguro-obrigatorio-carga-rctr-c-rc-dc-quem-contrata"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O caminhoneiro autônomo precisa ter seguro de carga?", "acceptedAnswer": {"@type": "Answer", "text": "Precisa quando é contratado direto pelo dono da carga. Quando é subcontratado por uma transportadora, é ela que contrata."}}, {"@type": "Question", "name": "O embarcador pode contratar o RCTR-C no lugar do transportador?", "acceptedAnswer": {"@type": "Answer", "text": "A lei põe a obrigação no transportador desde 2023. O dono da carga pode ter o seguro dele, além desse."}}, {"@type": "Question", "name": "Pode descontar o seguro do frete do autônomo?", "acceptedAnswer": {"@type": "Answer", "text": "Não. A lei manda indenizar em duas vezes o frete quem fizer esse desconto."}}, {"@type": "Question", "name": "Quanto tempo dura a suspensão do RNTRC por falta de seguro?", "acceptedAnswer": {"@type": "Answer", "text": "Até o transportador comprovar a contratação."}}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
+<script src="../js/seguro.js?v=1" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
 </head>
 <body class="pf">
@@ -57,6 +58,16 @@
     <nav class="pf-mig" aria-label="Você está em"><a href="../">Piso mínimo de frete ANTT</a> › <a href="./">Guias</a></nav>
     <h1>Quem paga o seguro da carga?</h1>
     <p class="pf-sub"><b>Quem transporta.</b> São três seguros. O autônomo contratado direto pelo dono da carga faz os seus. O autônomo subcontratado não: aí é a transportadora que contrata.</p>
+  </section>
+  <section class="wrap pf-sec">
+    <h2>No seu caso, quem paga?</h2>
+    <form class="pf-form" id="seg-form" novalidate>
+      <label for="quem">Quem é você nesta viagem<select id="quem" name="quem"><option value="sub">Autônomo, por uma transportadora</option><option value="direto">Autônomo, direto com o dono da carga</option><option value="frota">Transportadora com frota própria</option><option value="dono">Dono da carga</option></select></label>
+      <label for="desconto">Descontaram seguro do frete? Quanto?<input id="desconto" name="desconto" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="Em branco se não"></label>
+      <label for="frete">Valor do frete combinado<input id="frete" name="frete" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="4.500,00"></label>
+      <button class="btn btn-primary pf-bt" type="submit">Ver quem paga</button>
+    </form>
+    <div class="pf-ciot" id="seg-res" aria-live="polite" hidden></div>
   </section>
   <section class="wrap pf-sec pf-txt">
     <h2>Os três seguros</h2>

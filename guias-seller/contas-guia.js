@@ -106,7 +106,15 @@
     if (k.p >= 79 && k.p < 95) { var t = cent(sobra(78.99, frete(78.99, k.kg)) - custo); if (t > jun) o.abaixo = t; }
     return o;
   }
-  var API = { kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  /* baixar o preço para ganhar o destaque do catálogo: quantas vendas a mais empatam e até onde dá para descer sem perder */
+  function catalogo(de, para, custo, com, kg, vendas, frete) {
+    function s(p) { return cent(p - p * com / 100 - frete(p, kg) - custo); }
+    var a = s(de), b = s(para), c = Math.round(de * 100); while (c > 1 && s((c - 1) / 100) >= 0) c--;
+    return { antes: a, depois: b, mes: cent(a * vendas), precisa: a > 0 && b > 0 ? Math.ceil(vendas * a / b - 1e-9) : null, piso: a >= 0 ? c / 100 : null };
+  }
+  /* CIDE-Digital (Lei 15.588/2026): 5% sobre a comissão; repasse inteiro é hipótese, ninguém publicou tabela */
+  function cide(mes, com, preco) { var c = com / 100, a = cent(mes * c * 0.05); return { comissao: cent(mes * c), mes: a, venda: cent(preco * c * 0.05), subir: Math.ceil(preco * c * 0.05 / (1 - c * 1.05) * 100 - 1e-6) / 100, nova: Math.round(com * 105) / 100 }; }
+  var API = { catalogo: catalogo, cide: cide, kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -385,10 +393,35 @@
     if (x.abaixo !== undefined) p('A R$ 78,99, este kit deixaria ' + R(x.abaixo) + ', porque o envio é mais barato abaixo de R$ 79.');
     auditor('Já vende kit? O Auditor lê a planilha e mostra quanto sobrou em cada venda.');
   }
+  function cata() {
+    var v = {}, C = [['de', 'Escreva o preço de hoje. Exemplo: 89,90'], ['para', 'Escreva o preço que ganha o destaque. Exemplo: 82,90'], ['kg', 'Escreva o peso do pacote, em kg. Exemplo: 0,5'], ['custo', 'Escreva quanto o produto custa para você. Exemplo: 40,00'], ['comissao', 'Escreva a comissão do anúncio, em %. Exemplo: 14'], ['vendas', 'Escreva quantas unidades vende por mês. Exemplo: 30']], i;
+    for (i = 0; i < C.length; i++) { v[C[i][0]] = num(E[C[i][0]].value); if (!(v[C[i][0]] > 0)) return erro(E[C[i][0]], C[i][1]); }
+    if (v.comissao > 40) return erro(E.comissao, C[4][1]); if (v.para >= v.de) return erro(E.para, 'O preço do destaque precisa ser menor que o seu preço de hoje.');
+    var x = catalogo(v.de, v.para, v.custo, v.comissao, v.kg, v.vendas, function (p, w) { return root.FRETE_ML.custo(p, w, 'verde'); });
+    if (x.antes <= 0) { p('Hoje você já perde ' + R(-x.antes) + ' por venda', 'h3'); p('Baixar o preço só aumenta a perda. Veja antes por quanto anunciar.'); }
+    else if (x.depois <= 0) { p('Não entre: você perderia ' + R(-x.depois) + ' por venda', 'h3'); p('A ' + R(v.de) + ' sobram ' + R(x.antes) + '. A ' + R(v.para) + ', vender mais só aumenta o prejuízo.'); p('O menor preço sem perder dinheiro é ' + R(x.piso) + '.'); }
+    else if (x.depois >= x.antes) { p('Pode baixar: sobra mais por venda', 'h3'); p('A ' + R(v.de) + ' sobram ' + R(x.antes) + '. A ' + R(v.para) + ', sobram ' + R(x.depois) + ', porque o envio fica mais barato nessa faixa de preço.'); p('Se o concorrente baixar de novo, o seu limite é ' + R(x.piso) + '.'); }
+    else {
+      p('Você precisa vender ' + x.precisa + ' em vez de ' + v.vendas, 'h3');
+      p('Hoje sobram ' + R(x.antes) + ' por venda. No preço do destaque, ' + R(x.depois) + '. Precisa de ' + (x.precisa - v.vendas) + (x.precisa - v.vendas === 1 ? ' venda' : ' vendas') + ' a mais por mês só para ficar com os mesmos ' + R(x.mes) + '.');
+      p('Se o concorrente baixar de novo, o seu limite é ' + R(x.piso) + '. Abaixo disso você paga para vender.');
+    }
+    var l = document.createElement('a'), q = document.createElement('p'); l.className = 'btn btn-primary'; l.href = '/calculadora-taxas-marketplace/'; l.textContent = 'Calcular por quanto anunciar'; q.appendChild(l); r.appendChild(q);
+  }
+  function imp() {
+    var m = num(E.mes.value), c = num(E.comissao.value), q = num(E.preco.value);
+    if (!(m > 0)) return erro(E.mes, 'Escreva quanto vende por mês. Exemplo: 10.000,00'); if (!(c > 0 && c <= 40)) return erro(E.comissao, 'Escreva a comissão, em %. Exemplo: 14'); if (!(q > 0)) return erro(E.preco, 'Escreva o preço do produto que mais vende. Exemplo: 89,90');
+    var x = cide(m, c, q);
+    p('Até ' + R(x.mes) + ' a mais por mês', 'h3');
+    p('Hoje você paga ' + R(x.comissao) + ' de comissão. Com o repasse inteiro, ela iria de ' + String(c).replace('.', ',') + '% para ' + String(x.nova).replace('.', ',') + '%.');
+    p('No produto de ' + R(q) + ', são ' + R(x.venda) + ' por venda. Para sobrar o mesmo, o preço teria de ir para ' + R(cent(q + x.subir)) + '.');
+    p('É uma simulação. Nenhuma plataforma publicou a tabela nova.');
+    auditor('Guarde a planilha de março. O Auditor lê e mostra, venda por venda, a comissão que cobraram.');
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits, catalogo: cata, cide: imp })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
