@@ -70,7 +70,7 @@
       inp.addEventListener('change', function () { digitado[k] = N.num(inp.value); desenhar(); });
       var q = { igual: 'Bateu', menor: 'Faltam ' + brl(x.falta), maior: 'Passou ' + brl(x.dif || 0), sem: 'Falta o valor pago' }[x.estado];
       corpo.appendChild(el('tr', {}, [el('th', { scope: 'row' }, ['Nota ' + (x.nota.numero || '?'), el('small', { text: x.nota.data.split('-').reverse().join('/') })]),
-        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado, text: q })]));
+        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null, x.comImposto ? el('small', { text: 'com IBS e CBS' }) : null, x.cedo ? el('small', { text: 'O total saiu com IBS e CBS. Até 28/02/2027 eles ficam fora do valor a pagar.' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado, text: q })]));
     });
     $('x-resumo').textContent = cont.menor + cont.maior ? (cont.menor + cont.maior) + (cont.menor + cont.maior === 1 ? ' nota não bate' : ' notas não batem') + ' com o que o comprador pagou.' + (cont.sem ? ' ' + cont.sem + ' ainda sem o valor pago.' : '')
       : cont.sem ? 'Agora diga quanto o comprador pagou em cada venda: digite na lista ou cole as duas colunas do Excel acima.' : 'Todas batem com o que o comprador pagou.';

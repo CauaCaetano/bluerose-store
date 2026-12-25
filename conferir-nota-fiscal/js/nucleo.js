@@ -3,6 +3,7 @@
  * Regras lidas em 25/12/2026:
  *  Mercado Livre: o total da NF-e é comparado com o que o comprador pagou (total_paid_amount), a partir de 01/01/2027.
  *  Shopee (artigo 28969, de 03/12/2026): vProd cheio; cupom da loja abate inteiro; outros cupons, Pix e incentivos abatem até a comissão; frete e acréscimo somam.
+ *  IBS e CBS (NT 2025.002 v1.62, de 24/12/2026): até 28/02/2027 aparecem na nota e ficam fora do valor a pagar; de 01/03/2027 em diante somam (vNFTot, ou vNF + IBS + CBS fora do Simples).
  */
 (function (root) {
   'use strict';
@@ -39,10 +40,17 @@
     var t = function (n, base) { var e = (base || doc).getElementsByTagNameNS('*', n)[0]; return e ? e.textContent.trim() : ''; };
     var inf = doc.getElementsByTagNameNS('*', 'infNFe')[0], tot = doc.getElementsByTagNameNS('*', 'ICMSTot')[0];
     if (!inf || !tot) return null;
+    var rtc = doc.getElementsByTagNameNS('*', 'IBSCBSTot')[0];
     var pedidos = [].map.call(doc.getElementsByTagNameNS('*', 'xPed'), function (e) { return e.textContent.trim(); });
     return { chave: String(inf.getAttribute('Id') || '').replace(/\D/g, ''), numero: t('nNF'), serie: t('serie'), data: (t('dhEmi') || t('dEmi')).slice(0, 10), modelo: t('mod'), finalidade: t('finNFe') || '1', ref: t('refNFe'),
-      vProd: num(t('vProd', tot)), vDesc: num(t('vDesc', tot)), vFrete: num(t('vFrete', tot)), vOutro: num(t('vOutro', tot)), vNF: num(t('vNF', tot)),
+      vProd: num(t('vProd', tot)), vDesc: num(t('vDesc', tot)), vFrete: num(t('vFrete', tot)), vOutro: num(t('vOutro', tot)), vNF: num(t('vNF', tot)), crt: t('CRT'), vNFTot: num(t('vNFTot')), imposto: rtc ? cent(num(t('vIBS', rtc)) + num(t('vCBS', rtc))) : 0,
       texto: pedidos.concat([t('infCpl'), t('infAdFisco'), t('xTexto')]).join(' ') };
+  }
+  // quanto o comprador paga por esta nota, contando IBS e CBS só quando eles já são cobrados
+  function totalNota(n) {
+    if (String(n.data) < '2027-03-01') return { valor: cent(n.vNF), comImposto: false, cedo: n.vNFTot > 0 && cent(n.vNFTot - n.vNF) > 0 };
+    var v = n.vNFTot > 0 ? n.vNFTot : n.crt === '3' ? n.vNF + (n.imposto || 0) : n.vNF;
+    return { valor: cent(v), comImposto: cent(v - n.vNF) > 0, cedo: false };
   }
   // duas colunas coladas do Excel: número da nota (ou do pedido) e valor pago
   function lerColadas(txt) {
@@ -60,18 +68,18 @@
   function conferir(notas, linhas, digitado) {
     var porChave = {}, orig = [], soltas = [];
     notas.forEach(function (n) { if (n.finalidade === '2') soltas.push(n); else if (!porChave[n.chave || n.numero]) { porChave[n.chave || n.numero] = n; n.complemento = 0; orig.push(n); } });
-    soltas.forEach(function (c) { var o = porChave[c.ref]; if (o) { o.complemento = cent(o.complemento + c.vNF); c.ligada = true; } });
+    soltas.forEach(function (c) { var o = porChave[c.ref]; if (o) { o.complemento = cent(o.complemento + totalNota(c).valor); c.ligada = true; } });
     var res = orig.map(function (n) {
       var v = digitado && digitado[n.chave || n.numero], achou = v > 0 ? { valor: v } : null;
       if (!achou) achou = linhas.filter(function (l) {
         var d = soDig(l.id); if (!d) return false;
         return d === soDig(n.chave) || (d.length >= 8 ? n.texto.replace(/\D/g, ' ').split(/\s+/).indexOf(d) >= 0 : d === soDig(n.numero)) || (/[a-z]/i.test(l.id) && l.id.length >= 8 && n.texto.toUpperCase().indexOf(l.id.toUpperCase()) >= 0);
       })[0] || null;
-      var total = cent(n.vNF + n.complemento), r = { nota: n, total: total, pago: achou ? achou.valor : null };
+      var q = totalNota(n), total = cent(q.valor + n.complemento), r = { nota: n, total: total, comImposto: q.comImposto, cedo: q.cedo, pago: achou ? achou.valor : null };
       return Object.assign(r, achou ? comparar(total, achou.valor) : { dif: null, estado: 'sem', falta: 0 });
     });
     return { itens: res, complementaresSemOriginal: soltas.filter(function (c) { return !c.ligada; }) };
   }
-  var API = { num: num, cent: cent, comissaoShopee: comissaoShopee, notaML: notaML, notaShopee: notaShopee, comparar: comparar, lerNota: lerNota, lerColadas: lerColadas, conferir: conferir };
+  var API = { num: num, cent: cent, comissaoShopee: comissaoShopee, notaML: notaML, notaShopee: notaShopee, comparar: comparar, lerNota: lerNota, totalNota: totalNota, lerColadas: lerColadas, conferir: conferir };
   root.NotaMarketplace = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
