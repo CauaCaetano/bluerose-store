@@ -229,3 +229,12 @@
 .d7-levar small { display: block; }
 .d7-comp li { flex-wrap: wrap; gap: 6px 12px; } .d7-img { display: block; max-width: 100%; height: auto; }
 .d7-ct { margin-bottom: 10px; padding: 14px 18px 16px; background: #fff; border: 1px solid var(--linha); } .d7-ct > h2 { margin-top: 0; } .d7-ct > p { margin: 4px 0; } .d7-ct > .bt { margin-top: 8px; }
+/* cartaz de aviso (cartaz-folha.js): RDC 622/2022, art. 20 */
+.cartaz { display: grid; gap: 16px; max-width: 800px; margin: 0 auto; padding: 28px 30px; background: #fff; color: #10182b; border: 6px solid #0c1a38; line-height: 1.35; font-size: 1.0625rem; }
+.cartaz h1 { margin: 0; font-size: 2.25rem; line-height: 1.1; color: #0c1a38; } .cartaz p, .cartaz dl, .cartaz dd { margin: 0; } .cartaz .cz-abre { font-size: 1.25rem; }
+.cartaz .cz-volta, .cartaz .cz-sos { display: grid; gap: 2px; padding: 14px 18px; background: #0c1a38; color: #fff; } .cartaz .cz-volta b, .cartaz .cz-sos b { font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; } .cartaz .cz-sos { background: #fff; color: #10182b; border: 3px solid #a3221a; } .cartaz .cz-sos b { color: #a3221a; }
+.cartaz dl { display: grid; gap: 6px; } .cartaz dl > div { display: grid; grid-template-columns: 190px 1fr; gap: 10px; } .cartaz dt { color: #4b5670; } .cartaz dd { font-weight: 700; overflow-wrap: anywhere; }
+.cartaz table { width: 100%; border-collapse: collapse; } .cartaz th, .cartaz td { padding: 8px 10px; border: 1px solid #8a94ab; text-align: left; overflow-wrap: anywhere; } .cartaz th { background: #eef1f7; } .cartaz .cz-pe { font-size: .8125rem; color: #4b5670; }
+@media (max-width: 600px) { .cartaz { padding: 18px 14px; } .cartaz h1 { font-size: 1.75rem; } .cartaz dl > div { grid-template-columns: 1fr; gap: 0; } .cartaz .cz-volta b, .cartaz .cz-sos b { font-size: 1.5rem; } }
+@page cartaz { size: A4 portrait; margin: 10mm; }
+@media print { .cartaz { page: cartaz; box-sizing: border-box; width: 100%; max-width: none; margin: 0; gap: 6mm; padding: 9mm; font-size: 14pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; } .cartaz h1 { font-size: 34pt; } .cartaz .cz-abre { font-size: 17pt; } .cartaz .cz-volta b, .cartaz .cz-sos b { font-size: 28pt; } .cartaz dl > div { grid-template-columns: 52mm 1fr; } }

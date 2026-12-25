@@ -164,7 +164,7 @@ const pasta = {
     t.querySelector('[data-d8pasta] [name=cli]')?.addEventListener('change', async (e) => { PA.cli = e.target.value; PA.local = ''; PA.d = null; PA.locais = PA.cli ? (await S.api.listar('locais', { eq: { cliente_id: PA.cli } }).catch(() => [])).filter((l) => l.ativo !== false) : []; desenhar(true); });
   },
   acoes: {
-    async d8pasta() { const f = document.querySelector('[data-d8pasta]'); if (!f.reportValidity()) return; const d = Object.fromEntries(new FormData(f)); Object.assign(PA, { cli: d.cli, local: d.local || '', ini: d.ini, fim: d.fim }); PA.d = await rpc('dedet8_pasta', { p_espaco: S.espaco, p: { cliente_id: d.cli, local_id: d.local || null, ini: d.ini, fim: d.fim } }); PA.d.extra9 = await pasta9({ cliente_id: d.cli, local_id: d.local || null, ini: d.ini, fim: d.fim }).catch(() => ''); desenhar(true); },
+    async d8pasta() { const f = document.querySelector('[data-d8pasta]'); if (!f.reportValidity()) return; const d = Object.fromEntries(new FormData(f)); Object.assign(PA, { cli: d.cli, local: d.local || '', ini: d.ini, fim: d.fim }); PA.d = await rpc('dedet8_pasta', { p_espaco: S.espaco, p: { cliente_id: d.cli, local_id: d.local || null, ini: d.ini, fim: d.fim } }); if (PA.d?.empresa) Object.assign(PA.d.empresa, { licenca_ambiental: S.cfg.licenca_ambiental, licenca_ambiental_validade: S.cfg.licenca_ambiental_validade }); PA.d.extra9 = await pasta9({ cliente_id: d.cli, local_id: d.local || null, ini: d.ini, fim: d.fim }).catch(() => ''); desenhar(true); },
     d8imprime() { papel(pastaHTML(PA.d, linkCert)); },
   },
 };

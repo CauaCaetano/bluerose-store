@@ -6,7 +6,7 @@ const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/S
 const mais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const ler = () => { try { const x = JSON.parse(localStorage.getItem(K) || '{}'); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch { return {}; } };
 const guarda = (x) => { try { localStorage.setItem(K, JSON.stringify(x)); } catch { /* navegador sem armazenamento: a folha sai do mesmo jeito */ } };
-const EMP = ['empresa', 'documento', 'telefone', 'endereco_empresa', 'licenca', 'licenca_validade', 'resp_tecnico', 'resp_registro', 'aplicador'], PR = ['nome', 'ativo', 'grupo', 'registro', 'diluicao', 'qtd'];
+const EMP = ['empresa', 'documento', 'telefone', 'endereco_empresa', 'razao_social', 'licenca', 'licenca_validade', 'licenca_ambiental', 'licenca_ambiental_validade', 'resp_tecnico', 'resp_registro', 'aplicador'], PR = ['nome', 'ativo', 'grupo', 'registro', 'diluicao', 'qtd'];
 const lista = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 let atual = null; // o certificado que está na tela
 function linha(x = {}) {
@@ -47,8 +47,8 @@ f.addEventListener('submit', (ev) => {
   guarda({ ...g, dono: undefined, em: Date.now(), clientes, empresa: dono(empresa, g.empresa), produtos: [...produtos.map((x) => dono(x, lista(g.produtos).find((y) => String(y.nome).toLowerCase() === x.nome.toLowerCase()))), ...lista(g.produtos).map(velho)].filter((x) => { const k = String(x.nome).toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 30).map(({ qtd, ...x }) => x) });
   folha.innerHTML = certificadoHTML(o); // tudo passa por esc() dentro da folha
   for (const t of folha.querySelectorAll('table')) { const c = [...t.querySelectorAll('tbody tr')].map((r) => [...r.children]); for (let i = t.querySelectorAll('thead th').length - 1; i > 0; i--) if (c.every((r) => !r[i]?.textContent.trim())) { t.querySelectorAll('thead th')[i].remove(); c.forEach((r) => r[i]?.remove()); } } // coluna toda vazia não aparece
-  const branco = [['endereço do cliente', o.endereco], ['CNPJ', o.documento], ['telefone da empresa', o.telefone], ['endereço da empresa', o.endereco_empresa], ['licença sanitária', o.licenca], ['responsável técnico', o.resp_tecnico], ['registro do produto', produtos.every((x) => x.registro)], ['grupo químico', produtos.every((x) => x.grupo)], ['princípio ativo', produtos.every((x) => x.ativo)]].filter(([, x]) => !x).map(([t]) => t);
-  $('#ct-branco').textContent = branco.length ? `Ficou em branco: ${branco.join(', ')}. Confira antes de entregar.` : 'Confira os dados antes de entregar.';
+  const branco = [['endereço do cliente', o.endereco], ['CNPJ', o.documento], ['telefone da empresa', o.telefone], ['endereço da empresa', o.endereco_empresa], ['licença sanitária', o.licenca && o.licenca_validade], ['licença ambiental', o.licenca_ambiental && o.licenca_ambiental_validade], ['tempo sem entrar no local', o.reentrada], ['responsável técnico', o.resp_tecnico], ['registro do produto', produtos.every((x) => x.registro)], ['grupo químico', produtos.every((x) => x.grupo)], ['princípio ativo', produtos.every((x) => x.ativo)]].filter(([, x]) => !x).map(([t]) => t);
+  $('#ct-branco').textContent = branco.length ? `Ficou em branco: ${branco.join(', ')}. A Anvisa pede quase todos esses dados. Confira antes de entregar.` : 'Confira os dados antes de entregar.';
   $('#ct-lembra').hidden = !(o.retorno && daTempo({ dia: o.retorno, hora: '' })); fala(''); $('#ct-limpa').hidden = false; fim.hidden = false; $('#ct-cheio').hidden = true; fim.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   window.dispatchEvent(new CustomEvent('certificado-fez'));
 });

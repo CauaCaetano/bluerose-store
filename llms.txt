@@ -127,3 +127,4 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Preço por hectare](https://bluerose-store.com/hersa/calculadora/): Custo, preço mínimo e preço com margem da pulverização com drone.
 - [Preço por hectare do drone](https://bluerose-store.com/hersa/guia/quanto-cobrar-hectare-pulverizacao-drone): Área, custo do dia e distância. Sai quanto cobrar pelo serviço.
 - [Relatório do voo para o produtor](https://bluerose-store.com/hersa/guia/relatorio-aplicacao-drone-o-que-produtor-recebe): Área, dose, calda e clima num texto pronto para o WhatsApp.
+- [Cartaz de dedetização](https://bluerose-store.com/cartaz-dedetizacao/): Para condomínio, loja ou escritório: preencha e imprima com o que a Anvisa pede.

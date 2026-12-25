@@ -8,7 +8,7 @@
 import { qtdBR } from './util.js';
 import { esc, $, ico, brl, dataBR, dataCurta, horaBR, hoje, maisDias, diaDe, plural, janela, toast, zap, acha, num, novoId, encolhe, confirma, paraCampo } from './util.js';
 import { S, por, pode, carregar, nomePessoa, ETAPAS } from './ponte.js';
-import { papel } from './extra.js';
+import { papel, enderecoUn } from './extra.js';
 import { desenhar, ir } from './app.js';
 import { ramo } from './perfil.js';
 import { extrasDe, comPreset, montar } from './perfil-regras.js';
@@ -18,7 +18,7 @@ import { venc7, restr7, bloco7, calda7, campos7, ler7, salva7, rotas7, menu7, em
 import { blocoLevar, acoesLevar } from './trazer-certificado.js';
 import { area9, bloco9 } from './dedetizacao9.js'; import { bloco10D } from './dedetizacao10.js'; import { bloco8 } from './dedetizacao8.js'; // parte 8: método e carro por produto, equipe, não realizado, sem assinatura
 import { campos6, ler6, salva6, loteFefo, avisoFefo, docsTd6, modelo6, envio6, avisoDia6, avisos6, enviarFila6, bloco6, horasParado, parado, registraEnvio, textoNova, carroLote, epi6, topoRota6, grupoRota6, visitaRota6, rotas6, menu6, embrulha6, demo6, abrirDocCert } from './dedetizacao6.js';
-import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
+import { cartazHTML, faltaCartaz } from './cartaz-folha.js'; import { certificadoHTML, PRAGAS, METODOS, AMBIENTES, GARANTIA_PADRAO, linkCertificado, textoRetorno, textoCertificado, vencidosNoDia, casaSugerido } from './certificado-folha.js';
 
 const css = () => { if (!document.querySelector('link[href="dedetizacao.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="dedetizacao.css">'); };
 const grava = () => S.ctx.grava;
@@ -234,14 +234,14 @@ function novaAplicacao() {
 // ---------------------------------------------------------------- certificado: emitir, ver, imprimir (vira PDF pelo navegador), mandar o link
 async function verCert(token, { previaDe } = {}) {
   let o = token ? await S.api.rpc('certificado_ver', { p_token: token }) : null, previa = false;
-  if (!o && previaDe) { o = await S.api.rpc('certificado', { p_token: previaDe }); previa = true; }
+  if (!o && previaDe) { o = await S.api.rpc('certificado', { p_token: previaDe }); previa = true; if (o) o = { razao_social: S.cfg.razao_social, licenca_ambiental: S.cfg.licenca_ambiental, licenca_ambiental_validade: S.cfg.licenca_ambiental_validade, ...o }; }
   if (!o) throw new Error('O certificado sai quando a aplicação for concluída e emitida.');
   const ap0 = D().aplicacoes.find((a) => a.numero === o.numero); o = { ...o, extra: await extraCert(previa ? null : o.token, ap0?.pedido_id || ap0?.id) };
   // parte 6: pragas encontradas, grau, reentrada em horas, recomendações e FISPQ/bula (congelados na emissão; a prévia mostra o que vai sair)
   o.extra6 = await (previa ? S.api.rpc('dedet6_visita', { p_pedido: ap0?.pedido_id || ap0?.id }).then((v) => v?.extra) : S.api.rpc('dedet6_cert', { p_token: o.token })).catch(() => null);
   css(); const h = certificadoHTML(o, { link: previa ? '' : link(o.token) }), ap = ap0, tel = por('clientes', ap?.cliente_id)?.telefone;
   const j = janela({ titulo: previa ? `Prévia do certificado ${o.numero}` : `Certificado ${o.numero} · versão ${o.versao}`, largo: true, botao: '', corpo: `${previa ? '<p class="dd-aviso">Prévia: ainda não foi emitido. Emita para ter o código e o link de conferência.</p>' : ''}${o.situacao === 'substituido' && o.vigente ? `<p class="dd-aviso">Esta versão foi substituída. <button type="button" class="link" data-c="vig">Abrir a versão ${Number(o.vigente.versao)} (que vale)</button></p>` : ''}
-    <div class="dd-acoes"><button type="button" class="bt bt-pri" data-c="papel">${ico('imprimir')}Imprimir ou salvar em PDF</button>${!previa && tel && pode('vender') ? `<button type="button" class="bt" data-c="zap">${ico('zap')}Mandar pelo WhatsApp</button>` : ''}${previa ? '' : '<button type="button" class="link" data-c="copia">Copiar o link</button>'}</div><p class="dica">Para PDF: na janela de impressão, escolha “Salvar como PDF”. ${!o.licenca || !o.resp_tecnico ? '<b>Falta a licença sanitária ou o responsável técnico:</b> preencha em Administração, Empresa.' : ''}</p><div class="dd-previa">${h}</div>` });
+    <div class="dd-acoes"><button type="button" class="bt bt-pri" data-c="papel">${ico('imprimir')}Imprimir ou salvar em PDF</button>${!previa && tel && pode('vender') ? `<button type="button" class="bt" data-c="zap">${ico('zap')}Mandar pelo WhatsApp</button>` : ''}${previa ? '' : '<button type="button" class="link" data-c="copia">Copiar o link</button>'}</div><p class="dica">Para PDF: na janela de impressão, escolha “Salvar como PDF”. ${!o.licenca || !o.resp_tecnico ? '<b>Falta a licença sanitária ou o responsável técnico:</b> preencha em Administração, Empresa.' : !o.licenca_ambiental ? '<b>Falta a licença ambiental</b>, que a Anvisa também pede: preencha em Administração, Empresa.' : ''}</p><div class="dd-previa">${h}</div>` });
   j.d.querySelectorAll('[data-doc]').forEach((b) => { b.onclick = (e) => { e.preventDefault(); (previa ? S.api.rpc('dedet6_doc', { p_doc: b.dataset.doc }).then((r) => abrirDocCert(async () => r, null, null)) : abrirDocCert(S.api.rpc.bind(S.api), o.token, b.dataset.doc)).catch((x) => toast(x.message, 'erro')); }; });
   j.d.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => ({ papel: () => papel(h), zap: () => mandar(o, tel), copia: () => copiar(o.token), vig: () => { j.fecha(); verCert(o.vigente.token).catch((e) => toast(e.message, 'erro')); } })[b.dataset.c](); });
 }
@@ -258,6 +258,15 @@ function corrigir(id) {
     const r0 = await salvarApl(id, lerForm(f)); if (!r0.ok) throw new Error('Sem internet: os dados ficaram guardados. Emita a correção quando conectar.');
     APL.set(id, r0.r); const r = await emitir(id, d.motivo.trim()); await depoisDeGravar(id, r0.r); if (r.novo) verCert(r.token).catch(() => {}); } });
   ligaForm(j.d); void P;
+}
+
+// cartaz que a empresa afixa em condomínio, loja, escritório... (RDC 622/2022, art. 20)
+function verCartaz(P) {
+  css(); const a = APL.get(P.id) || {}, c = S.cfg, q = a.inicio || P.concluido_em || P.agendado, e = enderecoUn();
+  const o = { dia: q ? diaDe(q) : '', hora: a.inicio ? horaBR(a.inicio) : '', volta: a.reentrada || '', ambientes: (a.ambientes || []).map((x) => x.nome), pragas: a.pragas, produtos: a.produtos, ceatox: c.ceatox, empresa: c.nome, razao_social: c.razao_social, telefone: e.telefone,
+    licenca: c.licenca_sanitaria, licenca_validade: c.licenca_validade, licenca_ambiental: c.licenca_ambiental, licenca_ambiental_validade: c.licenca_ambiental_validade, resp_tecnico: c.resp_tecnico, resp_registro: c.resp_registro };
+  const h = cartazHTML(o), f = faltaCartaz(o), j = janela({ titulo: 'Cartaz para o prédio', largo: true, botao: '', corpo: `${f.length ? `<p class="dd-aviso" role="status">Falta ${esc(f.join(', '))}. A Anvisa pede tudo isso no cartaz.</p>` : ''}<div class="dd-acoes"><button type="button" class="bt bt-pri" data-cz>${ico('imprimir')}Imprimir ou salvar em PDF</button></div><p class="dica">Vale para condomínio, loja, escritório, escola e outros prédios de uso coletivo. Fixe na entrada e nas áreas tratadas.</p><div class="dd-previa">${h}</div>` });
+  $('[data-cz]', j.d).onclick = () => papel(h);
 }
 
 // ---------------------------------------------------------------- bloco na folha do pedido (t-pedidos.js)
@@ -297,7 +306,7 @@ export function blocoDedet(P) {
     ${a.produtos?.length ? `<ul class="curta">${a.produtos.map(resumoProd).join('')}</ul>` : `<p class="tarde">Nenhum produto anotado${fim ? '' : ' ainda'}.</p>`}
     <p class="dica">${[a.inicio && `das ${horaBR(a.inicio)}${a.fim ? ` às ${horaBR(a.fim)}` : ''}`, a.reentrada && `reentrada: ${a.reentrada}`, a.local_tipo, a.area ? `${String(a.area).replace('.', ',')} m²` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <p>Garantia de ${plural(a.garantia_dias, 'dia', 'dias')}${fim && P.concluido_em ? `, até ${dataBR(maisDias(diaDe(P.concluido_em), a.garantia_dias))}` : ''}. ${a.retorno_dias ? (r ? `Retorno preventivo em ${dataBR(r.data)} (${em(r.data)}).` : `Retorno preventivo ${plural(a.retorno_dias, 'dia', 'dias')} depois de concluir.`) : 'Sem retorno.'}</p>
-    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${bloco10D(P)}${blocoCert(P, a)}</section>`;
+    <div class="pilha">${rapida}${ed ? '<button class="bt" data-a="dedDados">Mudar os dados</button>' : ''}${a.produtos?.length ? `<button class="bt" data-a="dedCartaz">${ico('imprimir')}Cartaz para o prédio</button>` : ''}${r && aberto(r) && r.telefone && pode('vender') ? `<button class="bt" data-a="dedLembra">${ico('zap')}Lembrar o cliente</button>` : ''}</div>${bloco5(P)}${bloco6(P)}${bloco7(P)}${bloco8(P, a)}${bloco9(P)}${bloco10D(P)}${blocoCert(P, a)}</section>`;
 }
 export const acoesDedet = (pega) => ({
   dedDados: () => { const P = pega(); editarAplicacao(P, APL.get(P.id) || {}); },
@@ -307,6 +316,7 @@ export const acoesDedet = (pega) => ({
   dedCorrige: () => corrigir(pega().id),
   async dedFinaliza() { const P = pega(); await finalizar(P.id); },
   async dedRt() { const P = pega(), a = APL.get(P.id) || {}; const vale = !!a.rt_conferiu_em && CERTS.get(P.id)?.rt_vale !== false && a.rt_vale !== false; const r = await S.api.rpc('dedet_rt', { p_pedido: P.id, p_ok: !vale }); APL.set(P.id, r); CERTS.delete(P.id); desenhar(true); toast(r.rt_conferiu_em ? 'Conferência do RT anotada' : 'Conferência desfeita'); },
+  dedCartaz: () => verCartaz(pega()),
   dedPrevia: () => verCert(null, { previaDe: APL.get(pega().id)?.token }),
   dedVer: (b) => verCert(b.dataset.t),
   dedCopia: (b) => copiar(b.dataset.t),
@@ -614,13 +624,14 @@ const retornosT = {
 export function camposLicenca(c) {
   if (ramo() !== 'dedetizacao' && !c.licenca_sanitaria && !c.resp_tecnico) return '';
   return `<fieldset class="dd-lic"><legend>Para o certificado de dedetização</legend><div class="dois"><label>Licença sanitária (nº)<input name="licenca_sanitaria" maxlength="80" value="${esc(c.licenca_sanitaria || '')}"></label><label>Licença vale até<input type="date" name="licenca_validade" value="${esc(c.licenca_validade || '')}"></label></div><div class="dois"><label>Responsável técnico<input name="resp_tecnico" maxlength="120" value="${esc(c.resp_tecnico || '')}"></label><label>Registro no conselho<input name="resp_registro" maxlength="80" value="${esc(c.resp_registro || '')}" placeholder="Ex.: CRQ, CRBio ou CREA e o número"></label></div>
+    <div class="dois"><label>Licença ambiental (nº)<input name="licenca_ambiental" maxlength="80" value="${esc(c.licenca_ambiental || '')}"></label><label>Licença ambiental vale até<input type="date" name="licenca_ambiental_validade" value="${esc(c.licenca_ambiental_validade || '')}"></label></div><label>Razão social, se for diferente do nome da empresa<input name="razao_social" maxlength="160" value="${esc(c.razao_social || '')}"></label><p class="dica">A Anvisa pede as duas licenças no certificado e no cartaz do prédio (RDC 622/2022, artigos 19 e 20).</p>
     <div class="dois"><label>Documento do RT (ART, TRT ou certidão)<input name="rt_documento" maxlength="80" value="${esc(c.rt_documento || '')}"></label><label>Documento do RT vale até<input type="date" name="rt_validade" value="${esc(c.rt_validade || '')}"></label></div>
     <div class="dois"><label>CPF ou CNPJ da empresa<input name="documento" maxlength="24" value="${esc(c.documento || '')}"></label><label>CEATOX da região (telefone)<input name="ceatox" maxlength="60" value="${esc(c.ceatox || '')}" placeholder="Vai no certificado junto do 0800 722 6001"></label></div>
     <label>Condições e exclusões da garantia<textarea name="garantia_texto" rows="3" maxlength="1200" placeholder="${esc(GARANTIA_PADRAO)}">${esc(c.garantia_texto || '')}</textarea></label><label>Avisar quantos dias antes de vencer<input type="number" name="dd_aviso_dias" min="1" max="180" inputmode="numeric" value="${esc(c.dd_aviso_dias ?? 30)}"></label><p class="dica">Vale para a licença, o documento do RT e os lotes dos produtos. O aviso aparece no início.</p>
     <label class="caixinha"><input type="checkbox" name="dd_exige_rt" ${c.dd_exige_rt ? 'checked' : ''}><span>Exigir que o responsável técnico confira (botão “RT conferiu”) antes de emitir o certificado</span></label>
     <label class="caixinha"><input type="checkbox" name="dd_aplicador_valor" ${c.dd_aplicador_valor ? 'checked' : ''}><span>Aplicador pode ver o valor do serviço que ele atende (só o total e se está pago)</span></label></fieldset>`;
 }
-export const licencaDados = (d) => (d.licenca_sanitaria === undefined ? {} : { ...Object.fromEntries(['licenca_sanitaria', 'licenca_validade', 'resp_tecnico', 'resp_registro', 'documento', ...['rt_documento', 'rt_validade', 'ceatox', 'garantia_texto'].filter((k) => d[k] !== undefined)].map((k) => [k, String(d[k] ?? '').trim() || null])),
+export const licencaDados = (d) => (d.licenca_sanitaria === undefined ? {} : { ...Object.fromEntries(['licenca_sanitaria', 'licenca_validade', 'resp_tecnico', 'resp_registro', 'documento', ...['rt_documento', 'rt_validade', 'ceatox', 'garantia_texto', 'licenca_ambiental', 'licenca_ambiental_validade', 'razao_social'].filter((k) => d[k] !== undefined)].map((k) => [k, String(d[k] ?? '').trim() || null])),
   ...(d.dd_aviso_dias !== undefined ? { dd_aviso_dias: Math.min(180, Math.max(1, parseInt(d.dd_aviso_dias, 10) || 30)), dd_exige_rt: d.dd_exige_rt != null, dd_aplicador_valor: d.dd_aplicador_valor != null } : {}) });
 
 export const rotas = { aplicacoes: ['Aplicações', 'pedidos', aplicacoes], 'dedet-retornos': ['Retornos', 'repete', retornosT], 'dedet-rota': ['Rota do dia', 'local', rota], 'dedet-produtos': ['Produtos e modelos', 'itens', catalogo] };
@@ -640,7 +651,7 @@ export async function demo(api, { ESPACO, id, qtos, db, plano }) {
   await sql("update nexo_espacos set nome = 'Escudo Verde Controle de Pragas' where id = $1", [ESPACO]);
   // o ramo já fica gravado: quem abrir como aplicador (?pessoa=3, plano Operação) vê a demonstração com as regras do aplicador
   { const r = comPreset('dedetizacao'); await sql("insert into ans_perfil (espaco, ramo, respostas, escondidas) values ($1, 'dedetizacao', $2, $3) on conflict (espaco) do nothing", [ESPACO, JSON.stringify(r), JSON.stringify(montar(r))]); }
-  await api.alterar('config', ESPACO, { nome: 'Escudo Verde Controle de Pragas', ramo: 'Controle de pragas', recado: 'Garantia de 90 dias na aplicação. O retorno já sai marcado.', garantia_padrao: 90, licenca_sanitaria: 'LF 0427/2026', licenca_validade: maisDias(H, 210), resp_tecnico: 'Lívia Moreira', resp_registro: 'CRBio 01-000000/D', documento: '00.000.000/0001-00' });
+  await api.alterar('config', ESPACO, { nome: 'Escudo Verde Controle de Pragas', ramo: 'Controle de pragas', recado: 'Garantia de 90 dias na aplicação. O retorno já sai marcado.', garantia_padrao: 90, licenca_sanitaria: 'LF 0427/2026', licenca_validade: maisDias(H, 210), resp_tecnico: 'Lívia Moreira', resp_registro: 'CRBio 01-000000/D', documento: '00.000.000/0001-00', razao_social: 'Escudo Verde Controle de Pragas Ltda', licenca_ambiental: 'LA 1183/2026', licenca_ambiental_validade: maisDias(H, 300) });
   const itens = [['Limpeza de split', 'Dedetização (baratas e formigas)', 'Dedetização'], ['Instalação de split até 12.000 BTU', 'Descupinização', 'Cupins'], ['Visita técnica', 'Vistoria técnica', 'Vistoria'], ['Recarga de gás', 'Desratização', 'Roedores'], ['Split 12.000 BTU inverter', 'Gel inseticida (caixa com 12)', 'Produtos'], ['Suporte para condensadora', 'Porta-isca para roedores', 'Produtos'], ['Controle remoto universal', 'Placa adesiva para roedores', 'Produtos'], ['Filtro de ar lavável', 'Refil de armadilha luminosa', 'Produtos'], ['Kit tubulação 3 m', 'Pulverizador costal 20 L', 'Equipamentos']];
   for (const [de, para, cat] of itens) await sql("update ans_itens set nome = $3, categoria = $4, fornecedor = case fornecedor when 'Distribuidora Polar' then 'Distribuidora Agrovale' when 'Peças do Sul' then 'Casa do Aplicador' else fornecedor end where espaco = $1 and nome = $2", [ESPACO, de, para, cat]);
   await sql("update ans_pedido_itens pi set descricao = i.nome from ans_itens i where i.id = pi.item_id and pi.espaco = $1", [ESPACO]);
