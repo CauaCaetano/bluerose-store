@@ -19,6 +19,12 @@
     trava: 'Nesse envio, uma diferença pequena passa e o Mercado Livre pede uma nota complementar até o fim do mês. Diferença maior trava a etiqueta até você corrigir. O Mercado Livre não publica qual é o limite.',
     segue: 'Nesse envio o pacote sai, e o Mercado Livre pede a nota complementar até o fim do mês.'
   };
+  // Abre a conta da nota complementar em outra aba. Vão só valores e o número da nota, depois do #, que não é enviado ao servidor.
+  function linkComp(x) {
+    var n = function (k) { return N.cent(Number(k) || 0).toFixed(2).replace('.', ','); }, c = N.causa(x.nota.partes, x.dif), P = x.nota.partes || {};
+    var foi = function (k, na) { return c.indexOf(k) >= 0 ? [k + '=' + n((Number(na) || 0) + P[k])] : []; };
+    return '/guias-seller/nota-complementar-de-valor-mercado-livre-2027#' + ['pago=' + n(x.pago), 'nota=' + n(x.total), 'freteNota=' + n(x.nota.vFrete), 'jurosNota=' + n(x.nota.vOutro)].concat(foi('frete', x.nota.vFrete), foi('juros', x.nota.vOutro), ['numero=' + encodeURIComponent(x.nota.numero), 'serie=' + encodeURIComponent(x.nota.serie || '')]).join('&');
+  }
   function calcular() {
     var qtd = Math.max(1, Math.round(v('qtd')) || 1), preco = v('preco'), prod = N.cent(preco * qtd), r;
     if (canal === 'shopee' && !mexeuComissao) $('comissao').value = N.comissaoShopee(preco, qtd).toFixed(2).replace('.', ',');
@@ -89,7 +95,7 @@
       inp.addEventListener('change', function () { digitado[k] = N.num(inp.value); desenhar(); });
       var q = { igual: 'Bateu', menor: 'Faltam ' + brl(x.falta), maior: 'Passou ' + brl(x.dif || 0), sem: 'Falta o valor pago' }[x.estado];
       corpo.appendChild(el('tr', {}, [el('th', { scope: 'row' }, ['Nota ' + (x.nota.numero || '?'), el('small', { text: x.nota.data.split('-').reverse().join('/') })]),
-        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null, x.comImposto ? el('small', { text: 'com IBS e CBS' }) : null, x.cedo ? el('small', { text: 'O total saiu com IBS e CBS. Até 28/02/2027 eles ficam fora do valor a pagar.' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado }, el('span', {}, [q, motivo(x) ? el('small', { text: motivo(x) }) : null]))]));
+        el('td', { 'data-r': 'Valor da nota' }, [brl(x.total), x.nota.complemento ? el('small', { text: 'já com a complementar' }) : null, x.comImposto ? el('small', { text: 'com IBS e CBS' }) : null, x.cedo ? el('small', { text: 'O total saiu com IBS e CBS. Até 28/02/2027 eles ficam fora do valor a pagar.' }) : null]), el('td', { 'data-r': 'Comprador pagou' }, inp), el('td', { 'data-r': 'Resultado', class: 'nf-' + x.estado }, el('span', {}, [q, motivo(x) ? el('small', { text: motivo(x) }) : null, x.estado === 'menor' && x.nota.numero ? el('a', { class: 'nf-comp', target: '_blank', rel: 'noopener', href: linkComp(x), text: 'O que preencher na complementar' }) : null]))]));
     });
     $('x-resumo').textContent = cont.menor + cont.maior ? (cont.menor + cont.maior) + (cont.menor + cont.maior === 1 ? ' nota não bate' : ' notas não batem') + ' com o que o comprador pagou.' + (cont.sem ? ' ' + cont.sem + ' ainda sem o valor pago.' : '')
       : cont.sem ? 'Agora diga quanto o comprador pagou em cada venda: digite na lista ou cole as duas colunas do Excel acima.' : 'Todas batem com o que o comprador pagou.';

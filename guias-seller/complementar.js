@@ -14,6 +14,8 @@
   var r = document.getElementById('compl-r'), E = f.elements;
   function R(n) { return 'R$\u00a0' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function p(t, tag, pai) { var e = document.createElement(tag || 'p'); e.textContent = t; (pai || r).appendChild(e); return e; }
+  // Vindo do conferidor, os valores chegam depois do # e nunca saem do aparelho.
+  location.hash.slice(1).split('&').forEach(function (q) { var i = q.indexOf('='), k = q.slice(0, i); if (i > 0 && ['pago', 'nota', 'frete', 'juros', 'freteNota', 'jurosNota', 'numero', 'serie'].indexOf(k) >= 0) try { E[k].value = decodeURIComponent(q.slice(i + 1)).replace(/[^\d,.]/g, '').slice(0, 12); } catch (e) { void e; } });
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false; [E.pago, E.nota].forEach(function (c) { c.removeAttribute('aria-invalid'); });
     var o = {}; ['pago', 'nota', 'frete', 'freteNota', 'juros', 'jurosNota'].forEach(function (k) { o[k] = num(E[k].value); });
@@ -24,6 +26,7 @@
     if (c.caso === 'passou') { p('A nota passou ' + R(-c.falta) + ' do que foi pago', 'h3'); p('A complementar só soma, então ela não resolve. Se a mercadoria ainda não saiu e o prazo da Sefaz está aberto, cancele e emita outra com o valor certo. Fora disso, fale com o contador.'); return; }
     if (c.caso === 'nao-fecha') { p('O frete e os juros que faltam passam da diferença', 'h3'); p('Faltam ' + R(c.falta) + ' na nota, mas só de frete e juros seriam ' + R(cent(c.frete + c.juros)) + '. O produto saiu mais alto ou um desconto ficou de fora. Confira os campos da nota. Se for isso mesmo, veja com o contador se dá para cancelar e emitir outra.'); return; }
     p('Faltam ' + R(c.falta) + ' na nota', 'h3');
+    if (c.produto && !o.frete && !o.juros) p('Se faltou frete ou juros do parcelamento, preencha esses campos acima. Assim a diferença não vai toda para o produto.');
     var ul = document.createElement('ul'); r.appendChild(ul);
     [['Valor do produto', c.produto], ['Valor do frete', c.frete], ['Outras despesas', c.juros]].forEach(function (l) { p(l[0] + ': ' + R(l[1]), 'li', ul); });
     p('Quantidade: 0, para o estoque não baixar duas vezes', 'li', ul);

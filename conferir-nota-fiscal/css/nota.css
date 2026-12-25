@@ -53,3 +53,5 @@
 }
 
 @media (max-width: 600px) { .cx .nf-txt table th:nth-child(4), .cx .nf-txt table td:nth-child(4) { display: none; } }
+
+.nf-comp{display:block;margin-top:6px;padding:4px 0;font-size:.92rem;font-weight:600;color:#1d3b85}
