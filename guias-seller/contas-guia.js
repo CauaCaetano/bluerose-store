@@ -92,7 +92,15 @@
   }
   // em quantos meses a cobrança, que sobe com o tempo, leva o lucro da unidade
   function some(tipo, tam, meses, lucro) { var s = 0, n = 0; while (s < lucro && n < 240) { s += parado(tipo, tam, meses + n, 1).un; n++; } return n; }
-  var API = { some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function contesta(preco, c, l, a, kg, cobrado, F, rep) {
+    var v = Math.round(F.volumetrico(c, l, a) * 1000) / 1000, u = Math.max(v, kg), certo = F.custo(preco, u, rep);
+    return { vol: v, usa: u, certo: certo, dif: cent(cobrado - certo) };
+  }
+  function reembolso(preco, com, parte, custo, volta) {
+    var tira = cent(preco * parte / 100), tarifa = cent(preco * com / 100 * parte / 100);
+    return { tira: tira, tarifa: tarifa, parcial: cent(tira - tarifa), devolve: cent((volta === 'boa' ? 0 : custo)) };
+  }
+  var API = { contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -298,6 +306,38 @@
     p('O armazenamento diário é cobrado à parte.');
     auditor('Quer ver o que já saiu da sua fatura? O Auditor lê a planilha e mostra venda por venda.');
   }
+  function kgs(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' kg'; }
+  function con() {
+    var F = root.FRETE_ML, a = num(E.preco.value), c = num(E.comprimento.value), l = num(E.largura.value), h = num(E.altura.value), k = num(E.peso.value), g = num(E.cobrado.value), rep = opc2(E.reputacao), n = E.pedido.value.trim();
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço da venda. Exemplo: 89,90');
+    if (!(g > 0)) return erro(E.cobrado, 'Escreva o envio que descontaram. Exemplo: 19,75');
+    if (!(c > 0)) return erro(E.comprimento, 'Escreva o comprimento da caixa em cm. Exemplo: 20');
+    if (!(l > 0)) return erro(E.largura, 'Escreva a largura da caixa em cm. Exemplo: 15');
+    if (!(h > 0)) return erro(E.altura, 'Escreva a altura da caixa em cm. Exemplo: 8');
+    if (!(k > 0 && k <= 1000)) return erro(E.peso, 'Escreva o peso na balança, em kg. Exemplo: 0,25');
+    if (!F) return p('Não consegui carregar a tabela de frete. Recarregue a página.');
+    var x = contesta(a, c, l, h, k, g, F, rep);
+    p(x.dif >= 0.05 ? 'Cobraram ' + R(x.dif) + ' a mais' : x.dif <= -0.05 ? 'Cobraram menos do que a tabela' : 'A cobrança está certa', 'h3');
+    p('A caixa dá ' + kgs(x.vol) + ' pelo tamanho e ' + kgs(k) + ' na balança. Vale o maior: ' + kgs(x.usa) + '. O envio certo é ' + R(x.certo) + '.');
+    if (x.dif >= 0.05) texto((n ? 'Pedido ' + n + ': cobraram' : 'Cobraram') + ' ' + R(g) + ' de envio. A embalagem mede ' + [c, l, h].map(function (z) { return String(z).replace('.', ','); }).join(' x ') + ' cm e pesa ' + kgs(k) + ' (volumétrico ' + kgs(x.vol) + '). Pela tabela da minha reputação, o custo é ' + R(x.certo) + '. Peço nova medição do pacote, a correção do cadastro do anúncio e o estorno de ' + R(x.dif) + '. Seguem as fotos da caixa com régua e na balança.');
+    else p('Não vale abrir atendimento por esta venda.');
+    auditor('Tem mais vendas assim? O Auditor lê a planilha do mês e acha todas.');
+  }
+  function opc2(c) { return c.value; }
+  function rec() {
+    var a = num(E.preco.value), m = num(E.comissao.value), pt = num(E.parte.value), k = num(E.custo.value), v = E.volta.value;
+    if (!(a > 0)) return erro(E.preco, 'Escreva o preço da venda. Exemplo: 89,90');
+    if (!(m >= 10 && m <= 19)) return erro(E.comissao, 'Escreva a comissão, de 10 a 19.');
+    if (!(pt > 0 && pt <= 100)) return erro(E.parte, 'Escreva quanto pensa em devolver, de 1 a 100%. Exemplo: 20');
+    if (!(k >= 0)) return erro(E.custo, 'Escreva quanto o produto custou para você. Exemplo: 40,00');
+    var x = reembolso(a, m, pt, k, v), sem = v === 'boa', d = new Date(); d.setDate(d.getDate() + 2);
+    p('Devolver ' + pct(pt) + ' custa ' + R(x.parcial), 'h3');
+    p('O comprador recebe ' + R(x.tira) + ' e ' + R(x.tarifa) + ' da tarifa voltam para você. Ele fica com o produto.');
+    if (sem) p('Se o produto voltar em condição de venda, você perde a venda e o tempo, mas revende. A oferta só compensa se o defeito for pequeno.');
+    else p(x.parcial < x.devolve ? 'Se o produto volta estragado, você perde os ' + R(x.devolve) + ' que pagou nele. A oferta sai ' + R(cent(x.devolve - x.parcial)) + ' mais barata.' : 'O produto custou ' + R(x.devolve) + ' para você. Com essa oferta sai mais caro que perder o produto: ofereça menos.');
+    p('Responda em até 48 horas. Se a reclamação chegou agora, o limite é ' + d.toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.');
+    texto('Olá! Vi a sua reclamação e quero resolver hoje. Posso devolver ' + R(x.tira) + ' e você fica com o produto. Se preferir, me diga o que aconteceu e mande uma foto, que eu vejo outra solução. O que fica melhor para você?');
+  }
   function pct(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
   function anu() {
     var a = num(E.preco.value), c = num(E.gastos.value), g = opc(E.gasto), v = opc(E.vendas);
@@ -329,7 +369,7 @@
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

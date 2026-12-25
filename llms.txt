@@ -89,6 +89,8 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Taxa do TikTok Shop](https://bluerose-store.com/guias-seller/taxas-tiktok-shop-brasil-vendedor-quanto-cobra): Quanto o TikTok cobra, com a comissão do criador, e quanto seria na Shopee.
 - [Preço pela margem](https://bluerose-store.com/guias-seller/como-calcular-preco-de-venda-mercado-livre-a-partir-da-margem): Custo, peso e quanto quer ganhar. Sai o preço de anúncio no Mercado Livre.
 - [Estoque parado no Full](https://bluerose-store.com/guias-seller/full-mercado-livre-estoque-parado-custo-armazenagem-tempo): Quanto você paga por mês, quando sobe e em quanto tempo come o lucro.
+- [Contestar o envio cobrado](https://bluerose-store.com/guias-seller/como-contestar-cobranca-indevida-mercado-livre): Medidas da caixa e o valor descontado. Mostra a diferença e o texto do estorno.
+- [Responder reclamação](https://bluerose-store.com/guias-seller/responder-reclamacao-mediacao-mercado-livre-vendedor): Reembolso parcial ou devolução: qual custa menos, o prazo e o que escrever.
 - [Extrato do banco](https://bluerose-store.com/anshar-extrato): Abra o arquivo do banco e veja quanto sobrou no mês.
 - [Planilha de serviços](https://bluerose-store.com/anshar-planilha): Mostra quem está na hora de chamar de novo, quem deve e quanto sobrou.
 - [Caderno](https://bluerose-store.com/anshar-caderno): Anote venda, gasto, fiado e serviço marcado do seu jeito. A soma sai na hora.
@@ -110,6 +112,7 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Cliente em recuperação ou falência](https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor): Marque o processo e quando vendeu. Mostra se a sua venda entra no plano e qual é o prazo.
 - [Dá para pedir a falência?](https://bluerose-store.com/radar-recuperacao-judicial/guias/pedir-falencia-cliente-que-nao-paga-art-94-protesto-40-salarios-minimos): Digite a dívida. Mostra se ela chega nos 40 salários mínimos ou quanto falta.
 - [A empresa está em recuperação?](https://bluerose-store.com/radar-recuperacao-judicial/guias/como-saber-se-empresa-esta-em-recuperacao-judicial-ou-falencia): Procure por nome ou CNPJ nas publicações recentes dos tribunais.
+- [Habilitação de crédito](https://bluerose-store.com/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos): O pedido ao administrador judicial sai pronto, com o último dia para mandar.
 - [Horários vagos](https://bluerose-store.com/calculadora-prejuizo-horarios-vagos): Quanto você perde por mês com cliente que falta.
 - [Mensagens de confirmação](https://bluerose-store.com/mensagem-confirmacao-horario-whatsapp): Doze textos prontos para copiar e mandar no WhatsApp.
 - [Preço por hectare](https://bluerose-store.com/hersa/calculadora/): Custo, preço mínimo e preço com margem da pulverização com drone.
