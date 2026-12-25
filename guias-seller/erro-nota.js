@@ -34,7 +34,7 @@
     if (!v.value.trim()) { p('Cole a mensagem que apareceu, inteira ou só um pedaço.'); v.focus(); return; }
     var idx = lista.map(function (e, i) { return i; }).filter(function (i) { return lista[i].loja.indexOf(loja) >= 0; });
     var a = acha(v.value, idx.map(function (i) { return lista[i]; }));
-    if (!a.length) { p('Não achei essa mensagem na lista oficial. Confira se escolheu a loja certa. Se vier escrito Rejeição com um número, quem recusou foi a Sefaz: veja o número com o suporte do seu emissor.'); return; }
+    if (!a.length) { p(f.getAttribute('data-vazio') || 'Não achei essa mensagem na lista oficial. Confira se escolheu a loja certa. Se vier escrito Rejeição com um número, quem recusou foi a Sefaz: veja o número com o suporte do seu emissor.'); return; }
     if (a.length > 1) p('Achei ' + a.length + ' parecidas. A mais provável vem primeiro.');
     a.forEach(function (k) { [].forEach.call(blocos[idx[k]].children, function (c) { r.appendChild(c.cloneNode(true)); }); });
     r.scrollIntoView({ block: 'nearest' });

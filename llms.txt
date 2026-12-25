@@ -125,6 +125,7 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Frete por km](https://bluerose-store.com/piso-frete-antt/guias/como-calcular-frete-caminhao-por-km): Distância, eixos e o valor que ofereceram. Mostra se dá o piso e quanto falta.
 - [Código do tipo de carga](https://bluerose-store.com/piso-frete-antt/guias/codigo-tipo-de-carga-ciot-mdfe-1-a-12): Diga como a carga viaja e veja o número que vai no CIOT e no MDF-e.
 - [Quem paga o seguro da carga](https://bluerose-store.com/piso-frete-antt/guias/seguro-obrigatorio-carga-rctr-c-rc-dc-quem-contrata): No seu caso, quem contrata. E quanto cobrar se descontaram do frete.
+- [Rejeição do MDF-e](https://bluerose-store.com/piso-frete-antt/guias/rejeicao-mdf-e-684-ciot-rntrc-como-resolver): Digite o número da rejeição e veja o que corrigir no manifesto.
 - [Cliente em recuperação judicial?](https://bluerose-store.com/radar-recuperacao-judicial/): Procure pelo nome ou CNPJ nas publicações dos tribunais dos últimos 30 dias.
 - [Prazo para cobrar na recuperação](https://bluerose-store.com/radar-recuperacao-judicial/calculadora-prazos/): Digite as datas do edital. Sai o último dia para habilitar o crédito, impugnar a lista e contestar o plano.
 - [Cliente em recuperação ou falência](https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html): Marque o processo e quando vendeu. Mostra se a sua venda entra no plano e qual é o prazo.
