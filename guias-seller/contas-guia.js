@@ -100,7 +100,13 @@
     var tira = cent(preco * parte / 100), tarifa = cent(preco * com / 100 * parte / 100);
     return { tira: tira, tarifa: tarifa, parcial: cent(tira - tarifa), devolve: cent((volta === 'boa' ? 0 : custo)) };
   }
-  var API = { contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
+  function kit(a, b, k, com, custo, frete) {
+    function sobra(p, fr) { return p - p * com / 100 - fr; }
+    var fa = frete(a.p, a.kg), fb = frete(b.p, b.kg), fk = frete(k.p, k.kg), sep = cent(sobra(a.p, fa) + sobra(b.p, fb) - custo), jun = cent(sobra(k.p, fk) - custo), o = { sep: sep, junto: jun, freteSep: cent(fa + fb), freteKit: fk, dif: cent(jun - sep) };
+    if (k.p >= 79 && k.p < 95) { var t = cent(sobra(78.99, frete(78.99, k.kg)) - custo); if (t > jun) o.abaixo = t; }
+    return o;
+  }
+  var API = { kit: kit, contesta: contesta, reembolso: reembolso, some: some, precoml: precoml, parado: parado, ads: ads, tiktok: tiktok, compara: compara, pontos: pontos, envio: envio, extraCpf: extraCpf, taxas: taxas, tarifaML: tarifaML, PAUSA: PAUSA, cancelado: cancelado, num: num, reputacao: reputacao, taxa: taxa, cupom: cupom, margem: margem, precoPara: precoPara, limite: limite };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   var f = document.getElementById('conta-guia'); if (!f) return;
@@ -366,10 +372,23 @@
     p('Na Shopee, a taxa do mesmo preço seria ' + R(s) + '.');
     var l = document.createElement('a'), q = document.createElement('p'); l.className = 'btn btn-primary'; l.href = '/calculadora-taxas-marketplace/'; l.textContent = 'Calcular por quanto anunciar'; q.appendChild(l); r.appendChild(q);
   }
+  function kits() {
+    var v = {}, C = [['pa', 'Escreva o preço do primeiro produto. Exemplo: 39,90'], ['ka', 'Escreva o peso do primeiro, em kg. Exemplo: 0,4'], ['pb', 'Escreva o preço do segundo produto. Exemplo: 39,90'], ['kb', 'Escreva o peso do segundo, em kg. Exemplo: 0,4'], ['pk', 'Escreva o preço do kit. Exemplo: 74,90'], ['kk', 'Escreva o peso do kit embalado, em kg. Exemplo: 0,8'], ['comissao', 'Escreva a comissão do anúncio, em %. Exemplo: 14']], i;
+    for (i = 0; i < C.length; i++) { v[C[i][0]] = num(E[C[i][0]].value); if (!(v[C[i][0]] > 0)) return erro(E[C[i][0]], C[i][1]); }
+    if (v.comissao > 40) return erro(E.comissao, C[6][1]);
+    var c = E.custo.value.trim() ? num(E.custo.value) : 0; if (!(c >= 0)) return erro(E.custo, 'Escreva só o valor. Exemplo: 30,00');
+    var x = kit({ p: v.pa, kg: v.ka }, { p: v.pb, kg: v.kb }, { p: v.pk, kg: v.kk }, v.comissao, c, function (p, w) { return root.FRETE_ML.custo(p, w, 'verde'); });
+    p(Math.abs(x.dif) < 0.01 ? 'Dá no mesmo' : x.dif > 0 ? 'O kit deixa ' + R(x.dif) + ' a mais' : 'O kit deixa ' + R(-x.dif) + ' a menos', 'h3');
+    p('Vendidos separados, ' + (c ? 'sobram ' : 'você recebe ') + R(x.sep) + '. No kit, ' + R(x.junto) + '.' + (c ? '' : ' Falta tirar o custo dos produtos.'));
+    p('O envio sai de ' + R(x.freteSep) + ' em dois pacotes para ' + R(x.freteKit) + ' em um.');
+    if (x.dif < 0) p((x.freteKit > x.freteSep ? 'O envio ficou mais caro porque o preço do kit passou de faixa.' : 'O desconto do kit é maior que a economia do envio.') + ' Para empatar, suba o preço em cerca de ' + R(cent(-x.dif / (1 - v.comissao / 100))) + ' e calcule de novo.');
+    if (x.abaixo !== undefined) p('A R$ 78,99, este kit deixaria ' + R(x.abaixo) + ', porque o envio é mais barato abaixo de R$ 79.');
+    auditor('Já vende kit? O Auditor lê a planilha e mostra quanto sobrou em cada venda.');
+  }
   f.addEventListener('submit', function (ev) {
     ev.preventDefault(); r.textContent = ''; r.hidden = false;
     [].forEach.call(E, function (c) { c.removeAttribute('aria-invalid'); });
-    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec })[tipo]();
+    ({ reputacao: reput, cupom: cup, margem: marg, limite: lim, taxas: tax, tarifas: tml, pausado: pausado, cancelado: canc, compara: com, pontos: pon, envio: env, ads: anu, tiktok: tik, precoml: pml, parado: par, contesta: con, reclama: rec, kit: kits })[tipo]();
     r.scrollIntoView({ block: 'nearest' });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
