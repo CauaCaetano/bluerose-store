@@ -1,5 +1,5 @@
 // O certificado feito sem conta (/anshar-certificado) entra aqui sem digitar de novo: dados da empresa, produtos, clientes e o retorno na agenda.
-// Fica só no aparelho até a pessoa confirmar. A primeira conta que abre fica dona; outra conta neste aparelho não vê.
+// Fica só no aparelho até a pessoa confirmar. Cada linha tem dono: a primeira conta que abre fica com ela, e o que é de outra conta sai do aparelho sem aparecer. Sair da conta apaga tudo, menos a contagem dos três.
 import { esc, plural, janela, novoId, hoje, dataBR } from './util.js';
 import { S, pode, carregar, salvarConfig } from './ponte.js';
 import { feito, desenhar, ir } from './app.js';
@@ -12,11 +12,12 @@ const t = (v, n) => String(v ?? '').trim().slice(0, n);
 const le = () => { try { const x = JSON.parse(localStorage.getItem(K) || 'null'); return x && typeof x === 'object' && !Array.isArray(x) ? x : null; } catch { return null; } };
 const grava = (x) => { try { localStorage.setItem(K, JSON.stringify(x)); } catch { /* ok */ } };
 export const certGuardado = () => {
-  const g = le(), eu = S.ctx?.eu; if (!g || !g.em || g.levei === g.em || S.demo || !eu || !(Date.now() - g.em < 30 * 864e5) || (g.dono && g.dono !== eu)) return null;
-  if (!g.dono) grava({ ...g, dono: eu });
-  const l = { em: g.em, empresa: g.empresa && typeof g.empresa === 'object' ? g.empresa : {}, produtos: lista(g.produtos), clientes: lista(g.clientes) }; return l.produtos.length || l.clientes.length ? l : null;
+  const g = le(), eu = S.ctx?.eu; if (!g || !g.em || g.levei === g.em || S.demo || !eu || !(Date.now() - g.em < 30 * 864e5) ) return null;
+  const meus = (l) => lista(l).filter((x) => !x.dono || x.dono === eu).map((x) => ({ ...x, dono: eu })), minha = g.empresa && typeof g.empresa === 'object' && (!g.empresa.dono || g.empresa.dono === eu);
+  const l = { em: g.em, empresa: minha ? { ...g.empresa, dono: eu } : {}, produtos: meus(g.produtos), clientes: meus(g.clientes) }; grava({ ...g, ...l }); return l.produtos.length || l.clientes.length ? l : null;
 };
 const podeTrazer = () => ramo() === 'dedetizacao' && S.ctx.grava && S.ctx.cargo !== 'tecnico' && pode('vender');
+export const limpaCert = () => { const x = le(); if (x) grava({ feitos: x.feitos, ultimo: x.ultimo }); };
 export const blocoLevar = () => { const g = podeTrazer() && certGuardado(); return g ? `<section class="rp-tarefa"><h2>O certificado que você já fez</h2><p>${[g.produtos.length && plural(g.produtos.length, 'produto', 'produtos'), g.clientes.length && plural(g.clientes.length, 'cliente', 'clientes')].filter(Boolean).join(' e ')}, sem digitar de novo.</p><div class="cab-dir"><button class="bt bt-pri" data-a="trazCert">Conferir e trazer</button><button class="link" data-a="largaCert">Não trazer</button></div></section>` : ''; };
 // campo da conta <- campo da página; só preenche o que ainda está vazio
 const CFG = [['documento', 'documento', 24, 'CNPJ'], ['telefone', 'telefone', 40, 'telefone'], ['endereco', 'endereco_empresa', 200, 'endereço'], ['licenca_sanitaria', 'licenca', 80, 'licença sanitária'], ['licenca_validade', 'licenca_validade', 10, 'validade da licença'], ['resp_tecnico', 'resp_tecnico', 120, 'responsável técnico'], ['resp_registro', 'resp_registro', 80, 'registro do responsável']];
@@ -36,8 +37,8 @@ export async function trazerCert() {
         let cli = achaCliente({ nome: t(c.nome, 120) }, S.D.clientes); if (!cli) { [cli] = await S.api.inserir('clientes', { id: novoId(), nome: t(c.nome, 120), endereco: t(c.endereco, 200) || null }); S.D.clientes.push(cli); }
         if (volta(c)) await S.api.rpc('g9_rapido', { p_espaco: S.espaco, p: { ref: c.id, cliente_id: cli.id, nome: '', telefone: '', item_id: null, texto: `Retorno: ${lista((c.pragas || []).map((nome) => ({ nome }))).map((x) => x.nome).join(', ').toLowerCase() || 'dedetização'}`.slice(0, 120), dia: c.retorno, hora: '', responsavel: null, unidade_id: S.unidade } });
       }
-      const x = le(); if (x) grava({ ...x, levei: g.em });
+      const x = le(); if (x) grava({ ...x, levei: g.em, clientes: [] });
       await Promise.all([carregar('clientes', 'pedidos'), lerPainel()]); ir('#/dedet-produtos'); await feito(['Pronto', ps.length && plural(ps.length, 'produto', 'produtos'), g.clientes.length && plural(g.clientes.length, 'cliente', 'clientes'), rets.length && plural(rets.length, 'retorno na agenda', 'retornos na agenda')].filter(Boolean).join(', '));
     } });
 }
-export const acoesLevar = { trazCert: trazerCert, largaCert() { const x = le(); if (x) grava({ ...x, levei: x.em }); desenhar(true); } };
+export const acoesLevar = { trazCert: trazerCert, largaCert() { const x = le(); if (x) grava({ ...x, levei: x.em, clientes: [] }); desenhar(true); } };
