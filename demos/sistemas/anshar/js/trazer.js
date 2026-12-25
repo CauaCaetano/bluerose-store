@@ -1,5 +1,6 @@
 // Começar sem digitar tudo: cadastra os produtos pela nota do fornecedor (XML) e traz a lista de quem deve do caderno.
 import { separar, clienteDo } from './prova-regras.js';
+import { paraLevar } from './caderno-regras.js';
 import { esc, $, ico, brl, num, plural, qtdBR, janela, novoId, hoje, dataBR } from './util.js';
 import { S, tem, pode, carregar, lerResumo } from './ponte.js';
 import { feito, desenhar, ir } from './app.js';
@@ -33,6 +34,25 @@ export function trazerNota() {
 export const listaGuardada = () => { try { const x = JSON.parse(localStorage.getItem('anshar-lista') || 'null'); if (!x) return ''; if (!(Date.now() - x.em < 12096e5) || typeof x.texto !== 'string') { largaLista(); return ''; }
   if (!S.demo && S.ctx?.eu) { if (x.dono && x.dono !== S.ctx.eu) { largaLista(); return ''; } if (!x.dono) localStorage.setItem('anshar-lista', JSON.stringify({ ...x, dono: S.ctx.eu })); } return x.texto.slice(0, 20000); } catch { return ''; } };
 export const largaLista = () => { try { localStorage.removeItem('anshar-lista'); } catch { /* ok */ } };
+// vendas e gastos do caderno sem conta (/anshar-caderno): mesma regra de dono da lista
+const marcaLevados = (ids) => { try { const c = JSON.parse(localStorage.getItem('anshar-caderno') || '[]'), s = new Set(ids); if (s.size && c.length) localStorage.setItem('anshar-caderno', JSON.stringify(c.map((x) => (s.has(x.id) ? { ...x, ok: 1 } : x)))); } catch { /* ok */ } };
+export const largaMov = () => { try { localStorage.removeItem('anshar-mov'); } catch { /* ok */ } };
+export const movGuardado = () => { try { const x = JSON.parse(localStorage.getItem('anshar-mov') || 'null'); if (!x) return []; if (!(Date.now() - x.em < 12096e5) || !Array.isArray(x.mov) || (S.ctx?.eu && x.dono && x.dono !== S.ctx.eu)) { largaMov(); return []; }
+  if (!S.demo && S.ctx?.eu && !x.dono) localStorage.setItem('anshar-mov', JSON.stringify({ ...x, dono: S.ctx.eu })); return x.mov.filter((m) => m && m.valor > 0 && m.valor < 1e6 && /^\d{4}-\d\d-\d\d$/.test(m.dia)); } catch { return []; } };
+export function trazerMov() {
+  const p = paraLevar(movGuardado(), hoje()), tv = p.dias.reduce((a, x) => a + x.valor, 0), tg = p.gastos.reduce((a, x) => a + x.valor, 0);
+  // o que já entrou sai da lista guardada na hora: se a internet cair no meio, tentar de novo não lança em dobro
+  const tirar = (fora) => { const x = JSON.parse(localStorage.getItem('anshar-mov') || 'null'); if (!x) return; const saem = x.mov.filter(fora), ficam = x.mov.filter((m) => !fora(m)); marcaLevados(saem.map((m) => m.id)); if (ficam.length) localStorage.setItem('anshar-mov', JSON.stringify({ ...x, mov: ficam })); else largaMov(); };
+  janela({ titulo: 'Trazer as vendas e os gastos do caderno', botao: 'Trazer para cá', corpo: `<ul class="tz-l">${p.dias.map((x) => `<li class="tz-p"><span><b>Vendas de ${dataBR(x.dia)}</b></span><span>${brl(x.valor)}</span></li>`).join('')}${p.gastos.map((x) => `<li class="tz-p"><span><b>${esc(x.texto)}</b><small>gasto de ${dataBR(x.dia)}</small></span><span class="deve">${brl(x.valor)}</span></li>`).join('')}</ul><p><b>Entrou ${brl(tv)}, saiu ${brl(tg)}</b></p><p class="dica">As vendas entram como total de cada dia. Os gastos entram com a data de hoje, com o dia escrito ao lado.${p.velhos ? ` ${plural(p.velhos, 'anotação', 'anotações')} de mais de um mês ${p.velhos > 1 ? 'ficam' : 'fica'} só no caderno.` : ''}</p>`,
+    async envia() {
+      const nao = []; for (const x of p.dias) { const m = movGuardado().find((y) => y.t === 'venda' && y.dia === x.dia); if (!m) continue; // o id da primeira venda do dia é a referência: repetir não duplica
+        try { if (x.dia === hoje()) await S.api.rpc('vender', { p_espaco: S.espaco, p: { ref: m.id, unidade_id: S.unidade, titulo: 'Total do dia', cliente_id: null, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: 'Vendas do caderno', qtd: 1, preco: x.valor }] }, p_pagamentos: [{ valor: x.valor, forma: 'outro' }] });
+          else await S.api.rpc('lancar_dias', { p_espaco: S.espaco, p: { unidade_id: S.unidade, dias: [{ dia: x.dia, valor: x.valor, ref: m.id }] } }); } catch (e) { if (/já tem venda|já foi fechado/.test(e.message)) { nao.push(dataBR(x.dia)); continue; } throw e; }
+        tirar((y) => y.t === 'venda' && y.dia === x.dia); }
+      for (const g of p.gastos) { if (!movGuardado().some((y) => y.id === g.id)) continue; await S.api.rpc('lancar', { p_espaco: S.espaco, p: { tipo: 'saida', descricao: String(g.texto || 'Gasto').slice(0, 120) + (g.dia === hoje() ? '' : ` (${dataBR(g.dia)})`), categoria: g.categoria || 'Outros', valor: g.valor, pago: true, forma: 'pix', unidade_id: S.unidade } }); tirar((y) => y.id === g.id); }
+      largaMov(); await Promise.all([carregar('pedidos', 'saldos', 'lancamentos'), lerResumo()]); ir('#/dinheiro'); await feito(nao.length ? `Trouxe o caderno. ${nao.join(', ')} ficou de fora porque já tinha venda lançada ou caixa fechado` : 'Vendas e gastos do caderno lançados'); desenhar(true);
+    } });
+}
 const ler = (t) => separar(t, hoje()).map((x) => (x.tipo === 'deve' ? x : x.tipo === 'prazo' ? { ...x, erro: Date.parse(hoje()) - Date.parse(x.data) > 60 * 864e5 ? 'a data passou de 60 dias' : null } : { linha: x.linha, erro: x.erro }));
 export function trazerFiado(b) {
   const pronta = b?.dataset?.pronta ? listaGuardada() : '';
@@ -49,8 +69,8 @@ export function trazerFiado(b) {
         const k = `${n}|${x.linha}`; if (!refs.has(k)) refs.set(k, novoId()); // se a internet cair no meio, repetir não lança em dobro
         await S.api.rpc('vender', { p_espaco: S.espaco, p: { ref: refs.get(k), unidade_id: S.unidade, titulo: 'Fiado do caderno', cliente_id: c.id, desconto: 0, responsavel: S.ctx.eu, itens: [{ item_id: null, descricao: 'Fiado do caderno', qtd: 1, preco: x.valor }] }, p_pagamentos: [{ valor: x.valor, forma: 'prazo', vencimento: x.data || hoje() }] });
       }
-      if (pronta) largaLista(); await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); const nd = l.filter((x) => x.tipo === 'deve').length, ns = l.length - nd; ir(nd ? '#/clientes?f=devendo' : '#/hoje'); await feito([nd && `${plural(nd, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, ns && `${plural(ns, 'serviço lançado', 'serviços lançados')} na tela Hoje`].filter(Boolean).join('. '), 'clientes'); desenhar(true);
+      if (pronta) { try { marcaLevados(JSON.parse(localStorage.getItem('anshar-lista') || '{}').ids || []); } catch { /* ok */ } largaLista(); } await Promise.all([carregar('clientes', 'pedidos', 'saldos', 'lancamentos'), lerResumo()]); const nd = l.filter((x) => x.tipo === 'deve').length, ns = l.length - nd; ir(nd ? '#/clientes?f=devendo' : '#/hoje'); await feito([nd && `${plural(nd, 'pessoa lançada', 'pessoas lançadas')}. Abra o nome para cobrar no WhatsApp`, ns && `${plural(ns, 'serviço lançado', 'serviços lançados')} na tela Hoje`].filter(Boolean).join('. '), 'clientes'); desenhar(true);
     } });
 }
 export const blocoTrazer = () => `<section class="bloco-p largo-t"><h2>Começar sem digitar tudo</h2><p>Os produtos entram pela nota do fornecedor, e o fiado entra colando a lista do caderno.</p><div class="cab-dir" style="justify-content:flex-start">${pode('estoque') ? `<button class="bt" data-a="notaXml">${ico('chegou')}Produtos pela nota (XML)</button>` : ''}${pode('vender') ? `<button class="bt" data-a="caderno">${ico('contas')}Lista de quem me deve</button>` : ''}</div></section>`;
-export const acoesTrazer = { notaXml: trazerNota, caderno: trazerFiado };
+export const acoesTrazer = { notaXml: trazerNota, caderno: trazerFiado, trazMov: trazerMov, largaMov() { largaMov(); desenhar(true); } };
