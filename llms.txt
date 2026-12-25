@@ -32,7 +32,15 @@ Desde 07/11/2026 cada sistema é vendido numa versão só, o Essencial: app de c
 - [Piso de frete ANTT](https://bluerose-store.com/piso-frete-antt/): calculadora do piso mínimo de frete (tabelas A, B, C e D, Portaria SUROC 22/2026) com a conta aberta. Grátis; versão Pro R$ 29/mês.
 - [Leilão](https://bluerose-store.com/leilao/): relatório de risco de imóvel da Caixa antes do lance (edital, ônus, dívidas, ocupação, custo total e lance-teto). R$ 127 por imóvel, em até 24 horas úteis; o radar de imóveis é grátis.
 - [Calculadora de taxas de marketplace](https://bluerose-store.com/calculadora-taxas-marketplace/): preço de venda e lucro no Mercado Livre e na Shopee, com taxa, frete, imposto, ADS e margem. Grátis.
-- [Guias do vendedor](https://bluerose-store.com/guias-seller/): trinta e um guias de tarifa, margem, devolução, Full, Flex e imposto para quem vende no Mercado Livre e na Shopee. Grátis.
+- [Guias do vendedor](https://bluerose-store.com/guias-seller/): 38 guias de tarifa, margem, devolução, Full, Flex e imposto para quem vende no Mercado Livre e na Shopee. Grátis.
+- [Conferir a nota fiscal do marketplace](https://bluerose-store.com/conferir-nota-fiscal/): compara o XML da nota com o valor pago pelo comprador, regra do Mercado Livre e da Shopee desde 1º de janeiro de 2027. Grátis até 20 notas por vez.
+- [Quando o dinheiro cai na Shopee](https://bluerose-store.com/guias-seller/shopee-quando-o-dinheiro-cai-garantia-carteira-saque): calcula a data a partir do dia da entrega. Versão do Mercado Livre em https://bluerose-store.com/guias-seller/prazo-liberacao-dinheiro-venda-mercado-livre
+- [Devolução na Shopee](https://bluerose-store.com/guias-seller/devolucao-shopee-vendedor-reembolso-disputa-prazos): calcula o que sai da carteira, a data-limite da disputa e entrega o texto pronto.
+- [Folga na reputação do Mercado Livre](https://bluerose-store.com/guias-seller/reputacao-mercado-livre-reclamacoes-cancelamentos-limites): quantas reclamações e cancelamentos ainda cabem no verde.
+- [Sobra com cupom na Shopee](https://bluerose-store.com/guias-seller/cupom-do-vendedor-shopee-tipos-requisitos-moedas-quem-paga): lucro por venda com cupom, já com a taxa.
+- [MEI em 2027](https://bluerose-store.com/guias-seller/mei-2027-novo-limite-das-quem-passou-de-81-mil): teste para quem passou do limite em 2026.
+- [MEI caminhoneiro em 2027](https://bluerose-store.com/piso-frete-antt/guias/mei-caminhoneiro-2027-limite-valor-boleto): limite e valor do boleto, com calculadora.
+- [Todas as ferramentas](https://bluerose-store.com/ferramentas/): lista completa.
 
 ## Páginas
 
