@@ -49,7 +49,7 @@
   var ONDE = 'Baixe em Faturamento, Conciliação, Gerar relatório, Por vendas.';
   var leitor;
   function leitorPlanilha() { // o leitor de .xlsx e .csv é o mesmo do Auditor e só carrega quando precisa
-    return leitor || (leitor = new Promise(function (ok, erro) { var s = el('script', { src: '/auditor-margem/js/auditor.js?v=8' }); s.onload = function () { ok(window.AuditorMargem); }; s.onerror = function () { leitor = null; erro(new Error('Não deu para abrir a planilha agora. Tente de novo.')); }; document.head.appendChild(s); }));
+    return leitor || (leitor = new Promise(function (ok, erro) { var s = el('script', { src: '/auditor-margem/js/auditor.js?v=9' }); s.onload = function () { ok(window.AuditorMargem); }; s.onerror = function () { leitor = null; erro(new Error('Não deu para abrir a planilha agora. Tente de novo.')); }; document.head.appendChild(s); }));
   }
   async function abrirPlanilha(arq) {
     var a = await leitorPlanilha(), r = N.lerConciliacao((await a.lerArquivo(arq)).planilhas);

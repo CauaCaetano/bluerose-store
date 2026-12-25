@@ -41,7 +41,7 @@
     return null;
   }
   function brl(x) {
-    return 'R$ ' + (x || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (x < 0 ? '− ' : '') + 'R$ ' + Math.abs(x || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function arred(x) { return Math.round(x * 100) / 100; }
   function pct(x) { return (x * 100).toFixed(1).replace('.', ',') + '%'; }
@@ -388,6 +388,7 @@
       if (o.venda && o.num) { var k = [o.venda, o.anuncio, o.dk, o.valor.toFixed(2)].join('|'); (dups[k] = dups[k] || []).push(o); }
       var ak = o.anuncio || o.titulo || '(sem anúncio)', g = porAnuncio[ak] || (porAnuncio[ak] = { chave: ak, plat: 'ml', anuncio: o.anuncio, sku: '', titulo: o.titulo, un: 0, receita: 0, tarifas: 0, frete: 0, liquido: 0, vendas: 0, _v: {}, fretes: [] });
       var ehFrete = /envio|frete/.test(o.dk);
+      if (custoFora(o.dk, o.venda)) { saida.foraBruto += o.valor; if (ehFrete) saida.foraFrete += o.valor; }
       g.tarifas += ehFrete ? 0 : o.valor; g.frete += ehFrete ? o.valor : 0;
       if (ehFrete && o.venda && o.preco > 0 && !/devolu|diferen|full|coleta de|armazen/.test(o.dk)) g.fretes.push({ v: o.valor, ctx: ctx, un: o.qtd || 1, preco: o.preco, comprador: 0 });
       if (o.venda && !g._v[o.venda]) { g._v[o.venda] = 1; g.vendas++; g.un += o.qtd || 1; g.receita += (o.preco || 0) * (o.qtd || 1); }
@@ -473,7 +474,7 @@
   }
 
   // ---------------------------------------------------------------- resumo, margem, CPF
-  function novoResultado() { return { achados: [], grupos: [], vendas: [], arquivos: [], erros: [], fora: {} }; }
+  function novoResultado() { return { achados: [], grupos: [], vendas: [], arquivos: [], erros: [], fora: {}, foraBruto: 0, foraFrete: 0 }; }
   function finalizar(res) {
     res.achados.sort(function (a, b) { return (a.conf === b.conf ? 0 : a.conf === 'alta' ? -1 : 1) || b.valor - a.valor; });
     var soma = function (c) { return arred(res.achados.filter(function (a) { return !c || a.conf === c; }).reduce(function (s, a) { return s + a.valor; }, 0)); };
@@ -489,6 +490,14 @@
     res.cpf = termometroCPF(res.vendas);
     res.foraLista = Object.keys(res.fora).map(function (k) { return { nome: k, n: res.fora[k].n, valor: arred(res.fora[k].valor) }; }).filter(function (o) { return o.valor > TOL; }).sort(function (a, b) { return b.valor - a.valor; });
     res.foraTotal = arred(res.foraLista.reduce(function (s, o) { return s + o.valor; }, 0));
+    // A conta do mês. Com dois arquivos a mesma venda pode aparecer duas vezes, então só vale para um.
+    var tot = function (c) { return res.grupos.reduce(function (s, g) { return s + (g[c] || 0); }, 0); };
+    res.mes = null;
+    if (res.arquivos.length === 1 && res.arquivos[0].tipo !== 'carteira' && tot('receita') > 0) {
+      var q = { vendas: tot('receita'), tarifas: tot('tarifas') - (res.foraBruto - res.foraFrete), frete: tot('frete') - res.foraFrete, fora: res.foraTotal, ficou: tot('liquido') + res.foraBruto - res.foraTotal };
+      q.outros = q.vendas - q.tarifas - q.frete - q.fora - q.ficou;
+      Object.keys(q).forEach(function (k) { q[k] = arred(q[k]); }); res.mes = q;
+    }
     return res;
   }
   // custoUnit = custo do produto informado pelo vendedor (opcional)

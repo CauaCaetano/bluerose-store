@@ -138,12 +138,19 @@
       var r = res.porRegra[k];
       ul.appendChild(el('li', {}, [el('span', { text: r.rotulo }), el('b', { text: A.brl(r.valor) }), el('small', { text: r.n + (r.n === 1 ? ' caso' : ' casos') })]));
     });
-    desenharFora();
+    desenharMes(); desenharFora();
     if (trocarDono()) return;
     carregarCustos(); desenharMargem(); desenharPago(); conferirLista(); desenharLista();
     if (!estado.visto) { estado.visto = true; $('resultado').scrollIntoView({ block: 'start' }); }
   }
 
+  function desenharMes() {
+    var m = estado.res.mes, sec = $('sec-mes'), tb = $('mes-linhas'); sec.hidden = !m; tb.textContent = ''; if (!m) return;
+    [['Você vendeu', m.vendas], ['Tarifas de venda', -m.tarifas], ['Frete', -m.frete], ['Custos fora das vendas', -m.fora], [m.outros > 0 ? 'Cancelamentos e outros descontos' : 'Outros créditos', -m.outros], ['Ficou para você', m.ficou]].forEach(function (l, i) {
+      if (i && i < 5 && Math.abs(l[1]) < 0.05) return;
+      tb.appendChild(el('tr', { class: i === 5 ? 'am-fecha' : '' }, [el('th', { scope: 'row', text: l[0] }), el('td', { class: 'n', text: A.brl(l[1]) }), el('td', { class: 'n', text: (Math.abs(l[1]) / m.vendas * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' })]));
+    });
+  }
   var GUIA_FORA = { 'Estoque antigo no Full': ['full-mercado-livre-estoque-parado-custo-armazenagem-tempo', 'Ver quando ele começa a custar'], 'Envio ao Full fora do combinado': ['full-mercado-livre-cobranca-quantidade-diferente-envio', 'Conferir o valor'] };
   function desenharFora() {
     var res = estado.res, sec = $('sec-fora'), ul = $('fora-lista'), fat = res.vendas.reduce(function (s, v) { return s + (v.cancelada ? 0 : v.receita); }, 0);
