@@ -145,15 +145,7 @@
 .hv .hv-fim a:not(.hv-bt) { display: inline-block; padding: 10px 0; }
 .hv .hv-fim .hv-guias a { padding: 6px 0; }
 
-/* Atalho fixo no celular: o botão do topo fica abaixo da dobra no navegador do Instagram */
-.hv-fixo { display: none; }
-@media (max-width: 859px) {
-  .hv-fixo { display: flex; align-items: center; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #101b36; border-top: 1px solid rgba(255,255,255,.18); }
-  .hv-fixo .hv-bt { flex: 1; min-height: 48px; padding: 0 14px; }
-  .hv-fixo span { color: #f4efe2; font-size: 13px; line-height: 1.25; max-width: 92px; }
-  body { padding-bottom: 76px; }
-}
+@media (max-width: 859px) { body { padding-bottom: 76px; } }
 
 /* Celular: a tela do sistema aparece antes da lista e dos botões. No anúncio, 391 entraram e 40 passaram do texto. */
 @media (max-width: 859px) {
