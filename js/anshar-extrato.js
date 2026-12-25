@@ -35,5 +35,7 @@ if (new URLSearchParams(location.search).get('volta')) $('#ex-levar').href = 'de
 const rec = new URLSearchParams(location.search).get('recebido');
 if (rec != null) { const u = new URL(location.href); u.searchParams.delete('recebido'); history.replaceState(null, '', u);
   try { const k = await caches.open('extrato-recebido'), r = (await Promise.all((await k.keys()).map((x) => k.match(x)))).filter((x) => Date.now() - Number(x.headers.get('x-em')) < 36e5), a = await Promise.all(r.map((x) => x.blob())); await caches.delete('extrato-recebido');
-    if (rec === '1' && a.length) await lerArquivos(a); else erro('O arquivo não chegou inteiro. Compartilhe de novo ou escolha o extrato aqui.'); } catch { erro('Não deu para abrir o arquivo compartilhado. Escolha o extrato aqui.'); } }
+    // só abre com o toque da pessoa: um site também consegue mandar arquivo para cá, e ela precisa reconhecer o nome
+    if (rec === '1' && a.length) { const nomes = r.map((x) => { try { return decodeURIComponent(x.headers.get('x-nome') || ''); } catch { return ''; } }).filter(Boolean).join(', ') || 'sem nome', q = el('div', null, 'ex-chegou'), limpa = () => q.remove();
+      q.append(el('p', `Chegou do Compartilhar: ${nomes}. Foi você que mandou?`), bt('Abrir este extrato', () => { limpa(); lerArquivos(a); }, 'btn btn-primary'), bt('Não fui eu', limpa)); $('#ex-pega').parentElement.before(q); q.querySelector('button').focus(); } else erro('O arquivo não chegou inteiro. Compartilhe de novo ou escolha o extrato aqui.'); } catch { erro('Não deu para abrir o arquivo compartilhado. Escolha o extrato aqui.'); } }
 try { localStorage.removeItem('anshar-extrato-levados'); } catch { /* ok */ } // sobra da primeira versão
