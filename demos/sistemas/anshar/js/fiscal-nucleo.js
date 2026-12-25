@@ -106,7 +106,7 @@ export function lerNotaCompra(xml) {
   const dets = [...t.matchAll(/<(?:\w+:)?det\b[^>]*\bnItem="(\d+)"[^>]*>([\s\S]*?)<\/(?:\w+:)?det>/g)].map(([, n, d]) => {
     const prod = tag(d, 'prod') || '', icms = tag(d, 'ICMS') || '', gt = so(tag(prod, 'cEAN')), cst = tag(icms, 'CSOSN') || tag(icms, 'CST');
     const o = { n: Number(n), codigo: tag(prod, 'cProd'), gtin: /^(\d{8}|\d{12,14})$/.test(gt) ? gt : null, nome: tag(prod, 'xProd'), ncm: tag(prod, 'NCM'), cest: so(tag(prod, 'CEST')) || null, cfop: tag(prod, 'CFOP'),
-      unidade: (tag(prod, 'uCom') || '').toUpperCase(), qtd: numX(prod, 'qCom'), cst, vIPI: numX(tag(d, 'IPI') || '', 'vIPI'), uTrib: (tag(prod, 'uTrib') || '').toUpperCase(), qTrib: numX(prod, 'qTrib'), gtinTrib: so(tag(prod, 'cEANTrib')) };
+      unidade: (tag(prod, 'uCom') || '').toUpperCase(), qtd: numX(prod, 'qCom'), cst, vIPI: numX(tag(d, 'IPI') || '', 'vIPI') };
     for (const k of ['vProd', 'vDesc', 'vFrete', 'vSeg', 'vOutro']) o[k] = numX(prod, k); // custo da compra (trazer-regras.js)
     for (const k of ['vBCSTRet', 'pST', 'vICMSSubstituto', 'vICMSSTRet', 'vBCFCPSTRet', 'pFCPSTRet', 'vFCPSTRet', 'vBCST', 'pICMSST', 'vICMSST', 'vICMS', 'vBCFCPST', 'pFCPST', 'vFCPST']) o[k] = numX(icms, k);
     return o;
