@@ -6,7 +6,8 @@ const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/S
 const el = (n, txt, cl) => { const e = document.createElement(n); if (txt != null) e.textContent = txt; if (cl) e.className = cl; return e; };
 const novo = () => crypto.randomUUID();
 const ler = () => { try { const x = JSON.parse(localStorage.getItem(K) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
-let l = ler(), guarda = true, volta = null;
+const CABE = 20; let l = ler(), guarda = true, volta = null; // o caderno é para experimentar; o que já foi levado para o Anshar não conta
+const cheio = () => l.filter((x) => !x.ok).length >= CABE;
 const grava = () => { try { localStorage.setItem(K, JSON.stringify(l)); guarda = true; } catch { guarda = false; } };
 const f = $('#cd-f'), i = $('#cd-t'), diz = $('#cd-diz'), av = $('#cd-av'), dica = diz.textContent;
 const quando = (x) => (x.dia === hoje() ? 'hoje' : data(x.dia)) + (x.hora ? ` às ${x.hora}` : '');
@@ -18,7 +19,7 @@ const cobrar = (x) => { const n = String(x.telefone || '').replace(/\D/g, ''); w
 const linha = (nome, sub, lado, mal, botoes) => { const li = el('li'), s = el('span'); s.append(el('b', nome), el('small', sub, mal ? 'mal' : '')); li.append(s); if (lado) li.append(el('strong', lado)); const d = el('div'); d.append(...botoes); li.append(d); return li; };
 const bloco = (tit, itens) => { const s = el('section', null, 'cd-b'), u = el('ul'); s.append(el('h2', tit)); u.append(...itens); s.append(u); return s; };
 function pinta() {
-  const h = hoje(), c = somar(l, h), r = $('#cd-r'); r.replaceChildren(); $('#cd-fim').hidden = !l.length; $('#cd-ex').hidden = !!l.length; if (!l.length) return;
+  const h = hoje(), c = somar(l, h), r = $('#cd-r'); r.replaceChildren(); $('#cd-fim').hidden = !l.length; $('#cd-ex').hidden = !!l.length; const us = l.filter((x) => !x.ok).length; $('#cd-cabe').textContent = us ? `${us >= CABE ? 'Caderno cheio' : us === 1 ? 'Você usou 1' : `Você usou ${us}`}${us >= CABE ? '' : ` de ${CABE} anotações`}. Leve para o Anshar e continue sem limite` : 'Continue no Anshar, sem limite'; if (!l.length) return;
   const dl = el('dl'), n = (a, v, cl) => { const d = el('div'); d.append(el('dt', a), el('dd', brl(v), cl)); dl.append(d); };
   n(c.ficou < 0 ? 'Faltou neste mês' : 'Ficou com você neste mês', Math.abs(c.ficou), c.ficou < 0 ? 'mal' : 'bom'); n('Entrou', c.entrou); n('Saiu', c.saiu); n('Falta receber', c.falta); r.append(dl);
   const tira = (x) => bt('Apagar', () => troca(l.filter((y) => y.id !== x.id), 'Apagado.')), levado = (x) => (x.ok ? ', já está no Anshar' : '');
@@ -28,6 +29,7 @@ function pinta() {
 }
 i.addEventListener('input', () => { const x = lerNota(i.value, hoje()); diz.textContent = x.erro != null ? x.erro || dica : frase(x); diz.classList.toggle('mal', !!x.erro && i.value.length > 6); });
 f.addEventListener('submit', (e) => { e.preventDefault(); const x = lerNota(i.value, hoje()); if (x.erro != null) { diz.textContent = x.erro || 'Escreva a venda, o gasto, quem deve ou o serviço.'; diz.classList.add('mal'); i.focus(); return; }
+  if (cheio()) { diz.textContent = `O caderno está cheio: cabem ${CABE} anotações. Leve para o Anshar e continue de lá, ou apague o que não precisa mais.`; diz.classList.add('mal'); $('#cd-levar').scrollIntoView({ block: 'center' }); return; }
   l = [...l, { id: novo(), em: Date.now(), ...x }]; grava(); i.value = ''; diz.textContent = dica; diz.classList.remove('mal'); pinta(); avisa(guarda ? `Anotado. ${frase(x)}.` : 'Este navegador não deixa guardar. Ao fechar a página, a anotação some.'); i.focus(); window.dispatchEvent(new CustomEvent('caderno-anotou', { detail: l.length })); });
 document.querySelectorAll('[data-ex]').forEach((b) => b.addEventListener('click', () => { i.value = b.dataset.ex; i.dispatchEvent(new Event('input')); i.focus(); }));
 // quem vem da abertura já chega com o exemplo do problema dele

@@ -47,7 +47,7 @@
 <script src="js/rastro-prospeccao.js?v=3" defer></script>
 <script src="js/meta-pixel.js?v=3" defer></script>
 <script src="js/funil-anshar.js?v=5" defer></script>
-<script src="js/anshar-caderno.js?v=4" type="module"></script>
+<script src="js/anshar-caderno.js?v=5" type="module"></script>
 <style>
 .cd{padding-top:28px;padding-bottom:60px;max-width:860px}.cd h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.12;margin:0 0 10px}.cd p{line-height:1.55;margin:0 0 14px}
 .cd form label{display:block;font-weight:600;margin-bottom:8px}.cd-l{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.cd-l input{box-sizing:border-box;width:100%;min-height:54px;padding:10px 14px;border:1px solid #8a94a8;border-radius:6px;background:#fff;color:#0b1733;font-family:inherit;font-size:1.1rem}.cd .btn{min-height:44px}
@@ -81,12 +81,12 @@
 
 <main id="conteudo" class="wrap cd">
   <h1>Anote agora, sem criar conta</h1>
-  <p>Venda, gasto, quem te deve e serviço marcado. Escreva do seu jeito e a soma sai na hora.</p>
+  <p>Venda, gasto, quem te deve e serviço marcado. Escreva do seu jeito e a soma sai na hora. Cabem 20 anotações, para você experimentar.</p>
   <form id="cd-f" autocomplete="off"><label for="cd-t">O que aconteceu?</label><div class="cd-l"><input id="cd-t" maxlength="240" enterkeyhint="send" placeholder="vendi 80 no pix"><button class="btn btn-ghost" type="button" id="cd-fala" hidden>Falar</button><button class="btn btn-primary" type="submit">Anotar</button></div><p id="cd-diz" aria-live="polite">Uma coisa de cada vez.</p></form>
   <div id="cd-av" role="status"></div>
   <div id="cd-ex"><p>Toque num exemplo e troque pelos seus dados:</p><div class="cd-ex"><button type="button" class="btn btn-ghost" data-ex="vendi 850 hoje">vendi 850 hoje</button><button type="button" class="btn btn-ghost" data-ex="gastei 50 de gasolina">gastei 50 de gasolina</button><button type="button" class="btn btn-ghost" data-ex="Maria deve 120">Maria deve 120</button><button type="button" class="btn btn-ghost" data-ex="troca de óleo do João quinta às 14h">troca de óleo do João quinta às 14h</button></div></div>
   <div id="cd-r"></div>
-  <section class="cd-fim" id="cd-fim" hidden><h2>Quer guardar em outro lugar também?</h2><p>Este caderno existe só neste aparelho. Se limpar o navegador ou trocar de celular, ele some. Baixe a planilha de vez em quando, ou leve para o Anshar e teste 30 dias sem cartão, com estoque, agenda e a equipe junto.</p><div><a class="btn btn-primary" id="cd-levar" href="anshar#precos">Levar para o Anshar</a><button type="button" class="btn btn-ghost" id="cd-baixar">Baixar a planilha</button><button type="button" class="btn btn-ghost" id="cd-limpar">Apagar tudo</button></div></section>
+  <section class="cd-fim" id="cd-fim" hidden><h2 id="cd-cabe">Continue no Anshar, sem limite</h2><p>Tudo o que você anotou vai junto. Lá você pode receber às 18h o aviso do que tem amanhã, vê o mês inteiro e abre em qualquer aparelho. São 30 dias sem cartão e, depois, a partir de R$&nbsp;29 por mês. Aqui fica só neste aparelho: se limpar o navegador, some.</p><div><a class="btn btn-primary" id="cd-levar" href="anshar#precos">Levar para o Anshar</a><button type="button" class="btn btn-ghost" id="cd-baixar">Baixar a planilha</button><button type="button" class="btn btn-ghost" id="cd-limpar">Apagar tudo</button></div></section>
   <p class="cd-fim">O que você anota fica guardado só neste aparelho e a Blue Rose não recebe. <span id="cd-voz" hidden>Se usar o botão Falar, quem transforma a voz em texto é o seu navegador.</span></p>
 </main>
 
