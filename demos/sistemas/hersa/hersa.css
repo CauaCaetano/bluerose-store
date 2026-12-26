@@ -443,3 +443,9 @@ p.caixa { flex-direction: row; align-items: center; }
   .tabela.fichas tfoot tr { background: var(--verde-claro); border-radius: 10px; padding: 6px 12px; }
   .tabela.fichas tfoot td { background: none; text-align: left; display: block; }
 }
+
+/* faixa da demonstração: o teste grátis é o botão que importa, então ele é o maior */
+.demo-topo i { font-style: normal; }
+.demo-topo a.demo-testar { background: #F27A1A; color: #14210F; border: 0; border-radius: 10px; padding: 9px 18px; font-size: .98rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.demo-topo button { min-height: 32px; }
+@media (max-width: 640px) { .demo-topo i { display: none; } }

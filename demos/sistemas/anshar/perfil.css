@@ -57,3 +57,8 @@ body.pf-uma-unidade label:has(> [name=unidade_id]), body.pf-uma-unidade label:ha
 
 .pf-avisos { margin-top: 14px; } .pf-avbt { display: flex; align-items: center; gap: 8px; width: 100%; border-color: var(--verm); color: var(--verm); font-weight: 700; } .pf-avbt span { flex: 1; text-align: left; } .pf-avbt + * { margin-top: 12px; }
 .pf-inicio + .atalhos, .pf-passos + .atalhos { margin-top: 14px; }
+
+/* faixa do exemplo: o caminho para usar de verdade é um botão */
+.demo-ir a:first-of-type { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 4px; background: #101b36; color: #fff; text-decoration: none; }
+.demo-ir a:first-of-type:hover { background: #1d3b85; }
+@media (max-width: 640px) { .demo-ir { gap: 6px 12px; padding: 8px 12px; font-size: .88rem; } .demo-ir span { flex: 1 0 100%; text-align: center; } .demo-ir a:first-of-type { padding: 0 12px; } }

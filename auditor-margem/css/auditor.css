@@ -159,3 +159,5 @@
 .am-semrolar + .am-leia { margin-top: 12px; }
 @media (max-width: 720px) { .am-tab-rolagem.am-semrolar::after { content: none; } .am-tab-rolagem.am-semrolar { background-image: none; } .am-mes th, .am-mes td { padding: 9px 8px; } .am-mes thead th { letter-spacing: 0; } }
 .am-mes .am-fecha th, .am-mes .am-fecha td { font-weight: 700; border-top: 2px solid currentColor; }
+
+.am-det + h2 { margin-top: 44px; }

@@ -123,12 +123,13 @@ if (window.top !== window.self) { try { if (window.top.location.origin !== locat
 
   function telaLogin(modo, motivo, resolver) {
     var t = { entrar: ['Entrar', 'Acesse a sua conta da Blue Rose.'], criar: ['Criar conta', 'Leva menos de um minuto.'], esqueci: ['Recuperar a senha', 'Enviamos um link para criar uma senha nova.'] }[modo];
+    var doTeste = modo === 'criar' && /teste grátis/.test(motivo || ''); if (doTeste) t = ['Comece o seu teste grátis', t[1]];
     var d = janela('<span class="eyebrow">Sua conta</span><h3 id="conta-t">' + t[0] + '</h3>' + (motivo ? '<p class="conta-motivo">' + esc(motivo) + '</p>' : '<p class="conta-sub">' + t[1] + '</p>') +
       (modo !== 'esqueci' ? '<div class="conta-google" hidden><button type="button" class="btn conta-g">' + G + 'Continuar com o Google</button><p class="conta-ou"><span>ou com e-mail e senha</span></p></div>' : '') +
       '<form class="conta-form" novalidate>' + (modo === 'criar' ? '<label>Seu nome<input name="nome" autocomplete="name" required></label>' : '') +
       '<label>E-mail<input name="email" type="email" autocomplete="email" required></label>' +
-      (modo !== 'esqueci' ? '<label>Senha<input name="senha" type="password" minlength="8" autocomplete="' + (modo === 'criar' ? 'new-password' : 'current-password') + '" required></label>' : '') +
-      '<p class="conta-erro" role="alert"></p><button class="btn btn-primary" type="submit">' + (modo === 'criar' ? 'Criar conta' : modo === 'entrar' ? 'Entrar' : 'Enviar link') + '</button></form>' +
+      (modo !== 'esqueci' ? '<label>' + (modo === 'criar' ? 'Crie uma senha (8 letras ou números, no mínimo)' : 'Senha') + '<input name="senha" type="password" minlength="8" autocomplete="' + (modo === 'criar' ? 'new-password' : 'current-password') + '" required></label>' : '') +
+      '<p class="conta-erro" role="alert"></p><button class="btn btn-primary" type="submit">' + (doTeste ? 'Criar conta e começar' : modo === 'criar' ? 'Criar conta' : modo === 'entrar' ? 'Entrar' : 'Enviar link') + '</button></form>' +
       '<p class="conta-links">' + (modo === 'entrar' ? '<a href="#" data-m="criar">Criar conta</a> · <a href="#" data-m="esqueci">Esqueci a senha</a>' : '<a href="#" data-m="entrar">Já tenho conta</a>') + '</p>');
     d.querySelectorAll('[data-m]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); telaLogin(a.getAttribute('data-m'), motivo, resolver); }; });
     var f = d.querySelector('form'), erro = d.querySelector('.conta-erro'), bt = f.querySelector('button');

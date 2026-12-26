@@ -391,3 +391,9 @@ html[data-tema]:not([data-tema="rose"]) .pilula .mais-um { color: #fff; text-sha
 .comecar-passos small { color: var(--tx-3); font-size: .82rem; }
 .comecar-passos li.ok b { color: var(--tx-3); font-weight: 500; }
 .comecar-passos em { font-style: normal; font-size: .82rem; color: var(--patina); }
+
+/* faixa da demonstração: o teste grátis é o botão que importa, então ele é o maior */
+.demo-topo i { font-style: normal; }
+.demo-topo .demo-testar { background: #a2402e; color: #fff; border-radius: 999px; padding: 9px 18px; font-size: .95rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.demo-topo button { min-height: 32px; }
+@media (max-width: 640px) { .demo-topo { gap: 6px 14px; padding: 8px 12px; } .demo-topo > span, .demo-topo i, .demo-topo .so-pc { display: none; } }
