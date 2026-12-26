@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="../radar.css?v=12">
-<script src="../setor-class.js?v=1" defer></script>
-<script src="../filtro.js?v=1" defer></script>
-<script src="../radar.js?v=6" defer></script>
+<link rel="stylesheet" href="../radar.css?v=13">
+<script src="../setor-class.js?v=2" defer></script>
+<script src="../filtro.js?v=2" defer></script>
+<script src="../radar.js?v=7" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Varejo, atacado e distribuidoras em recuperação judicial: lista das últimas publicações", "url": "https://bluerose-store.com/radar-recuperacao-judicial/setor/varejo-atacado", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Posso parar de vender para um cliente em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Pode. Não há obrigação de continuar vendendo. Muitos fornecedores passam a vender à vista ou com pagamento antecipado depois do pedido."}}, {"@type": "Question", "name": "E a mercadoria consignada na loja?", "acceptedAnswer": {"@type": "Answer", "text": "Se o contrato de consignação está documentado, ela continua sendo sua e pode ser pedida de volta. Procure o advogado logo, porque o estoque se mistura rápido."}}, {"@type": "Question", "name": "Posto de combustível e farmácia aparecem aqui?", "acceptedAnswer": {"@type": "Answer", "text": "Aparecem quando o nome publicado traz as palavras posto, farmácia ou drogaria. Se o nome for de fantasia, use a busca por CNPJ."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Setores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/"}, {"@type": "ListItem", "position": 4, "name": "Varejo e atacado", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/varejo-atacado"}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -50,16 +50,16 @@
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
 <section class="rdr-abre">
   <h1>Varejo, atacado e distribuidoras em recuperação judicial</h1>
-  <p class="lead">Procure pelo nome, CNPJ ou número do processo. A lista vem das publicações dos tribunais no Diário de Justiça Eletrônico Nacional.</p>
-  <p><a class="btn btn-primary" href="#teste">Quero ser avisado grátis por 14 dias</a></p>
+  <p class="lead">Nesta lista há <b data-n="rj">1.562</b> em recuperação judicial e <b data-n="fal">2.220</b> em falência neste setor, pela atividade registrada no CNPJ. Procure pelo nome ou CNPJ e veja a cidade e a data de cada uma.</p>
+  <p class="rdr-bts"><a class="btn btn-primary" href="/radar-recuperacao-judicial/consulta-cnpj/">Consultar vários CNPJs</a> <a class="btn btn-ghost" href="#teste">Avise quando um cliente meu aparecer</a></p>
 </section>
 <section class="bloco" id="lista">
-  <h2>Últimas publicações do setor</h2>
-  <p class="nota">Setor identificado pelo nome da empresa publicada, sem consulta a CNAE, então a lista é parcial. Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: pode ter atraso de dias. Confira sempre no processo.</p>
+  <h2>Lista do setor, da mais recente para a mais antiga</h2>
+  <p class="nota">Fontes: cadastro do CNPJ na Receita Federal, arquivo de <b data-n="pos">13/12/2026</b>, e publicações do DJEN/CNJ, lidas todo dia útil. A data é a do registro na Receita ou a da publicação. O setor é o da atividade principal do CNPJ. Só pessoas jurídicas. Informativo: confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -71,41 +71,41 @@
         <option value="falencia">Em falência</option>
       </select>
     </label>
-    <label>Buscar empresa ou CNPJ
-      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    <label>Buscar empresa, cidade ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, cidade, CNPJ ou processo">
     </label>
   </div>
-  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
-  <p id="status" class="status" role="status">44 empresas encontradas. Publicadas de 25/11/2026 a 21/12/2026.</p>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas marcadas como "recuperação judicial" ou "falido" no CNPJ, ou cujo nome na publicação diz isso. Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
+  <p id="status" class="status" role="status">3.782 empresas encontradas. 1.562 em recuperação judicial e 2.220 em falência.</p>
   <div class="tabela-box">
     <table>
       <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo">
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>DISA DISTRIBUIDORA SUDOESTE DE AUTOS LTDA</td><td class="nw">17.889.783/0001-09</td><td class="nw">0062625-61.2018.8.13.0112</td></tr>
+<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DA MEGALIGHT ILUMINACAO MODERNA LTDA<small class="cid">Belo Horizonte</small></td><td class="nw">03.235.287/0001-27</td><td class="nw">4369502-34.2004.8.13.0024</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>DISA DISTRIBUIDORA SUDOESTE DE AUTOS LTDA<small class="cid">Campo Belo</small></td><td class="nw">17.889.783/0001-09</td><td class="nw">0062625-61.2018.8.13.0112</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>AMMO VAREJO S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5110566-79.2024.8.13.0024</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ARNOLD COMERCIO E REPRESENTACAO LTDA<small class="cid">Unaí</small></td><td class="nw">09.382.853/0002-90</td><td class="nw">5005898-20.2025.8.13.0704</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO VILA TEREZA LTDA</td><td class="nw">19.534.858/0001-64</td><td class="nw">0085902-56.2013.8.13.0153</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>MAGAZINE SANTA CATARINA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">07.027.977/0001-41</td><td class="nw">5074883-62.2023.8.21.0001</td></tr>
-<tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>DELIGEL DISTRIBUIDORA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">27.744.427/0001-50</td><td class="nw">5000425-32.2026.8.24.0536</td></tr>
-<tr><td class="nw">17/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>S3 MED DISTRIBUIDORA DE MEDICAMENTOS LTDA</td><td class="nw">09.660.958/0001-83</td><td class="nw">5001424-83.2015.8.13.0145</td></tr>
-<tr><td class="nw">17/12/2026</td><td class="nw">RN</td><td><span class="tag fal">Em falência</span></td><td>BEZERRA COMERCIO DE CALCADOS E ACESSORIOS LTDA - ME</td><td class="nw">18.568.341/0001-23</td><td class="nw">0846481-56.2021.8.20.5001</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>MAGAZINE SANTA CATARINA LTDA EM RECUPERACAO JUDICIAL<small class="cid">Porto Alegre</small></td><td class="nw">07.027.977/0001-41</td><td class="nw">5074883-62.2023.8.21.0001</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>OZLI DO BRASIL ILUMINAÇÃO LTDA - EM RECUPERAÇÃO JUDICIAL<small class="cid">Cajamar</small></td><td class="nw">61.578.118/0001-96</td><td class="nw">1001177-46.2023.8.26.0108</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>M5 INDUSTRIA E COMERCIO DE VESTUARIO EM GERAL LTDA - EM RECUPERACAO JUDICIAL<small class="cid">São Paulo</small></td><td class="nw">53.604.708/0060-78</td><td class="nw">1123916-45.2023.8.26.0100</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>DELIGEL DISTRIBUIDORA LTDA EM RECUPERACAO JUDICIAL<small class="cid">Joinville</small></td><td class="nw">27.744.427/0001-50</td><td class="nw">5000425-32.2026.8.24.0536</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>LORENTZ LAMEGO COMBUSTIVEIS LTDA - EM RECUPERACAO JUDICIAL<small class="cid">Teófilo Otoni</small></td><td class="nw">04.550.664/0001-85</td><td class="nw">0053466-26.2015.8.13.0686</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>S3 MED DISTRIBUIDORA DE MEDICAMENTOS LTDA<small class="cid">Juiz de Fora</small></td><td class="nw">09.660.958/0001-83</td><td class="nw">5001424-83.2015.8.13.0145</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">RN</td><td><span class="tag fal">Em falência</span></td><td>BEZERRA COMERCIO DE CALCADOS E ACESSORIOS LTDA - ME<small class="cid">Natal</small></td><td class="nw">18.568.341/0001-23</td><td class="nw">0846481-56.2021.8.20.5001</td></tr>
+<tr><td class="nw">17/12/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>MEGAMIDIA INFORMATICA LTDA - FALIDO<small class="cid">Porto Alegre</small></td><td class="nw">01.574.386/0001-08</td><td class="nw">5063950-35.2020.8.21.0001</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>SUPERMERCADO JUNG &amp; HORN LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5045540-21.2024.8.21.0022</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO REAL HOTEL E RESTAURANTE LTDA</td><td class="nw">22.546.386/0001-74</td><td class="nw">5000226-83.2025.8.13.0428</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO REAL HOTEL E RESTAURANTE LTDA<small class="cid">Monte Alegre de Minas</small></td><td class="nw">22.546.386/0001-74</td><td class="nw">5000226-83.2025.8.13.0428</td></tr>
 <tr><td class="nw">16/12/2026</td><td class="nw">SP</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE PORTO DAS OLIVAS DISTRIBUIDORA LTDA</td><td class="nw">51.070.524/0001-90</td><td class="nw">1021477-82.2025.8.26.0100</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO PANTANAL LTDA</td><td class="nw">64.220.627/0001-30</td><td class="nw">1695193-04.2009.8.13.0525</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>ALTHOFF SUPERMERCADO LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">83.646.604/0001-37</td><td class="nw">5049377-63.2025.8.24.0023</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>FARMACIA NOSSA SENHORA DO ROSARIO LTDA</td><td class="nw">59.603.977/0025-13</td><td class="nw">1000002-95.2023.8.26.0373</td></tr>
-<tr><td class="nw">15/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>FITO ATACADO DISTRIBUIDOR LTDA - ME</td><td class="nw">17.773.946/0001-93</td><td class="nw">0124393-65.1998.8.13.0701</td></tr>
-<tr><td class="nw">15/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>DISTRIBUIDORA DE COMBUSTIVEIS PARQUE 35 LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5238174-44.2023.8.21.0001</td></tr>
-<tr><td class="nw">11/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>AUTO POSTO SILVA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">05.333.676/0001-10</td><td class="nw">5019267-71.2025.8.21.0021</td></tr>
-<tr><td class="nw">11/12/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>BROCHIER CALCADOS LTDA FALIDO</td><td class="nw">91.674.275/0001-66</td><td class="nw">5020259-77.2021.8.21.0019</td></tr>
-<tr><td class="nw">11/12/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>CALCADOS TABITA LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">5055495-44.2026.8.21.0010</td></tr>
-<tr><td class="nw">11/12/2026</td><td class="nw">SC</td><td><span class="tag fal">Em falência</span></td><td>AUTOPECAS POSTO DE MOLAS CORAL LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">0000798-16.1991.8.24.0039</td></tr>
-<tr><td class="nw">10/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CESTARI SUPERMERCADOS LTDA</td><td class="nw">09.564.954/0001-00</td><td class="nw">1000364-71.2025.8.26.0359</td></tr>
-<tr><td class="nw">10/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>POSTO CACULA II LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5003238-65.2025.8.24.0019</td></tr>
-<tr><td class="nw">10/12/2026</td><td class="nw">PI</td><td><span class="tag">Em recuperação judicial</span></td><td>AUTO POSTO GASOCEL LTDA - ME</td><td class="nw">10.282.494/0001-06</td><td class="nw">0801884-08.2024.8.18.0036</td></tr>
-<tr><td class="nw">09/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>GRUPO E. M. O. P. DE SUPERMERCADOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0016412-77.2026.8.16.0194</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE PETROSUN DISTRIBUIDORA DE PETROLEO</td><td class="nw">02.296.122/0001-00</td><td class="nw">0000062-08.2002.8.16.0080</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>CM DISTRIBUIDORA DE CARNES LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5003049-91.2026.8.21.0001</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>TECHMAQ MANUTENÇÃO DE PEÇAS LTDA<small class="cid">São José dos Pinhais</small></td><td class="nw">17.406.902/0001-25</td><td class="nw">0011075-10.2026.8.16.0194</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ATLANTICA EXPORTACAO E IMPORTACAO LTDA<small class="cid">Varginha</small></td><td class="nw">03.936.815/0001-75</td><td class="nw">5301172-64.2024.8.13.0024</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO PANTANAL LTDA<small class="cid">Pouso Alegre</small></td><td class="nw">64.220.627/0001-30</td><td class="nw">1695193-04.2009.8.13.0525</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>LOPES COMERCIO DE GENEROS ALIMENTICIOS LTDA EM RECUPERACAO JUDICIAL<small class="cid">Araguari</small></td><td class="nw">71.340.541/0001-07</td><td class="nw">5003932-02.2019.8.13.0035</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>ALTHOFF SUPERMERCADO LTDA EM RECUPERACAO JUDICIAL<small class="cid">Criciúma</small></td><td class="nw">83.646.604/0001-37</td><td class="nw">5049377-63.2025.8.24.0023</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>FARMACIA NOSSA SENHORA DO ROSARIO LTDA<small class="cid">São Carlos</small></td><td class="nw">59.603.977/0025-13</td><td class="nw">1000002-95.2023.8.26.0373</td></tr>
+<tr><td class="nw">15/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>RODA VIII COMERCIO DE COMBUSTIVEIS LTDA EM RECUPERACAO JUDICIAL<small class="cid">Porto Alegre</small></td><td class="nw">48.693.768/0001-14</td><td class="nw">5008440-41.2024.8.21.0019</td></tr>
+<tr><td class="nw">15/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>FITO ATACADO DISTRIBUIDOR LTDA - ME<small class="cid">Uberaba</small></td><td class="nw">17.773.946/0001-93</td><td class="nw">0124393-65.1998.8.13.0701</td></tr>
+<tr><td class="nw">15/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>AGROPECUARIA GIRUA LTDA EM RECUPERACAO JUDICIAL<small class="cid">Giruá</small></td><td class="nw">88.746.763/0001-27</td><td class="nw">5004592-19.2024.8.21.0028</td></tr>
 </tbody>
     </table>
   </div>
@@ -183,7 +183,7 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
 </body>
 </html>
 <footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>

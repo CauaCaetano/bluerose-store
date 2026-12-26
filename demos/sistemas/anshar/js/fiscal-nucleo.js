@@ -32,6 +32,14 @@ export function pagamentos(pags, valor) {
 }
 
 // d = o que ans_nota_preparar devolve. Devolve { corpo (JSON do emissor), valor (total da nota), avisos }
+// IBS e CBS no Simples (NT 2026.005, item 2.3: CRT 1 sem regime regular): por item, a atividade e as duas alíquotas efetivas que o contador informou.
+// Obrigatório na NF-e e na NFC-e desde 01/03/2027. Antes disso os campos vão só na nota de teste, para a empresa conferir com calma.
+export const IBS_CBS_DESDE = '2027-03-01';
+export function impostosNovos(e, base) {
+  const p = (v) => Math.round(Number(v) * 1e4) / 1e4, v = (a) => r2(base * Number(a) / 100);
+  return { codigo_atividade_simples_nacional: e.sn_atividade || '01', ibs_cbs_situacao_tributaria: '000', ibs_cbs_classificacao_tributaria: '000001',
+    ibs_aliquota_simples_nacional: p(e.sn_ibs), ibs_valor_simples_nacional: v(e.sn_ibs), cbs_aliquota_simples_nacional: p(e.sn_cbs), cbs_valor_simples_nacional: v(e.sn_cbs) };
+}
 export function montarFocus(d, agora = new Date()) {
   const tipo = d.nota.tipo, homolog = d.nota.ambiente === 'homologacao', e = d.emitente, ped = d.pedido, todos = d.itens || [];
   if (!['nfce', 'nfe'].includes(tipo)) throw new Error('Tipo de nota inválido.');
@@ -52,6 +60,9 @@ export function montarFocus(d, agora = new Date()) {
     if (tipo === 'nfe') { x.pis_situacao_tributaria = e.pis_cofins || '49'; x.cofins_situacao_tributaria = e.pis_cofins || '49'; }
     items.push(x);
   });
+  const temSn = e.sn_ibs != null && e.sn_cbs != null, valeSn = dataSP(agora).slice(0, 10) >= IBS_CBS_DESDE;
+  if (temSn && (valeSn || homolog)) items.forEach((x) => Object.assign(x, impostosNovos(e, x.valor_bruto - (x.valor_desconto || 0))));
+  else if (valeSn && items.length) avisos.push('Faltam as alíquotas de IBS e CBS da empresa, obrigatórias desde 01/03/2027. Peça ao contador e preencha em Nota fiscal: emissor.');
   if (!items.length) throw new Error('Esta venda só tem serviço. Use "Emitir nota de serviço" (NFS-e).');
   const valor = r2(items.reduce((a, x) => a + x.valor_bruto - (x.valor_desconto || 0), 0));
   if (!(valor > 0)) throw new Error('A nota precisa ter valor maior que zero.');

@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="../radar.css?v=12">
-<script src="../setor-class.js?v=1" defer></script>
-<script src="../filtro.js?v=1" defer></script>
-<script src="../radar.js?v=6" defer></script>
+<link rel="stylesheet" href="../radar.css?v=13">
+<script src="../setor-class.js?v=2" defer></script>
+<script src="../filtro.js?v=2" defer></script>
+<script src="../radar.js?v=7" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Clínicas, laboratórios e empresas de saúde em recuperação judicial: lista das últimas publicações", "url": "https://bluerose-store.com/radar-recuperacao-judicial/setor/saude", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Operadora de plano de saúde entra em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Não. A lei exclui as operadoras de plano de assistência à saúde. Elas seguem para liquidação extrajudicial conduzida pela ANS."}}, {"@type": "Question", "name": "Sou prestador de serviço de uma clínica em recuperação. Como cobro?", "acceptedAnswer": {"@type": "Answer", "text": "Os serviços prestados até a data do pedido viram crédito a habilitar. Reúna contrato, notas e comprovantes de produção e respeite o prazo do edital."}}, {"@type": "Question", "name": "Distribuidor de material hospitalar pode pedir de volta a mercadoria?", "acceptedAnswer": {"@type": "Answer", "text": "Só se a mercadoria seguir sendo sua, como em consignação documentada. Venda comum a prazo vira crédito na recuperação."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Setores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/"}, {"@type": "ListItem", "position": 4, "name": "Saúde", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/saude"}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -50,16 +50,16 @@
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
 <section class="rdr-abre">
   <h1>Clínicas, laboratórios e empresas de saúde em recuperação judicial</h1>
-  <p class="lead">Procure pelo nome, CNPJ ou número do processo. A lista vem das publicações dos tribunais no Diário de Justiça Eletrônico Nacional.</p>
-  <p><a class="btn btn-primary" href="#teste">Quero ser avisado grátis por 14 dias</a></p>
+  <p class="lead">Nesta lista há <b data-n="rj">136</b> em recuperação judicial e <b data-n="fal">183</b> em falência neste setor, pela atividade registrada no CNPJ. Procure pelo nome ou CNPJ e veja a cidade e a data de cada uma.</p>
+  <p class="rdr-bts"><a class="btn btn-primary" href="/radar-recuperacao-judicial/consulta-cnpj/">Consultar vários CNPJs</a> <a class="btn btn-ghost" href="#teste">Avise quando um cliente meu aparecer</a></p>
 </section>
 <section class="bloco" id="lista">
-  <h2>Últimas publicações do setor</h2>
-  <p class="nota">Setor identificado pelo nome da empresa publicada, sem consulta a CNAE, então a lista é parcial. Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: pode ter atraso de dias. Confira sempre no processo.</p>
+  <h2>Lista do setor, da mais recente para a mais antiga</h2>
+  <p class="nota">Fontes: cadastro do CNPJ na Receita Federal, arquivo de <b data-n="pos">13/12/2026</b>, e publicações do DJEN/CNJ, lidas todo dia útil. A data é a do registro na Receita ou a da publicação. O setor é o da atividade principal do CNPJ. Só pessoas jurídicas. Informativo: confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -71,34 +71,41 @@
         <option value="falencia">Em falência</option>
       </select>
     </label>
-    <label>Buscar empresa ou CNPJ
-      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    <label>Buscar empresa, cidade ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, cidade, CNPJ ou processo">
     </label>
   </div>
-  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
-  <p id="status" class="status" role="status">18 empresas encontradas. Publicadas de 24/11/2026 a 17/12/2026.</p>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas marcadas como "recuperação judicial" ou "falido" no CNPJ, ou cujo nome na publicação diz isso. Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
+  <p id="status" class="status" role="status">319 empresas encontradas. 136 em recuperação judicial e 183 em falência.</p>
   <div class="tabela-box">
     <table>
       <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo">
 <tr><td class="nw">17/12/2026</td><td class="nw">BA</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DO HOSPITAL EVANGELICO DA BAHIA</td><td class="nw">veja no processo</td><td class="nw">8074034-88.2020.8.05.0001</td></tr>
-<tr><td class="nw">17/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>S3 MED DISTRIBUIDORA DE MEDICAMENTOS LTDA</td><td class="nw">09.660.958/0001-83</td><td class="nw">5001424-83.2015.8.13.0145</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>ATHLETIC WAY COMERCIO DE EQUIPAMENTOS PARA GINASTICA E FISIOTERAPIA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0309943-15.2017.8.24.0038</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">DF</td><td><span class="tag">Em recuperação judicial</span></td><td>CENTRO MEDICO DE CHECK UP LTDA</td><td class="nw">14.465.981/0001-57</td><td class="nw">0764612-12.2025.8.07.0016</td></tr>
+<tr><td class="nw">16/12/2026</td><td class="nw">DF</td><td><span class="tag">Em recuperação judicial</span></td><td>CENTRO MEDICO DE CHECK UP LTDA<small class="cid">Brasília</small></td><td class="nw">14.465.981/0001-57</td><td class="nw">0764612-12.2025.8.07.0016</td></tr>
 <tr><td class="nw">16/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>DMTOP COMERCIO DE MEDICAMENTOS E COSMETICOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5023670-89.2025.8.21.0019</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">PA</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE CLINICA DE CIRURGIA INTEGRADA SS LTDA</td><td class="nw">veja no processo</td><td class="nw">0042098-86.2012.8.14.0301</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">PA</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE TO CARE SAUDE LTDA</td><td class="nw">veja no processo</td><td class="nw">0012285-24.2006.8.14.0301</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE AAUG DO BRASIL OPERADORA DE SAUDE LTDA</td><td class="nw">veja no processo</td><td class="nw">0000377-60.2012.8.16.0185</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>STOCK MED S/A EM RECUPERACAO JUDICIAL</td><td class="nw">06.106.005/0001-80</td><td class="nw">5013195-02.2024.8.21.0022</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE MINAS CENTER MED LTDA</td><td class="nw">02.493.426/0001-50</td><td class="nw">5017951-80.2016.8.13.0079</td></tr>
+<tr><td class="nw">08/12/2026</td><td class="nw">PE</td><td><span class="tag fal">Em falência</span></td><td>SEMEPE SERVICO MEDICO DE PERNAMBUCO LTDA - EM LIQUIDACAO EXTRAJUDICIAL - ME<small class="cid">Recife</small></td><td class="nw">10.930.600/0001-02</td><td class="nw">0058511-91.2010.8.17.0001</td></tr>
 <tr><td class="nw">07/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>AL DISTRIBUIDORA DE MEDICAMENTOS LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5000562-54.2004.8.21.0023</td></tr>
-<tr><td class="nw">04/12/2026</td><td class="nw">RJ</td><td><span class="tag fal">Em falência</span></td><td>CLINICA PRIME SCULP LTDA - FALIDO</td><td class="nw">35.470.816/0001-63</td><td class="nw">0816073-69.2024.8.19.0001</td></tr>
+<tr><td class="nw">04/12/2026</td><td class="nw">RJ</td><td><span class="tag fal">Em falência</span></td><td>CLINICA PRIME SCULP LTDA - FALIDO<small class="cid">Rio de Janeiro</small></td><td class="nw">35.470.816/0001-63</td><td class="nw">0816073-69.2024.8.19.0001</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>2I PRODUTOS ODONTOLOGICOS E MEDICO HOSPITALARES S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0011969-54.2023.8.16.0173</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>CENTRO DE SAUDE FELIZMED LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5014588-97.2022.8.24.0005</td></tr>
 <tr><td class="nw">01/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE CLIDEME ASSISTÊNCIA CLÍNICA MÉDICO DENTÁRIA</td><td class="nw">veja no processo</td><td class="nw">8125102-16.2002.8.13.0024</td></tr>
 <tr><td class="nw">01/12/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>INSTITUTO DEVITA DE ONCOLOGIA E HEMATOLOGIA S/A FALIDO</td><td class="nw">veja no processo</td><td class="nw">5001970-50.2026.8.21.0010</td></tr>
+<tr><td class="nw">25/11/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>GESTHO-GESTAO HOSPITALAR S.A. EM RECUPERACAO JUDICIAL<small class="cid">Belo Horizonte</small></td><td class="nw">03.490.958/0001-04</td><td class="nw">5296086-15.2024.8.13.0024</td></tr>
 <tr><td class="nw">25/11/2026</td><td class="nw">RJ</td><td><span class="tag">Em recuperação judicial</span></td><td>S3 MED DISTRIBUIDORA DE MEDICAMENTOS LTDA - EM RECUPERACAO JUDICIAL EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0801369-34.2023.8.19.0212</td></tr>
 <tr><td class="nw">24/11/2026</td><td class="nw">SE</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DA UNICLINICA UNIDADE CLINICA DE ARACAJU LTDA</td><td class="nw">veja no processo</td><td class="nw">0047351-32.2019.8.25.0001</td></tr>
+<tr><td class="nw">05/11/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>LABVITRUS - LABORATORIO DE ANALISES E PESQUISAS CLINICAS LTDA FALIDO<small class="cid">Porto Alegre</small></td><td class="nw">06.081.648/0001-16</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">28/10/2026</td><td class="nw">PE</td><td><span class="tag">Em recuperação judicial</span></td><td>UNIDADE DE NEFROLOGIA DE CARUARU LTDA EM RECUPERACAO JUDICIAL<small class="cid">Caruaru</small></td><td class="nw">28.974.960/0001-71</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">27/10/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>UNIDADE SERVICOS DE DIAGNOSTICOS E RADIOLOGIA LTDA EM RECUPERACAO JUDICIAL<small class="cid">Capão da Canoa</small></td><td class="nw">16.492.162/0001-24</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">27/10/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>UNIDADE RADIOLOGICA CAPAO DA CANOA SA EM RECUPERACAO JUDICIAL<small class="cid">Capão da Canoa</small></td><td class="nw">06.865.379/0001-89</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">14/10/2026</td><td class="nw">PE</td><td><span class="tag">Em recuperação judicial</span></td><td>HOSPITAL JORGE DE MEDEIROS LTDA - EM RECUPERACAO JUDICIAL<small class="cid">Recife</small></td><td class="nw">10.781.490/0001-64</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">11/09/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CLYMA ASSESSORIA EM INCLUSAO LTDA EM RECUPERACAO JUDICIAL<small class="cid">São Paulo</small></td><td class="nw">54.610.712/0001-51</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">03/09/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>FALIDO CLINICA DOIS DE ABRIL LTDA<small class="cid">Belo Horizonte</small></td><td class="nw">10.525.862/0001-91</td><td class="nw">cadastro da Receita</td></tr>
+<tr><td class="nw">05/08/2026</td><td class="nw">RJ</td><td><span class="tag">Em recuperação judicial</span></td><td>SERVICO DE ULTRASSONOGRAFIA ALCANTARA LTDA  EM RECUPERACAO JUDICIAL<small class="cid">São Gonçalo</small></td><td class="nw">30.167.753/0001-57</td><td class="nw">cadastro da Receita</td></tr>
 </tbody>
     </table>
   </div>
@@ -176,7 +183,7 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
 </body>
 </html>
 <footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>

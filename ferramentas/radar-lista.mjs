@@ -20,6 +20,9 @@ async function busca(uf) {
     .then(r => { if (!r.ok) throw new Error('consulta ' + uf + ': ' + r.status); return r.json(); }).then(j => F.limpar(j));
   return memo[uf || 'BR'];
 }
+// cadastro da Receita (ferramentas/radar-receita-monta.py): a lista grande, que muda uma vez por mês
+const RECEITA = JSON.parse(readFileSync(R + 'receita.json', 'utf8')), num = v => v.toLocaleString('pt-BR');
+const UFNOME = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
 // páginas nacionais e de setor: a consulta só devolve as 500 mais recentes do país, então somamos estado por estado
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const porData = (a, b) => String(b.data).localeCompare(String(a.data));
@@ -27,25 +30,37 @@ const todas = F.limpar([await busca(''), ...await Promise.all(UFS.map(busca))].f
 if (todas.length < 200) { console.error('Só ' + todas.length + ' empresas: parece falha na consulta. Nada foi gravado.'); process.exit(1); }
 const campos = ['data', 'uf', 'empresa', 'cnpj', 'processo', 'tipo_evento', 'razao_social'];
 writeFileSync(R + 'confirmadas.json', '[\n' + todas.map(r => JSON.stringify(Object.fromEntries(campos.map(c => [c, r[c] ?? null])))).join(',\n') + '\n]\n');
+const juntas = F.junta(todas.map(r => ({ ...r })), F.daReceita(RECEITA));
+const conta = (l, s) => l.filter(r => r.situacao_nome === s).length;
 const paginas = [R + 'index.html', R + 'lista-2026.html', ...['uf', 'setor'].flatMap(d => readdirSync(R + d).filter(f => f.endsWith('.html')).map(f => R + d + '/' + f))];
 for (const f of paginas) {
   const h = readFileSync(f, 'utf8'), body = h.match(/<body[^>]*>/)[0];
   if (!h.includes('id="corpo"')) continue;
   const uf = (body.match(/data-uf="([^"]*)"/)?.[1] || '').toUpperCase(), setor = body.match(/data-setor="([^"]*)"/)?.[1] || '';
-  let l = uf ? await busca(uf) : todas; if (setor) l = l.filter(r => S.classify(r).includes(setor));
+  let l = uf ? F.junta((await busca(uf)).map(r => ({ ...r })), F.daReceita({ e: RECEITA.e.filter(r => r[4] === uf) })) : juntas; if (setor) l = l.filter(r => S.classify(r).includes(setor));
   const datas = l.map(r => r.data).filter(Boolean).sort(), conf = l.filter(r => r.situacao_nome);
-  const linhas = conf.slice(0, LIMITE).map(r => `<tr><td class="nw">${data(r.data)}</td><td class="nw">${esc(r.uf)}</td><td><span class="tag${r.situacao_nome === 'falencia' ? ' fal' : ''}">${esc(F.rotulo(r))}</span></td><td>${esc(String(r.empresa || '').toLocaleUpperCase('pt-BR'))}</td><td class="nw">${cnpj(r.cnpj)}</td><td class="nw">${esc(r.processo)}</td></tr>`);
-  const st = conf.length ? `${conf.length} ${conf.length === 1 ? 'empresa encontrada' : 'empresas encontradas'}. Publicadas de ${data(datas[0])} a ${data(datas.at(-1))}.` : 'Carregando publicações…';
+  const linhas = conf.slice(0, LIMITE).map(r => `<tr><td class="nw">${data(r.data)}</td><td class="nw">${esc(r.uf)}</td><td><span class="tag${r.situacao_nome === 'falencia' ? ' fal' : ''}">${esc(F.rotulo(r))}</span></td><td>${esc(String(r.empresa || '').toLocaleUpperCase('pt-BR'))}${r.cidade ? `<small class="cid">${esc(r.cidade)}</small>` : ''}</td><td class="nw">${cnpj(r.cnpj)}</td><td class="nw">${esc(r.processo || 'cadastro da Receita')}</td></tr>`);
+  const st = conf.length ? `${num(conf.length)} ${conf.length === 1 ? 'empresa encontrada' : 'empresas encontradas'}. ${num(conta(conf, 'recuperacao'))} em recuperação judicial e ${num(conta(conf, 'falencia'))} em falência.` : 'Carregando publicações…';
   let n = h.replace(/<tbody id="corpo">[\s\S]*?<\/tbody>/, () => `<tbody id="corpo">${linhas.length ? '\n' + linhas.join('\n') + '\n' : ''}</tbody>`).replace(/(<p id="status"[^>]*>)[^<]*/, (_, a) => a + st);
   if (f.endsWith('lista-2026.html')) {
     const poe = (id, v) => { n = n.replace(new RegExp('(<b id="' + id + '">)[^<]*'), (_, a) => a + v); };
-    poe('res-rj', conf.filter(r => r.situacao_nome !== 'falencia').length); poe('res-fal', conf.filter(r => r.situacao_nome === 'falencia').length);
+    poe('res-rj', num(conta(conf, 'recuperacao'))); poe('res-fal', num(conta(conf, 'falencia')));
     poe('res-uf', new Set(conf.map(r => r.uf).filter(Boolean)).size); poe('res-data', data(datas.at(-1)));
   }
+  // frase de abertura com o número do estado ou do setor, e as tabelas por estado e por mês
+  n = n.replace(/(<b data-n="rj">)[^<]*/g, (_, a) => a + num(conta(conf, 'recuperacao'))).replace(/(<b data-n="fal">)[^<]*/g, (_, a) => a + num(conta(conf, 'falencia'))).replace(/(<b data-n="pos">)[^<]*/g, (_, a) => a + data(RECEITA.posicao));
+  n = n.replace(/(<b data-n="tot">)[^<]*/g, (_, a) => a + num(conf.length)).replace(/(Receita Federal, sem produtor rural pessoa física nem empresa baixada, contamos )\S+( em )[\d/]+/g, (_, a, b) => a + num(RECEITA.e.filter(r => !r[2]).length) + b + data(RECEITA.posicao));
+  if (uf) { const q = RECEITA.e.filter(r => r[4] === uf && !r[2]).length; n = n.replace(/(Empresas em recuperação judicial [^:<"]+: )(?:[\d.]+|lista)( com CNPJ)/g, (_, a, b) => a + (q < 10 ? 'lista' : num(q)) + b); }
+  n = n.replace(/(<tbody id="tab-uf">)[\s\S]*?<\/tbody>/, (_, a) => a + '\n' + UFS.map(u => [u, RECEITA.e.filter(r => r[4] === u)]).map(([u, e]) => [u, e.filter(r => !r[2]).length, e.filter(r => r[2]).length]).sort((x, y) => y[1] - x[1])
+    .map(([u, a1, b1]) => `<tr><td><a href="/radar-recuperacao-judicial/uf/${u.toLowerCase()}.html">${UFNOME[u]}</a></td><td>${num(a1)}</td><td>${num(b1)}</td></tr>`).join('\n') + `\n<tr><td><b>Brasil</b></td><td><b>${num(RECEITA.e.filter(r => !r[2]).length)}</b></td><td><b>${num(RECEITA.e.filter(r => r[2]).length)}</b></td></tr>\n</tbody>`);
   if (n !== h) writeFileSync(f, n);
   console.log(f.replace(R, ''), conf.length, datas.at(-1) || '-');
 }
 // página que lista os setores
 const fs = R + 'setor/index.html'; let hs = readFileSync(fs, 'utf8');
-for (const k of Object.keys(S.SETORES)) hs = hs.replace(new RegExp('(<b id="n-' + k + '">)[^<]*'), (_, a) => a + todas.filter(r => S.classify(r).includes(k)).length);
+for (const k of Object.keys(S.SETORES)) hs = hs.replace(new RegExp('(<b id="n-' + k + '">)[^<]*'), (_, a) => a + num(juntas.filter(r => r.situacao_nome && S.classify(r).includes(k)).length));
 writeFileSync(fs, hs);
+// página da consulta por CNPJ
+const fc = R + 'consulta-cnpj/index.html'; let hc = readFileSync(fc, 'utf8');
+for (const [id, v] of [['cc-pos', data(RECEITA.posicao)], ['cc-rj', num(RECEITA.e.filter(r => !r[2]).length)], ['cc-fal', num(RECEITA.e.filter(r => r[2]).length)]]) hc = hc.replace(new RegExp('(<b id="' + id + '">)[^<]*'), (_, a) => a + v);
+writeFileSync(fc, hc);

@@ -11,20 +11,21 @@
     body: JSON.stringify({ p_limite: 500 })
   }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   var arquivo = fetch('/radar-recuperacao-judicial/confirmadas.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
-  Promise.all([aoVivo, arquivo])
-    .then(function (p) { return p[0].concat(p[1]); })
+  var receita = fetch('/radar-recuperacao-judicial/receita.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  Promise.all([aoVivo.catch(function () { return []; }), arquivo, receita])
+    .then(function (p) { var F = window.RADAR_FILTRO; return F.junta(F.confirmadas(p[0].concat(p[1])), F.daReceita(p[2])); })
     .then(function (j) {
-      j = window.RADAR_FILTRO.confirmadas(j); if (!j.length) return;
+      if (!j.length) return;
       var rj = 0, fal = 0, ufs = {}, ultima = '';
       j.forEach(function (r) {
         if (r.situacao_nome === 'falencia') fal++; else rj++;
         if (r.uf) ufs[r.uf] = 1;
         if (r.data && r.data > ultima) ultima = r.data;
       });
-      set('res-rj', String(rj));
-      set('res-fal', String(fal));
+      set('res-rj', rj.toLocaleString('pt-BR'));
+      set('res-fal', fal.toLocaleString('pt-BR'));
       set('res-uf', String(Object.keys(ufs).length));
       set('res-data', fmtData(ultima));
     })
-    .catch(function () { set('res-data', 'indisponível agora'); });
+    .catch(function () {}); // sem internet ficam os números gravados na página
 })();

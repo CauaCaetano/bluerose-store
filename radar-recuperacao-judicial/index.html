@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://yihnfzwtkqdfnwziutqa.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Empresas em recuperação judicial e falência: consulta grátis</title>
-<meta name="description" content="Lista atualizada de empresas com recuperação judicial ou falência publicada recentemente, por estado. Monitore até 10 CNPJs grátis por 14 dias.">
+<meta name="description" content="Procure por nome, CNPJ, cidade ou estado entre as empresas em recuperação judicial e falência do Brasil. Grátis, com o cadastro da Receita e os tribunais.">
 <link rel="canonical" href="https://bluerose-store.com/radar-recuperacao-judicial/">
 <meta name="theme-color" content="#101b36">
 <meta property="og:type" content="website">
@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="radar.css?v=12">
+<link rel="stylesheet" href="radar.css?v=13">
 <script src="../js/conta.js?v=29" defer></script>
-<script src="filtro.js?v=1" defer></script>
-<script src="radar.js?v=6" defer></script>
+<script src="filtro.js?v=2" defer></script>
+<script src="radar.js?v=7" defer></script>
 <script src="assinar.js?v=1" defer></script>
 <link rel="stylesheet" href="/css/veja-tambem.css?v=1">
 <script src="/js/site.js?v=28" defer></script>
@@ -51,7 +51,7 @@
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/" aria-current="page">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/" aria-current="page">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
 <section class="rdr-abre">
   <h1>Seu cliente entrou em recuperação judicial e você só soube depois de vender a prazo?</h1>
@@ -62,8 +62,8 @@
 </section>
 
 <section class="bloco" id="lista">
-  <h2>Últimas publicações</h2>
-  <p class="nota">Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: o aviso sai no dia útil seguinte à publicação no DJEN, <a href="#prazo-aviso">veja os horários</a>. Publicação que sai sem CNPJ não dispara o aviso: procure pelo nome. Confira sempre no processo.</p>
+  <h2>Procure uma empresa</h2>
+  <p class="nota">Fontes: cadastro do CNPJ na Receita Federal, arquivo de <b data-n="pos">13/12/2026</b>, e publicações do DJEN/CNJ, lidas todo dia útil. Só pessoas jurídicas. O aviso por e-mail sai no dia útil seguinte à publicação no DJEN, <a href="#prazo-aviso">veja os horários</a>. Publicação que sai sem CNPJ não dispara o aviso: procure pelo nome. Confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -75,50 +75,51 @@
         <option value="falencia">Em falência</option>
       </select>
     </label>
-    <label>Buscar empresa ou CNPJ
-      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    <label>Buscar empresa, cidade ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, cidade, CNPJ ou processo">
     </label>
   </div>
-  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
-  <p id="status" class="status" role="status">536 empresas encontradas. Publicadas de 24/11/2026 a 22/12/2026.</p>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas marcadas como "recuperação judicial" ou "falido" no CNPJ, ou cujo nome na publicação diz isso. Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
+  <p id="status" class="status" role="status">13.682 empresas encontradas. 6.709 em recuperação judicial e 6.973 em falência.</p>
   <div class="tabela-box">
     <table>
       <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo">
-<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE COMPANHIA INDUSTRIAL BELO HORIZONTE</td><td class="nw">17.161.316/0001-68</td><td class="nw">8302803-47.1991.8.13.0024</td></tr>
-<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>COBIMEX CONNECT BRASIL IMPORT EXPORT LTDA</td><td class="nw">05.525.999/0001-06</td><td class="nw">5000027-85.2016.8.13.0231</td></tr>
-<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DA MEGALIGHT ILUMINACAO MODERNA LTDA</td><td class="nw">03.235.287/0001-27</td><td class="nw">4369502-34.2004.8.13.0024</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>TRANS START COMERCIO E TRANSPORTES LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">24.682.082/0001-60</td><td class="nw">5001325-82.2025.8.13.0042</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">AM</td><td><span class="tag">Em recuperação judicial</span></td><td>POWERTECH ENGENHARIA SERVICOS E LOCACOES DE GERADORES DE ENERGIA, MAQUINAS E EQUIPAMENTOS EM RECUPERACAO JUDICIAL S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">12.302.292/0001-04</td><td class="nw">0736772-32.2020.8.04.0001</td></tr>
+<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE COMPANHIA INDUSTRIAL BELO HORIZONTE<small class="cid">Belo Horizonte</small></td><td class="nw">17.161.316/0001-68</td><td class="nw">8302803-47.1991.8.13.0024</td></tr>
+<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>COBIMEX CONNECT BRASIL IMPORT EXPORT LTDA<small class="cid">Esmeraldas</small></td><td class="nw">05.525.999/0001-06</td><td class="nw">5000027-85.2016.8.13.0231</td></tr>
+<tr><td class="nw">22/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DA MEGALIGHT ILUMINACAO MODERNA LTDA<small class="cid">Belo Horizonte</small></td><td class="nw">03.235.287/0001-27</td><td class="nw">4369502-34.2004.8.13.0024</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>TRANS START COMERCIO E TRANSPORTES LTDA EM RECUPERACAO JUDICIAL<small class="cid">Arcos</small></td><td class="nw">24.682.082/0001-60</td><td class="nw">5001325-82.2025.8.13.0042</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">AM</td><td><span class="tag">Em recuperação judicial</span></td><td>POWERTECH ENGENHARIA SERVICOS E LOCACOES DE GERADORES DE ENERGIA, MAQUINAS E EQUIPAMENTOS EM RECUPERACAO JUDICIAL S.A. EM RECUPERACAO JUDICIAL<small class="cid">Manaus</small></td><td class="nw">12.302.292/0001-04</td><td class="nw">0736772-32.2020.8.04.0001</td></tr>
 <tr><td class="nw">21/12/2026</td><td class="nw">BA</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DA FORJA NORDESTE S.A</td><td class="nw">veja no processo</td><td class="nw">0000285-10.2000.8.05.0250</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>AGROPECUARIA MARINCEK LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">12.550.035/0001-83</td><td class="nw">5000071-21.2020.8.13.0569</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ARAPORA BIOENERGIA S/A</td><td class="nw">19.818.301/0001-55</td><td class="nw">5000730-03.2021.8.13.0696</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>AGROPECUARIA MARINCEK LTDA EM RECUPERACAO JUDICIAL<small class="cid">Sacramento</small></td><td class="nw">12.550.035/0001-83</td><td class="nw">5000071-21.2020.8.13.0569</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ARAPORA BIOENERGIA S/A<small class="cid">Araporã</small></td><td class="nw">19.818.301/0001-55</td><td class="nw">5000730-03.2021.8.13.0696</td></tr>
 <tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>LATICINIOS P J LTDA</td><td class="nw">21.601.281/0001-08</td><td class="nw">5001206-28.2024.8.13.0343</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>PENHA EMPREENDIMENTOS IMOBILIARIOS LTDA</td><td class="nw">12.103.009/0001-07</td><td class="nw">5002112-71.2024.8.13.0390</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>USINA SACRAMENTO LTDA</td><td class="nw">38.466.025/0001-58</td><td class="nw">0004160-51.2015.8.13.0569</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>VGALOG SOLUCOES LOGISTICAS LTDA</td><td class="nw">24.627.050/0002-42</td><td class="nw">5011151-82.2022.8.13.0707</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ALUMIPACK INDUSTRIA DE EMBALAGENS LTDA</td><td class="nw">07.770.721/0001-20</td><td class="nw">5019033-68.2024.8.13.0079</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE VITAE SERVICOS ASSISTENCIAIS LTDA</td><td class="nw">73.304.131/0001-36</td><td class="nw">5044774-62.2016.8.13.0024</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>DISA DISTRIBUIDORA SUDOESTE DE AUTOS LTDA</td><td class="nw">17.889.783/0001-09</td><td class="nw">0062625-61.2018.8.13.0112</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>LACREME INDUSTRIA DE GENEROS ALIMENTICIOS LTDA</td><td class="nw">20.430.195/0001-17</td><td class="nw">0087283-41.2005.8.13.0554</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>GREMIO ESPORTIVO JUVENTUS - EM RECUPERACAO JUDICIAL</td><td class="nw">84.438.316/0001-50</td><td class="nw">5000754-78.2025.8.24.0536</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>PENHA EMPREENDIMENTOS IMOBILIARIOS LTDA<small class="cid">Machado</small></td><td class="nw">12.103.009/0001-07</td><td class="nw">5002112-71.2024.8.13.0390</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>USINA SACRAMENTO LTDA<small class="cid">Sacramento</small></td><td class="nw">38.466.025/0001-58</td><td class="nw">0004160-51.2015.8.13.0569</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>VGALOG SOLUCOES LOGISTICAS LTDA<small class="cid">Varginha</small></td><td class="nw">24.627.050/0002-42</td><td class="nw">5011151-82.2022.8.13.0707</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>ALUMIPACK INDUSTRIA DE EMBALAGENS LTDA<small class="cid">Contagem</small></td><td class="nw">07.770.721/0001-20</td><td class="nw">5019033-68.2024.8.13.0079</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE VITAE SERVICOS ASSISTENCIAIS LTDA<small class="cid">Belo Horizonte</small></td><td class="nw">73.304.131/0001-36</td><td class="nw">5044774-62.2016.8.13.0024</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>DISA DISTRIBUIDORA SUDOESTE DE AUTOS LTDA<small class="cid">Campo Belo</small></td><td class="nw">17.889.783/0001-09</td><td class="nw">0062625-61.2018.8.13.0112</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>LACREME INDUSTRIA DE GENEROS ALIMENTICIOS LTDA<small class="cid">São Paulo</small></td><td class="nw">20.430.195/0001-17</td><td class="nw">0087283-41.2005.8.13.0554</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>GREMIO ESPORTIVO JUVENTUS - EM RECUPERACAO JUDICIAL<small class="cid">Jaraguá do Sul</small></td><td class="nw">84.438.316/0001-50</td><td class="nw">5000754-78.2025.8.24.0536</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>7 BRASIL SEMINOVOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5032623-46.2025.8.24.0023</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">PE</td><td><span class="tag fal">Em falência</span></td><td>LACOMEX INDUSTRIA COMERCIO E REPRESENTACOES LTDA - FALIDO</td><td class="nw">70.089.867/0001-40</td><td class="nw">0025170-98.2015.8.17.0001</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>AGRO-ACO METLURGICA E COMERCIO LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">03.992.177/0001-00</td><td class="nw">1000832-35.2025.8.26.0359</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">PE</td><td><span class="tag fal">Em falência</span></td><td>LACOMEX INDUSTRIA COMERCIO E REPRESENTACOES LTDA - FALIDO<small class="cid">Recife</small></td><td class="nw">70.089.867/0001-40</td><td class="nw">0025170-98.2015.8.17.0001</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>AGRO-ACO METLURGICA E COMERCIO LTDA EM RECUPERACAO JUDICIAL<small class="cid">São José do Rio Preto</small></td><td class="nw">03.992.177/0001-00</td><td class="nw">1000832-35.2025.8.26.0359</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>AMMO VAREJO S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5110566-79.2024.8.13.0024</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CHURRASCARIA CONTE LTDA (CHURRASCARIA GAÚCHA II)</td><td class="nw">54.439.138/0001-10</td><td class="nw">1000544-87.2025.8.26.0359</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CHURRASCARIA CONTE LTDA (CHURRASCARIA GAÚCHA II)<small class="cid">São José do Rio Preto</small></td><td class="nw">54.439.138/0001-10</td><td class="nw">1000544-87.2025.8.26.0359</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>COMPANHIA TRANSPORTADORES DO OESTE S.A -  EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5005840-92.2026.8.24.0019</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">SC</td><td><span class="tag fal">Em falência</span></td><td>HOMEWARE ACABAMENTOS LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">5013291-76.2023.8.24.0019</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">ES</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE INCOVEL INDUSTRIA, COMERCIO DE VESTUARIO S/A</td><td class="nw">veja no processo</td><td class="nw">0014246-72.2014.8.08.0014</td></tr>
 </tbody>
     </table>
   </div>
-  <p class="nota">Dados públicos do DJEN/CNJ (Diário de Justiça Eletrônico Nacional). O Radar RJ não é consulta de crédito nem score.</p>
+  <p class="rdr-bts"><a class="btn btn-ghost" href="/radar-recuperacao-judicial/consulta-cnpj/">Consultar vários CNPJs de uma vez</a></p>
+  <p class="nota">O Radar RJ não é consulta de crédito nem score.</p>
 </section>
 
 <section class="bloco" id="por-estado">
   <h2>Ver por estado ou por setor</h2>
-  <p><b>Estado:</b> <a href="uf/sp.html">São Paulo</a> · <a href="uf/rj.html">Rio de Janeiro</a> · <a href="uf/mg.html">Minas Gerais</a> · <a href="uf/pr.html">Paraná</a> · <a href="uf/rs.html">Rio Grande do Sul</a> · <a href="uf/sc.html">Santa Catarina</a> · <a href="uf/go.html">Goiás</a> · <a href="uf/ba.html">Bahia</a> · <a href="uf/pe.html">Pernambuco</a> · <a href="uf/df.html">Distrito Federal</a> · <a href="uf/mt.html">Mato Grosso</a> · <a href="uf/es.html">Espírito Santo</a> · <a href="uf/pa.html">Pará</a> · <a href="uf/rn.html">Rio Grande do Norte</a> · <a href="uf/ce.html">Ceará</a> · <a href="uf/al.html">Alagoas</a> · <a href="uf/se.html">Sergipe</a> · <a href="uf/ro.html">Rondônia</a> · <a href="uf/pi.html">Piauí</a> · <a href="uf/to.html">Tocantins</a> · <a href="uf/am.html">Amazonas</a></p>
+  <p><b>Estado:</b> <a href="uf/sp.html">São Paulo</a> · <a href="uf/rj.html">Rio de Janeiro</a> · <a href="uf/mg.html">Minas Gerais</a> · <a href="uf/pr.html">Paraná</a> · <a href="uf/rs.html">Rio Grande do Sul</a> · <a href="uf/sc.html">Santa Catarina</a> · <a href="uf/go.html">Goiás</a> · <a href="uf/ba.html">Bahia</a> · <a href="uf/pe.html">Pernambuco</a> · <a href="uf/df.html">Distrito Federal</a> · <a href="uf/mt.html">Mato Grosso</a> · <a href="uf/es.html">Espírito Santo</a> · <a href="uf/pa.html">Pará</a> · <a href="uf/rn.html">Rio Grande do Norte</a> · <a href="uf/ce.html">Ceará</a> · <a href="uf/al.html">Alagoas</a> · <a href="uf/se.html">Sergipe</a> · <a href="uf/ro.html">Rondônia</a> · <a href="uf/pi.html">Piauí</a> · <a href="uf/to.html">Tocantins</a> · <a href="uf/am.html">Amazonas</a> · <a href="uf/ac.html">Acre</a> · <a href="uf/ap.html">Amapá</a> · <a href="uf/ma.html">Maranhão</a> · <a href="uf/ms.html">Mato Grosso do Sul</a> · <a href="uf/pb.html">Paraíba</a> · <a href="uf/rr.html">Roraima</a></p>
   <p><b>Setor:</b> <a href="setor/">todos os setores</a> · <a href="setor/agronegocio">agronegócio</a> · <a href="setor/construcao">construção</a> · <a href="setor/transporte-logistica">transporte e logística</a> · <a href="setor/varejo-atacado">varejo e atacado</a> · <a href="setor/industria">indústria</a> · <a href="setor/saude">saúde</a> · <a href="setor/alimentos-hospedagem">alimentos e hospedagem</a></p>
   <p><b>Para o credor:</b> <a href="calculadora-prazos/">calculadora de prazos</a> · <a href="/radar-recuperacao-judicial/lista-2026.html">casos mais conhecidos de 2026</a> · <a href="guias/">guias passo a passo</a></p>
 </section>
@@ -185,7 +186,7 @@
 
 <section class="bloco faq" id="duvidas">
   <h2>Dúvidas de quem vende a prazo</h2>
-  <details><summary>De onde vêm as informações?</summary><p>De dados públicos do DJEN/CNJ, o Diário de Justiça Eletrônico Nacional. O Radar RJ lê as publicações dos tribunais todo dia útil e cruza com os CNPJs da sua carteira.</p></details>
+  <details><summary>De onde vêm as informações?</summary><p>Os avisos vêm do DJEN/CNJ, o Diário de Justiça Eletrônico Nacional: o Radar RJ lê as publicações dos tribunais todo dia útil e cruza com os CNPJs da sua carteira. A lista para procurar empresas soma a essas publicações o cadastro público do CNPJ, da Receita Federal.</p></details>
   <details><summary>Dá para confiar no aviso?</summary><p>Ele é informativo. Lemos o DJEN de segunda a sexta, a partir das 5h, e o e-mail sai a partir das 8h do mesmo dia, com o que foi publicado até o dia anterior. Se o tribunal demorar para publicar no DJEN, o aviso demora junto, então confira sempre no processo. O Radar RJ não é consulta de crédito nem score e não substitui assessoria jurídica.</p></details>
   <details><summary>Como funciona o teste grátis?</summary><p>Por 14 dias você monitora até 10 CNPJs, sem cartão. Basta o e-mail para começar, mas é preciso clicar no link de confirmação que enviamos: sem isso nenhum alerta sai. Você recebe no máximo um e-mail por dia útil; nome, empresa, estado e CNPJs ajudam a deixar o teste mais útil. Usamos o e-mail só para enviar os alertas do teste e falar do plano.</p></details>
   <details><summary>Quanto custa depois do teste e posso cancelar?</summary><p>Carteira R$ 97 por mês, Pro R$ 297 e Escritório R$ 697. O pagamento é pelo Mercado Pago, com cartão ou Pix. Não tem fidelidade: você cancela quando quiser em Minha conta.</p></details>
@@ -249,6 +250,6 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
 </body>
 </html>

@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="../radar.css?v=12">
-<script src="../setor-class.js?v=1" defer></script>
-<script src="../filtro.js?v=1" defer></script>
-<script src="../radar.js?v=6" defer></script>
+<link rel="stylesheet" href="../radar.css?v=13">
+<script src="../setor-class.js?v=2" defer></script>
+<script src="../filtro.js?v=2" defer></script>
+<script src="../radar.js?v=7" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Alimentos, restaurantes e hotéis em recuperação judicial: lista das últimas publicações", "url": "https://bluerose-store.com/radar-recuperacao-judicial/setor/alimentos-hospedagem", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Posso retomar a mercadoria perecível já entregue?", "acceptedAnswer": {"@type": "Answer", "text": "Em regra, não: a venda a prazo vira crédito. A exceção são casos de falência com entrega recente, em que existe pedido de restituição. Confira os prazos com um advogado."}}, {"@type": "Question", "name": "Restaurante em recuperação judicial fecha as portas?", "acceptedAnswer": {"@type": "Answer", "text": "Não necessariamente. Muitos seguem funcionando durante o processo, e é por isso que o fornecedor continua recebendo pedidos."}}, {"@type": "Question", "name": "Hotel e pousada aparecem nesta lista?", "acceptedAnswer": {"@type": "Answer", "text": "Aparecem quando o nome publicado traz hotel ou pousada. Para os demais, a busca por CNPJ resolve."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Setores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/"}, {"@type": "ListItem", "position": 4, "name": "Alimentos, bares e hospedagem", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/alimentos-hospedagem"}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -50,16 +50,16 @@
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
 <section class="rdr-abre">
   <h1>Alimentos, restaurantes e hotéis em recuperação judicial</h1>
-  <p class="lead">Procure pelo nome, CNPJ ou número do processo. A lista vem das publicações dos tribunais no Diário de Justiça Eletrônico Nacional.</p>
-  <p><a class="btn btn-primary" href="#teste">Quero ser avisado grátis por 14 dias</a></p>
+  <p class="lead">Nesta lista há <b data-n="rj">273</b> em recuperação judicial e <b data-n="fal">132</b> em falência neste setor, pela atividade registrada no CNPJ. Procure pelo nome ou CNPJ e veja a cidade e a data de cada uma.</p>
+  <p class="rdr-bts"><a class="btn btn-primary" href="/radar-recuperacao-judicial/consulta-cnpj/">Consultar vários CNPJs</a> <a class="btn btn-ghost" href="#teste">Avise quando um cliente meu aparecer</a></p>
 </section>
 <section class="bloco" id="lista">
-  <h2>Últimas publicações do setor</h2>
-  <p class="nota">Setor identificado pelo nome da empresa publicada, sem consulta a CNAE, então a lista é parcial. Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: pode ter atraso de dias. Confira sempre no processo.</p>
+  <h2>Lista do setor, da mais recente para a mais antiga</h2>
+  <p class="nota">Fontes: cadastro do CNPJ na Receita Federal, arquivo de <b data-n="pos">13/12/2026</b>, e publicações do DJEN/CNJ, lidas todo dia útil. A data é a do registro na Receita ou a da publicação. O setor é o da atividade principal do CNPJ. Só pessoas jurídicas. Informativo: confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -71,41 +71,41 @@
         <option value="falencia">Em falência</option>
       </select>
     </label>
-    <label>Buscar empresa ou CNPJ
-      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    <label>Buscar empresa, cidade ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, cidade, CNPJ ou processo">
     </label>
   </div>
-  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
-  <p id="status" class="status" role="status">36 empresas encontradas. Publicadas de 24/11/2026 a 21/12/2026.</p>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas marcadas como "recuperação judicial" ou "falido" no CNPJ, ou cujo nome na publicação diz isso. Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
+  <p id="status" class="status" role="status">405 empresas encontradas. 273 em recuperação judicial e 132 em falência.</p>
   <div class="tabela-box">
     <table>
       <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo">
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>LACREME INDUSTRIA DE GENEROS ALIMENTICIOS LTDA</td><td class="nw">20.430.195/0001-17</td><td class="nw">0087283-41.2005.8.13.0554</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CHURRASCARIA CONTE LTDA (CHURRASCARIA GAÚCHA II)</td><td class="nw">54.439.138/0001-10</td><td class="nw">1000544-87.2025.8.26.0359</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>CHURRASCARIA CONTE LTDA (CHURRASCARIA GAÚCHA II)<small class="cid">São José do Rio Preto</small></td><td class="nw">54.439.138/0001-10</td><td class="nw">1000544-87.2025.8.26.0359</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>PARMISSIMO ALIMENTOS LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5236961-32.2025.8.21.0001</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>MIGRA ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5002773-15.2021.8.24.0175</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">RJ</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE BUFFET SOARES LTDA.</td><td class="nw">01.211.451/0001-30</td><td class="nw">0474226-20.2011.8.19.0001</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>AUTO POSTO REAL HOTEL E RESTAURANTE LTDA</td><td class="nw">22.546.386/0001-74</td><td class="nw">5000226-83.2025.8.13.0428</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>LOPES COMERCIO DE GENEROS ALIMENTICIOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">71.340.541/0001-07</td><td class="nw">5003932-02.2019.8.13.0035</td></tr>
 <tr><td class="nw">16/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>PARMISSIMO ALIMENTOS LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5089102-17.2022.8.21.0001</td></tr>
-<tr><td class="nw">14/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>BERLIFE INDUSTRIA E COMERCIO DE PRODUTOS ALIMENTICIOS LTDA</td><td class="nw">33.136.531/0001-65</td><td class="nw">5028510-94.2021.8.13.0702</td></tr>
-<tr><td class="nw">14/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>FRIESP ALIMENTOS S/A</td><td class="nw">06.227.309/0001-03</td><td class="nw">5005608-66.2022.8.13.0071</td></tr>
+<tr><td class="nw">15/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>L B SILVEIRA CACHACARIA LTDA<small class="cid">Frutal</small></td><td class="nw">36.756.280/0001-00</td><td class="nw">5006968-47.2024.8.13.0271</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>PRODUTOS ALIMENTICIOS MACORTEZA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5038639-05.2026.8.21.0010</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>ZANINI COMERCIO DE PRODUTOS ALIMENTICIOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5150330-51.2026.8.21.0001</td></tr>
-<tr><td class="nw">10/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>ROCK FOOD ALIMENTOS SAUDAVEIS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">39.846.501/0001-29</td><td class="nw">0000391-46.2025.8.16.0037</td></tr>
 <tr><td class="nw">10/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>SORVETERIA REGINA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5039793-92.2025.8.21.0010</td></tr>
 <tr><td class="nw">09/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>CARRER ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5042532-09.2023.8.21.0010</td></tr>
 <tr><td class="nw">09/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>SUPER LIDER ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5008455-77.2025.8.24.0023</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>CASAGRANDE ALIMENTOS LTDA - ME</td><td class="nw">04.607.893/0001-99</td><td class="nw">5023015-18.2025.8.13.0027</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>COMPANHIA DE ALIMENTOS IBITURUNA S/A</td><td class="nw">09.321.967/0001-40</td><td class="nw">5007605-21.2018.8.13.0105</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE POUSADA DOS MONTES EMPREENDIMENTOS LTDA</td><td class="nw">25.277.260/0001-30</td><td class="nw">5021667-47.2021.8.13.0433</td></tr>
-<tr><td class="nw">04/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>MATZUPEL INDUSTRIA DE ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">93.621.076/0001-15</td><td class="nw">5053675-87.2026.8.21.0010</td></tr>
+<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>CASAGRANDE ALIMENTOS LTDA - ME<small class="cid">Betim</small></td><td class="nw">04.607.893/0001-99</td><td class="nw">5023015-18.2025.8.13.0027</td></tr>
+<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE POUSADA DOS MONTES EMPREENDIMENTOS LTDA<small class="cid">Montes Claros</small></td><td class="nw">25.277.260/0001-30</td><td class="nw">5021667-47.2021.8.13.0433</td></tr>
 <tr><td class="nw">04/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE INDUSTOP - ALIMENTOS LTDA</td><td class="nw">veja no processo</td><td class="nw">0002084-22.2012.8.16.0037</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>52 CAFE BISTRO COMERCIO DE ALIMENTOS E BEBIDAS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5177199-85.2025.8.21.0001</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>STAPAZZOLI INDUSTRIA DE ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5020417-34.2024.8.24.0023</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>FRIAVES INDUSTRIAL DE ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5013238-95.2023.8.24.0019</td></tr>
 <tr><td class="nw">03/12/2026</td><td class="nw">SE</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE S/A ARACAJU PRAIA HOTEL</td><td class="nw">veja no processo</td><td class="nw">0032349-66.2012.8.25.0001</td></tr>
+<tr><td class="nw">02/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>A LENHA PIZZARIA TORRES LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5213672-36.2026.8.21.0001</td></tr>
+<tr><td class="nw">02/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>FRIGOFAR INDUSTRIA DE ALIMENTOS LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5018748-66.2024.8.21.0010</td></tr>
+<tr><td class="nw">02/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>INDUSTRIA DE ALIMENTOS ESTRELA S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5002341-05.2023.8.21.0047</td></tr>
+<tr><td class="nw">02/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>INDUSTRIA DE ALIMENTOS ESTRELA S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5004909-23.2025.8.21.0047</td></tr>
+<tr><td class="nw">01/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>INDUSTRIA DE ALIMENTOS ESTRELA S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5001629-44.2025.8.21.0047</td></tr>
+<tr><td class="nw">27/11/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>BELLA FAMILIA RESTAURANTE LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">1047148-58.2022.8.26.0506</td></tr>
+<tr><td class="nw">27/11/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>BRQ INDUSTRIA DE ALIMENTOS S.A. - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5056364-39.2023.8.21.0001</td></tr>
 </tbody>
     </table>
   </div>
@@ -183,7 +183,7 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
 </body>
 </html>
 <footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>

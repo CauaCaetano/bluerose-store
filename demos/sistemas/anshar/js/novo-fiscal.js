@@ -323,6 +323,7 @@ function cidadeBloco(e, g) {
 
 // ============================================================ tela: Nota fiscal · emissor (Administração)
 const C = { erro: '' };
+const SN_ATIV = { '01': 'Venda de mercadoria (revenda ou fabricação própria)', '02': 'Outros bens, sem ICMS', '03': 'Venda de fabricação própria, Zona Franca de Manaus', '04': 'Outros bens, Zona Franca de Manaus, sem ICMS', 90: 'Operação sem tributação' };
 const config = {
   entra() { if (pode('admin')) estado(true).then(() => desenhar(true)).catch((e) => { C.erro = e.message; desenhar(true); }); },
   render() {
@@ -339,6 +340,11 @@ const config = {
       <fieldset class="nf-tipo"><legend>Notas que a empresa emite</legend><label><input type="checkbox" name="nfce" ${e.nfce ? 'checked' : ''} ${dis}> NFC-e (cupom do consumidor)</label><label><input type="checkbox" name="nfe" ${e.nfe ? 'checked' : ''} ${dis}> NF-e (nota de venda com destinatário)</label></fieldset>
       <details class="nf-mais"><summary>Mais opções (o contador confirma)</summary><div class="dois"><label>Natureza da operação<input name="natureza" value="${esc(e.natureza)}" maxlength="60" ${dis}></label><label>CST do PIS e da COFINS na NF-e<input name="pis_cofins" value="${esc(e.pis_cofins)}" inputmode="numeric" maxlength="2" ${dis}></label></div><label>Identificador do CSC (NFC-e)<input name="csc_id" value="${esc(e.csc_id || '')}" inputmode="numeric" maxlength="6" ${dis}></label><p class="dica">No Simples Nacional o CST de PIS e COFINS costuma ser 49. A nota de serviço (NFS-e) se liga no quadro abaixo.</p></details>
       ${g ? '<button class="bt bt-pri">Salvar dados fiscais</button>' : ''}</form>
+    ${e.cnpj ? `<form class="bloco-p nf-form" data-f="sn"><h2>Impostos novos: IBS e CBS <span>${e.sn_ibs != null ? 'preenchido' : 'a partir de 01/03/2027'}</span></h2><p>Em 1º de março de 2027, a nota de venda do Simples Nacional passa a levar estas duas alíquotas em cada produto. O contador informa os números.</p>
+      <label>Atividade no Simples<select name="atividade" ${dis}>${Object.entries(SN_ATIV).map(([k, t]) => `<option value="${k}" ${k === (e.sn_atividade || '01') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="dois">${[['ibs', 'IBS', '0,01'], ['cbs', 'CBS', '0,85']].map(([k, t, x]) => `<label>Alíquota efetiva do ${k === 'cbs' ? 'imposto CBS' : 'imposto IBS'} (%)<input name="${k}" value="${e['sn_' + k] != null ? esc(String(Number(e['sn_' + k])).replace('.', ',')) : ''}" inputmode="decimal" maxlength="7" placeholder="Ex.: ${x}" ${dis}></label>`).join('')}</div>
+      <p class="dica">A alíquota efetiva muda com o faturamento dos últimos 12 meses, então confira com o contador todo mês${e.sn_em ? `. Última conferência: ${esc(String(e.sn_em).split('-').reverse().join('/'))}` : ''}. Até fevereiro os campos entram só na nota de teste. MEI não preenche.</p>
+      ${g ? '<button class="bt bt-pri">Salvar impostos novos</button>' : ''}</form>` : ''}
     <form class="bloco-p nf-form" data-f="nfse"><h2>Nota de serviço (NFS-e)</h2><p>Para empresa que presta serviço: a nota sai do pedido pronto ou entregue e da mensalidade do contrato de manutenção, pelo mesmo emissor e pelo mesmo botão.</p>
       ${e.nfse && e.nfse_padrao === 'municipal' && e.municipio_ibge && !e.im ? `<p class="nf-motivo tarde">${SEM_IM}</p>` : ''}
       <fieldset class="nf-tipo"><legend>Ligar</legend><label><input type="checkbox" name="nfse" ${e.nfse ? 'checked' : ''} ${dis}> Emitir nota de serviço (NFS-e)</label></fieldset>
@@ -361,6 +367,7 @@ const config = {
       ${g ? `<div class="pilha"><button class="bt bt-pri">Guardar token</button>${e.token_homologacao || e.token_producao ? '<button type="button" class="link perigo" data-a="tira">Tirar um token</button>' : ''}</div>` : ''}</form>`;
   },
   envia: {
+    async sn(d) { FS.est = await S.api.rpc('fiscal_simples_salvar', { p_espaco: S.espaco, p: { atividade: d.atividade, ibs: d.ibs, cbs: d.cbs } }); desenhar(true); toast('Impostos novos salvos'); },
     async cfg(d) { const p = { cnpj: so(d.cnpj), razao: d.razao, ie: d.ie, uf: d.uf, im: d.im, nfce: !!d.nfce, nfe: !!d.nfe, natureza: d.natureza, pis_cofins: d.pis_cofins, csc_id: d.csc_id, ambiente: FS.est.ambiente };
       if (!p.nfce && !p.nfe && !FS.est.nfse) throw new Error('Marque pelo menos um tipo de nota.'); FS.est = await S.api.rpc('fiscal_salvar', { p_espaco: S.espaco, p }); desenhar(true); toast('Dados fiscais salvos'); },
     async nfse(d) { const p = { ...FS.est, nfse: !!d.nfse, municipio_ibge: so(d.municipio_ibge), nfse_padrao: d.nfse_padrao, nfse_simples: d.nfse_simples, nfse_codigo: so(d.nfse_codigo), nfse_codigo_municipal: d.nfse_codigo_municipal.trim(), nfse_aliquota: d.nfse_aliquota.trim(), nfse_retem_pj: !!d.nfse_retem_pj,

@@ -27,10 +27,10 @@
     var b = $('mais-linhas');
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'mais-linhas'; b.className = 'btn btn-primary mais-linhas';
-      b.addEventListener('click', function () { LIMITE = 500; desenhar(); });
+      b.addEventListener('click', function () { LIMITE += LIMITE < 200 ? 175 : 500; desenhar(); });
       var cx = $('corpo').closest('.tabela-box'); cx.parentNode.insertBefore(b, cx.nextSibling);
     }
-    b.hidden = total <= LIMITE; b.textContent = 'Mostrar as ' + total + ' empresas';
+    b.hidden = total <= LIMITE; b.textContent = 'Mostrar mais ' + Math.min(total - LIMITE, LIMITE < 200 ? 175 : 500).toLocaleString('pt-BR');
   }
   function desenhar() {
     var uf = $('f-uf').value, tipo = $('f-tipo').value;
@@ -42,7 +42,8 @@
       if (tipo && (r.situacao_nome || r.processo_de) !== tipo) return false;
       if (q || qd) {
         var bruto = $('f-q').value.trim().toLowerCase();
-        var porNome = q && norm(r.empresa).indexOf(q) >= 0;
+        if (r.busca == null) r.busca = norm(r.empresa + ' ' + (r.cidade || '')); // uma vez por empresa: são milhares
+        var porNome = q && r.busca.indexOf(q) >= 0;
         var porProc = bruto && String(r.processo || '').toLowerCase().indexOf(bruto) >= 0;
         var porCnpj = qd.length >= 4 && String(r.cnpj || '').indexOf(qd) >= 0;
         if (!porNome && !porProc && !porCnpj) return false;
@@ -61,27 +62,29 @@
       te.appendChild(tag);
       if (r.novo) { var nv = document.createElement('span'); nv.className = 'tag novo'; nv.textContent = 'novo'; te.appendChild(nv); }
       tr.appendChild(te);
-      tr.appendChild(td(String(r.empresa || '').toLocaleUpperCase('pt-BR')));
+      var emp = td(String(r.empresa || '').toLocaleUpperCase('pt-BR'));
+      if (r.cidade) { var ci = document.createElement('small'); ci.className = 'cid'; ci.textContent = r.cidade; emp.appendChild(ci); }
+      tr.appendChild(emp);
       tr.appendChild(td(fmtCnpj(r.cnpj) || 'veja no processo', 'nw'));
-      tr.appendChild(td(r.processo || '', 'nw'));
+      tr.appendChild(td(r.processo || 'cadastro da Receita', 'nw'));
       corpo.appendChild(tr);
     });
     maisLinhas(lista.length);
     var s = $('status');
     s.className = 'status';
-    var datas = dados.map(function (r) { return r.data; }).filter(Boolean).sort();
-    var periodo = datas.length ? ' Publicadas de ' + fmtData(datas[0]) + ' a ' + fmtData(datas[datas.length - 1]) + '.' : '';
-    s.textContent = lista.length ? lista.length + (lista.length === 1 ? ' empresa encontrada.' : ' empresas encontradas.') + periodo : (SETOR ? 'Nenhuma publicação deste setor com esse filtro entre as últimas publicações.' : UF_FIXA ? 'Nenhuma publicação de ' + UF_FIXA + ' com esse filtro entre as últimas publicações.' : 'Nenhuma publicação com esse filtro entre as últimas publicações.');
+    var nRj = lista.filter(function (r) { return r.situacao_nome === 'recuperacao'; }).length, nFal = lista.filter(function (r) { return r.situacao_nome === 'falencia'; }).length;
+    var periodo = ' ' + nRj.toLocaleString('pt-BR') + ' em recuperação judicial e ' + nFal.toLocaleString('pt-BR') + ' em falência.';
+    s.textContent = lista.length ? lista.length.toLocaleString('pt-BR') + (lista.length === 1 ? ' empresa encontrada.' : ' empresas encontradas.') + periodo : (SETOR ? 'Nenhuma empresa deste setor com esse filtro.' : UF_FIXA ? 'Nenhuma empresa de ' + UF_FIXA + ' com esse filtro.' : 'Nenhuma empresa com esse filtro.');
   }
 
   // total carregado e data da última publicação, calculados dos dados que vieram
   function resumo(todos) {
     var el = $('radar-resumo'); if (!el) return;
     todos = todos.filter(function (r) { return r.situacao_nome; });
+    var rj = todos.filter(function (r) { return r.situacao_nome === 'recuperacao'; }).length;
     var datas = todos.map(function (r) { return r.data; }).filter(Boolean).sort();
-    var semCnpj = todos.filter(function (r) { return String(r.cnpj || '').replace(/\D/g, '').length !== 14; }).length;
     el.textContent = todos.length
-      ? todos.length.toLocaleString('pt-BR') + ' empresas com a situação confirmada no nome' + (datas.length ? ', a mais recente de ' + fmtData(datas[datas.length - 1]) : '') + '. ' + semCnpj.toLocaleString('pt-BR') + ' delas saíram sem CNPJ na publicação.'
+      ? todos.length.toLocaleString('pt-BR') + ' empresas na lista: ' + rj.toLocaleString('pt-BR') + ' em recuperação judicial e ' + (todos.length - rj).toLocaleString('pt-BR') + ' em falência. A mais recente é de ' + fmtData(datas[datas.length - 1]) + '.'
       : 'Nenhuma publicação carregada agora.';
   }
 
@@ -90,10 +93,11 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     // a consulta do país traz só as 500 mais recentes; o arquivo soma as confirmadas de cada estado
     var arquivo = UF_FIXA ? Promise.resolve([]) : fetch('/radar-recuperacao-judicial/confirmadas.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
-    Promise.all([aoVivo, arquivo])
+    // o cadastro da Receita: o do estado, ou o do país inteiro. Sem as publicações ao vivo a lista ainda abre
+    var receita = fetch('/radar-recuperacao-judicial/receita' + (UF_FIXA ? '/' + UF_FIXA.toLowerCase() : '') + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    Promise.all([aoVivo.catch(function () { return []; }), arquivo, receita])
       .then(function (p) {
-        dados = window.RADAR_FILTRO.limpar(p[0].concat(p[1]));
-        if (p[1].length) dados.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+        dados = window.RADAR_FILTRO.junta(window.RADAR_FILTRO.limpar(p[0].concat(p[1])), window.RADAR_FILTRO.daReceita(p[2]));
         resumo(dados);
         if (SETOR && window.RADAR_SETOR) dados = dados.filter(function (r) { return window.RADAR_SETOR.classify(r).indexOf(SETOR) >= 0; });
         desenhar(); })
@@ -153,6 +157,8 @@
     ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
     $('f-q').addEventListener('input', desenhar);
     $('form-lead').addEventListener('submit', enviar);
+    // veio da consulta por CNPJ: a carteira conferida já entra no formulário
+    try { var cc = sessionStorage.getItem('radar-cnpjs'); if (cc) { $('form-lead').cnpjs.value = cc; sessionStorage.removeItem('radar-cnpjs'); } } catch (e) {}
     carregar();
   }
   init();

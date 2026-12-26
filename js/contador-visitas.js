@@ -14,7 +14,9 @@
         body: JSON.stringify({ p_pagina: pagina, p_origem: ref })
       }).catch(function () {});
     };
-    contar(location.pathname);
+    // conta depois de 2 s com a pagina na tela: robo que so abre e fecha fica fora da conta
+    var viu = function () { if (document.visibilityState === 'visible') setTimeout(function () { if (document.visibilityState === 'visible') contar(location.pathname); }, 2000); };
+    viu(); document.addEventListener('visibilitychange', viu);
     // a ferramenta foi mexida e a pagina levou alguem a um sistema? So o total do dia; o que foi digitado nunca sai daqui
     var usou = function (e) { if (e.isTrusted && e.target.closest && e.target.closest('main') && !e.target.closest('dialog')) contar('/uso' + location.pathname); };
     document.addEventListener('input', usou, true);

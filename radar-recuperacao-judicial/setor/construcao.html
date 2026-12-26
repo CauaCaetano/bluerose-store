@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="../radar.css?v=12">
-<script src="../setor-class.js?v=1" defer></script>
-<script src="../filtro.js?v=1" defer></script>
-<script src="../radar.js?v=6" defer></script>
+<link rel="stylesheet" href="../radar.css?v=13">
+<script src="../setor-class.js?v=2" defer></script>
+<script src="../filtro.js?v=2" defer></script>
+<script src="../radar.js?v=7" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Construtoras e empresas de engenharia em recuperação judicial: lista das últimas publicações", "url": "https://bluerose-store.com/radar-recuperacao-judicial/setor/construcao", "inLanguage": "pt-BR", "dateModified": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fornecedor de material de obra pode continuar entregando para construtora em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Pode, mas o que for vendido depois do pedido costuma ser tratado como crédito do dia a dia da empresa, não como o crédito antigo. Muitos fornecedores passam a exigir pagamento à vista ou antecipado."}}, {"@type": "Question", "name": "A recuperação da construtora atinge a SPE da obra?", "acceptedAnswer": {"@type": "Answer", "text": "Depende de o pedido incluir a SPE e de existir patrimônio de afetação na incorporação. Confira o pedido e o edital com um advogado."}}, {"@type": "Question", "name": "O que fazer com a duplicata de obra já entregue?", "acceptedAnswer": {"@type": "Answer", "text": "Reúna nota, pedido, medição e comprovante de entrega, e habilite o crédito no prazo do edital. O prazo do edital é de 15 dias."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Setores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/"}, {"@type": "ListItem", "position": 4, "name": "Construção civil", "item": "https://bluerose-store.com/radar-recuperacao-judicial/setor/construcao"}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -50,16 +50,16 @@
     </nav>
   </div>
 </header>
-<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
 <main>
 <section class="rdr-abre">
   <h1>Construtoras e empresas de engenharia em recuperação judicial</h1>
-  <p class="lead">Procure pelo nome, CNPJ ou número do processo. A lista vem das publicações dos tribunais no Diário de Justiça Eletrônico Nacional.</p>
-  <p><a class="btn btn-primary" href="#teste">Quero ser avisado grátis por 14 dias</a></p>
+  <p class="lead">Nesta lista há <b data-n="rj">727</b> em recuperação judicial e <b data-n="fal">620</b> em falência neste setor, pela atividade registrada no CNPJ. Procure pelo nome ou CNPJ e veja a cidade e a data de cada uma.</p>
+  <p class="rdr-bts"><a class="btn btn-primary" href="/radar-recuperacao-judicial/consulta-cnpj/">Consultar vários CNPJs</a> <a class="btn btn-ghost" href="#teste">Avise quando um cliente meu aparecer</a></p>
 </section>
 <section class="bloco" id="lista">
-  <h2>Últimas publicações do setor</h2>
-  <p class="nota">Setor identificado pelo nome da empresa publicada, sem consulta a CNAE, então a lista é parcial. Só pessoas jurídicas. Fonte: dados públicos do DJEN/CNJ. Informativo: pode ter atraso de dias. Confira sempre no processo.</p>
+  <h2>Lista do setor, da mais recente para a mais antiga</h2>
+  <p class="nota">Fontes: cadastro do CNPJ na Receita Federal, arquivo de <b data-n="pos">13/12/2026</b>, e publicações do DJEN/CNJ, lidas todo dia útil. A data é a do registro na Receita ou a da publicação. O setor é o da atividade principal do CNPJ. Só pessoas jurídicas. Informativo: confira sempre no processo.</p>
   <div class="filtros">
     <label>Estado
       <select id="f-uf"><option value="">Todos</option></select>
@@ -71,41 +71,41 @@
         <option value="falencia">Em falência</option>
       </select>
     </label>
-    <label>Buscar empresa ou CNPJ
-      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, CNPJ ou nº do processo">
+    <label>Buscar empresa, cidade ou CNPJ
+      <input id="f-q" type="search" maxlength="60" autocomplete="off" placeholder="nome, cidade, CNPJ ou processo">
     </label>
   </div>
-  <p class="nota"><b>Como ler:</b> a lista abre com as empresas cujo próprio nome ou cadastro diz "em recuperação judicial" ou "massa falida". Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
-  <p id="status" class="status" role="status">46 empresas encontradas. Publicadas de 24/11/2026 a 21/12/2026.</p>
+  <p class="nota"><b>Como ler:</b> a lista abre com as empresas marcadas como "recuperação judicial" ou "falido" no CNPJ, ou cujo nome na publicação diz isso. Ao buscar um nome, aparecem também as empresas <b>citadas</b> em processos, que podem ser só credoras. Abra o processo antes de decidir.</p>
+  <p id="status" class="status" role="status">1.347 empresas encontradas. 727 em recuperação judicial e 620 em falência.</p>
   <div class="tabela-box">
     <table>
       <thead><tr><th>Data</th><th>UF</th><th>Situação</th><th>Empresa</th><th>CNPJ</th><th>Processo</th></tr></thead>
       <tbody id="corpo">
-<tr><td class="nw">21/12/2026</td><td class="nw">AM</td><td><span class="tag">Em recuperação judicial</span></td><td>POWERTECH ENGENHARIA SERVICOS E LOCACOES DE GERADORES DE ENERGIA, MAQUINAS E EQUIPAMENTOS EM RECUPERACAO JUDICIAL S.A. EM RECUPERACAO JUDICIAL</td><td class="nw">12.302.292/0001-04</td><td class="nw">0736772-32.2020.8.04.0001</td></tr>
-<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>PENHA EMPREENDIMENTOS IMOBILIARIOS LTDA</td><td class="nw">12.103.009/0001-07</td><td class="nw">5002112-71.2024.8.13.0390</td></tr>
-<tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE MELO MACHADO CONSTRUTORA LTDA</td><td class="nw">03.234.624/0001-61</td><td class="nw">5000660-89.2017.8.13.0707</td></tr>
+<tr><td class="nw">21/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>PENHA EMPREENDIMENTOS IMOBILIARIOS LTDA<small class="cid">Machado</small></td><td class="nw">12.103.009/0001-07</td><td class="nw">5002112-71.2024.8.13.0390</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>CONENGE - MANUTENCAO E MONTAGEM INDUSTRIAL LTDA<small class="cid">Ipatinga</small></td><td class="nw">06.371.965/0001-77</td><td class="nw">5010594-84.2020.8.13.0313</td></tr>
+<tr><td class="nw">18/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE MELO MACHADO CONSTRUTORA LTDA<small class="cid">Varginha</small></td><td class="nw">03.234.624/0001-61</td><td class="nw">5000660-89.2017.8.13.0707</td></tr>
 <tr><td class="nw">18/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>H AIDAR PAVIMENTAÇÃO E OBRAS LTDA - EM RECUPERAÇÃO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">1028033-95.2022.8.26.0071</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>BASE CONSTRUCOES E INCORPORACOES  LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5096785-89.2021.8.24.0023</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>CONSTRUAGUAS MATERIAIS DE CONSTRUCAO LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5004080-45.2025.8.24.0019</td></tr>
 <tr><td class="nw">17/12/2026</td><td class="nw">SC</td><td><span class="tag fal">Em falência</span></td><td>KADE ENGENHARIA E CONSTRUCAO LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">0000048-06.2006.8.24.0001</td></tr>
 <tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>FATOR CONSTRUCOES LTDA - ME</td><td class="nw">08.369.385/0001-70</td><td class="nw">5158215-45.2021.8.13.0024</td></tr>
-<tr><td class="nw">16/12/2026</td><td class="nw">MG</td><td><span class="tag fal">Em falência</span></td><td>IMA CONSTRUCOES METALICAS LTDA - EPP</td><td class="nw">11.955.842/0001-13</td><td class="nw">5050355-19.2020.8.13.0024</td></tr>
 <tr><td class="nw">15/12/2026</td><td class="nw">RJ</td><td><span class="tag">Em recuperação judicial</span></td><td>ENGE SERVICE ENGENHARIA E SERVICOS LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">3004679-07.2026.8.19.0024</td></tr>
 <tr><td class="nw">14/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE ORBIS CONSTRUCOES E EMPREENDIMENTOS LTDA</td><td class="nw">77.268.506/0001-00</td><td class="nw">0001886-31.2001.8.16.0017</td></tr>
 <tr><td class="nw">14/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>MARCO PROJETOS E CONSTRUCOES LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5028647-57.2020.8.21.0001</td></tr>
-<tr><td class="nw">11/12/2026</td><td class="nw">SC</td><td><span class="tag">Em recuperação judicial</span></td><td>BARRA CASA DE CONSTRUCAO LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">05.660.952/0001-55</td><td class="nw">5000477-62.2025.8.24.0536</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">BA</td><td><span class="tag">Em recuperação judicial</span></td><td>CEMON SERVICOS E CONSTRUCOES LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0326844-42.2013.8.05.0001</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">BA</td><td><span class="tag fal">Em falência</span></td><td>ELETROHIDRO ENGENHARIA LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">8072101-70.2026.8.05.0001</td></tr>
 <tr><td class="nw">11/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE AKON ENGENHARIA LTDA</td><td class="nw">veja no processo</td><td class="nw">0005835-77.2020.8.16.0185</td></tr>
 <tr><td class="nw">10/12/2026</td><td class="nw">RS</td><td><span class="tag fal">Em falência</span></td><td>VIVIENDAS CONSTRUCOES E INCORPORACOES LTDA FALIDO</td><td class="nw">veja no processo</td><td class="nw">5008595-64.2025.8.21.0001</td></tr>
 <tr><td class="nw">10/12/2026</td><td class="nw">SP</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE SAHLIAH ENGENHARIA LTDA</td><td class="nw">veja no processo</td><td class="nw">1005412-12.2020.8.26.0577</td></tr>
+<tr><td class="nw">09/12/2026</td><td class="nw">RJ</td><td><span class="tag fal">Em falência</span></td><td>TERRA DE CANAÃ EMPREITEIRA DE OBRA LTDA<small class="cid">Rio de Janeiro</small></td><td class="nw">07.439.915/0001-47</td><td class="nw">0253068-14.2016.8.19.0001</td></tr>
 <tr><td class="nw">09/12/2026</td><td class="nw">SP</td><td><span class="tag">Em recuperação judicial</span></td><td>TKK ENGENHARIA LTDA-EM RECUPERAÇÃO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">0003483-33.2015.8.26.0157</td></tr>
-<tr><td class="nw">08/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE ECORA S/A EMPRESA DE CONSTRUÇÃO E RECUPERAÇÃO</td><td class="nw">76.533.314/0004-64</td><td class="nw">0000136-96.2006.8.16.0185</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>DELLO CONSTRUTORA E INCORPORADORA LTDA</td><td class="nw">25.084.024/0001-05</td><td class="nw">5003227-25.2025.8.13.0251</td></tr>
-<tr><td class="nw">07/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>CIAPAV CONSTRUÇÕES CIVIS LTDA - ME</td><td class="nw">27.227.825/0001-08</td><td class="nw">0013415-24.2026.8.16.0194</td></tr>
+<tr><td class="nw">08/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE ECORA S/A EMPRESA DE CONSTRUÇÃO E RECUPERAÇÃO<small class="cid">Curitiba</small></td><td class="nw">76.533.314/0004-64</td><td class="nw">0000136-96.2006.8.16.0185</td></tr>
+<tr><td class="nw">07/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>CIAPAV CONSTRUÇÕES CIVIS LTDA - ME<small class="cid">Cianorte</small></td><td class="nw">27.227.825/0001-08</td><td class="nw">0013415-24.2026.8.16.0194</td></tr>
 <tr><td class="nw">07/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>CONPASUL CONSTRUCAO E SERVICOS LTDA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5001157-19.2020.8.21.0047</td></tr>
 <tr><td class="nw">07/12/2026</td><td class="nw">RS</td><td><span class="tag">Em recuperação judicial</span></td><td>CSL - CONSTRUTORA SACCHI SA - EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5056019-05.2025.8.21.0001</td></tr>
 <tr><td class="nw">04/12/2026</td><td class="nw">MG</td><td><span class="tag">Em recuperação judicial</span></td><td>CONSULOC ENGENHARIA LTDA EM RECUPERACAO JUDICIAL</td><td class="nw">veja no processo</td><td class="nw">5177413-63.2024.8.13.0024</td></tr>
+<tr><td class="nw">04/12/2026</td><td class="nw">PR</td><td><span class="tag">Em recuperação judicial</span></td><td>FASTTEL ENGENHARIA S.A.<small class="cid">Curitiba</small></td><td class="nw">80.527.104/0001-98</td><td class="nw">0003679-79.2026.8.16.0194</td></tr>
+<tr><td class="nw">04/12/2026</td><td class="nw">PR</td><td><span class="tag fal">Em falência</span></td><td>MASSA FALIDA DE METROPOLITANA ENGENHARIA PROJETOS E CONSTRUÇÕES LTDA</td><td class="nw">veja no processo</td><td class="nw">0000164-74.2000.8.16.0185</td></tr>
 </tbody>
     </table>
   </div>
@@ -183,7 +183,7 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
 </body>
 </html>
 <footer class="pe"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></footer>

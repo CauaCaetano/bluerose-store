@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
-  // Classificação por palavras no NOME da empresa publicada. A fonte não traz CNAE
+  // Quem está no cadastro da Receita já vem com o setor pelo CNAE (receita.json). Para as outras,
+  // classificação por palavras no NOME da empresa publicada. O DJEN não traz CNAE
   // do devedor (os campos cnpj/razao_social vêm de outra parte do processo), então
   // só entram setores em que o nome costuma dizer a atividade. Quem não casa fica sem setor.
   var SETORES = {
@@ -18,6 +19,7 @@
     return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function classify(r) {
+    if (r && r.setor != null) return r.setor ? [r.setor] : []; // atividade do CNPJ na Receita: vale mais que o nome
     var n = norm(r && r.empresa), out = [];
     if (!n || FORA.test(n)) return out;
     for (var k in SETORES) { if (SETORES[k].test(n)) out.push(k); }

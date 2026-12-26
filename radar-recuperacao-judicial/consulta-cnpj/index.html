@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Recuperação judicial: consulta grátis por CNPJ, um ou vários</title>
+<meta name="description" content="Cole os CNPJs dos seus clientes e veja na hora quais estão em recuperação judicial ou falência. Dados da Receita Federal e dos tribunais, sem cadastro.">
+<link rel="canonical" href="https://bluerose-store.com/radar-recuperacao-judicial/consulta-cnpj/">
+<meta name="theme-color" content="#101b36">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Recuperação judicial: consulta grátis por CNPJ, um ou vários">
+<meta property="og:image" content="https://bluerose-store.com/img/og/radar.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Cole os CNPJs dos seus clientes e veja na hora quais estão em recuperação judicial ou falência. Dados da Receita Federal e dos tribunais, sem cadastro.">
+<meta property="og:url" content="https://bluerose-store.com/radar-recuperacao-judicial/consulta-cnpj/">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="stylesheet" href="/css/site.css?v=73">
+<link rel="stylesheet" href="/css/creme.css?v=2">
+<link rel="stylesheet" href="/css/areia.css?v=4">
+<link rel="stylesheet" href="/css/tinta.css?v=17">
+<link rel="stylesheet" href="/radar-recuperacao-judicial/radar.css?v=13">
+<link rel="stylesheet" href="/radar-recuperacao-judicial/calculadora-prazos/calc.css?v=1">
+
+<script src="/js/site.js?v=28" defer></script>
+<link rel="stylesheet" href="/radar-recuperacao-judicial/consulta-cnpj/consulta.css?v=2">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Consulta de recuperação judicial por CNPJ", "url": "https://bluerose-store.com/radar-recuperacao-judicial/consulta-cnpj/", "description": "Cole os CNPJs dos seus clientes e veja na hora quais estão em recuperação judicial ou falência. Dados da Receita Federal e dos tribunais, sem cadastro.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Como consultar se uma empresa está em recuperação judicial pelo CNPJ?", "acceptedAnswer": {"@type": "Answer", "text": "Cole o CNPJ no campo desta página e toque em Consultar. Para confirmar na fonte, abra o cartão do CNPJ no site da Receita Federal e olhe o campo situação especial."}}, {"@type": "Question", "name": "Posso consultar vários CNPJs de uma vez?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Cole a coluna inteira da planilha, com ou sem pontos, ou abra um arquivo CSV ou TXT. O resultado pode ser baixado em planilha."}}, {"@type": "Question", "name": "A consulta é grátis?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, sem cadastro e sem limite de consultas. O que é pago é o aviso por e-mail quando um cliente entra em recuperação, a partir de R$ 97 por mês, com 14 dias grátis."}}, {"@type": "Question", "name": "A Receita mostra o número do processo?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Quando a empresa também apareceu numa publicação recente do tribunal, a consulta mostra o número. Nos outros casos, procure pelo nome no site do tribunal do estado."}}]}]</script>
+<link rel="stylesheet" href="/css/moldura.css?v=4">
+</head>
+<body class="rdr">
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Blue Rose Express, página inicial">
+      <img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30">BLUE ROSE
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <svg class="ico" aria-hidden="true"><use href="/img/icones.svg#i-list"/></svg>
+    </button>
+    <nav class="nav-links" id="menu" aria-label="Principal">
+      <a href="/anshar">Anshar</a>
+      <a href="/ferramentas/">Ferramentas</a>
+      <a href="/#precos">Preços</a>
+      <a href="/sobre">Quem somos</a>
+      <a class="nav-conta" href="/conta">Entrar</a>
+      <a class="btn btn-primary" href="/radar-recuperacao-judicial/#teste">Testar grátis</a>
+    </nav>
+  </div>
+</header>
+<nav class="sub-nav" aria-label="Nesta seção"><div class="wrap"><a href="/radar-recuperacao-judicial/">Como funciona o Radar</a><a href="/radar-recuperacao-judicial/consulta-cnpj/" aria-current="page">Consulta por CNPJ</a><a href="/radar-recuperacao-judicial/lista-2026.html">Lista de 2026</a><a href="/radar-recuperacao-judicial/setor/">Por setor</a><a href="/radar-recuperacao-judicial/calculadora-prazos/">Calculadora de prazos</a><a href="/radar-recuperacao-judicial/guias/">Guias do credor</a></div></nav>
+<main>
+<div class="calc cc">
+<h1>Consulta de recuperação judicial e falência por CNPJ</h1>
+<p class="lead">Cole os CNPJs dos seus clientes e veja quais estão em recuperação judicial ou falência. Pode ser um só ou a carteira inteira.</p>
+<form id="cc-form" class="cc-form" novalidate>
+<label for="cc-texto">CNPJs, um por linha ou copiados da planilha</label>
+<textarea id="cc-texto" rows="6" spellcheck="false" autocomplete="off" placeholder="00.000.000/0000-00"></textarea>
+<div class="calc-acoes"><button class="btn btn-primary" type="submit">Consultar</button><label class="btn btn-ghost cc-arq">Abrir arquivo CSV ou TXT<input id="cc-arq" type="file" accept=".csv,.txt,text/csv,text/plain"></label></div>
+<p id="cc-msg" class="status" role="status"></p>
+</form>
+<p class="nota">A conferência é feita no seu aparelho. Os CNPJs que você cola não são enviados.</p>
+<section id="cc-res" tabindex="-1" hidden></section>
+
+<h2>De onde vem a resposta</h2>
+<p>Quando a Justiça aceita a recuperação judicial ou decreta a falência, a Receita Federal registra isso no CNPJ, no campo "situação especial". A consulta usa o arquivo público da Receita de <b id="cc-pos">13/12/2026</b>, com <b id="cc-rj">6.519</b> empresas em recuperação judicial e <b id="cc-fal">6.848</b> em falência, mais as publicações recentes dos tribunais no DJEN.</p>
+<p>A busca é pela raiz do CNPJ, os 8 primeiros caracteres. Se a matriz está em recuperação, a filial que comprou de você também aparece.</p>
+
+<h2>O que a consulta não mostra</h2>
+<ul>
+<li><b>Pedido muito recente.</b> Entre a decisão do juiz e o registro na Receita podem passar semanas.</li>
+<li><b>Recuperação extrajudicial.</b> Ela não entra na situação especial do CNPJ.</li>
+<li><b>Empresário individual e produtor rural pessoa física.</b> Ficam fora porque o registro traz o nome da pessoa.</li>
+<li><b>Protesto, nome sujo ou score.</b> Isto não é consulta de crédito.</li>
+</ul>
+<p>Uma empresa também pode já ter saído da recuperação e continuar marcada no cadastro. Antes de recusar uma venda ou cobrar, abra o processo no tribunal do estado.</p>
+
+<h2>Apareceu um cliente seu. E agora?</h2>
+<ul>
+<li>Veja até quando dá para cobrar na <a href="/radar-recuperacao-judicial/calculadora-prazos/">calculadora de prazos do credor</a>.</li>
+<li>Separe os documentos com o guia de <a href="/radar-recuperacao-judicial/guias/habilitar-credito-recuperacao-judicial-prazo-documentos.html">como habilitar o crédito</a>.</li>
+<li>Se o cliente quer comprar de novo, leia <a href="/radar-recuperacao-judicial/guias/vender-para-empresa-em-recuperacao-judicial-credito-extraconcursal.html">como vender para empresa em recuperação</a>.</li>
+<li>Se a falência já foi decretada, veja <a href="/radar-recuperacao-judicial/guias/falencia-de-cliente-restituicao-mercadoria-contestacao-prazos.html">como pedir a mercadoria de volta</a>.</li>
+</ul>
+
+<h2>Perguntas frequentes</h2>
+<details><summary>Como consultar se uma empresa está em recuperação judicial pelo CNPJ?</summary><p>Cole o CNPJ no campo desta página e toque em Consultar. Para confirmar na fonte, abra o cartão do CNPJ no site da Receita Federal e olhe o campo situação especial.</p></details>
+<details><summary>Posso consultar vários CNPJs de uma vez?</summary><p>Sim. Cole a coluna inteira da planilha, com ou sem pontos, ou abra um arquivo CSV ou TXT. O resultado pode ser baixado em planilha.</p></details>
+<details><summary>A consulta é grátis?</summary><p>Sim, sem cadastro e sem limite de consultas. O que é pago é o aviso por e-mail quando um cliente entra em recuperação, a partir de R$ 97 por mês, com 14 dias grátis.</p></details>
+<details><summary>A Receita mostra o número do processo?</summary><p>Não. Quando a empresa também apareceu numa publicação recente do tribunal, a consulta mostra o número. Nos outros casos, procure pelo nome no site do tribunal do estado.</p></details>
+<p class="nota">Serviço informativo da Blue Rose. Não substitui a consulta ao processo nem um advogado.</p>
+</div>
+</main>
+<div class="rdr-aviso"><p>Radar RJ é um serviço da Blue Rose. Fonte dos dados: dados públicos do DJEN/CNJ. Serviço informativo, não substitui consulta ao processo nem assessoria jurídica.</p></div>
+<footer class="rodape-site rd">
+  <div class="wrap">
+    <div class="rd-grade">
+      <div class="rd-marca">
+        <a class="brand" href="/"><img src="/img/blue-rose-logo-96.webp" alt="" width="30" height="30" loading="lazy">BLUE ROSE</a>
+        <p class="rd-frase">Sistemas e ferramentas para a pequena empresa brasileira.</p>
+      </div>
+      <nav aria-label="Sistemas"><b>Sistemas</b>
+        <a href="/anshar">Anshar, gestão da empresa</a>
+        <a href="/jano">Jano, agenda</a>
+        <a href="/hersa">Hersa, drone agrícola</a>
+        <a href="/sob-medida">Sistema sob medida</a>
+      </nav>
+      <nav aria-label="Ferramentas"><b>Ferramentas</b>
+        <a href="/conferir-nota-fiscal/">Nota fiscal do marketplace</a>
+        <a href="/frete-mercado-livre/">Frete do Mercado Livre</a>
+        <a href="/auditor-margem/">Auditor de Margem</a>
+        <a href="/calculadora-taxas-marketplace/">Calculadora de taxas</a>
+        <a href="/piso-frete-antt/">Piso de frete ANTT</a>
+        <a href="/guias-seller/">Guias do vendedor</a>
+        <a href="/radar-recuperacao-judicial/">Recuperação judicial</a>
+        <a href="/ferramentas/">Ver todas</a>
+      </nav>
+      <nav aria-label="Blue Rose"><b>Blue Rose</b>
+        <a href="/sobre">Quem somos</a>
+        <a href="/seguranca">Segurança e dados</a>
+        <a href="/termos">Termos de Serviço</a>
+        <a href="/termos#cancelamento">Cancelamento e reembolso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="https://www.instagram.com/blue.rose.express/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="linha2">
+      <span>© 2026 Blue Rose Express. Atendimento de segunda a sexta, das 8h às 18h, pelo e-mail <a href="mailto:blueroseexpressoficial@gmail.com">blueroseexpressoficial@gmail.com</a>.</span>
+    </div>
+  </div>
+</footer>
+<script src="/radar-recuperacao-judicial/filtro.js?v=2" defer></script>
+<script src="/radar-recuperacao-judicial/consulta-cnpj/consulta.js?v=1" defer></script>
+<script src="/js/contador-visitas.js?v=2" defer></script>
+</body>
+</html>

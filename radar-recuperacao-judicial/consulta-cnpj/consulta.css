@@ -1,0 +1,20 @@
+.cc-form label[for]{font-size:1rem;margin-bottom:6px}
+.cc-form textarea{font-size:1rem;font-variant-numeric:tabular-nums;resize:vertical;min-height:9.5rem}
+.cc-form .calc-acoes{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+.cc-arq{position:relative;cursor:pointer;font-weight:600;text-align:center}
+.cc-arq input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.cc-arq:focus-within{outline:3px solid #1f3b8a;outline-offset:2px}
+#cc-res{margin:26px 0 8px;padding:22px 24px;background:#fff;border:1px solid #d9d4c6;border-radius:8px;scroll-margin-top:90px}
+#cc-res:focus{outline:0}
+#cc-res h2{margin-top:0}
+#cc-res .calc-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.cc-sub{display:block;font-size:.88rem;color:#4a5368}
+.cc-tab .tag{white-space:nowrap}
+@media(max-width:600px){
+#cc-res{padding:18px 16px}
+.cc .calc-acoes .btn{width:100%}
+.cc-tab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cc-tab tr{display:block;padding:10px 0;border-bottom:1px solid #ece8dc}
+.cc-tab td{display:block;border:0;padding:3px 12px}
+}
+#cc-res+h2{margin-top:44px}

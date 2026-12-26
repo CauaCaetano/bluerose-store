@@ -42,7 +42,21 @@
   }
   var ROTULO = { falencia: 'Em falência', recuperacao: 'Em recuperação judicial' };
   function rotulo(r) { return r.situacao_nome ? ROTULO[r.situacao_nome] : r.processo_de === 'falencia' ? 'Citada em processo de falência' : 'Citada em recuperação judicial'; }
+  // cadastro da Receita (receita.json): [cnpj, razao, 0 recuperacao | 1 falencia, data, uf, cidade, setor] vira linha da lista
+  function daReceita(j) {
+    return ((j && j.e) || []).map(function (r) { return { cnpj: r[0], empresa: r[1], situacao_nome: r[2] ? 'falencia' : 'recuperacao', processo_de: r[2] ? 'falencia' : 'recuperacao', data: r[3], uf: r[4], cidade: r[5], setor: r[6], processo: '' }; });
+  }
+  // junta as publicações com o cadastro: a mesma empresa (raiz do CNPJ) sai uma vez, com o processo da publicação e a cidade e o setor do cadastro
+  function junta(pub, rec) {
+    var ix = {}, usada = {};
+    rec.forEach(function (r) { ix[r.cnpj.slice(0, 8)] = r; });
+    pub.forEach(function (p) {
+      var k = String(p.cnpj || '').slice(0, 8), r = k.length === 8 && ix[k]; if (!r) return;
+      p.cidade = r.cidade; p.setor = r.setor; if (p.situacao_nome) usada[k] = 1;
+    });
+    return pub.concat(rec.filter(function (r) { return !usada[r.cnpj.slice(0, 8)]; })).sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+  }
   function confirmadas(lista) { return limpar(lista).filter(function (r) { return r.situacao_nome; }); }
-  var api = { limpar: limpar, confirmadas: confirmadas, rotulo: rotulo, norm: norm };
+  var api = { limpar: limpar, confirmadas: confirmadas, daReceita: daReceita, junta: junta, rotulo: rotulo, norm: norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RADAR_FILTRO = api;
 })(typeof window !== 'undefined' ? window : this);
