@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="/radar-recuperacao-judicial/radar.css?v=15">
+<link rel="stylesheet" href="/radar-recuperacao-judicial/radar.css?v=16">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "Recuperação judicial, extrajudicial e falência: qual a diferença?", "description": "Compare as três em uma tabela e marque o seu caso: veja se a sua venda entra no plano, qual é o prazo e o que mandar ao administrador judicial.", "inLanguage": "pt-BR", "datePublished": "2026-12-08", "dateModified": "2026-12-25", "mainEntityOfPage": "https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html", "author": {"@type": "Organization", "name": "Blue Rose", "url": "https://bluerose-store.com/"}, "publisher": {"@type": "Organization", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual a diferença entre recuperação judicial e falência?", "acceptedAnswer": {"@type": "Answer", "text": "Na recuperação, a empresa continua funcionando e renegocia as dívidas por um plano votado pelos credores. Na falência, a empresa é encerrada e os bens são vendidos para pagar os credores na ordem do art. 83."}}, {"@type": "Question", "name": "O que é recuperação extrajudicial?", "acceptedAnswer": {"@type": "Answer", "text": "É um acordo que o devedor negocia com credores e leva à homologação do juiz. Quando assinado por mais da metade dos créditos de cada espécie abrangida, obriga todos os credores daquela espécie (Lei 11.101/2005, art. 163)."}}, {"@type": "Question", "name": "Fornecedor recebe na falência?", "acceptedAnswer": {"@type": "Answer", "text": "Fornecedor sem garantia costuma ficar entre os quirografários, depois de trabalhistas, créditos com garantia real, tributários e extraconcursais. O que sobra depende dos bens da massa."}}, {"@type": "Question", "name": "Posso pedir de volta a mercadoria vendida a prazo?", "acceptedAnswer": {"@type": "Answer", "text": "O art. 85 da lei permite pedir a restituição de coisa vendida a crédito e entregue ao devedor nos 15 dias anteriores ao pedido de falência, se ainda não vendida. Procure um advogado para o caso."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://bluerose-store.com/"}, {"@type": "ListItem", "position": 2, "name": "Radar RJ", "item": "https://bluerose-store.com/radar-recuperacao-judicial/"}, {"@type": "ListItem", "position": 3, "name": "Guias para credores", "item": "https://bluerose-store.com/radar-recuperacao-judicial/guias/"}, {"@type": "ListItem", "position": 4, "name": "Recuperação judicial, extrajudicial e falência: o que muda para o fornecedor que vendeu a prazo", "item": "https://bluerose-store.com/radar-recuperacao-judicial/guias/recuperacao-judicial-extrajudicial-falencia-diferencas-fornecedor.html"}]}]</script>
 <script src="/radar-recuperacao-judicial/caso.js?v=1" defer></script>
 <script src="/js/site.js?v=28" defer></script>
@@ -62,6 +62,7 @@
 <tr><td data-l="">Seu crédito</td><td data-l="Recuperação judicial">Sujeito ao plano, em regra com prazo e possível desconto</td><td data-l="Recuperação extrajudicial">Sujeito só se a sua espécie de crédito for incluída no plano</td><td data-l="Falência">Pago pela ordem do art. 83, se houver bens</td></tr>
 </tbody></table></div>
 <form class="caso-form" id="caso-form">
+<form class="vigia" id="cc-leva" action="/radar-recuperacao-judicial/consulta-cnpj/" novalidate><p class="vigia-t">Seu cliente está em recuperação judicial?</p><p>Digite o CNPJ e veja na hora, de graça e sem cadastro.</p><div class="vigia-l"><label>CNPJ do cliente<input type="text" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00"></label><button type="submit" class="btn btn-primary">Consultar</button></div><p class="status" role="status"></p></form>
 <h2>Seu cliente entrou em um deles?</h2>
 <label>Qual processo é<select name="processo"><option value="rj">Recuperação judicial</option><option value="extra">Recuperação extrajudicial</option><option value="falencia">Falência</option></select></label>
 <label>Quando você vendeu a prazo<select name="quando"><option value="antes">Antes do pedido na Justiça</option><option value="15">Nos 15 dias antes do pedido de falência</option><option value="depois">Depois do pedido</option></select></label>
@@ -126,6 +127,7 @@
     </div>
   </div>
 </footer>
+<script src="/radar-recuperacao-judicial/consulta-cnpj/leva.js?v=1" defer></script>
 <script src="/js/contador-visitas.js?v=3" defer></script>
 </body>
 </html>

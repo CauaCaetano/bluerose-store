@@ -56,7 +56,7 @@
     var l = confere(lido.bons, b.ix), ruim = l.filter(function (x) { return x.achou; }), ok = l.length - ruim.length;
     ultimo = { linhas: ruim.concat(l.filter(function (x) { return !x.achou; })), posicao: b.posicao };
     res.textContent = '';
-    res.appendChild(el('h2', ruim.length ? n(ruim.length, 'CNPJ com problema', 'CNPJs com problema') + ' em ' + n(l.length, 'conferido', 'conferidos') : l.length === 1 ? 'Este CNPJ não consta na lista' : 'Nenhum dos ' + l.length.toLocaleString('pt-BR') + ' CNPJs consta na lista'));
+    res.appendChild(el('h2', ruim.length && l.length === 1 ? 'Esta empresa está ' + (ruim[0].achou.sit ? 'em falência' : 'em recuperação judicial') : ruim.length ? n(ruim.length, 'CNPJ com problema', 'CNPJs com problema') + ' em ' + n(l.length, 'conferido', 'conferidos') : l.length === 1 ? 'Este CNPJ não consta na lista' : 'Nenhum dos ' + l.length.toLocaleString('pt-BR') + ' CNPJs consta na lista'));
     if (ruim.length) {
       var cx = el('div', null, 'tabela-box'), tb = el('table', null, 'cc-tab'), th = el('thead'), tr = el('tr'), co = el('tbody');
       ['Empresa', 'Situação', 'Desde', 'Processo'].forEach(function (t) { var h = el('th', t); h.scope = 'col'; tr.appendChild(h); });
@@ -73,11 +73,11 @@
     if (lido.ruins.length) res.appendChild(el('p', n(lido.ruins.length, 'número ficou de fora porque não é um CNPJ válido: ', 'números ficaram de fora porque não são CNPJ válido: ') + lido.ruins.slice(0, 5).join(', ') + (lido.ruins.length > 5 ? ' e outros' : '') + '.', 'status erro'));
     var ac = el('div', null, 'calc-acoes');
     if (l.length > 1 || ruim.length) { var bx = el('button', 'Baixar o resultado em planilha', 'btn btn-ghost'); bx.type = 'button'; bx.addEventListener('click', baixa); ac.appendChild(bx); }
-    var av = el('a', 'Avise se algum entrar em recuperação', 'btn btn-primary'); av.href = '/radar-recuperacao-judicial/#teste';
-    av.addEventListener('click', function () { try { sessionStorage.setItem('radar-cnpjs', ultimo.linhas.filter(function (x) { return !x.achou; }).slice(0, 10).map(function (x) { return mascara(x.cnpj); }).join('\n')); } catch (e) {} });
+    var av = el('a', l.length === 1 ? (ruim.length ? 'Avise quando sair novidade' : 'Avise se ela entrar') : 'Avise se algum entrar em recuperação', 'btn btn-primary'); av.href = '/radar-recuperacao-judicial/#teste';
+    av.addEventListener('click', function () { try { sessionStorage.setItem('radar-cnpjs', ultimo.linhas.filter(function (x) { return l.length === 1 || !x.achou; }).slice(0, 10).map(function (x) { return mascara(x.cnpj); }).join('\n')); } catch (e) {} });
     ac.appendChild(av); res.appendChild(ac);
     res.appendChild(el('p', 'O aviso por e-mail é grátis por 14 dias, com até 10 CNPJs, sem cartão. ' + plano(l.length), 'nota'));
-    if (ruim.length) { var p = el('p', 'Tem dinheiro a receber de uma delas? '), a2 = el('a', 'Veja o prazo para habilitar o crédito'); a2.href = '/radar-recuperacao-judicial/calculadora-prazos/'; p.appendChild(a2); p.appendChild(document.createTextNode('.')); res.appendChild(p); }
+    if (ruim.length) { var p = el('p', l.length === 1 ? 'Ela te deve? ' : 'Tem dinheiro a receber de uma delas? '), a2 = el('a', 'Veja o prazo para habilitar o crédito'); a2.href = '/radar-recuperacao-judicial/calculadora-prazos/'; p.appendChild(a2); p.appendChild(document.createTextNode('.')); res.appendChild(p); }
     res.hidden = false; res.focus({ preventScroll: true }); res.scrollIntoView({ block: 'start', behavior: root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function baixa() {
@@ -97,5 +97,7 @@
     if (a.size > 5e6) { diz('Arquivo grande demais. Deixe só a coluna dos CNPJs.', 'erro'); eu.value = ''; return; }
     a.text().then(function (t) { var l = le(t); campo.value = l.bons.map(mascara).concat(l.ruins).join('\n'); eu.value = ''; diz(n(l.bons.length, 'CNPJ encontrado', 'CNPJs encontrados') + ' no arquivo.', l.bons.length ? 'ok' : 'erro'); });
   });
+  // veio de um guia com o CNPJ já digitado: responde sozinho
+  try { var veio = sessionStorage.getItem('radar-consulta'); if (veio) { sessionStorage.removeItem('radar-consulta'); campo.value = veio; f.requestSubmit(); } } catch (e) {}
   campo.addEventListener('focus', function () { carrega().catch(function () {}); }, { once: true });
 })(typeof window !== 'undefined' ? window : globalThis);
