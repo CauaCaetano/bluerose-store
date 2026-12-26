@@ -317,9 +317,10 @@ html body .sis-botoes .btn-texto { grid-column: 1 / -1 !important; }
   .jano-pg .np-hero .jano-logo { width: 72px !important; height: auto; margin: 0 0 8px; align-self: flex-start; }
   .jano-pg .np-hero .eyebrow { display: none; }
   .jano-pg .np-hero h1 { margin: 0 0 10px; }
-  .jano-pg .np-hero .np-video { order: 1; margin: 12px 0 16px; }
-  .jano-pg .np-hero .np-cta, .jano-pg .np-hero .sub, .jano-pg .np-hero .np-nota { order: 2; }
+  .jano-pg .np-hero .np-video { order: 2; margin: 14px 0 16px; }
+  .jano-pg .np-hero .np-cta { order: 1; }
+  .jano-pg .np-hero .sub, .jano-pg .np-hero .np-nota { order: 3; }
   .jano-pg .np-hero .np-cta .btn { width: 100%; }
-  .jano-pg .np-hero .np-cta { margin: 16px 0 4px; }
+  .jano-pg .np-hero .np-cta { margin: 6px 0 4px; }
 }
 @media (max-width: 860px) { .np .np-hero { grid-template-columns: minmax(0, 1fr); } }
