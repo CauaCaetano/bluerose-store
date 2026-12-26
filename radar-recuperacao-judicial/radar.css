@@ -196,3 +196,8 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .rdr .linha-vigia>td{padding:14px 10px;white-space:normal}
 .rdr .lead-mais{padding:0}.rdr .lead-mais summary{cursor:pointer;padding:10px 0;font-weight:600}.rdr .lead-mais label{margin:0 0 12px}
 @media (max-width:640px){.rdr #corpo tr.linha-vigia{display:block;padding:12px}.rdr #corpo tr.linha-vigia td{color:#101b36}.rdr .vigia{padding:16px}.rdr .vigia-l label{max-width:none}.rdr .vigia-l .btn{width:100%}.rdr [data-vigia]{min-height:306px}}
+/* cidades: o nome é um botão que filtra a lista */
+.rdr .cidade{min-height:44px;padding:6px 0;border:0;background:none;font:inherit;font-weight:600;color:#1d3b85;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.rdr .cidade:hover{color:#101b36}
+.rdr #cidades td{vertical-align:middle;padding-block:2px}
+.rdr #f-q{scroll-margin-top:130px}

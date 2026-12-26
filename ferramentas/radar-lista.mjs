@@ -61,6 +61,15 @@ for (const f of paginas) {
   n = n.replace(/(<b data-n="rj">)[^<]*/g, (_, a) => a + num(conta(conf, 'recuperacao'))).replace(/(<b data-n="fal">)[^<]*/g, (_, a) => a + num(conta(conf, 'falencia'))).replace(/(<b data-n="pos">)[^<]*/g, (_, a) => a + data(RECEITA.posicao));
   n = n.replace(/(<b data-n="tot">)[^<]*/g, (_, a) => a + num(conf.length)).replace(/(Receita Federal, sem produtor rural pessoa física nem empresa baixada, contamos )\S+( em )[\d/]+/g, (_, a, b) => a + num(RECEITA.e.filter(r => !r[2]).length) + b + data(RECEITA.posicao));
   if (uf) { const q = RECEITA.e.filter(r => r[4] === uf && !r[2]).length; n = n.replace(/(Empresas em recuperação judicial [^:<"]+: )(?:[\d.]+|lista)( com CNPJ)/g, (_, a, b) => a + (q < 10 ? 'lista' : num(q)) + b); }
+  if (uf) { // cidades do estado com mais empresas: tocar no nome filtra a lista
+    const onde = (h.match(/<h1>[^<]*falência (n[oa]s? [^<]+|em [^<]+|d[oa]s? [^<]+)<\/h1>/) || [])[1], cs = {};
+    conf.forEach(r => { if (r.cidade) { const c = cs[r.cidade] = cs[r.cidade] || [0, 0]; c[r.situacao_nome === 'falencia' ? 1 : 0]++; } });
+    const top = Object.entries(cs).sort((x, y) => (y[1][0] + y[1][1]) - (x[1][0] + x[1][1]) || x[0].localeCompare(y[0], 'pt-BR')).slice(0, 15), nl = h.includes('\r\n') ? '\r\n' : '\n';
+    n = n.replace(/<section class="bloco" id="cidades">[\s\S]*?<\/section>\r?\n/, '');
+    if (onde && top.length > 2) n = n.replace(/(<section class="bloco" id="lista">[\s\S]*?<\/section>\r?\n)/, (_, s) => s + ['<section class="bloco" id="cidades">', `  <h2>Recuperação judicial e falência por cidade ${onde}</h2>`, `  <p>A lista tem empresas de ${num(Object.keys(cs).length)} cidades. Toque no nome para ver quais são.</p>`,
+      '  <div class="tabela-box"><table>', '<thead><tr><th scope="col">Cidade</th><th scope="col">Recuperação</th><th scope="col">Falência</th></tr></thead>', '<tbody>',
+      ...top.map(([c, [q, w]]) => `<tr><td><button type="button" class="cidade" data-cidade="${esc(c)}">${esc(c)}</button></td><td>${num(q)}</td><td>${num(w)}</td></tr>`), '</tbody></table></div>', '</section>', ''].join(nl));
+  }
   if (sit) { // falências do ano, mês a mês, pela data do registro na Receita
     const ano = f.match(/20\d\d/)[0], doAno = RECEITA.e.filter(r => r[2] && r[3].startsWith(ano)), MES = 'Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro'.split(' ');
     n = n.replace(/(<tbody id="tab-mes">)[\s\S]*?<\/tbody>/, (_, a) => a + '\n' + MES.map((m, i) => [m, doAno.filter(r => +r[3].slice(5, 7) === i + 1).length]).filter(x => x[1]).map(([m, q]) => `<tr><td>${m}</td><td>${num(q)}</td></tr>`).join('\n') + `\n<tr><td><b>${ano}</b></td><td><b>${num(doAno.length)}</b></td></tr>\n</tbody>`)

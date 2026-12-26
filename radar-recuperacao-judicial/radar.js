@@ -22,7 +22,7 @@
   }
   function td(txt, cls) { var e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; }
 
-  var LIMITE = 25;
+  var LIMITE = 25, CIDADE = ''; // cidade escolhida na tabela: vale o nome exato (Pinhais não traz São José dos Pinhais)
   // no celular a tabela inteira virava uma rolagem sem fim: abre com 25 linhas
   function maisLinhas(total) {
     var b = $('mais-linhas');
@@ -86,6 +86,7 @@
       // quem só foi citado aparece apenas para quem procura pelo nome, CNPJ ou processo
       if (!r.situacao_nome && !(q || qd)) return false;
       if (tipo && (r.situacao_nome || r.processo_de) !== tipo) return false;
+      if (CIDADE) return !!r.situacao_nome && r.cidade === CIDADE;
       if (q || qd) {
         var bruto = $('f-q').value.trim().toLowerCase();
         if (r.busca == null) r.busca = norm(r.empresa + ' ' + (r.cidade || '')); // uma vez por empresa: são milhares
@@ -208,7 +209,8 @@
     if (UF_FIXA) { $('f-uf').value = UF_FIXA; $('f-uf').disabled = true; document.querySelector('#form-lead select').value = UF_FIXA; }
     if (SIT_FIXA) $('f-tipo').value = SIT_FIXA;
     ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
-    $('f-q').addEventListener('input', desenhar);
+    $('f-q').addEventListener('input', function () { CIDADE = ''; desenhar(); });
+    document.querySelectorAll('[data-cidade]').forEach(function (b) { b.addEventListener('click', function () { $('f-tipo').value = SIT_FIXA; $('f-q').value = CIDADE = b.getAttribute('data-cidade'); LIMITE = 25; desenhar(); $('f-q').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
     $('form-lead').addEventListener('submit', enviar);
     document.querySelectorAll('[data-vigia]').forEach(function (e) { e.appendChild(vigia('Algum destes compra de você a prazo?', 'Deixe o CNPJ do cliente e receba um e-mail a cada novidade do processo dele. 14 dias grátis, sem cartão.')); });
     // veio da consulta por CNPJ: a carteira conferida já entra no formulário
