@@ -2,10 +2,10 @@
 const RAMOS = { refrigeracao: 1, assistencia: 1, dedetizacao: 1 }, u = (f) => new URL(f, import.meta.url);
 export const nomeCopia = (plano, ramo) => (Object.hasOwn(RAMOS, ramo || '') ? `${plano}-${ramo}` : plano === 'equipe' ? 'equipe-geral' : null);
 // tamanho de cada arquivo como chega (comprimido) e aberto: o peso na barra é o que a internet da pessoa de fato baixa
-const P = { wasm: { peso: 3.39, total: 9465583, foi: 0 }, dados: { peso: 1.87, total: 6298042, foi: 0 }, copia: { peso: 2.8, total: 2.8e6, foi: 0 } };
+const P = { wasm: { peso: 3.39, total: 9465583, foi: 0 }, dados: { peso: 0.98, total: 6298042, foi: 0 }, copia: { peso: 2.8, total: 2.8e6, foi: 0 } };
 function pinta() {
   const m = document.querySelector('main.abre'); if (!m) return; let el = m.querySelector('progress');
-  if (!el) { m.querySelector('p').textContent = 'Abrindo uma empresa de exemplo'; el = Object.assign(document.createElement('progress'), { max: 100, value: 0 }); el.setAttribute('aria-label', 'Quanto já abriu'); m.append(el, document.createElement('output')); }
+  if (!el) { m.querySelector('p').textContent = 'Abrindo uma empresa de exemplo'; el = Object.assign(document.createElement('progress'), { max: 100, value: 0 }); el.setAttribute('aria-label', 'Quanto já abriu'); m.append(el, document.createElement('output')); m.insertAdjacentHTML('beforeend', '<figure><picture><source media="(min-width: 700px)" srcset="espera-pc.webp" width="1200" height="406"><img src="espera-cel.webp" width="780" height="808" alt="Tela Meu dinheiro, com os números da empresa de exemplo"></picture><figcaption>Uma das telas que você vai ver</figcaption></figure>'); }
   const l = Object.values(P), v = l.reduce((a, x) => a + x.peso * Math.min(1, x.foi / x.total), 0) / l.reduce((a, x) => a + x.peso, 0);
   el.value = Math.max(el.value || 0, Math.round(v * 100)); const t = document.querySelector('main.abre output'); if (t) t.textContent = el.value > 99 ? 'Montando as telas…' : `${el.value}%`;
 }

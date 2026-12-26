@@ -237,6 +237,8 @@ main.abre progress::-webkit-progress-bar { background: #2b3b61; }
 main.abre progress::-webkit-progress-value { background: #6f97f5; transition: width .2s ease-out; }
 main.abre progress::-moz-progress-bar { background: #6f97f5; }
 main.abre output { display: block; margin-top: 10px; font-variant-numeric: tabular-nums; }
+main.abre { padding-top: 7vh; } main.abre figure { margin: 26px 0 0; } main.abre picture, main.abre figure img { display: block; width: 100%; height: auto; } main.abre figure img { border-radius: 8px; } main.abre figcaption { margin-top: 10px; font-size: 15px; color: #d5def5; }
+@media (min-width: 700px) { main.abre { max-width: 760px; } }
 @media (prefers-reduced-motion: reduce) { main.abre progress::-webkit-progress-value { transition: none; } }
 
 @media (max-width: 360px) { .desc-2 { flex-wrap: wrap; justify-content: flex-end; } }
