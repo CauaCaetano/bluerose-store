@@ -5,6 +5,7 @@
 // Aviso de pagamento (webhook): confere o token do aviso E pergunta de novo ao provedor. O corpo do aviso nunca é aceito sozinho.
 
 const so = (t) => String(t ?? '').replace(/\D/g, '');
+const soDoc = (t) => { const l = String(t ?? '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return /[A-Z]/.test(l) && /^[0-9A-Z]{12}\d{2}$/.test(l) ? l : so(t); }; // CNPJ com letra (desde 31/07/2026) fica inteiro; o resto, só números
 // comparação que leva o mesmo tempo acerte ou erre (não deixa adivinhar o token letra por letra)
 export function iguais(a, b) {
   a = String(a ?? ''); b = String(b ?? ''); if (!a || !b) return false;
@@ -50,7 +51,7 @@ export const PROVEDORES = {
     // quem paga: usa o cadastro já criado; se não tiver, procura pelo CPF/CNPJ; se não achar, cria (sem o Asaas mandar e-mail ou SMS por conta própria)
     async cliente({ ambiente, token, cliente }, http = httpPadrao) {
       if (cliente.externo) return cliente.externo;
-      const doc = so(cliente.documento), b = ASAAS[ambiente];
+      const doc = soDoc(cliente.documento), b = ASAAS[ambiente];
       const r = await http(`${b}/customers?cpfCnpj=${doc}&limit=1`, { method: 'GET', headers: asaasCab(token) });
       if (r.status === 401 || r.status === 403) throw new Error(normAsaas(r.status, r.json).erro);
       if (r.status < 400 && r.json?.data?.[0]?.id) return r.json.data[0].id;
@@ -109,7 +110,7 @@ export const PROVEDORES = {
   // provedor de mentira, sem rede: demonstração e testes. Nunca é usado na função publicada.
   falso: {
     nome: 'Simulação (sem rede)', bol: new Map(), seq: 1000, avisos: [],
-    async cliente({ cliente }) { return cliente.externo || `cus_sim_${so(cliente.documento).slice(-6)}`; },
+    async cliente({ cliente }) { return cliente.externo || `cus_sim_${soDoc(cliente.documento).slice(-6)}`; },
     async emitir({ boleto }) {
       const externo = `pay_sim_${++this.seq}`, n = String(this.seq).padStart(10, '0'), v = String(Math.round(Number(boleto.valor) * 100)).padStart(10, '0');
       const linha = `46191110${n.slice(0, 2)}${n.slice(2, 7)}${String(boleto.id).replace(/\D/g, '').padEnd(10, '0').slice(0, 10)}${n.slice(7)}1234567${'1'}${'9'}${'0'.repeat(4)}${v}`.slice(0, 47).padEnd(47, '0');

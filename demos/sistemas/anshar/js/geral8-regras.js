@@ -19,7 +19,7 @@ export function chavePix(texto, tipo) {
   const tipos = {
     email: () => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) && t.length <= 77 ? { tipo: 'email', chave: t.toLowerCase() } : null),
     aleatoria: () => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) ? { tipo: 'aleatoria', chave: t.toLowerCase() } : null),
-    cnpj: () => (soNum && d.length === 14 ? { tipo: 'cnpj', chave: d } : null),
+    cnpj: () => { const l = t.toUpperCase().replace(/[.\-/\s]/g, ''); return soNum && d.length === 14 ? { tipo: 'cnpj', chave: d } : /[A-Z]/.test(l) && /^[0-9A-Z]{12}\d{2}$/.test(l) ? { tipo: 'cnpj', chave: l } : null; },
     cpf: () => (soNum && cpfValido(d) ? { tipo: 'cpf', chave: d } : null),
     celular: () => (soNum ? fone() : null),
   };

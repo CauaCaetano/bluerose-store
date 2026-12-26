@@ -135,6 +135,11 @@
     var email = f.email.value.trim();
     if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) { m.className = 'status erro'; m.textContent = 'Confira o e-mail.'; return; }
     var cnpjs = [];
+    var linhas = f.cnpjs.value.split(/[\n,;]+/);
+    for (var k = 0; k < linhas.length; k++) {
+      var lt = linhas[k].toUpperCase().replace(/[^0-9A-Z]/g, '');
+      if (/[A-Z]/.test(lt) && /^[0-9A-Z]{12}\d{2}$/.test(lt)) { m.className = 'status erro'; m.textContent = 'O CNPJ ' + linhas[k].trim() + ' tem letra: é o modelo novo, de empresa aberta depois de julho de 2026. O Radar ainda acompanha só CNPJ de números. Tire essa linha e comece com os outros.'; return; }
+    }
     var bruto = f.cnpjs.value.split(/[\n,;]+/).map(function (x) { return x.replace(/\D/g, ''); }).filter(Boolean);
     for (var i = 0; i < bruto.length; i++) {
       if (!validaCnpj(bruto[i])) { m.className = 'status erro'; m.textContent = 'CNPJ inválido na linha ' + (i + 1) + '.'; return; }

@@ -9,6 +9,7 @@
 
 export const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 const so = (t) => String(t ?? '').replace(/\D/g, '');
+const soDoc = (t) => { const l = String(t ?? '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return /[A-Z]/.test(l) && /^[0-9A-Z]{12}\d{2}$/.test(l) ? l : so(t); }; // CNPJ com letra (desde 31/07/2026) fica inteiro; o resto, só números
 // forma de pagamento do Anshar -> código da SEFAZ (tPag). Sem forma = venda a prazo (crédito loja)
 export const FORMA_SEFAZ = { dinheiro: '01', credito: '03', debito: '04', boleto: '15', pix: '17', transferencia: '18', outro: '99', prazo: '05' };
 export const HOMOLOG_TXT = { nfce: 'NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL', nfe: 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL' };
@@ -67,7 +68,7 @@ export function montarFocus(d, agora = new Date()) {
   const valor = r2(items.reduce((a, x) => a + x.valor_bruto - (x.valor_desconto || 0), 0));
   if (!(valor > 0)) throw new Error('A nota precisa ter valor maior que zero.');
   if (homolog) items[0].descricao = tipo === 'nfce' ? HOMOLOG_TXT.nfce : items[0].descricao; // a SEFAZ exige este texto no 1º item da NFC-e de teste
-  const dest = d.destinatario || {}, doc = so(dest.documento);
+  const dest = d.destinatario || {}, doc = soDoc(dest.documento);
   const corpo = { cnpj_emitente: e.cnpj, data_emissao: dataSP(agora), natureza_operacao: e.natureza || 'Venda de mercadoria', modalidade_frete: '9', local_destino: '1', items, formas_pagamento: pagamentos(d.pagamentos, valor),
     informacoes_adicionais_contribuinte: `Venda ${ped.numero}. Documento emitido por empresa optante pelo Simples Nacional.` };
   if (tipo === 'nfce') {
@@ -113,7 +114,7 @@ const numX = (t, n) => { const v = tag(t, n); return v == null || v === '' || is
 export function lerNotaCompra(xml) {
   const t = String(xml || '');
   if (!/<(?:\w+:)?infNFe[\s>]/.test(t)) throw new Error('Este arquivo não parece o XML de uma NF-e. Peça ao fornecedor o XML da nota (o arquivo que termina em .xml).');
-  const id = /<(?:\w+:)?infNFe[^>]*\bId="NFe(\d{44})"/.exec(t), emit = tag(t, 'emit') || '', ide = tag(t, 'ide') || '';
+  const id = /<(?:\w+:)?infNFe[^>]*\bId="NFe(\d{6}[0-9A-Z]{12}\d{26})"/.exec(t), emit = tag(t, 'emit') || '', ide = tag(t, 'ide') || '';
   const dets = [...t.matchAll(/<(?:\w+:)?det\b[^>]*\bnItem="(\d+)"[^>]*>([\s\S]*?)<\/(?:\w+:)?det>/g)].map(([, n, d]) => {
     const prod = tag(d, 'prod') || '', icms = tag(d, 'ICMS') || '', gt = so(tag(prod, 'cEAN')), cst = tag(icms, 'CSOSN') || tag(icms, 'CST');
     const o = { n: Number(n), codigo: tag(prod, 'cProd'), gtin: /^(\d{8}|\d{12,14})$/.test(gt) ? gt : null, nome: tag(prod, 'xProd'), ncm: tag(prod, 'NCM'), cest: so(tag(prod, 'CEST')) || null, cfop: tag(prod, 'CFOP'),
@@ -123,7 +124,7 @@ export function lerNotaCompra(xml) {
     return o;
   });
   if (!dets.length) throw new Error('Não achei produtos neste XML.');
-  return { chave: id ? id[1] : null, numero: tag(ide, 'nNF'), fornecedor: tag(emit, 'xNome'), cnpj: so(tag(emit, 'CNPJ')) || null, data: (/^\d{4}-\d{2}-\d{2}$/.test((tag(ide, 'dhEmi') || '').slice(0, 10)) ? (tag(ide, 'dhEmi') || '').slice(0, 10) : null), itens: dets };
+  return { chave: id ? id[1] : null, numero: tag(ide, 'nNF'), fornecedor: tag(emit, 'xNome'), cnpj: soDoc(tag(emit, 'CNPJ')) || null, data: (/^\d{4}-\d{2}-\d{2}$/.test((tag(ide, 'dhEmi') || '').slice(0, 10)) ? (tag(ide, 'dhEmi') || '').slice(0, 10) : null), itens: dets };
 }
 
 // item da nota de compra -> ST retido POR UNIDADE (da unidade de compra). Dois casos:
@@ -151,7 +152,7 @@ export function stDaCompra(it) {
 // Uma nota = um código de serviço (cTribNac). Produto do mesmo pedido fica fora (sai na NFC-e/NF-e). O desconto do pedido é dividido como na nota de produto.
 // Alíquota: na cidade do padrão nacional o próprio sistema nacional põe a alíquota; o Anshar só manda a do cadastro quando o cliente retém o ISS.
 export function montarNfse(d, agora = new Date()) {
-  const e = d.emitente || {}, sv = d.servico || {}, ped = d.pedido || {}, todos = d.itens || [], dest = d.destinatario || {}, doc = so(dest.documento);
+  const e = d.emitente || {}, sv = d.servico || {}, ped = d.pedido || {}, todos = d.itens || [], dest = d.destinatario || {}, doc = soDoc(dest.documento);
   if (d.nota?.tipo !== 'nfse') throw new Error('Tipo de nota inválido.');
   if (e.regime !== 'simples') throw new Error('Nesta etapa o Anshar emite nota só para empresa do Simples Nacional.');
   if (!/^\d{7}$/.test(so(e.municipio_ibge))) throw new Error('Falta o código da cidade da empresa no IBGE (Administração, Nota fiscal: emissor).');
@@ -161,7 +162,7 @@ export function montarNfse(d, agora = new Date()) {
   todos.forEach((i, n) => { if (i.servico) valor = r2(valor + rat[n].bruto - rat[n].desconto); else avisos.push(`"${i.descricao}" é produto e fica fora da nota de serviço (sai na NFC-e ou NF-e).`); });
   if (!(valor > 0)) throw new Error('A nota de serviço precisa ter valor maior que zero.');
   const comp = /^\d{4}-\d{2}-\d{2}/.test(String(sv.competencia || '')) ? String(sv.competencia).slice(0, 10) : dataSP(agora).slice(0, 10);
-  const corpo = { data_emissao: dataSP(agora), data_competencia: comp, codigo_municipio_emissora: Number(so(e.municipio_ibge)), cnpj_prestador: so(e.cnpj),
+  const corpo = { data_emissao: dataSP(agora), data_competencia: comp, codigo_municipio_emissora: Number(so(e.municipio_ibge)), cnpj_prestador: soDoc(e.cnpj),
     codigo_opcao_simples_nacional: e.nfse_simples === '2' ? '2' : '3', regime_especial_tributacao: '0',
     codigo_municipio_prestacao: so(sv.municipio_prestacao || e.municipio_ibge), codigo_tributacao_nacional_iss: so(sv.codigo),
     descricao_servico: String(sv.descricao || 'Prestação de serviço').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 2000), valor_servico: valor,
@@ -192,7 +193,7 @@ export function montarNfse(d, agora = new Date()) {
 export const REGIME_ESPECIAL = { 1: 'Microempresa municipal', 2: 'Estimativa', 3: 'Sociedade de profissionais', 4: 'Cooperativa', 5: 'MEI do Simples Nacional', 6: 'ME ou EPP do Simples Nacional' };
 export const NATUREZA_NFSE = { 1: 'Tributação no município', 2: 'Tributação fora do município', 3: 'Isenção', 4: 'Imune', 5: 'Exigibilidade suspensa por decisão judicial', 6: 'Exigibilidade suspensa por processo administrativo' };
 export function montarNfseMunicipal(d, agora = new Date()) {
-  const e = d.emitente || {}, sv = d.servico || {}, ped = d.pedido || {}, todos = d.itens || [], dest = d.destinatario || {}, doc = so(dest.documento), cid = e.cidade || {};
+  const e = d.emitente || {}, sv = d.servico || {}, ped = d.pedido || {}, todos = d.itens || [], dest = d.destinatario || {}, doc = soDoc(dest.documento), cid = e.cidade || {};
   const pref = cid.nome ? `A prefeitura de ${cid.nome}` : 'A sua prefeitura';
   if (d.nota?.tipo !== 'nfse') throw new Error('Tipo de nota inválido.');
   if (e.regime !== 'simples') throw new Error('Nesta etapa o Anshar emite nota só para empresa do Simples Nacional.');
@@ -218,7 +219,7 @@ export function montarNfseMunicipal(d, agora = new Date()) {
   }
   const corpo = { data_emissao: dataSP(agora), natureza_operacao: /^[1-6]$/.test(String(e.natureza || '')) ? String(e.natureza) : '1', regime_especial_tributacao: reg,
     optante_simples_nacional: true, incentivador_cultural: false,
-    prestador: { cnpj: so(e.cnpj), inscricao_municipal: so(e.im), codigo_municipio: so(e.municipio_ibge) }, tomador: {}, servico };
+    prestador: { cnpj: soDoc(e.cnpj), inscricao_municipal: so(e.im), codigo_municipio: so(e.municipio_ibge) }, tomador: {}, servico };
   if (doc) {
     const t = corpo.tomador; t[doc.length === 14 ? 'cnpj' : 'cpf'] = doc;
     if (dest.nome) t.razao_social = String(dest.nome).slice(0, 115);
@@ -297,7 +298,7 @@ export const PROVEDORES = {
     },
     // arquivo do mês: o emissor junta todos os XMLs do mês num ZIP (fica pronto a partir do dia 2 do mês seguinte)
     async arquivo({ ambiente, token, cnpj, mes }, http = httpPadrao) {
-      const r = await http(`${FOCUS[ambiente]}/v2/backups/${so(cnpj)}.json`, { method: 'GET', headers: focusAuth(token) });
+      const r = await http(`${FOCUS[ambiente]}/v2/backups/${soDoc(cnpj)}.json`, { method: 'GET', headers: focusAuth(token) });
       if (r.status >= 400) return { erro: `O emissor não entregou o arquivo: ${motivoFocus(r.json) || `código ${r.status}`}.` };
       const l = Array.isArray(r.json) ? r.json : r.json?.backups || [], x = l.find((b) => String(b.mes) === mes.replace('-', ''));
       return x ? { zip_xml: x.xmls || null, zip_danfe: x.danfes || null } : { aviso: 'O emissor ainda não fechou o arquivo deste mês. Ele fica pronto a partir do dia 2 do mês seguinte.' };

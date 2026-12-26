@@ -12,7 +12,8 @@ if (typeof document !== 'undefined' && !document.querySelector('link[href$="novo
 const SIT = { pendente: 'Esperando o banco', emitido: 'Em aberto', vencido: 'Vencido', pago: 'Pago', cancelado: 'Cancelado', falhou: 'Não saiu' };
 const SITC = { pendente: 'e-fazendo', emitido: 'e-orcamento', vencido: 'e-cancelado', pago: 'e-pronto', cancelado: '', falhou: 'e-cancelado' };
 const so = (t) => String(t ?? '').replace(/\D/g, '');
-const fmtDoc = (d) => { d = so(d); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d.length === 11 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : d; };
+const soDoc = (t) => { const l = String(t ?? '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return /[A-Z]/.test(l) && /^[0-9A-Z]{12}\d{2}$/.test(l) ? l : so(t); }; // CNPJ com letra (desde 31/07/2026) fica inteiro; o resto, só números
+const fmtDoc = (d) => { d = soDoc(d); return d.length === 14 ? d.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d.length === 11 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : d; };
 const fmtLinha = (l) => (l && l.length === 47 ? l.replace(/^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/, '$1.$2 $3.$4 $5.$6 $7 $8') : l || '');
 const sit = (b) => b.efetiva || b.situacao, vivo = (b) => ['pendente', 'emitido', 'vencido'].includes(sit(b));
 const etq = (b) => `<span class="etq ${SITC[sit(b)] || ''}">${SIT[sit(b)] || esc(sit(b))}</span>`;
@@ -103,19 +104,19 @@ export async function verBoleto(id, aoMudar) {
 
 // ============================================================ gerar (da conta a receber e do pedido a prazo)
 function gerar(l, cli, e, aoFim) {
-  const v0 = l.vencimento > hoje() ? l.vencimento : hoje(), doc = so(cli?.documento), num2 = (x) => String(x ?? '').replace('.', ',');
+  const v0 = l.vencimento > hoje() ? l.vencimento : hoje(), doc = soDoc(cli?.documento), num2 = (x) => String(x ?? '').replace('.', ',');
   const prev = (d) => { const n = Number(d.querySelector('[name=parc]').value) || 1, base = Math.floor((Number(l.valor) * 100) / n) / 100, ult = Math.round((Number(l.valor) - base * (n - 1)) * 100) / 100;
     d.querySelector('.bo-prev').textContent = n === 1 ? `Um boleto de ${brl(l.valor)}.` : `${n} boletos de ${brl(base)}${ult !== base ? ` (o último de ${brl(ult)})` : ''}, um por mês, no mesmo dia do primeiro.${base < 5 ? ' Cada boleto precisa ser de pelo menos R$ 5,00.' : ''}`; };
   janela({ titulo: `Boleto de ${cli?.nome || 'cliente'}`, botao: 'Gerar boleto', largo: true, corpo: `${faixaAmb(e)}<p>${esc(l.descricao)} · <b>${brl(l.valor)}</b></p>
     <div class="dois"><label>Parcelas<select name="parc">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => `<option value="${n}">${n === 1 ? 'Um boleto só' : `Carnê em ${n} vezes`}</option>`).join('')}</select></label><label>Vencimento${'' /* do 1º */}<input type="date" name="venc" min="${hoje()}" value="${v0}" required></label></div>
     <p class="dica bo-prev"></p>
-    <div class="dois"><label>CPF ou CNPJ de quem paga<input name="doc" value="${esc(fmtDoc(doc))}" inputmode="numeric" maxlength="18" required autocomplete="off"></label><label>WhatsApp do cliente<input value="${esc(cli?.telefone || 'sem WhatsApp no cadastro')}" disabled></label></div>
+    <div class="dois"><label>CPF ou CNPJ de quem paga<input name="doc" value="${esc(fmtDoc(doc))}" autocapitalize="characters" maxlength="18" required autocomplete="off"></label><label>WhatsApp do cliente<input value="${esc(cli?.telefone || 'sem WhatsApp no cadastro')}" disabled></label></div>
     <div class="dois"><label>Multa por atraso (%)<input name="multa" inputmode="decimal" value="${num2(e.multa)}" maxlength="4"></label><label>Juros por mês de atraso (%)<input name="juros" inputmode="decimal" value="${num2(e.juros)}" maxlength="4"></label></div>
     <p class="dica">A multa vai até 2% e os juros até 1% ao mês. ${CUSTO}</p>`,
   aoAbrir(d) { prev(d); d.querySelector('[name=parc]').onchange = () => prev(d); },
   async envia(x) {
     const n = (t) => (String(t).trim() === '' ? null : Number(String(t).replace(',', '.')));
-    const r = await boleto({ acao: 'emitir', lancamento_id: l.id, parcelas: Number(x.parc) || 1, vencimento: x.venc, documento: so(x.doc), multa: n(x.multa), juros: n(x.juros) });
+    const r = await boleto({ acao: 'emitir', lancamento_id: l.id, parcelas: Number(x.parc) || 1, vencimento: x.venc, documento: soDoc(x.doc), multa: n(x.multa), juros: n(x.juros) });
     aoFim?.(true); setTimeout(() => resultado(r.boletos, aoFim), 0);
   } });
 }

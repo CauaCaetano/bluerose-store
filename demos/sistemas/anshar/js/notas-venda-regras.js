@@ -1,6 +1,7 @@
 // Vendas pelas notas que a empresa já emite em outro sistema: lê o XML da NF-e, da NFC-e e da NFS-e nacional. Sem tela e sem banco (testes/notas-venda.test.mjs).
 import { ehCaixa } from './trazer-regras.js';
 const c2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100, so = (s) => String(s || '').replace(/\D/g, '');
+const soDoc = (t) => { const l = String(t || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return /[A-Z]/.test(l) && /^[0-9A-Z]{12}\d{2}$/.test(l) ? l : so(t); }; // CNPJ com letra (desde 31/07/2026)
 const liso = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const ent = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(lt|gt|quot|apos|amp|#x[0-9a-f]+|#\d+);/gi, (_, e) => { const n = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[e.toLowerCase()]; if (n) return n; const c = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : ''; });
 const bloco = (x, t) => { const m = new RegExp(`<(?:\\w+:)?${t}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${t}>`).exec(x || ''); return m ? m[1] : ''; };
@@ -20,8 +21,8 @@ export function lerNotaVenda(xml) {
   return { fora: 'não é nota de venda que eu saiba ler' };
 }
 function nfe(t) {
-  const chave = (/<(?:\w+:)?infNFe[^>]*\bId="NFe(\d{44})"/.exec(t) || [])[1], ide = bloco(t, 'ide'), emit = bloco(t, 'emit'), dest = bloco(t, 'dest'), tot = bloco(bloco(t, 'total'), 'ICMSTot'), prot = bloco(t, 'protNFe'), q = quando(txt(ide, 'dhEmi'));
-  const eu = { chave, numero: txt(ide, 'nNF'), emissor: so(txt(emit, 'CNPJ') || txt(emit, 'CPF')), emissorNome: txt(emit, 'xNome') };
+  const chave = (/<(?:\w+:)?infNFe[^>]*\bId="NFe(\d{6}[0-9A-Z]{12}\d{26})"/.exec(t) || [])[1], ide = bloco(t, 'ide'), emit = bloco(t, 'emit'), dest = bloco(t, 'dest'), tot = bloco(bloco(t, 'total'), 'ICMSTot'), prot = bloco(t, 'protNFe'), q = quando(txt(ide, 'dhEmi'));
+  const eu = { chave, numero: txt(ide, 'nNF'), emissor: soDoc(txt(emit, 'CNPJ') || txt(emit, 'CPF')), emissorNome: txt(emit, 'xNome') };
   if (!chave || !q) return { ...eu, fora: 'arquivo incompleto' };
   if (!prot || !/^1[05]0$/.test(txt(prot, 'cStat'))) return { ...eu, fora: 'sem a autorização da Sefaz' };
   if (txt(ide, 'tpAmb') === '2') return { ...eu, fora: 'nota de teste' };
@@ -34,7 +35,7 @@ function nfe(t) {
   const pg = bloco(t, 'pag'), dets2 = blocos(pg, 'detPag'), dup = blocos(bloco(t, 'cobr'), 'dup').map((d) => ({ valor: c2(n(d, 'vDup')), venc: (quando(txt(d, 'dVenc')) || {}).dia })).filter((d) => d.valor > 0 && d.venc);
   return { ...eu, ...q, total, itens, ...cliente(dest, txt(bloco(dest, 'enderDest'), 'fone')), pg: pagamentos(total, dets2.map((d) => ({ t: txt(d, 'tPag'), valor: c2(n(d, 'vPag')) })), dup, q.dia) };
 }
-const cliente = (x, fone) => ({ nome: txt(x, 'xNome').slice(0, 120), doc: so(txt(x, 'CNPJ') || txt(x, 'CPF')), fone: so(fone) });
+const cliente = (x, fone) => ({ nome: txt(x, 'xNome').slice(0, 120), doc: soDoc(txt(x, 'CNPJ') || txt(x, 'CPF')), fone: so(fone) });
 // o que foi pago na hora e o que ficou para depois; a soma é sempre o total da nota
 export function pagamentos(total, det, dup, dia) {
   const r = [], falta = () => c2(total - r.reduce((a, x) => a + x.valor, 0)), poe = (x) => { const v = c2(Math.min(x.valor, falta())); if (v > 0) r.push({ ...x, valor: v }); };
@@ -46,7 +47,7 @@ export function pagamentos(total, det, dup, dia) {
 }
 function nfse(t) {
   const chave = (/<(?:\w+:)?infNFSe[^>]*\bId="NFS(\d{50})"/.exec(t) || [])[1], dps = bloco(t, 'infDPS'), emit = bloco(t, 'emit') || bloco(dps, 'prest'), q = quando(txt(dps, 'dhEmi') || txt(t, 'dhProc')), toma = bloco(dps, 'toma');
-  const eu = { chave, numero: txt(t, 'nNFSe'), emissor: so(txt(emit, 'CNPJ') || txt(emit, 'CPF')), emissorNome: txt(emit, 'xNome'), servico: true };
+  const eu = { chave, numero: txt(t, 'nNFSe'), emissor: soDoc(txt(emit, 'CNPJ') || txt(emit, 'CPF')), emissorNome: txt(emit, 'xNome'), servico: true };
   if (!chave || !q) return { ...eu, fora: 'arquivo incompleto' }; if (txt(dps, 'tpAmb') === '2') return { ...eu, fora: 'nota de teste' };
   const total = c2(n(bloco(dps, 'vServPrest'), 'vServ')); if (!(total > 0)) return { ...eu, fora: 'sem valor' };
   return { ...eu, ...q, total, itens: [{ nome: txt(dps, 'xDescServ').slice(0, 160) || 'Serviço', gtin: null, un: 'sv', qtd: 1, valor: total }], ...cliente(toma, txt(toma, 'fone')), pg: [{ valor: total, forma: 'outro' }] };
@@ -54,9 +55,9 @@ function nfse(t) {
 
 // a chave confere com quem emitiu e com o número? Produto: 44 dígitos, com o verificador. Serviço nacional: 50 dígitos (município 7, ambiente 1, tipo 1, CNPJ/CPF 14, número 13, mês 4, código 9, verificador 1).
 export function chaveCerta(x) {
-  const k = String(x.chave || ''); if (x.servico) return /^\d{50}$/.test(k) && k.slice(9, 23) === so(x.emissor).padStart(14, '0') && Number(k.slice(23, 36)) === Number(x.numero);
-  if (!/^\d{44}$/.test(k) || k.slice(6, 20) !== so(x.emissor).padStart(14, '0') || !['55', '65'].includes(k.slice(20, 22)) || Number(k.slice(25, 34)) !== Number(x.numero)) return false;
-  let s = 0; for (let i = 0; i < 43; i++) s += Number(k[42 - i]) * (2 + (i % 8)); const r = s % 11; return Number(k[43]) === (r < 2 ? 0 : 11 - r);
+  const k = String(x.chave || ''); if (x.servico) return /^\d{9}[0-9A-Z]{12}\d{29}$/.test(k) && k.slice(9, 23) === soDoc(x.emissor).padStart(14, '0') && Number(k.slice(23, 36)) === Number(x.numero);
+  if (!/^\d{6}[0-9A-Z]{12}\d{26}$/.test(k) || k.slice(6, 20) !== soDoc(x.emissor).padStart(14, '0') || !['55', '65'].includes(k.slice(20, 22)) || Number(k.slice(25, 34)) !== Number(x.numero)) return false;
+  let s = 0; for (let i = 0; i < 43; i++) s += (k.charCodeAt(42 - i) - 48) * (2 + (i % 8)); const r = s % 11; return Number(k[43]) === (r < 2 ? 0 : 11 - r);
 }
 // várias notas -> as que entram, de quem são e as que ficam de fora. A mesma nota em dois arquivos conta uma vez.
 export function juntaNotas(lidas) {
