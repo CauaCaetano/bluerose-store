@@ -42,7 +42,7 @@
     if (!inf || !tot) return null;
     var rtc = doc.getElementsByTagNameNS('*', 'IBSCBSTot')[0];
     var pedidos = [].map.call(doc.getElementsByTagNameNS('*', 'xPed'), function (e) { return e.textContent.trim(); });
-    return { chave: String(inf.getAttribute('Id') || '').replace(/\D/g, ''), numero: t('nNF'), serie: t('serie'), data: (t('dhEmi') || t('dEmi')).slice(0, 10), modelo: t('mod'), finalidade: t('finNFe') || '1', ref: t('refNFe'),
+    return { chave: chave44(inf.getAttribute('Id')), numero: t('nNF'), serie: t('serie'), data: (t('dhEmi') || t('dEmi')).slice(0, 10), modelo: t('mod'), finalidade: t('finNFe') || '1', ref: t('refNFe'),
       vProd: num(t('vProd', tot)), vDesc: num(t('vDesc', tot)), vFrete: num(t('vFrete', tot)), vOutro: num(t('vOutro', tot)), vNF: num(t('vNF', tot)), crt: t('CRT'), vNFTot: num(t('vNFTot')), imposto: rtc ? cent(num(t('vIBS', rtc)) + num(t('vCBS', rtc))) : 0,
       texto: pedidos.concat([t('infCpl'), t('infAdFisco'), t('xTexto')]).join(' ') };
   }
@@ -66,8 +66,13 @@
   // relatório "Conciliação, por vendas" do Mercado Livre: valor bruto = item - descontos + envio e parcelamento pagos pelo comprador.
   // Cada linha é um evento; cancelamento entra negativo com o mesmo número da operação. Uma nota pode cobrir várias operações (carrinho).
   function titulo(s) { return String(s == null ? '' : s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // chave da nota: 44 posições. O CNPJ de quem emite vai dentro dela e, desde julho de 2026, pode ter letra
+  function chave44(s) {
+    s = String(s == null ? '' : s); var so = s.replace(/\D/g, ''); if (so.length === 44) return so;
+    return (/\d{44}/.exec(s.replace(/(\d)[ .](?=\d{4})/g, '$1')) || /\d{6}[0-9A-Z]{12}\d{26}/.exec(s.toUpperCase().replace(/([0-9A-Z])[ .](?=[0-9A-Z]{4}(?![0-9A-Z]))/g, '$1')) || [''])[0];
+  }
   function detalheNota(s) {
-    s = String(s == null ? '' : s); var ch = (/\d{44}/.exec(s.replace(/(\d)[ .](?=\d{4})/g, '$1')) || [''])[0], semCh = s.replace(/\d[\d ]{42,}\d/g, ' ');
+    s = String(s == null ? '' : s); var ch = chave44(s), semCh = s.replace(/\d[\d ]{42,}\d/g, ' ').replace(/\d{6}[0-9A-Z]{12}\d{26}/g, ' ');
     var v = /valor(?:\s+total)?(?:\s+d[ae]\s+[\wçãéê-]+)*\s*[:=]?\s*(?:R\$|BRL)?\s*(\d[\d.,]*)/i.exec(semCh) || /R\$\s*(\d[\d.,]*)/.exec(semCh);
     var d = /(\d{4})-(\d{2})-(\d{2})/.exec(semCh), b = /(\d{2})\/(\d{2})\/(\d{4})/.exec(semCh);
     return { chave: ch, valor: v ? num(v[1].replace(/[.,]+$/, '')) : 0, data: d ? d[0] : b ? b[3] + '-' + b[2] + '-' + b[1] : '' };
@@ -88,7 +93,7 @@
       var id = String(r[cOp] == null ? '' : r[cOp]).trim(); if (!/\d{6,}/.test(id)) return;
       var o = ops[id]; if (!o) { o = ops[id] = { id: id, pago: 0, soma: 0, numero: '', chave: '', valor: 0, data: '', partes: {} }; ordem.push(o); }
       var v = num(r[cBruto]); o.soma = cent(o.soma + v); if (v > 0) { o.pago = cent(o.pago + v); PARTES.forEach(function (p) { if (p[1] >= 0) o.partes[p[0]] = cent((o.partes[p[0]] || 0) + Math.abs(num(r[p[1]]))); }); }
-      var d = cDet >= 0 ? detalheNota(r[cDet]) : { chave: '', valor: 0, data: '' }, ch = cCh >= 0 ? String(r[cCh] == null ? '' : r[cCh]).replace(/\D/g, '') : '';
+      var d = cDet >= 0 ? detalheNota(r[cDet]) : { chave: '', valor: 0, data: '' }, ch = cCh >= 0 ? chave44(r[cCh]) : '';
       var n = cNum >= 0 ? String(r[cNum] == null ? '' : r[cNum]).trim() : '';
       if (/\d/.test(n)) o.numero = o.numero || n.replace(/\D/g, ''); if (ch.length === 44 || d.chave) o.chave = o.chave || (ch.length === 44 ? ch : d.chave);
       o.valor = o.valor || (cVal >= 0 ? num(r[cVal]) : 0) || d.valor; o.data = o.data || d.data || (cData >= 0 ? dia(r[cData]) : '');
