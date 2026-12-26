@@ -259,7 +259,8 @@ const rota = (t, r) => { if (!ROTA[t]) throw new Error('Tipo de nota inválido.'
 const focusAuth = (token) => ({ Authorization: 'Basic ' + btoa(`${token}:`), 'Content-Type': 'application/json' });
 const SIT_FOCUS = { autorizado: 'autorizada', cancelado: 'cancelada', erro_autorizacao: 'rejeitada', denegado: 'rejeitada', negado: 'rejeitada', processando_autorizacao: 'pendente' };
 // chave da NFS-e Nacional (50 números): vem no link da consulta pública (chave=...) ou no nome do XML
-const chaveNfse = (j) => { const m = /chave=(\d{50})/.exec(j?.url || '') || /(\d{50})/.exec(j?.caminho_xml_nota_fiscal || ''); return m ? m[1] : null; };
+const chaveNfe = (j) => { const m = /\d{6}[0-9A-Z]{12}\d{26}$/.exec(String(j?.chave_nfe || '').toUpperCase().replace(/[^0-9A-Z]/g, '')); return m ? m[0] : ''; }; // 44 posições: o CNPJ de quem emite vai dentro e pode ter letra
+const chaveNfse = (j) => { const m = /chave=(\d{9}[0-9A-Z]{12}\d{29})/.exec(j?.url || '') || /(\d{9}[0-9A-Z]{12}\d{29})/.exec(j?.caminho_xml_nota_fiscal || ''); return m ? m[1] : null; };
 const motivoFocus = (j) => { const e = (j?.erros || []).map((x) => x.mensagem).filter(Boolean); const s = j?.mensagem_sefaz ? `${j.status_sefaz ? j.status_sefaz + ': ' : ''}${j.mensagem_sefaz}` : ''; return [s, j?.mensagem, ...e].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' · ').slice(0, 2000); };
 function normFocus(st, j, amb) {
   const host = FOCUS[amb], url = (c) => (c ? (/^https:\/\//.test(c) ? c : host + (c.startsWith('/') ? c : '/' + c)) : null);
@@ -267,7 +268,7 @@ function normFocus(st, j, amb) {
   if (st === 404) return { situacao: 'rejeitada', motivo: 'A nota não chegou ao emissor. Pode emitir de novo.' };
   if (st >= 400 && !j?.status) return { situacao: 'rejeitada', motivo: motivoFocus(j) || `O emissor recusou (código ${st}).` };
   const situacao = SIT_FOCUS[j?.status] || (st >= 400 ? 'rejeitada' : 'pendente');
-  const r = { situacao, numero: j?.numero ? Number(j.numero) : null, serie: j?.serie ? Number(j.serie) : null, chave: so(j?.chave_nfe) || chaveNfse(j), protocolo: j?.protocolo || j?.numero_protocolo || null,
+  const r = { situacao, numero: j?.numero ? Number(j.numero) : null, serie: j?.serie ? Number(j.serie) : null, chave: chaveNfe(j) || chaveNfse(j), protocolo: j?.protocolo || j?.numero_protocolo || null,
     motivo: situacao === 'autorizada' ? null : motivoFocus(j) || (situacao === 'pendente' ? 'O emissor recebeu e está esperando a SEFAZ (na NFS-e, o sistema nacional ou a prefeitura). Toque em "Atualizar situação" daqui a pouco.' : ''),
     xml_url: url(j?.caminho_xml_nota_fiscal), danfe_url: url(j?.caminho_danfe || j?.url_danfse), xml_cancelamento_url: url(j?.caminho_xml_cancelamento) };
   if (j?.codigo_verificacao) r.codigo_verificacao = String(j.codigo_verificacao).slice(0, 60);
@@ -321,7 +322,7 @@ export const PROVEDORES = {
       const uf = { RO: 11, AC: 12, AM: 13, RR: 14, PA: 15, AP: 16, TO: 17, MA: 21, PI: 22, CE: 23, RN: 24, PB: 25, PE: 26, AL: 27, SE: 28, BA: 29, MG: 31, ES: 32, RJ: 33, SP: 35, PR: 41, SC: 42, RS: 43, MS: 50, MT: 51, GO: 52, DF: 53 };
       const numero = ++this.seq, serie = 1, aamm = corpo.data_emissao.slice(2, 4) + corpo.data_emissao.slice(5, 7), mod = tipo === 'nfce' ? '65' : '55';
       const base = `${uf.SP}${aamm}${corpo.cnpj_emitente}${mod}${String(serie).padStart(3, '0')}${String(numero).padStart(9, '0')}1${ref.replace(/\D/g, '').padEnd(8, '7').slice(0, 8)}`;
-      return this.guarda(ref, { situacao: 'autorizada', numero, serie, chave: base + String(base.split('').reduce((a, c) => a + Number(c), 0) % 10), protocolo: `1${Date.now()}`.slice(0, 15), motivo: null });
+      return this.guarda(ref, { situacao: 'autorizada', numero, serie, chave: base + String(base.split('').reduce((a, c) => a + c.charCodeAt(0) - 48, 0) % 10), protocolo: `1${Date.now()}`.slice(0, 15), motivo: null });
     },
     guarda(ref, r) { this.notas.set(ref, r); return r; },
     async consultar({ ref }) { return this.notas.get(ref) || { situacao: 'rejeitada', motivo: 'A nota não chegou ao emissor. Pode emitir de novo.' }; },

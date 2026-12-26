@@ -14,6 +14,7 @@
         body: JSON.stringify({ p_pagina: pagina, p_origem: ref })
       }).catch(function () {});
     };
+    window.brPasso = function (nome) { contar('/' + nome + location.pathname); }; // passo dentro da pagina, so o total do dia
     // conta depois de 2 s com a pagina na tela: robo que so abre e fecha fica fora da conta
     var viu = function () { if (document.visibilityState === 'visible') setTimeout(function () { if (document.visibilityState === 'visible') contar(location.pathname); }, 2000); };
     viu(); document.addEventListener('visibilitychange', viu);

@@ -183,3 +183,15 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .cid{display:block;font-size:.82rem;font-weight:400;color:#4a5368;text-transform:none}
 .rdr-bts{display:flex;flex-wrap:wrap;gap:10px}
 .baixar-lista{margin:0 0 14px}
+
+/* caixa para deixar o CNPJ de um cliente */
+.rdr .vigia{padding:18px 20px;background:#e9edf7;border:1px solid #1d3b85;border-radius:8px;color:#101b36}
+.rdr .vigia p{margin:0 0 10px;max-width:64ch;font-size:1rem;line-height:1.5}
+.rdr .vigia .vigia-t{font-size:1.15rem;font-weight:700;margin:0 0 4px}
+.rdr .vigia-l{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.rdr .vigia-l label{flex:1 1 200px;max-width:280px}
+.rdr .vigia .status{margin:8px 0 0;min-height:0}.rdr .vigia .status:empty{display:none}
+.rdr [data-vigia]{margin:18px 0;min-height:198px}
+.rdr .linha-vigia>td{padding:14px 10px;white-space:normal}
+.rdr .lead-mais{padding:0}.rdr .lead-mais summary{cursor:pointer;padding:10px 0;font-weight:600}.rdr .lead-mais label{margin:0 0 12px}
+@media (max-width:640px){.rdr #corpo tr.linha-vigia{display:block;padding:12px}.rdr #corpo tr.linha-vigia td{color:#101b36}.rdr .vigia{padding:16px}.rdr .vigia-l label{max-width:none}.rdr .vigia-l .btn{width:100%}.rdr [data-vigia]{min-height:306px}}

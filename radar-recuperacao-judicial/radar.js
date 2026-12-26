@@ -46,6 +46,38 @@
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'baixar-lista'; b.className = 'btn btn-ghost baixar-lista'; b.addEventListener('click', planilha); $('status').parentNode.insertBefore(b, $('status').nextSibling); }
     b.hidden = !n; b.textContent = 'Baixar em planilha';
   }
+  // caixa curta para pôr o CNPJ de um cliente e ir ao teste; fica no meio da lista e nas páginas que pedem com data-vigia
+  function vigia(titulo, texto) {
+    var f = document.createElement('form'); f.className = 'vigia'; f.noValidate = true;
+    var h = document.createElement('p'); h.className = 'vigia-t'; h.textContent = titulo;
+    var p = document.createElement('p'); p.textContent = texto;
+    var l = document.createElement('label'); l.textContent = 'CNPJ do cliente';
+    var i = document.createElement('input'); i.type = 'text'; i.name = 'cnpj'; i.maxLength = 18; i.autocomplete = 'off'; i.placeholder = '00.000.000/0000-00'; l.appendChild(i);
+    var b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn-primary'; b.textContent = 'Quero o aviso';
+    var m = document.createElement('p'); m.className = 'status'; m.setAttribute('role', 'status');
+    var li = document.createElement('div'); li.className = 'vigia-l'; li.appendChild(l); li.appendChild(b);
+    [h, p, li, m].forEach(function (e) { f.appendChild(e); });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      var v = i.value.trim(), d = v.replace(/\D/g, ''), g = $('form-lead');
+      if (v && !validaCnpj(d)) { m.className = 'status erro'; m.textContent = /[a-z]/i.test(v) ? 'Aqui vai o CNPJ, só números. O nome da empresa você procura na busca da lista.' : 'Confira o CNPJ: os números não batem.'; i.focus(); return; }
+      m.textContent = '';
+      if (d) { var ja = g.cnpjs.value.split(/\n+/).filter(Boolean); if (ja.indexOf(fmtCnpj(d)) < 0) ja.push(fmtCnpj(d)); g.cnpjs.value = ja.join('\n'); }
+      if (window.brPasso) window.brPasso('quer-aviso');
+      $('teste').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      g.email.focus({ preventScroll: true });
+    });
+    return f;
+  }
+  var caixa = null;
+  function poeCaixa(corpo, n, buscou) {
+    if (!$('form-lead')) return;
+    var foco = caixa && caixa.contains(document.activeElement); if (foco) return;
+    var tr = document.createElement('tr'), c = document.createElement('td'); tr.className = 'linha-vigia'; c.colSpan = 6;
+    caixa = !n && buscou ? vigia('Não está na lista. Quer saber se entrar?', 'Deixe o CNPJ e receba um e-mail se a empresa aparecer em recuperação ou falência. 14 dias grátis, sem cartão.')
+      : vigia('Vende a prazo para outra empresa?', 'Deixe o CNPJ dela e receba um e-mail se entrar em recuperação ou falência. 14 dias grátis, sem cartão.');
+    c.appendChild(caixa); tr.appendChild(c); corpo.insertBefore(tr, corpo.children[6] || null);
+  }
   function desenhar() {
     var uf = $('f-uf').value, tipo = $('f-tipo').value;
     var q = norm($('f-q').value), qd = $('f-q').value.replace(/\D/g, '');
@@ -83,6 +115,7 @@
       tr.appendChild(td(r.processo || 'cadastro da Receita', 'nw'));
       corpo.appendChild(tr);
     });
+    poeCaixa(corpo, lista.length, !!(q || qd));
     atual = lista; botaoPlanilha(lista.length); maisLinhas(lista.length);
     var s = $('status');
     s.className = 'status';
@@ -159,7 +192,7 @@
     fetch(BASE + 'radar_rj_leads', { method: 'POST', headers: h, body: JSON.stringify(corpo) })
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
-        m.className = 'status ok';
+        m.className = 'status ok'; if (window.brPasso) window.brPasso('pediu-teste');
         m.textContent = 'Pronto. Enviamos um link para o seu e-mail: confirme para começar os 14 dias de alertas.';
         f.reset();
       })
@@ -177,6 +210,7 @@
     ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
     $('f-q').addEventListener('input', desenhar);
     $('form-lead').addEventListener('submit', enviar);
+    document.querySelectorAll('[data-vigia]').forEach(function (e) { e.appendChild(vigia('Algum destes compra de você a prazo?', 'Deixe o CNPJ do cliente e receba um e-mail a cada novidade do processo dele. 14 dias grátis, sem cartão.')); });
     // veio da consulta por CNPJ: a carteira conferida já entra no formulário
     try { var cc = sessionStorage.getItem('radar-cnpjs'); if (cc) { $('form-lead').cnpjs.value = cc; sessionStorage.removeItem('radar-cnpjs'); } } catch (e) {}
     carregar();

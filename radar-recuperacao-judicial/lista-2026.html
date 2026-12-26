@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="/css/creme.css?v=2">
 <link rel="stylesheet" href="/css/areia.css?v=4">
 <link rel="stylesheet" href="/css/tinta.css?v=17">
-<link rel="stylesheet" href="radar.css?v=14">
+<link rel="stylesheet" href="radar.css?v=15">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebPage", "name": "Lista de empresas em recuperação judicial em 2026 (dezembro)", "url": "https://bluerose-store.com/radar-recuperacao-judicial/lista-2026.html", "inLanguage": "pt-BR", "dateModified": "2026-12-25", "isPartOf": {"@type": "WebSite", "name": "Blue Rose", "url": "https://bluerose-store.com/"}}, {"@type": "FAQPage", "@context": "https://schema.org", "mainEntity": [{"@type": "Question", "name": "Quantas empresas estão em recuperação judicial no Brasil?", "acceptedAnswer": {"@type": "Answer", "text": "Eram 8.478 no fim de setembro de 2026, recorde da série e 21,2% a mais que um ano antes, segundo o Monitor RGF-BIZDOC. No cadastro do CNPJ da Receita Federal, sem produtor rural pessoa física nem empresa baixada, contamos 6.519 em 13/12/2026."}}, {"@type": "Question", "name": "Casas Bahia está em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O pedido é de 16 de agosto de 2026 e a Justiça de São Paulo autorizou o processamento em 21 de outubro. O plano foi apresentado em 21 de dezembro e ainda depende do voto dos credores."}}, {"@type": "Question", "name": "Qual a diferença entre recuperação judicial e extrajudicial?", "acceptedAnswer": {"@type": "Answer", "text": "Na judicial, a empresa negocia sob supervisão do juiz e os credores votam o plano. Na extrajudicial, ela acerta antes com parte dos credores e pede ao juiz que homologue o acordo."}}, {"@type": "Question", "name": "Uma empresa citada num processo está em recuperação?", "acceptedAnswer": {"@type": "Answer", "text": "Não necessariamente. O processo cita também credores, bancos e fornecedores. Por isso a lista abre só com as empresas cujo nome ou cadastro traz a situação, e marca as outras como citadas."}}, {"@type": "Question", "name": "A lista de empresas em recuperação judicial é oficial?", "acceptedAnswer": {"@type": "Answer", "text": "Não é um documento oficial. É um serviço informativo que junta o cadastro público do CNPJ, da Receita Federal, com as publicações do DJEN/CNJ. Pode haver atraso, então confira sempre no processo. Não é consulta de crédito."}}, {"@type": "Question", "name": "Como ser avisado quando um cliente meu entrar em recuperação judicial?", "acceptedAnswer": {"@type": "Answer", "text": "Cadastre até 10 CNPJs no teste grátis de 14 dias e receba um e-mail quando algum deles aparecer numa publicação."}}]}]</script>
 <script src="filtro.js?v=3" defer></script>
-<script src="radar.js?v=9" defer></script>
+<script src="radar.js?v=10" defer></script>
 <script src="lista-2026.js?v=4" defer></script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -77,6 +77,8 @@
 <tr><td><b>Marabraz</b></td><td class="nw">R$ 140,2 milhões</td><td>Aceita em outubro.</td><td><a href="https://www.cnnbrasil.com.br/economia/money/negocios/justica-de-sao-paulo-aceita-pedido-de-recuperacao-judicial-da-marabraz/" rel="noopener" target="_blank">CNN Brasil</a></td></tr>
 <tr><td><b>Grupo Estrela (brinquedos)</b></td><td class="nw">R$ 109,2 milhões</td><td>Pedido em maio. Plano apresentado em agosto.</td><td><a href="https://forbes.com.br/forbes-money/2026/10/de-raizen-a-casas-bahia-15-empresas-tentam-reestruturar-dividas-em-2026/" rel="noopener" target="_blank">Forbes</a></td></tr>
 </tbody></table></div>
+<div data-vigia></div>
+
   <h2>Em recuperação extrajudicial</h2>
   <p>Aqui a empresa acerta a dívida com parte dos credores e leva o acordo ao juiz. Fornecedores e funcionários costumam ficar de fora.</p>
   <div class="tabela-box"><table class="tab-casos">
@@ -210,14 +212,16 @@
   <h2>Teste grátis por 14 dias: monitore até 10 CNPJs</h2>
   <form id="form-lead" novalidate>
     <label>E-mail <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>CNPJs para monitorar (até 10, um por linha)
+      <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
+    </label>
+    <details class="lead-mais"><summary>Nome, empresa e estado (se quiser)</summary>
     <label>Seu nome <input name="nome" type="text" maxlength="120" autocomplete="name"></label>
     <label>Empresa <input name="empresa" type="text" maxlength="160" autocomplete="organization"></label>
     <label>Estado de maior interesse
       <select name="uf_interesse"><option value="">Não sei / todos</option></select>
     </label>
-    <label>CNPJs para monitorar (até 10, um por linha)
-      <textarea name="cnpjs" rows="5" maxlength="400" placeholder="00.000.000/0000-00"></textarea>
-    </label>
+    </details>
     <button class="btn btn-primary" type="submit">Começar o teste grátis</button>
     <p id="form-msg" class="status" role="status"></p>
   </form>
@@ -262,6 +266,6 @@
     </div>
   </div>
 </footer>
-<script src="/js/contador-visitas.js?v=2" defer></script>
+<script src="/js/contador-visitas.js?v=3" defer></script>
 </body>
 </html>
