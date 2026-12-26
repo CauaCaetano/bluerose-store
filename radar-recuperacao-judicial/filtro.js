@@ -52,7 +52,7 @@
     rec.forEach(function (r) { ix[r.cnpj.slice(0, 8)] = r; });
     pub.forEach(function (p) {
       var k = String(p.cnpj || '').slice(0, 8), r = k.length === 8 && ix[k]; if (!r) return;
-      p.cidade = r.cidade; p.setor = r.setor; if (p.situacao_nome) usada[k] = 1;
+      p.cidade = r.uf === p.uf || !r.cidade ? r.cidade : r.cidade + ' (' + r.uf + ')'; /* processo num estado e sede em outro */ p.setor = r.setor; if (p.situacao_nome) usada[k] = 1;
     });
     return pub.concat(rec.filter(function (r) { return !usada[r.cnpj.slice(0, 8)]; })).sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
   }

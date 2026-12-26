@@ -6,6 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var dados = [];
   var UF_FIXA = (document.body.getAttribute('data-uf') || '').toUpperCase();
+  var SIT_FIXA = document.body.getAttribute('data-sit') || ''; // página só de falência
   var SETOR = document.body.getAttribute('data-setor') || '';
 
   function hdr() { return { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE, 'Content-Type': 'application/json' }; }
@@ -31,6 +32,19 @@
       var cx = $('corpo').closest('.tabela-box'); cx.parentNode.insertBefore(b, cx.nextSibling);
     }
     b.hidden = total <= LIMITE; b.textContent = 'Mostrar mais ' + Math.min(total - LIMITE, LIMITE < 200 ? 175 : 500).toLocaleString('pt-BR');
+  }
+  // a lista filtrada em planilha, com tudo o que passou no filtro e não só o que está na tela
+  var atual = [];
+  function planilha() {
+    function c(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; } // nome vem de fora: não pode virar fórmula
+    var t = '\ufeff' + [['Data', 'UF', 'Situação', 'Empresa', 'Cidade', 'CNPJ', 'Processo']].concat(atual.map(function (r) { return [fmtData(r.data), r.uf, window.RADAR_FILTRO.rotulo(r), r.empresa, r.cidade, fmtCnpj(r.cnpj), r.processo]; })).map(function (l) { return l.map(c).join(';'); }).join('\r\n') + '\r\n';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'recuperacao-judicial-e-falencia.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function botaoPlanilha(n) {
+    var b = $('baixar-lista');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'baixar-lista'; b.className = 'btn btn-ghost baixar-lista'; b.addEventListener('click', planilha); $('status').parentNode.insertBefore(b, $('status').nextSibling); }
+    b.hidden = !n; b.textContent = 'Baixar em planilha';
   }
   function desenhar() {
     var uf = $('f-uf').value, tipo = $('f-tipo').value;
@@ -69,11 +83,11 @@
       tr.appendChild(td(r.processo || 'cadastro da Receita', 'nw'));
       corpo.appendChild(tr);
     });
-    maisLinhas(lista.length);
+    atual = lista; botaoPlanilha(lista.length); maisLinhas(lista.length);
     var s = $('status');
     s.className = 'status';
     var nRj = lista.filter(function (r) { return r.situacao_nome === 'recuperacao'; }).length, nFal = lista.filter(function (r) { return r.situacao_nome === 'falencia'; }).length;
-    var periodo = ' ' + nRj.toLocaleString('pt-BR') + ' em recuperação judicial e ' + nFal.toLocaleString('pt-BR') + ' em falência.';
+    var periodo = nRj && nFal ? ' ' + nRj.toLocaleString('pt-BR') + ' em recuperação judicial e ' + nFal.toLocaleString('pt-BR') + ' em falência.' : '';
     s.textContent = lista.length ? lista.length.toLocaleString('pt-BR') + (lista.length === 1 ? ' empresa encontrada.' : ' empresas encontradas.') + periodo : (SETOR ? 'Nenhuma empresa deste setor com esse filtro.' : UF_FIXA ? 'Nenhuma empresa de ' + UF_FIXA + ' com esse filtro.' : 'Nenhuma empresa com esse filtro.');
   }
 
@@ -154,6 +168,7 @@
       var o2 = document.createElement('option'); o2.value = u; o2.textContent = u; document.querySelector('#form-lead select').appendChild(o2);
     });
     if (UF_FIXA) { $('f-uf').value = UF_FIXA; $('f-uf').disabled = true; document.querySelector('#form-lead select').value = UF_FIXA; }
+    if (SIT_FIXA) $('f-tipo').value = SIT_FIXA;
     ['f-uf', 'f-tipo'].forEach(function (id) { $(id).addEventListener('change', desenhar); });
     $('f-q').addEventListener('input', desenhar);
     $('form-lead').addEventListener('submit', enviar);
