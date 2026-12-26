@@ -147,7 +147,14 @@
     calcular();
   };
 
+  // veio de um guia com a viagem já escrita: preenche e responde
+  function veio() {
+    var v = null; try { v = JSON.parse(sessionStorage.getItem('piso-veio') || 'null'); sessionStorage.removeItem('piso-veio'); } catch (e) { v = null; }
+    if (!v || !(v.km > 0)) return;
+    $('oferta').value = String(v.oferta || ''); window.PISO_PREENCHER(v); ($('res').hidden ? $('form-calc') : $('res')).scrollIntoView();
+  }
+
   fetch('dados/coeficientes.json?v=1', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (j) { D = j; iniciar(); })
+    .then(function (j) { D = j; iniciar(); veio(); })
     .catch(function () { msg('Não consegui carregar a tabela de coeficientes. Recarregue a página.'); });
 })();

@@ -27,8 +27,9 @@
 <link rel="stylesheet" href="../../css/creme.css?v=2">
 <link rel="stylesheet" href="../../css/areia.css?v=4">
 <link rel="stylesheet" href="../../css/tinta.css?v=17">
-<link rel="stylesheet" href="../css/piso.css?v=25133">
+<link rel="stylesheet" href="../css/piso.css?v=25134">
 <script src="../js/alerta.js?v=1" defer></script>
+<script src="../js/leva-calc.js?v=1" defer></script>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"Article","headline":"Piso mínimo de frete: carga lotação ou fracionada, quando a tabela da ANTT vale (2026)","description":"Em regra, o piso da ANTT vale só para carga lotação. Veja numa tabela quando a carga fracionada fica de fora e quando o embarcador usa esse nome para pagar menos.","inLanguage":"pt-BR","mainEntityOfPage":"https://bluerose-store.com/piso-frete-antt/guias/piso-minimo-carga-lotacao-ou-fracionada-quando-vale","datePublished":"2026-12-09","dateModified":"2026-12-25","author":{"@id":"https://bluerose-store.com/#blue-rose"},"publisher":{"@id":"https://bluerose-store.com/#blue-rose"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://bluerose-store.com/"},{"@type":"ListItem","position":2,"name":"Piso mínimo de frete ANTT","item":"https://bluerose-store.com/piso-frete-antt/"},{"@type":"ListItem","position":3,"name":"Guias","item":"https://bluerose-store.com/piso-frete-antt/guias/"},{"@type":"ListItem","position":4,"name":"Piso mínimo: carga lotação ou fracionada, quando a tabela vale","item":"https://bluerose-store.com/piso-frete-antt/guias/piso-minimo-carga-lotacao-ou-fracionada-quando-vale"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"O piso mínimo vale para carga fracionada?","acceptedAnswer":{"@type":"Answer","text":"Segundo a ANTT, em regra não. O piso se aplica à carga lotação. A carga fracionada pode exigir CIOT."}},{"@type":"Question","name":"O que a ANTT considera carga lotação para o piso?","acceptedAnswer":{"@type":"Answer","text":"Um único contrato, um único contratante, uso exclusivo da composição veicular, um par origem e destino e um único Conhecimento de Transporte ou Nota Fiscal, tudo ao mesmo tempo."}},{"@type":"Question","name":"Se o CIOT saiu como lotação, o piso vale?","acceptedAnswer":{"@type":"Answer","text":"Não necessariamente. A classificação do CIOT é operacional. Para o piso, a operação também precisa atender ao conceito da Resolução 5.867."}},{"@type":"Question","name":"Dividir a carga entre empresas do mesmo grupo afasta o piso?","acceptedAnswer":{"@type":"Answer","text":"Não por si só. A ANTT diz que a fiscalização pode analisar o caso concreto quando há simulação ou uso artificial da estrutura para afastar o piso."}}]}]</script>
 <script src="/js/site.js?v=28" defer></script>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -67,6 +68,14 @@
     <h2>Resposta rápida</h2>
     <p><b>Em regra, não.</b> O piso mínimo vale para carga lotação, e a carga fracionada fica de fora. Só que chamar de fracionada não basta: o que conta é quantas empresas contrataram a viagem.</p>
     <table><thead><tr><th>Situação</th><th>O piso vale?</th></tr></thead><tbody><tr><td>Um contratante, uma origem, um destino e um só documento</td><td>Sim</td></tr><tr><td>Carga de vários contratantes no mesmo caminhão</td><td>Em regra, não</td></tr><tr><td>Vários produtos do mesmo contratante</td><td>Pode valer: produto diferente não afasta a lotação</td></tr><tr><td>Um contratante com vários CT-es</td><td>Pode deixar de valer</td></tr></tbody></table>
+    <form class="pf-form" id="form-leva" action="/piso-frete-antt/" novalidate autocomplete="off">
+      <p class="lv-t"><b>O frete que te ofereceram paga o piso?</b><br>Ponha a viagem e veja na hora. Grátis, sem cadastro.</p>
+      <label for="lv-km">Distância (km)<input id="lv-km" type="text" inputmode="decimal" placeholder="ex.: 500"></label>
+      <label for="lv-eixos">Eixos do conjunto<select id="lv-eixos"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
+      <label for="lv-oferta">Oferta em R$, se souber<input id="lv-oferta" type="text" inputmode="decimal" placeholder="ex.: 2800"></label>
+      <div><button class="btn btn-primary" type="submit">Ver o piso da viagem</button></div>
+      <p class="lv-msg" role="status"></p>
+    </form>
     <h2>O que é carga lotação para o piso</h2>
     <p>A Resolução ANTT 5.867/2020, art. 2º, inciso XVIII, define transporte rodoviário de carga lotação como o serviço objeto de <b>um único contrato de transporte</b>, com <b>um único contratante</b> que usa a <b>composição veicular em exclusividade</b>, entre <b>um par de origem e destino</b>, e acobertado por <b>um único Conhecimento de Transporte ou Nota Fiscal</b>. A ANTT diz que esses requisitos valem em conjunto: falhou um, a operação sai do conceito.</p>
     <h2>E a carga fracionada?</h2>

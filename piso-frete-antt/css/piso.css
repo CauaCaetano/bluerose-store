@@ -159,3 +159,12 @@ body.pf .pf-lista.pf-lista2 li > a, body.pf .pf-lista.pf-lista2 li > a:hover { t
 .pf-obs{margin:14px 0 0}
 
 .pf-ciot p{margin:0 0 10px}.pf-ciot p:last-child{margin-bottom:0}.pf-ciot>.btn{margin-top:8px}
+
+#form-leva { margin: 24px 0 30px; }
+#form-leva .lv-t { grid-column: 1 / -1; margin: 0; }
+#form-leva .lv-t b { font-size: 1.15rem; }
+#form-leva > div { align-self: end; }
+#form-leva .btn { width: 100%; }
+#form-leva .lv-msg { grid-column: 1 / -1; margin: 0; font-weight: 600; color: #a1241c; }
+#form-leva .lv-msg:empty { display: none; }
+#res { scroll-margin-top: 84px; }
