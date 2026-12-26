@@ -89,3 +89,5 @@ header.nav .nav-links { gap: 26px; }
 /* rótulos e botões em letra normal, também nas ferramentas */
 body :is(main, dialog, [role="dialog"], [aria-modal], .conta-caixa) :is(.btn, button, .eyebrow, .rotulo, .kicker) { text-transform: none !important; letter-spacing: 0 !important; }
 body :is(main, dialog, [role="dialog"], [aria-modal], .conta-caixa) .btn { font-size: 1rem; font-weight: 600; border-radius: 8px; }
+/* o azul do botão é um só no menu e na abertura */
+header.nav .nav-links .btn-primary, body .np-hero .btn-primary:not(.ab-ramos *) { --btn-bg: #3767e0; --btn-bd: #3767e0; --btn-fg: #fff; --btn-bg-h: #2c57c4; --btn-bd-h: #2c57c4; background: #3767e0; border-color: #3767e0; color: #fff; }
