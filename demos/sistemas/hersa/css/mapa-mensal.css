@@ -25,6 +25,10 @@
 .mm-recom li::marker { color: var(--ambar); }
 .mm-bts { display: flex; flex-wrap: wrap; gap: 10px; }
 .mm-bts .bt, .mm-ap .bt, .mm-fechar .bt { min-height: 48px; }
+.mm-h3 { margin: 18px 0 8px; font-size: 1rem; color: var(--verde); }
+.mm-res { display: grid; gap: 10px; } .mm-res p, .mm-res .mm-h3 { margin: 0; } .mm-res .mm-h3 { margin-top: 8px; }
+.mm-prod { display: grid; gap: 8px; min-width: 0; } .mm-prod label { display: grid; gap: 6px; font-weight: 700; } .mm-prod input { width: 100%; min-height: 48px; box-sizing: border-box; }
+.mm-ach { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .mm-ach .bt { width: 100%; min-height: 48px; display: block; text-align: left; white-space: normal; overflow-wrap: anywhere; } .mm-ach small { display: block; font-weight: 400; }
 .mm-pend ul { margin: 0; padding-left: 18px; }
 @media (max-width: 600px) {
   .mm-kpis { grid-template-columns: repeat(2, 1fr); width: 100%; }

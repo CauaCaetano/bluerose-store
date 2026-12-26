@@ -3,9 +3,8 @@
 // mês com lacre 'mapa_mes' no servidor e exportação completa (ida e volta).
 // Sem DOM: roda no navegador e no Node (testes). Quem chama passa o banco (db); nada aqui lê localStorage.
 //
-// PLANILHA DO MAPA: o modelo oficial (SharePoint do MAPA, com login) ainda não chegou. As colunas abaixo saem do texto da
-// Portaria MAPA 298/2021 (art. 10: registro de cada aplicação; art. 11: relatório mensal). Quando a planilha chegar, ajuste
-// SÓ a lista COLUNAS_MAPA (título, ordem, quais vão para a aba do mês): o resto (validação, CSV, XLSX, PDF, lacre) segue.
+// PLANILHA DO MAPA: a oficial, que vai pelo SEI, é preenchida em planilha-mapa.js. As colunas abaixo saem do texto da Portaria MAPA
+// 298/2021 (art. 10: registro de cada aplicação; art. 11: relatório mensal) e servem à conferência, ao CSV, ao PDF e ao lacre.
 import { canon, sha256 } from './canon.js';
 import { fusoEmpresa, fusoDaAplicacao, docDe, validarCopia, migrar } from './modelo.js';
 import { utcParaLocal, rotuloFuso, agora as agoraEm, diaMais } from './tempo.js';
@@ -279,7 +278,7 @@ export function tabelasMapa(db, mes) {
   });
   const cab = [['Campo', 'Valor'], ['Empresa', e.nome || ''], ['CNPJ', e.cnpj || ''], ['Registro no MAPA', e.regMapa || ''], ['Mês de referência', nomeMes(mes)], ['Prazo de entrega', dataBr(prazoMes(mes))],
     ['Situação', v.semAtividade ? NENHUMA : v.ok ? 'conferido, sem pendência' : `RASCUNHO: ${v.pendencias} pendência(s)`], ['Aplicações', String(v.aplicacoes.length)],
-    ['Área total (ha)', n2(v.aplicacoes.reduce((s, x) => s + (areaDe(db, x.a) || 0), 0))], ['Modelo', 'campos da Portaria MAPA 298/2021 (art. 10 e 11); confira com a planilha oficial vigente']];
+    ['Área total (ha)', n2(v.aplicacoes.reduce((s, x) => s + (areaDe(db, x.a) || 0), 0))], ['Modelo', 'conferência pelos campos da Portaria MAPA 298/2021 (art. 10 e 11); para enviar, use a planilha oficial do MAPA']];
   // 'Falta' = exigido pela Portaria (bloqueia o fechamento). 'Recomendado' = boa prática (só aviso).
   const pend = [['Tipo', 'Aplicação', 'Campo', 'O que fazer']].concat(v.empresa.map((p) => ['Falta', 'empresa', p.titulo, p.motivo]),
     ...v.aplicacoes.map((x) => x.pendencias.map((p) => ['Falta', x.rotulo, p.titulo, p.motivo]).concat(x.avisos.map((p) => ['Recomendado', x.rotulo, p.titulo, p.motivo]))));
@@ -591,7 +590,7 @@ export async function pdfMapaMes(db, mes, o) {
     }
   }
   if (reg.lacre) { D.secao('Mês fechado'); D.paragrafo(`Fechado em ${quandoLocal(reg.lacre.em, fusoEmpresa(db))}. Código ${codigoCurto(reg.lacre.hash)}. ${reg.lacre.servidor ? `Registrado no servidor em ${quandoLocal(reg.lacre.servidor.recebido, fusoEmpresa(db))}.` : 'Aguardando o servidor.'}`, { tam: 8.6 }); }
-  D.paragrafo('Campos conforme a Portaria MAPA 298/2021 (art. 10 e 11). Confira com a planilha oficial vigente e com o seu responsável técnico.', { tam: 7.6, cor: [96, 104, 99] });
+  D.paragrafo('Campos conforme a Portaria MAPA 298/2021 (art. 10 e 11). Para enviar pelo SEI, use a planilha oficial do MAPA. Confira com o seu responsável técnico.', { tam: 7.6, cor: [96, 104, 99] });
   const bytes = D.bytes();
   return { bytes, blob: new Blob([bytes], { type: 'application/pdf' }), nome: `MAPA-${mes}${v.semAtividade ? '-sem-atividade' : ''}.pdf`, paginas: D.paginas() };
 }

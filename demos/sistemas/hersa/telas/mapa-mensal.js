@@ -1,11 +1,12 @@
 // Hersa · Relatório MAPA do mês (#mapa): meses com situação, validação campo a campo por aplicação, completar o que falta,
-// planilha (Excel e CSV) e PDF, mês sem voo ("NENHUMA ATIVIDADE REALIZADA"), protocolo do SEI e fechamento com lacre
+// planilha oficial do MAPA preenchida, conferência (Excel e CSV) e PDF, mês sem voo ("NENHUMA ATIVIDADE REALIZADA"), protocolo do SEI e fechamento com lacre
 // 'mapa_mes' no servidor. A lista de colunas mora em relatorios.js (COLUNAS_MAPA), num lugar só.
 import * as N from '../nucleo.js';
 import { $, $$, esc, ic, chip, ha, dataBr, topo, abrir, fechar, cab, lerForm, toast, salvar, registrar, confirmar, hoje } from '../nucleo.js';
 import { registrarTela, mostra } from './roteador.js';
 import { db, pl } from './_comum.js';
 import * as R from '../relatorios.js';
+import * as M from '../planilha-mapa.js';
 import { entregar, podeCompartilhar, carregarJsPDF } from '../pdf.js';
 
 // o recibo 'mapa_mes' do servidor é tratado em app.js (fila.ao('lacre')) com registrarServidorMes
@@ -36,9 +37,13 @@ function telaMapa() {
       ${x.pendencias.some((p) => p.complementa) ? `<button type="button" class="bt bt-laranja" data-completar="${esc(x.id)}">Completar ${pl(x.pendencias.filter((p) => p.complementa).length, 'campo')}</button>`
         : x.avisos.some((p) => p.complementa) ? `<button type="button" class="bt" data-completar="${esc(x.id)}">Completar ${pl(x.avisos.filter((p) => p.complementa).length, 'campo recomendado', 'campos recomendados')}</button>` : ''}
     </li>`).join('')}</ul></section>` : ''}
-  <section class="bloco mm-gerar"><header class="bloco-cab">${ic('baixar')}<h2>Gerar o relatório</h2>${rasc && !v.semAtividade ? '<span class="cab-info laranja">sai como RASCUNHO até zerar as pendências</span>' : ''}</header>
-    <div class="mm-bts"><button type="button" class="bt bt-laranja" data-xlsx>${ic('baixar')} Planilha (Excel)</button><button type="button" class="bt" data-csv>CSV</button><button type="button" class="bt" data-pdf>${ic('receita')} PDF</button></div>
-    <p class="dica">Colunas pelos campos da Portaria MAPA 298/2021 (art. 10 e 11). A planilha oficial do MAPA ainda não está no sistema: confira com a planilha vigente antes de enviar pelo SEI.</p></section>
+  <section class="bloco mm-gerar"><header class="bloco-cab">${ic('baixar')}<h2>Planilha oficial do MAPA</h2>${rasc && !v.semAtividade ? '<span class="cab-info laranja">sai como RASCUNHO até zerar as pendências</span>' : ''}</header>
+    ${M.VERSOES[mes.slice(0, 4)] ? `<p class="dica">O Hersa preenche a aba de ${esc(R.nomeMes(mes).split(' ')[0])} na planilha do MAPA, versão ${esc(M.VERSOES[mes.slice(0, 4)].versao)}. Ela é uma só para o ano inteiro: se você já enviou outros meses, escolha a sua e eles continuam lá.</p>`
+    : `<p class="dica">O Hersa ainda não tem a planilha de ${esc(mes.slice(0, 4))}. Baixe a nova na <a href="${esc(M.PASTA_MAPA)}" target="_blank" rel="noopener">página do MAPA</a> e escolha o arquivo aqui: o Hersa preenche nela.</p>`}
+    <div class="mm-bts">${M.VERSOES[mes.slice(0, 4)] ? `<button type="button" class="bt bt-laranja" data-oficial>${ic('baixar')} Preencher uma planilha nova</button>` : ''}<button type="button" class="bt" data-minha>Preencher a minha planilha do ano</button><input type="file" data-arquivo accept=".xlsx" hidden aria-label="Sua planilha do MAPA"></div>
+    <h3 class="mm-h3">Para conferir e guardar</h3>
+    <div class="mm-bts"><button type="button" class="bt" data-pdf>${ic('receita')} PDF</button><button type="button" class="bt" data-xlsx>Excel de conferência</button><button type="button" class="bt" data-csv>CSV</button></div>
+    <p class="dica">Estes saem com os campos da Portaria MAPA 298/2021 (art. 10 e 11), inclusive altura, ponta e clima. O MAPA recebe a planilha oficial.</p></section>
   <section class="bloco mm-fechar"><header class="bloco-cab">${ic('lacre')}<h2>${L ? 'Mês fechado' : 'Fechar o mês'}</h2></header>
     ${L ? `<p data-mes-fechado>Fechado em ${esc(R.quandoLocal(L.em, N.fuso()))}${L.por ? ` por ${esc(L.por)}` : ''}. Código <b class="verde-t">${esc(N.codigoCurto(L.hash))}</b>${L.versao > 1 ? ` · versão ${L.versao} (${esc(L.motivo || '')})` : ''}.</p>
       <p class="${L.servidor ? 'mini-ok' : 'aviso-a'}" data-lacre-mes="${L.servidor ? 'servidor' : 'aguardando'}">${L.servidor ? `Registrado no servidor em ${esc(R.quandoLocal(L.servidor.recebido, N.fuso()))}.` : window.veltriaConta ? 'Lacrado no aparelho, aguardando o servidor (sobe sozinho com sinal).' : 'Demonstração: o lacre fica só neste aparelho.'}</p>
@@ -62,6 +67,15 @@ const depoisMapa = () => {
     const vai = async () => { b.disabled = true; try { await fazer(); } catch (x) { console.error(x); toast(x.message || 'Não consegui gerar.', true); } finally { b.disabled = false; } };
     if (!v.ok && !v.semAtividade) confirmar('Gerar como rascunho?', `Ainda há ${pl(v.pendencias, 'campo')} faltando. O arquivo sai marcado como RASCUNHO e com a aba de pendências.`, 'Gerar rascunho', vai); else vai();
   };
+  // planilha oficial: o resultado abre numa janela com o que falta escolher, antes de baixar
+  const oficial = async (b, pegar, minha) => {
+    if (b.disabled) return; b.disabled = true; const antes = b.innerHTML; b.textContent = 'Preenchendo…';
+    try { await janelaOficial(mes, await pegar(), minha); } catch (x) { console.error(x); toast(x.message || 'Não consegui preencher.', true); } finally { b.disabled = false; b.innerHTML = antes; }
+  };
+  const bo = $('[data-oficial]'), bm = $('[data-minha]'), arq = $('[data-arquivo]');
+  if (bo) bo.addEventListener('click', () => oficial(bo, () => M.baixarOficial(mes.slice(0, 4)), false));
+  bm.addEventListener('click', () => arq.click());
+  arq.addEventListener('change', () => { const f = arq.files[0]; arq.value = ''; if (f) oficial(bm, () => f.arrayBuffer(), true); });
   $('[data-xlsx]').addEventListener('click', gerar(async () => { await entregar(R.planilhaMapa(db(), mes), `MAPA-${mes}.xlsx`, { compartilhar: podeCompartilhar('a.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') }); toast('Planilha pronta.'); }));
   $('[data-csv]').addEventListener('click', gerar(async () => { await entregar(new Blob([R.csvMapa(db(), mes)], { type: 'text/csv;charset=utf-8' }), `MAPA-${mes}.csv`, {}); toast('CSV pronto.'); }));
   $('[data-pdf]').addEventListener('click', gerar(async () => { const r = await R.pdfMapaMes(db(), mes); await entregar(r.blob, r.nome, { compartilhar: podeCompartilhar(r.nome) }); toast(`PDF pronto: ${r.nome}`); }));
@@ -85,6 +99,38 @@ const depoisMapa = () => {
     }));
   });
 };
+
+// preenche e mostra o resultado; produto fora da lista do MAPA é escolhido aqui e fica guardado no cadastro
+async function janelaOficial(mes, buf, minha) {
+  const d = db(), pl0 = await M.abrirPlanilha(buf), v = R.validarMes(d, mes);
+  const { blob, meses } = await M.preencher(d, { pl: pl0, meses: minha ? [mes] : M.mesesDoAno(d, mes) });
+  const este = meses.find((m) => m.mes === mes), avisos = new Map(), produtos = new Map();
+  meses.forEach((m) => m.aplicacoes.forEach((a) => a.avisos.forEach((x) => { if (x.produtoId) produtos.set(x.produtoId, x); else { const k = x.texto; if (!avisos.has(k)) avisos.set(k, []); avisos.get(k).push(a.rotulo); } })));
+  const pend = v.pendencias, rasc = !!(pend || avisos.size || produtos.size), nome = `${rasc ? 'RASCUNHO-' : ''}Relatorio-MAPA-${mes.slice(0, 4)}-${este.aba}.xlsx`;
+  const outros = meses.filter((m) => m.mes !== mes).map((m) => m.aba), antes = +mes.slice(5, 7) - meses.length;
+  abrir(`${cab('Planilha oficial do MAPA', este.semAtividade ? `Aba ${este.aba}: ${R.NENHUMA}.` : `Aba ${este.aba}: ${pl(este.linhas, 'linha')} de ${pl(este.aplicacoes.length, 'aplicação', 'aplicações')}.`)}
+    <div class="mm-res" data-resultado>
+    ${este.trocadas ? `<p>${este.trocadas === 1 ? 'A linha que já estava' : `As ${este.trocadas} linhas que já estavam`} na aba ${este.aba} ${este.trocadas === 1 ? 'foi trocada' : 'foram trocadas'} pelo que está no Hersa.</p>` : ''}
+    ${!minha && outros.length ? `<p>Também entraram as abas ${esc(outros.join(', '))}, com o que está no Hersa.</p>` : ''}
+    ${!minha && antes > 0 ? '<p class="aviso-a">Os meses anteriores sem registro no Hersa ficam como o MAPA entrega: NENHUMA ATIVIDADE REALIZADA. Se você voou neles, use a sua planilha do ano.</p>' : ''}
+    ${pend ? `<p class="aviso-a">Ainda ${pend === 1 ? 'falta 1 dado exigido' : `faltam ${pend} dados exigidos`} neste mês. Veja a conferência na tela.</p>` : ''}
+    ${produtos.size ? `<h3 class="mm-h3">Ache o produto na lista do MAPA</h3>${[...produtos.keys()].map((id) => { const p = d.produtos.find((x) => x.id === id) || {}; return `<div class="form mm-prod" data-prod="${esc(id)}"><label>${esc(p.nome || 'Produto')}<input type="search" autocomplete="off" placeholder="digite o nome como está no rótulo"></label><ul class="mm-ach"></ul></div>`; }).join('')}<p class="dica">A escolha fica guardada: no próximo mês ele já entra sozinho.</p>` : ''}
+    ${avisos.size ? `<h3 class="mm-h3">Confira na planilha</h3><ul class="mm-campos">${[...avisos].map(([t, l]) => `<li>${esc(t)} <span>${esc(l.length > 2 ? `${l.slice(0, 2).join('; ')} e mais ${l.length - 2}` : l.join('; '))}</span></li>`).join('')}</ul>` : ''}
+    <p>Abra no Excel, confira e salve antes de anexar no SEI.</p></div>
+    <div class="j-acoes"><button type="button" class="bt" data-fechar>Voltar</button><button type="button" class="bt bt-laranja" data-baixar-oficial>${rasc ? 'Baixar rascunho' : 'Baixar planilha'}</button></div>`, (j) => {
+    $('[data-baixar-oficial]', j).addEventListener('click', async () => { await entregar(blob, nome, { compartilhar: podeCompartilhar(nome, blob.type) }); toast('Planilha pronta.'); });
+    $$('[data-prod]', j).forEach((c) => {
+      const ul = $('.mm-ach', c), inp = $('input', c);
+      const lista = () => { const l = M.buscarProduto(pl0.listas, inp.value, 8); ul.innerHTML = l.map((p, i) => `<li><button type="button" class="bt" data-i="${i}"><b>${esc(p.nome)}</b> <small>${esc(p.classe.replace(/_/g, ' '))}</small></button></li>`).join('') || (inp.value.trim().length > 1 ? '<li class="dica">Nada com esse nome na lista do MAPA.</li>' : '');
+        $$('[data-i]', ul).forEach((b) => b.addEventListener('click', async () => {
+          const alvo = db().produtos.find((x) => x.id === c.dataset.prod), e = l[+b.dataset.i]; if (!alvo) return;
+          alvo.nomeMapa = { classe: e.classe, nome: e.nome }; registrar(`ligou o produto ${alvo.nome} à lista do MAPA`); salvar();
+          try { await janelaOficial(mes, buf, minha); } catch (x) { toast(x.message, true); }
+        })); };
+      inp.addEventListener('input', lista);
+    });
+  });
+}
 
 function completar(id) {
   const a = N.aplicacao(id); if (!a) return;

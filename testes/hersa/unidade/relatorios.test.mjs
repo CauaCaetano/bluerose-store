@@ -109,7 +109,7 @@ test('mês com pendência não fecha', async () => {
 });
 
 test('lembretes do dia 5, 10 e 15 e prazo', async () => {
-  const db = await banco();
+  const db = await banco(); delete db.demo; // conta de verdade: na demonstração o vencido vira "exemplo"
   assert.equal(R.prazoMes('2026-11'), '2026-12-15');
   assert.deepEqual(R.lembretesMapa(db, '2026-12-04'), []);
   assert.equal(R.lembretesMapa(db, '2026-12-05')[0].nivel, 'aviso');
