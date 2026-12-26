@@ -101,7 +101,7 @@ function menu() {
 }
 export function trocaUnidade(id) { S.unidade = id; try { localStorage.setItem('anshar-unidade:' + S.espaco, id); } catch { /* ok */ } const s = $('[data-unidade]'); if (s) s.value = id; desenhar(true); }
 
-function ler() { const [c, qs] = location.hash.replace(/^#\/?/, '').split('?'); const [id, a] = c.split('/'); return { id: id === 'entrar' || Object.hasOwn(R, id) ? id : id ? 'nada' : 'portal', a: a || null, q: new URLSearchParams(qs || '') }; }
+function ler() { const [c, qs] = location.hash.replace(/^#\/?/, '').split('?'); const [id, a] = c.split('/'); return { id: id === 'entrar' || Object.hasOwn(R, id) ? id : id ? 'nada' : 'portal', a: a || null, q: new URLSearchParams([...new URLSearchParams(qs || '')].map(([k, v]) => [k, v.replace(/[<>"]/g, '')])) }; } // o endereço pode vir de um link de fora: sem sinal de código nos valores
 const conta = (n) => (n ? `<b class="n">${n}<span class="so-leitor"> para fazer</span></b>` : '');
 // no computador só a parte da direita rola; no celular rola a página
 const rolagem = () => { const m = $('.meio'); return m && getComputedStyle(m).overflowY === 'auto' ? m : document.scrollingElement; };

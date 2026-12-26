@@ -24,7 +24,7 @@ const choque = (p, l) => p.responsavel && l.some((y) => y !== p && y.responsavel
 async function antigos() { const [a, b] = janelaDe(); if (a >= maisDias(hoje(), -34) || lidos.has(a + b)) return; const iso = (d) => new Date(d + 'T00:00:00').toISOString(); if (junta('pedidos', await S.api.listar('pedidos', { entre: ['agendado', iso(a), iso(maisDias(b, 1))] }))) desenhar(true); lidos.add(a + b); }
 const vai = (d) => { base = d; desenhar(true); return antigos(); };
 export default {
-  entra({ q }) { modo ||= matchMedia('(max-width:900px)').matches ? 'dia' : 'semana'; if (q.get('dia')) { base = q.get('dia'); modo = 'dia'; } base ||= hoje(); antigos().catch(() => {}); },
+  entra({ q }) { modo ||= matchMedia('(max-width:900px)').matches ? 'dia' : 'semana'; const d = q.get('dia') || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00:00'))) { base = d; modo = 'dia'; } base ||= hoje(); antigos().catch(() => {}); },
   render() {
     const [ini, fim] = janelaDe(), tec = S.ctx.cargo === 'tecnico', l = S.D.pedidos.filter((p) => p.agendado && p.etapa !== 'cancelado' && p.unidade_id === S.unidade && diaDe(p.agendado) >= ini && diaDe(p.agendado) <= fim && (!quemV || p.responsavel === quemV) && (!tec || p.responsavel === S.ctx.eu)).sort((a, b) => a.agendado.localeCompare(b.agendado)), mes = new Date(base + 'T12:00:00');
     const rot = modo === 'dia' ? `${diaSemana(base)}, ${dataCurta(base)}` : modo === 'semana' ? `${dataCurta(ini)} a ${dataCurta(fim)}` : `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`;
