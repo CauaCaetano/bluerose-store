@@ -111,7 +111,7 @@ export function campos(r) { if (!r || r.pulou) return []; const l = []; if (tem(
 // ---------------------------------------------------------------- termos de cada ramo (dicionário central)
 // [como está no sistema, como fica]. Masculino troca por masculino, para o resto da frase continuar certo.
 // O que não pode mudar entra igual dos dois lados (ex.: "Pedidos de compra").
-const NAO_MEXE = ['Pedidos de compra', 'Pedido de compra', 'pedidos de compra', 'pedido de compra', 'Novo pedido de compra'];
+const NAO_MEXE = ['Pedidos de compra', 'Pedido de compra', 'pedidos de compra', 'pedido de compra', 'Novo pedido de compra', 'Nenhum pedido de compra', 'nenhum pedido de compra'];
 const ATENDE = [['Novo pedido', 'Novo atendimento'], ['novo pedido', 'novo atendimento'], ['Pedidos', 'Atendimentos'], ['pedidos', 'atendimentos'], ['Pedido', 'Atendimento'], ['pedido', 'atendimento']];
 export const TERMOS = {
   refrigeracao: [...ATENDE, ['Equipamentos dos clientes', 'Aparelhos dos clientes'], ['Equipamentos', 'Aparelhos'], ['equipamentos', 'aparelhos'], ['Equipamento', 'Aparelho'], ['equipamento', 'aparelho'],
@@ -120,6 +120,7 @@ export const TERMOS = {
   assistencia: [...ATENDE, ['Produtos e serviços', 'Peças e serviços'], ['Revisões chegando', 'Garantias e revisões'], ['Retornos em garantia', 'Voltou na garantia'], ['Sem responsável', 'Sem técnico'], ['Serviços entregues', 'Equipamentos entregues'], ['Atrasados', 'Consertos atrasados'], ['Prazos e acompanhamento', 'Prazos na bancada']],
   solar: [...ATENDE, ['Equipamentos', 'Sistemas instalados'], ['Equipamento', 'Sistema'], ['equipamento', 'sistema'], ['Contratos', 'Contratos de manutenção'], ['Produtos e serviços', 'Kits, peças e serviços']],
   dedetizacao: [['Novo pedido', 'Nova aplicação'], ['novo pedido', 'nova aplicação'], ['Pedidos', 'Aplicações'], ['pedidos', 'aplicações'], ['Pedido', 'Aplicação'], ['pedido', 'aplicação'],
+    ['Nenhum pedido encerrado', 'Nenhuma aplicação encerrada'], ['Nenhum pedido', 'Nenhuma aplicação'], ['nenhum pedido', 'nenhuma aplicação'], ['Esse pedido', 'Essa aplicação'], ['esse pedido', 'essa aplicação'], ['outro pedido', 'outra aplicação'], ['Outro pedido', 'Outra aplicação'], ['primeiro pedido', 'primeira aplicação'], ['ao pedido', 'à aplicação'], ['aos pedidos', 'às aplicações'], ['pelo pedido', 'pela aplicação'],
     ['O pedido', 'A aplicação'], ['o pedido', 'a aplicação'], ['Os pedidos', 'As aplicações'], ['os pedidos', 'as aplicações'], ['do pedido', 'da aplicação'], ['dos pedidos', 'das aplicações'], ['no pedido', 'na aplicação'], ['nos pedidos', 'nas aplicações'],
     ['Este pedido', 'Esta aplicação'], ['este pedido', 'esta aplicação'], ['deste pedido', 'desta aplicação'], ['um pedido', 'uma aplicação'], ['Um pedido', 'Uma aplicação'], ['pedido entregue', 'aplicação concluída'], ['no pedido aprovado', 'na aplicação aprovada'], ['pedido aprovado', 'aplicação aprovada'], ['Pedido entregue', 'Aplicação concluída'], ['pedidos abertos', 'aplicações abertas'],
     ['Equipamentos dos clientes', 'Locais tratados dos clientes'], ['Equipamentos', 'Locais tratados'], ['equipamentos', 'locais tratados'], ['Equipamento', 'Local tratado'], ['equipamento', 'local tratado'],
