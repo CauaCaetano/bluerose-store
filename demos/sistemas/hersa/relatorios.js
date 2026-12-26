@@ -247,6 +247,8 @@ export function lembretesMapa(db, hoje) {
     const texto = nivel === 'atrasado' ? `O relatório MAPA de ${nomeMes(mes)} venceu em ${dataBr(vence)}. Envie pelo SEI o quanto antes.`
       : nivel === 'hoje' ? `Hoje é o último dia para enviar o relatório MAPA de ${nomeMes(mes)} pelo SEI.`
         : `Relatório MAPA de ${nomeMes(mes)}: entrega até ${dataBr(vence)} (${faltam === 1 ? 'falta 1 dia' : `faltam ${faltam} dias`}).`;
+    // na demonstração, depois do dia 15 o exemplo aparece pronto para fechar em vez de vencido; na conta o aviso é sempre o real
+    if (nivel === 'atrasado' && db.demo && !globalThis.veltriaConta) out.push({ mes, vence, faltam, nivel: 'aviso', texto: `Exemplo: o relatório MAPA de ${nomeMes(mes)} está pronto para enviar. Na sua conta, o Hersa avisa nos dias 5, 10 e 15.`, rota: 'mapa' }); else
     out.push({ mes, vence, faltam, nivel, texto, rota: 'mapa' });
   }
   const comAtividade = new Set(lista(db.aplicacoes).filter((a) => a && a.status === 'concluida' && a.dia).map((a) => String(a.dia).slice(0, 7)));
