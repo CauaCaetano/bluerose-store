@@ -123,7 +123,7 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 /* mesma cara do resto do site */
 .rdr{font-family:var(--sans,"Geist",system-ui,sans-serif);font-size:1.05rem;background:#f6efe2;color:#101b36}
 .rdr main{padding-top:0}
-.rdr main h1,.rdr main h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;color:#101b36;letter-spacing:0;text-transform:none}
+.rdr main h1,.rdr main h2{font-family:'Archivo Titulo', 'Geist', system-ui, sans-serif;font-weight:500;color:#101b36;letter-spacing:0;text-transform:none}
 .rdr main h1{font-size:clamp(2.1rem,6vw,3.1rem);line-height:1.08;max-width:22ch;margin:0 0 16px}
 .rdr main h2{font-size:clamp(1.6rem,4vw,2.1rem);margin:0 0 12px}
 .rdr main .art h1,.rdr .art h1{font-size:clamp(2.1rem,6vw,2.9rem);max-width:none}
@@ -150,8 +150,8 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
   .rdr #corpo td:nth-child(6)::before{content:"Processo: "}
 }
 
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../fonts/archivo-titulo.woff2') format('woff2'); }
+
 .rdr main .btn{white-space:normal;height:auto;text-align:center;line-height:1.3;max-width:100%}
 .rdr .tabela-box+h2,.rdr .tabela-box+h3,.rdr p+h2{margin-top:34px}
 .rdr .tabela-box+p{margin-top:14px}
@@ -201,3 +201,4 @@ code{background:#ece8dc;padding:1px 5px;border-radius:3px;font-size:.88em}
 .rdr .cidade:hover{color:#101b36}
 .rdr #cidades td{vertical-align:middle;padding-block:2px}
 .rdr #f-q{scroll-margin-top:130px}
+.rdr small{font-size:max(.86em,13px)}

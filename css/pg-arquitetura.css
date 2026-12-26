@@ -1,7 +1,7 @@
 /* Multimodal Architecture: página do produto (plataforma para arquitetos), com os tokens do site (areia/creme).
    Molduras, abas e legenda vêm de css/pg-demos.css. */
 .aq { --aq-escuro: var(--marinho, #101b36); --aq-claro: #f4ebdd; --aq-apoio: #d9d4c8; background: var(--bg, #f4ebdd); }
-.aq h1, .aq h2 { margin: 0; font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-weight: 500; letter-spacing: -.01em; color: inherit; -webkit-text-fill-color: currentColor; background: none; }
+.aq h1, .aq h2 { margin: 0; font-family: var(--serif, 'Archivo Titulo', 'Geist', system-ui, sans-serif); font-weight: 500; letter-spacing: -.01em; color: inherit; -webkit-text-fill-color: currentColor; background: none; }
 .aq h2 { font-size: var(--fs-h2); line-height: 1.06; }
 .aq section { padding: var(--sec-y) 0; position: relative; }
 

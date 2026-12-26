@@ -25,9 +25,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png?v=3">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/cormorant-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-titulo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css?v=73">
-<link rel="stylesheet" href="css/luxo.css?v=22">
+<link rel="stylesheet" href="css/luxo.css?v=23">
 <link rel="stylesheet" href="css/creme.css?v=2"><link rel="stylesheet" href="css/areia.css?v=4">
 <link rel="stylesheet" href="css/tinta.css?v=17">
 <link rel="stylesheet" href="css/versoes.css?v=13">
@@ -82,11 +82,15 @@
 #prova{scroll-margin-top:0}.prova{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;align-items:start}.prova>div>label{display:block;font-weight:600;margin-bottom:8px}.prova textarea{width:100%;box-sizing:border-box;padding:14px;border:1px solid #8a94a8;border-radius:6px;background:#fff;color:#0b1733;font-family:inherit;font-size:1.05rem;line-height:1.6;resize:vertical}.prova-b{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.prova-b input{position:absolute;opacity:0;width:1px;height:1px}.prova-b label:focus-within{outline:3px solid #3d63b8;outline-offset:2px}.prova-erro:empty{display:none}.prova-erro{color:#9b1c1c;font-weight:600}
 .prova-r dl{display:flex;flex-wrap:wrap;gap:14px 34px;margin:0 0 14px}.prova-r dt{font-size:.98rem}.prova-r dd{margin:2px 0 0;font-size:1.75rem;font-weight:700;line-height:1.15}.prova-r .mal{color:#9b1c1c}.prova-r ul{list-style:none;margin:0 0 14px;padding:0}.prova-r li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #c9cfda}.prova-r li span{flex:1;min-width:0;overflow-wrap:anywhere}.prova-r li small{display:block;font-size:.92rem}.prova-r li .btn{min-height:44px;padding:8px 14px}.prova-guarda span{display:block;margin-top:8px}#conta{scroll-margin-top:0}.conta-f label{display:block;font-weight:600;margin:0 0 8px}.conta-p{border:0;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;align-items:end}.conta-p legend{font-weight:600;margin:0 0 10px;padding:0}.conta-p label{font-weight:400}.conta-p>div>div{display:flex;align-items:center;gap:10px}.conta-p input{min-width:0}.conta-ns{margin:0 0 18px;font-size:1rem}.conta-f>div{display:flex;align-items:center;gap:10px;margin:0 0 18px}.conta-f input{width:100%;max-width:220px;box-sizing:border-box;min-height:52px;padding:10px 14px;border:1px solid #8a94a8;border-radius:6px;background:#fff;color:#0b1733;font-family:inherit;font-size:1.15rem}.prova-r .conta-g dd{font-size:2.6rem}.prova-r .bom{color:#12633f}.conta-b{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:800px){.prova{grid-template-columns:minmax(0,1fr);gap:20px}}
+/* 26/12: os ramos ocupam a largura toda, abaixo da tela, e não brigam com o botão principal */
+.ab-ramos .btn{background:transparent!important;border:1px solid #6d7ba0!important}.ab-ramos .btn:hover{background:#24365f!important;border-color:#fff!important}.ab-acao{border-top:1px solid #44537a;padding-top:26px}.ab-acao .btn-ghost{margin-right:10px}
+@media(min-width:1000px){.ans .np-hero.ab{grid-template-rows:auto auto;row-gap:44px}.ab-tela{grid-row:1;align-self:center}.ab-acao{grid-column:1/-1}.ab-ramos{grid-template-columns:repeat(8,minmax(0,1fr))}.ab-acao>p{max-width:none}}
+@media(min-width:701px) and (max-width:999px){.ab-ramos{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.ab-cena{transition:none}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .cn-ext{margin:26px 0 0}.cn-ext .btn{text-transform:none;letter-spacing:0}@media(max-width:640px){.cn-ext .btn{width:100%;box-sizing:border-box;justify-content:center}}
 </style>
-<link rel="stylesheet" href="/css/moldura.css?v=4">
+<link rel="stylesheet" href="/css/moldura.css?v=5">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>

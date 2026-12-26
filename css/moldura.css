@@ -61,3 +61,31 @@ main.np article.guia > h2 { margin: 1.6em 0 .5em; } main.np article.guia > h1 + 
   main.np > .np-hero.wrap:not(:has(> :nth-child(2))) h1 { max-width: 24ch; }
   main.np > .np-hero.wrap:not(:has(> :nth-child(2))) p { max-width: 68ch; }
 }
+
+/* =============================================================
+   Visual de 26/12/2026: título em Archivo (a letra do Anshar), fundo creme liso, um botão só em todo o site.
+   Fica no fim de propósito: vale para todas as páginas que têm o menu comum.
+   ============================================================= */
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../fonts/archivo-titulo.woff2') format('woff2'); }
+:root, html[data-theme="light"] { --font-titulo: 'Archivo Titulo', 'Geist', system-ui, sans-serif; --bg: #f8f3e9; --ls-titulo: -.02em; --accent-solid: #1d3b85; }
+html body, html body.an-pagina { background: #f8f3e9 !important; }
+html body::before, html body::after { background-image: none; }
+body h1, body h2, body h3, .sec-title { letter-spacing: -.02em; text-wrap: balance; }
+body h1 { line-height: 1.08; } body h2 { line-height: 1.14; }
+/* título de uma cor só */
+body :is(h1, h2, h3, .sec-title) em, body :is(h1, h2, h3) em .lx-p > span, body .serif { font-style: normal; background: none; color: inherit; -webkit-text-fill-color: currentColor; }
+/* cartão: superfície clara e uma borda, sem degradê nem sombra comprida */
+body :is(.preco2, .prod-c, .sis, .caminho, .np-grade, .np-faq details, .orc) { background: #fffdf8; border-color: #d8ccb5; box-shadow: none; }
+body .preco2.dest { background: #fffdf8; border-color: #1d3b85; box-shadow: 0 0 0 1px #1d3b85; }
+body :is(.preco2, .prod-c, .caminho)::after { content: none; }
+/* menu */
+header.nav { background: #101b36 !important; border-bottom: 0; }
+header.nav .brand { font-family: 'Archivo Titulo', 'Geist', sans-serif; font-size: 1.32rem; letter-spacing: -.01em; }
+header.nav .brand img { width: 34px; height: 34px; }
+header.nav .nav-links { gap: 26px; }
+/* rodapé */
+.rodape-site.rd .brand { font-family: 'Archivo Titulo', 'Geist', sans-serif; font-size: 1.32rem; letter-spacing: -.01em; color: #fff; }
+.sub-nav { background: #fffdf8; }
+/* rótulos e botões em letra normal, também nas ferramentas */
+body :is(main, dialog, [role="dialog"], [aria-modal], .conta-caixa) :is(.btn, button, .eyebrow, .rotulo, .kicker) { text-transform: none !important; letter-spacing: 0 !important; }
+body :is(main, dialog, [role="dialog"], [aria-modal], .conta-caixa) .btn { font-size: 1rem; font-weight: 600; border-radius: 8px; }

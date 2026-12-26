@@ -1,6 +1,6 @@
 """Põe o mesmo menu e o mesmo rodapé em todas as páginas públicas. Uso: python -X utf8 ferramentas/moldura.py"""
 import glob, re
-V = '4'
+V = '5'
 PULA = ('demos/', 'node_modules/', 'anshur/', 'app/', 'anshar/', 'portfolio/', 'test-results/', 'testes/', 'supabase/', 'i18n/', 'reportpdf/', 'c/', 'sair/', 'agendar/', 'cardapio/', 'baixar/', 'video/', 'parceiros/')
 SO = ('privacy-en', 'terms-en', 'lab-en')
 CABECA = '''<header class="nav">

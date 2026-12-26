@@ -118,13 +118,13 @@
 .am-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 20px; }
 
 /* 21/12/2026: mesmo padrão da home. Coluna centralizada e alinhada com o topo, fonte dos títulos carregada, menu legível no marinho. */
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../fonts/cormorant-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('../../fonts/cormorant-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../../fonts/archivo-titulo.woff2') format('woff2'); }
+
 .am main .wrap { width: min(100% - 40px, var(--wrap, 1200px)); max-width: none; margin-inline: auto; box-sizing: border-box; }
-.am h1, .am h2, .am h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; }
+.am h1, .am h2, .am h3 { font-family: 'Archivo Titulo', 'Geist', system-ui, sans-serif; font-weight: 500; }
 .am .am-links a { color: #e9e2d4; }
 .am .am-links a:hover { color: #fff; }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
+
 .am header.nav { height: auto; min-height: 68px; }
 .am header.nav .am-topo { height: auto; min-height: 68px; }
 @media (max-width: 600px) { .am .am-links { gap: 6px 16px; font-size: 14px; } .am .am-topo { padding-block: 10px 12px; } }

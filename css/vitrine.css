@@ -1,13 +1,13 @@
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/cormorant-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../fonts/archivo-titulo.woff2') format('woff2'); }
+
+
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../fonts/geist-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Apresentação do play: cor sólida por trabalho, telas reais e movimento só em transform e opacity */
 :root { --creme: #f4ebdd; --apoio: #d9d4c8; --azul: #6cc4ff; --mx: 0; --my: 0; --curva: cubic-bezier(.16,.84,.3,1); }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body.vt { background: #101b36; color: var(--creme); font: 400 17px/1.55 'Geist', system-ui, sans-serif; }
-.vt h1, .vt h2 { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; line-height: 1.02; letter-spacing: -.01em; }
+.vt h1, .vt h2 { margin: 0; font-family: 'Archivo Titulo', 'Geist', system-ui, sans-serif; font-weight: 500; line-height: 1.02; letter-spacing: -.01em; }
 .vt h1 { font-size: clamp(46px, 6vw, 92px); }
 .vt h2 { font-size: clamp(42px, 5vw, 78px); }
 .vt img { display: block; max-width: 100%; height: auto; }

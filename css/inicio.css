@@ -42,7 +42,7 @@ html:not(.hn-cantos) .hn main > section::after { background-image: none; }
 /* ---------- base da home ---------- */
 .hn main > section { padding: 96px 0; }
 .hn main > section + section { border-top: 1px solid var(--hn-linha); }
-.hn h1, .hn h2, .hn h3 { font-family: 'Cormorant Garamond', 'Times New Roman', Georgia, serif; font-weight: 500; letter-spacing: 0; color: var(--hn-tinta); text-wrap: balance; }
+.hn h1, .hn h2, .hn h3 { font-family: 'Archivo Titulo', 'Geist', system-ui, sans-serif; font-weight: 500; letter-spacing: 0; color: var(--hn-tinta); text-wrap: balance; }
 .hn h1 em, .hn h2 em { font-style: italic; font-weight: 500; }
 .hn .sec-title { font-size: clamp(34px, 4vw, 48px); line-height: 1.08; max-width: 22ch; }
 .hn .sec-lede { margin-top: 16px; font-size: 17px; line-height: 1.6; color: var(--hn-grafite); max-width: 60ch; }
@@ -64,7 +64,7 @@ html:not(.hn-cantos) .hn main > section::after { background-image: none; }
 .hn-lista li::before { content: ""; position: absolute; left: 2px; top: .42em; width: 12px; height: 7px; border-left: 2px solid var(--hn-salvia); border-bottom: 2px solid var(--hn-salvia); transform: rotate(-45deg); }
 .hn-lista b { color: var(--hn-tinta); font-weight: 600; }
 .hn-preco { margin: 12px 0 0; font-size: 15px; color: var(--hn-grafite); }
-.hn-preco b { font: 600 22px/1 'Cormorant Garamond', Georgia, serif; color: var(--hn-tinta); font-variant-numeric: lining-nums; }
+.hn-preco b { font: 600 22px/1 'Archivo Titulo', 'Geist', system-ui, sans-serif; color: var(--hn-tinta); font-variant-numeric: lining-nums; }
 
 /* entrada ao rolar: só opacidade e deslocamento curto (sem desfoque), uma vez */
 html.js .hn .reveal { opacity: 0; transform: translateY(12px); filter: none; transition: opacity .5s ease, transform .5s ease; transition-delay: calc(var(--i, 0) * 60ms); }
@@ -154,7 +154,7 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
 .hn-testar-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 64px; align-items: center; }
 .hn-passos { list-style: none; counter-reset: passo; margin: 32px 0 0; padding: 0; display: grid; gap: 20px; max-width: 56ch; }
 .hn-passos li { counter-increment: passo; position: relative; padding-left: 56px; font-size: 16px; line-height: 1.6; color: var(--hn-grafite); }
-.hn-passos li::before { content: counter(passo); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--hn-linha); border-radius: 50%; background: var(--hn-folha); font: 500 22px/1 'Cormorant Garamond', Georgia, serif; color: var(--hn-rosa); font-variant-numeric: lining-nums; }
+.hn-passos li::before { content: counter(passo); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--hn-linha); border-radius: 50%; background: var(--hn-folha); font: 500 22px/1 'Archivo Titulo', 'Geist', system-ui, sans-serif; color: var(--hn-rosa); font-variant-numeric: lining-nums; }
 .hn-passos b { display: block; color: var(--hn-tinta); font-weight: 600; }
 .hn-print { margin: 0; }
 .hn-print img { display: block; width: 100%; height: auto; border: 1px solid var(--hn-linha); border-radius: var(--hn-r); box-shadow: var(--hn-sombra); background: #fff; }
@@ -184,7 +184,7 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
 .hn-precos-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
 .hn-preco-col { display: flex; flex-direction: column; padding: 32px; background: var(--hn-folha); border: 1px solid var(--hn-linha); border-radius: var(--hn-r); box-shadow: var(--hn-sombra); }
 .hn-preco-col h3 { margin: 10px 0 0; font-size: 28px; line-height: 1.15; }
-.hn-valor { margin: 16px 0 0; font: 500 48px/1 'Cormorant Garamond', Georgia, serif; color: var(--hn-tinta); font-variant-numeric: lining-nums; }
+.hn-valor { margin: 16px 0 0; font: 500 48px/1 'Archivo Titulo', 'Geist', system-ui, sans-serif; color: var(--hn-tinta); font-variant-numeric: lining-nums; }
 .hn-valor small { font: 500 15px/1 var(--font, 'Geist', system-ui, sans-serif); color: var(--hn-grafite); }
 .hn-cond { margin: 10px 0 0; font-size: 15px; color: var(--hn-grafite); }
 .hn-tabela { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 15px; }
@@ -281,7 +281,7 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
 .sv .sv-aviso b { font-weight: 600; }
 .sv .sv-escopo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 48px); margin-top: clamp(40px, 5vw, 64px); }
 .sv .sv-escopo > div { padding-top: 20px; border-top: 2px solid #101b36; }
-.sv .sv-escopo h3 { margin: 0; font: 500 clamp(24px, 2vw, 30px)/1.15 'Cormorant Garamond', Georgia, serif; color: #101b36; }
+.sv .sv-escopo h3 { margin: 0; font: 500 clamp(24px, 2vw, 30px)/1.15 'Archivo Titulo', 'Geist', system-ui, sans-serif; color: #101b36; }
 .sv .sv-escopo ul { list-style: none; margin: 14px 0 0; padding: 0; }
 .sv .sv-escopo li { padding: 10px 0; border-top: 1px solid rgba(16, 27, 54, .14); font-size: 15.5px; line-height: 1.5; color: #464c58; }
 .sv .sv-escopo li:first-child { border-top: 0; }
@@ -327,7 +327,7 @@ html.js .hn .reveal.visto { opacity: 1; transform: none; }
 .sv .sv-entrega { margin-top: var(--esp-6, 24px); padding: var(--card-p, 24px); border: 1px solid rgba(16, 27, 54, .18); border-left: 4px solid #101b36; border-radius: var(--r-card, 6px); background: #fbf6ee; box-shadow: var(--sombra-2, 0 12px 32px -20px rgba(16, 27, 54, .3)); color: #101b36; }
 .sv .sv-entrega[hidden] { display: none; }
 .sv .sv-entrega-tag { margin: 0; font: 600 var(--fs-label, 13px)/1.3 var(--font-texto, 'Geist', system-ui, sans-serif); letter-spacing: .06em; text-transform: uppercase; color: #101b36; }
-.sv .sv-entrega h3 { margin: 6px 0 0; font: 500 var(--fs-h3, 26px)/1.15 'Cormorant Garamond', Georgia, serif; color: #101b36; }
+.sv .sv-entrega h3 { margin: 6px 0 0; font: 500 var(--fs-h3, 26px)/1.15 'Archivo Titulo', 'Geist', system-ui, sans-serif; color: #101b36; }
 .sv .sv-entrega dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px 24px; margin: 16px 0 0; }
 .sv .sv-entrega dl > div { padding-top: 10px; border-top: 1px solid rgba(16, 27, 54, .14); }
 .sv .sv-entrega dt { font-size: var(--fs-label, 13px); color: var(--ink-3, #625a4c); }

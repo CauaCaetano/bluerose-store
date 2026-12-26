@@ -6,7 +6,7 @@
 .ft-lista a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 16px 18px; border: 1px solid rgba(16, 27, 54, .22); border-radius: 14px; background: #fff; color: #101b36; text-decoration: none; transition: border-color .2s ease, background-color .2s ease; }
 .ft-lista a:hover { border-color: rgba(16, 27, 54, .6); background: #fbf6ee; }
 .ft-lista a:focus-visible { outline: 2px solid #2f4c8a; outline-offset: 2px; }
-.ft-nome { font: 600 20px/1.2 'Cormorant Garamond', Georgia, serif; overflow-wrap: anywhere; }
+.ft-nome { font: 600 20px/1.2 'Archivo Titulo', 'Geist', system-ui, sans-serif; overflow-wrap: anywhere; }
 .ft-para { font-size: 15px; line-height: 1.5; color: #333a48; }
 .ft-lista b { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 600; color: #101b36; }
 @media (max-width: 1000px) { .ft-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -17,5 +17,5 @@
 
 /* acentos da serifada (Cormorant) nas letras minúsculas: a fonte original deixa o acento alto e deslocado ("você", "Olá");
    esta cópia só com as letras acentuadas traz o acento para perto da letra e centralizado (18/11) */
-@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;font-display:swap;src:url('../fonts/cormorant-500-acentos.woff2') format('woff2');unicode-range:U+E0-E2,U+E8-EA,U+EC-EE,U+F2-F4,U+F9-FB,U+FD,U+FF}
-@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:600;font-display:swap;src:url('../fonts/cormorant-600-acentos.woff2') format('woff2');unicode-range:U+E0-E2,U+E8-EA,U+EC-EE,U+F2-F4,U+F9-FB,U+FD,U+FF}
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../fonts/archivo-titulo.woff2') format('woff2'); }
+

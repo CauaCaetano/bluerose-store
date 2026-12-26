@@ -24,7 +24,7 @@
   --c-ok: #18794e;
 
   /* ---------- tipografia ---------- */
-  --font-titulo: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+  --font-titulo: 'Archivo Titulo', 'Geist', system-ui, sans-serif;
   --font-texto: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-dado: 'Geist Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
   /* escala única (320 → 1920 px). Títulos em serifada, texto em Geist. */

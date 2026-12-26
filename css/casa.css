@@ -2,7 +2,7 @@
 .casa { --m: #101b36; --a: #1d3b85; --c: #f6efe2; --p: #fffaf0; --l: #cdbfa4; background: var(--c); color: var(--m); }
 .casa main { overflow: clip; }
 .casa main .wrap { width: min(100% - 40px, 1160px); max-width: none; margin-inline: auto; padding-inline: 0; box-sizing: border-box; }
-.casa h1, .casa h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; letter-spacing: -.01em; margin: 0; color: inherit; text-wrap: balance; }
+.casa h1, .casa h2 { font-family: 'Archivo Titulo', 'Geist', system-ui, sans-serif; font-weight: 500; letter-spacing: -.01em; margin: 0; color: inherit; text-wrap: balance; }
 .casa h1 { font-size: clamp(2.35rem, 1.6rem + 2.7vw, 3.7rem); line-height: 1.06; }
 .casa h2 { font-size: clamp(1.95rem, 1.45rem + 2vw, 2.9rem); line-height: 1.1; }
 .casa h3 { font: 600 1.18rem/1.35 'Geist', system-ui, sans-serif; margin: 0; color: inherit; letter-spacing: 0; }
@@ -82,6 +82,10 @@
 .casa .btn { white-space: normal; }
 .casa .cs-passos { list-style: decimal; } .casa .cs-passos li::marker { font-weight: 700; }
 .casa .cs-quem { padding-left: 0; }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-500-acentos.woff2') format('woff2'); unicode-range: U+E0-E2, U+E8-EA, U+EC-EE, U+F2-F4, U+F9-FB, U+FD, U+FF; }
+@font-face { font-family: 'Archivo Titulo'; font-weight: 100 900; font-display: swap; size-adjust: 88%; src: url('../fonts/archivo-titulo.woff2') format('woff2'); }
+
 .casa .sg-sec { padding-block: clamp(20px, 3vw, 34px); } .casa .cs-quem h2 { font-size: 1.4rem; margin: 0; }
+
+/* lista de ferramentas: só o nome e o preço em destaque */
+.casa .fe-lista a > span { font-weight: 400; }
+.casa .fe-lista a > b { font-weight: 600; }
