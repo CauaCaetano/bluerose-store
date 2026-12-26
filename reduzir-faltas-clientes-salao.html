@@ -41,6 +41,7 @@
 <script src="js/videos.js?v=14" defer></script>
 <script src="js/versao.js?v=1" defer></script>
 <script src="js/conta.js?v=30" defer></script>
+<script src="js/calc-faltas.js?v=2" defer></script>
 <link rel="stylesheet" href="css/pg-produtos.css?v=10">
 <link rel="stylesheet" href="css/ofertas.css?v=1">
 <link rel="stylesheet" href="css/assistente.css?v=13">
@@ -62,6 +63,7 @@
 .art-cta b{display:block;font-size:1.15rem;margin-bottom:6px}
 .art-cta p{margin:0 0 14px;font-size:1rem}
 .art-cta .np-cta{margin:0}
+.conta-falta{margin:18px 0 22px;padding:20px 22px;border:1px solid #a2402e;border-radius:12px;background:#fffaf0}.conta-falta form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px;margin-bottom:14px}.conta-falta label{font-weight:600}.conta-falta input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:6px;padding:8px 12px;font:inherit;font-weight:400;border:1px solid #6b6256;border-radius:8px;background:#fff;color:#101b36}.conta-falta p{margin:0 0 8px}.conta-falta p b{font-size:1.35rem;color:#a2402e;margin-left:6px;white-space:nowrap}@media(max-width:600px){.conta-falta .btn{width:100%;justify-content:center;text-align:center}}
 .art-modelo{padding:14px 18px;border-left:3px solid #a2402e;background:color-mix(in srgb,currentColor 4%,transparent);border-radius:0 10px 10px 0;font-style:italic}
 </style>
 <link rel="stylesheet" href="/css/moldura.css?v=4">
@@ -96,7 +98,16 @@
     <p class="lead">Quem atende com hora marcada vende tempo. Quando a cliente não aparece, aquele horário não volta: você ficou parada, recusou outra pessoa e não recebeu nada. Este guia junta o que funciona para diminuir as faltas, com ou sem aplicativo.</p>
 
     <h2>Quanto uma falta custa de verdade</h2>
-    <p>Faça a conta com os seus números: valor médio do atendimento × faltas por semana × 4. Uma manicure que cobra R$&nbsp;50 e perde 3 horários por semana deixa de receber R$&nbsp;600 por mês. E isso sem contar o encaixe que você recusou porque a agenda parecia cheia.</p>
+    <p>Troque os dois números pelos seus.</p>
+    <div class="conta-falta">
+      <form id="calc-faltas" novalidate>
+        <label for="cf-faltas">Faltas por mês<input id="cf-faltas" type="number" inputmode="numeric" min="0" step="1" value="12"></label>
+        <label for="cf-valor">Valor do atendimento (R$)<input id="cf-valor" type="number" inputmode="decimal" min="0" step="1" value="50"></label>
+      </form>
+      <div aria-live="polite"><p>Deixa de entrar por mês <b id="cf-mes">R$&nbsp;600</b></p><p>Em um ano <b id="cf-ano">R$&nbsp;7.200</b></p><p id="cf-plano"></p></div>
+      <a class="btn btn-primary" href="demos/sistemas/agenda-essencial/app.html">Ver o app com o lembrete pronto</a>
+    </div>
+    <p>E isso sem contar o encaixe que você recusou porque a agenda parecia cheia.</p>
     <p>A maioria das faltas não é má-fé. É esquecimento, um imprevisto que a cliente teve vergonha de avisar ou um horário marcado tão longe que saiu da cabeça. Por isso as estratégias abaixo atacam esses três pontos.</p>
 
     <h2>1. Confirme na véspera, sempre</h2>
