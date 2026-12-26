@@ -47,6 +47,16 @@ for (const f of paginas) {
     poe('res-rj', num(conta(conf, 'recuperacao'))); poe('res-fal', num(conta(conf, 'falencia')));
     poe('res-uf', new Set(conf.map(r => r.uf).filter(Boolean)).size); poe('res-data', data(datas.at(-1)));
   }
+  if (f.endsWith('lista-2026.html')) { // recuperações por mês (este ano e o anterior) e por setor, pela data do registro na Receita
+    const ano = f.match(/20\d\d/)[0], rj = RECEITA.e.filter(r => !r[2]), doAno = a => rj.filter(r => r[3].startsWith(a)), este = doAno(ano), antes = doAno(String(ano - 1));
+    const MES = 'Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro'.split(' '), noMes = (l, i) => l.filter(r => +r[3].slice(5, 7) === i + 1).length;
+    n = n.replace(/(<tbody id="tab-mes">)[\s\S]*?<\/tbody>/, (_, a) => a + '\n' + MES.map((m, i) => `<tr><td>${m}${RECEITA.posicao.startsWith(ano + '-' + String(i + 1).padStart(2, '0')) ? ` (em ${ano}, até o dia ${+RECEITA.posicao.slice(8)})` : ''}</td><td>${num(noMes(antes, i))}</td><td>${num(noMes(este, i))}</td></tr>`).join('\n') + `\n<tr><td><b>Ano</b></td><td><b>${num(antes.length)}</b></td><td><b>${num(este.length)}</b></td></tr>\n</tbody>`);
+    const NOMES = [['varejo', 'Comércio e oficinas'], ['industria', 'Indústria'], ['alimentacao', 'Restaurantes, lanchonetes e hotéis'], ['transporte', 'Transporte e armazenagem'], ['construcao', 'Construção'], ['agronegocio', 'Agropecuária'], ['saude', 'Saúde'], ['', 'Outras atividades']], doSetor = (l, k) => l.filter(r => (r[6] || '') === k).length;
+    n = n.replace(/(<tbody id="tab-setor">)[\s\S]*?<\/tbody>/, (_, a) => a + '\n' + NOMES.map(([k, m]) => [m, doSetor(este, k), doSetor(rj, k), k]).sort((x, y) => !x[3] - !y[3] || y[1] - x[1]).map(([m, q, t]) => `<tr><td>${m}</td><td>${num(q)}</td><td>${num(t)}</td></tr>`).join('\n') + '\n</tbody>');
+    const dias = {}; este.forEach(r => { dias[r[3]] = (dias[r[3]] || 0) + 1; }); const [dia, q] = Object.entries(dias).sort((x, y) => y[1] - x[1])[0] || ['', 0], im = +dia.slice(5, 7) - 1;
+    const pico = q > 30 ? `Em ${MES[im].toLowerCase()} foram ${num(noMes(este, im))}, e ${num(q)} delas têm a data do mesmo dia, ${data(dia)}.` : '';
+    n = n.replace(/(<b data-n="ano">)[^<]*/g, (_, a) => a + num(este.length)).replace(/(<span data-n="pico">)[^<]*/, (_, a) => a + pico);
+  }
   // frase de abertura com o número do estado ou do setor, e as tabelas por estado e por mês
   n = n.replace(/(<b data-n="rj">)[^<]*/g, (_, a) => a + num(conta(conf, 'recuperacao'))).replace(/(<b data-n="fal">)[^<]*/g, (_, a) => a + num(conta(conf, 'falencia'))).replace(/(<b data-n="pos">)[^<]*/g, (_, a) => a + data(RECEITA.posicao));
   n = n.replace(/(<b data-n="tot">)[^<]*/g, (_, a) => a + num(conf.length)).replace(/(Receita Federal, sem produtor rural pessoa física nem empresa baixada, contamos )\S+( em )[\d/]+/g, (_, a, b) => a + num(RECEITA.e.filter(r => !r[2]).length) + b + data(RECEITA.posicao));
